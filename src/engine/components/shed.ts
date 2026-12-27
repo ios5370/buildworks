@@ -366,7 +366,7 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
     title: 'Frame shed walls',
     instruction: `Snap chalk lines on the deck for the ${frameW.toFixed(3)} x ${frameD.toFixed(3)} in frame. Assemble four walls flat: treated bottom plates, double top plates, studs at ${studSpacing} in o.c.; frame the ${doorWidth} x ${doorHeight} in door rough opening with king and jack studs and a double 2x6 header. Raise and brace walls plumb, square, and with matching diagonals. Fasten bottom plates to the floor/deck.`,
     tools: ['circular-saw', 'drill-driver', 'hammer', 'square', 'level', 'tape-measure', 'chalk line', 'ladder', 'sawhorses'],
-    hardware: ['structural-screws-50', 'exterior-screws-5lb', 'wood-glue-16oz'],
+    hardware: ['structural-screws-50', 'exterior-screws-5lb', 'wood-glue-16oz', 'framing-nails-16d-1lb'],
     partIds: wallPartIds,
     dependsOn: [floorStepId],
     checkMeasurement: `Frame outside ${frameW.toFixed(3)} x ${frameD.toFixed(3)} in; walls plumb within 1/8 in; top plates level within 1/4 in across diagonals; rough opening width ${(2 * roughHalf).toFixed(2)} in x height ${doorTop.toFixed(2)} in.`,
@@ -514,7 +514,7 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
     title: 'Install wall sheathing',
     instruction: `Fasten ${T_SHEATH.toFixed(4)} in OSB sheathing with the long edge vertical (if wall height ≤ ${fullL.toFixed(3)} in) or full intact panels on 96 in walls. Keep 1/8 in gaps between panels and at openings; fasten perimeter edges at 6 in o.c. and field edges at 12 in o.c. per the panel manufacturer. Cut the door rough opening only after panels are fastened and checked for square. Actual panel size is ${fullW.toFixed(3)} x ${fullL.toFixed(3)} in (undersized for spacing) — do not assume nominal 48 x 96 coverage.`,
     tools: ['circular-saw', 'drill-driver', 'tape-measure', 'square', 'level', 'jigsaw', 'ladder', 'clamps'],
-    hardware: ['exterior-screws-5lb', 'structural-screws-50'],
+    hardware: ['exterior-screws-5lb', 'structural-screws-50', 'sheathing-nails-8d-1lb'],
     partIds: wallSheathingPartIds,
     dependsOn: [wallsStep],
     checkMeasurement: 'Sheathing seams fall on framing (studs/plates/blocking), 1/8 in panel gaps, no unsupported panel edges, door opening aligned with rough framing.',
@@ -591,7 +591,7 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
     title: 'Sheathe gable ends',
     instruction: `Cut two ${frameW.toFixed(3)} in wide x ${rise.toFixed(3)} in tall gable triangles from the listed OSB blanks, or measure each gable in place and transfer the angle. Fasten to the end studs and top plate with 1/8 in edge setbacks.`,
     tools: ['circular-saw', 'jigsaw', 'drill-driver', 'tape-measure', 'square', 'level'],
-    hardware: ['exterior-screws-5lb'],
+    hardware: ['exterior-screws-5lb', 'sheathing-nails-8d-1lb'],
     partIds: gableParts,
     dependsOn: [wallsStep],
     checkMeasurement: `Gable peak centered at ridge (x = 0), ridge height ${(wallTop + rise).toFixed(3)} in above floor top; both gables match.`,
@@ -717,6 +717,8 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   b.addItem({ itemKey: 'roofing-underlayment-roll', qty: feltRolls, description: `Roofing underlayment for ${ctxName}`, moduleId: ctx.componentId });
   b.addItem({ itemKey: 'drip-edge-10ft', qty: dripSticks, description: `Drip edge for ${ctxName} (${dripEdgeLen.toFixed(0)} in)`, moduleId: ctx.componentId });
   b.addItem({ itemKey: 'exterior-caulk-tube', qty: 2, description: `Exterior sealant for ${ctxName}`, moduleId: ctx.componentId });
+  // Wall/trim assembly adhesive referenced by the wall step (previously listed as hardware without a matching demand line).
+  b.addItem({ itemKey: 'wood-glue-16oz', qty: 1, description: `Exterior-rated wood glue / adhesive for ${ctxName} wall plates and trim (confirm exterior rating)`, moduleId: ctx.componentId });
 
   // -------------------------------------------------------------------------
   // Explicit fastener / connection takeoff (Round 2)
@@ -782,13 +784,17 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
     });
   }
   // Roof framing nails (10d) + an explicit unresolved connector note for ridge/plate uplift.
-  const rafterNailCount = 2 * roofRafterCount * 2 + roofRafterCount * 2; // 2 nails each rafter end (plate + ridge) × 2 ends
+  // Count each physical rafter end once: 2 rafters per bay × roofRafterCount positions, each rafter
+  // has 2 ends (plate + ridge), and the provisional planning arithmetic uses 2 nails per end.
+  const roofRafterPieces = 2 * roofRafterCount;
+  const rafterEndCount = 2 * roofRafterPieces;
+  const rafterNailCount = 2 * rafterEndCount; // 2 nails per rafter end (provisional planning arithmetic only)
   const framing10Boxes = Math.ceil(rafterNailCount / 65); // 10d common ≈ 65/lb (planning assumption)
   if (framing10Boxes > 0) {
     b.addItem({
       itemKey: 'framing-nails-10d-1lb',
       qty: framing10Boxes,
-      description: `10d common nails, 1 lb (≈65 nails planning): ${rafterNailCount} planned nails for ${2 * roofRafterCount} rafter ends at plates/ridge (2 per end). Toe-nailing is a gravity planning allowance only; uplift connectors (e.g., listed ties/hangers) and local high-wind requirements are UNRESOLVED.`,
+      description: `10d common nails, 1 lb (≈65 nails planning, PROVISIONAL): ${rafterNailCount} planned nails for ${roofRafterPieces} rafters × 2 ends = ${rafterEndCount} rafter ends at plates/ridge (2 per end). This is a synthetic two-per-end allowance, NOT a manufacturer or code nailing schedule. Uplift connectors (e.g., listed ties/hangers) and local high-wind requirements are UNRESOLVED.`,
       moduleId: ctx.componentId,
     });
   }
@@ -798,7 +804,7 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
     'code',
     'Fastener takeoff is a planning allowance — connection schedule and uplift path unresolved',
     `Shopping now includes explicit fasteners: ${sheathingBoxes} lb-box(es) sheathing nails (${totalSheathingFasteners} planned), ${roofingNailBoxes} lb-box(es) roofing nails (${shingleNailCount} planned), ${deckScrewBoxes} box(es) 5 lb exterior deck screws (${deckFastenerCount} planned), ${Math.ceil((joistSkidConnections * 2) / 50)} box(es) structural screws (${joistSkidConnections * 2} planned), ${framing16Boxes} lb-box(es) 16d framing nails (${framing16Count} planned) and ${framing10Boxes} lb-box(es) 10d nails (${rafterNailCount} planned). Quantities assume 6 in perimeter / 12 in field sheathing spacing and stated nails-per-pound. These are not engineered connector schedules: ridge/rafter-to-plate uplift connectors, bottom-plate anchor bolts, and continuous load path remain UNRESOLVED and must be selected for the site/wind exposure.`,
-    { sheathingFasteners: totalSheathingFasteners, sheathingBoxes, roofingNails: shingleNailCount, roofingNailBoxes, deckFasteners: deckFastenerCount, deckScrewBoxes, structuralScrews: joistSkidConnections * 2, structuralScrewBoxes: Math.ceil((joistSkidConnections * 2) / 50), framing16: framing16Count, framing16Boxes, framing10: rafterNailCount, framing10Boxes },
+    { sheathingFasteners: totalSheathingFasteners, sheathingBoxes, roofingNails: shingleNailCount, roofingNailBoxes, deckFasteners: deckFastenerCount, deckScrewBoxes, structuralScrews: joistSkidConnections * 2, structuralScrewBoxes: Math.ceil((joistSkidConnections * 2) / 50), framing16: framing16Count, framing16Boxes, framing10: rafterNailCount, framing10Boxes, roofRafterPieces, rafterEndCount, framing10Status: 'provisional' },
   );
 
   const roofStep = b.addStep({
@@ -806,7 +812,7 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
     title: 'Build gable roof framing, sheathing and covering',
     instruction: `Cut ${2 * rafterPositions.length} rafters at ${slopeLen.toFixed(3)} in along the top edge (or measure in place) and notch/seat them on the doubled top plates. Install the ${rafterNominal} ridge board on temporary props, then rafters at ${rafterSpacing} in o.c. with a ridge/rafter connector at each rafter. Sheathe each slope with ${nStrips} full-width OSB strips running from ridge to eave, crosscut to slope length ${slopeLen.toFixed(3)} in, keeping 1/8 in gaps. Cover with underlayment, drip edge, and architectural shingles in accordance with the shingle manufacturer's installation instructions for a ${(pitch * 12).toFixed(1)}:12 slope.`,
     tools: ['circular-saw', 'drill-driver', 'hammer', 'tape-measure', 'square', 'level', 'ladder', 'chalk line', 'sawhorses', 'caulk-gun'],
-    hardware: ['structural-screws-50', 'exterior-screws-5lb', 'architectural-shingles-bundle', 'roofing-underlayment-roll', 'drip-edge-10ft', 'exterior-caulk-tube'],
+    hardware: ['structural-screws-50', 'exterior-screws-5lb', 'architectural-shingles-bundle', 'roofing-underlayment-roll', 'drip-edge-10ft', 'exterior-caulk-tube', 'framing-nails-10d-1lb', 'sheathing-nails-8d-1lb', 'roofing-nails-1lb'],
     partIds: [roofPanelPart, rafterPart, ridgePart],
     dependsOn: [p('sheathing'), p('gables')],
     checkMeasurement: `Ridge centered over footprint; slope length ${slopeLen.toFixed(3)} in; sheathing extends ${ovSide.toFixed(1)} in past wall line at eave; rake overhang ${actualRakeOverhang.toFixed(2)} in each gable; roof area approx. ${roofArea.toFixed(1)} sq ft.`,
@@ -848,13 +854,17 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   b.addItem({ itemKey: 'utility-pull', qty: 1, description: `Door pull for ${ctxName}`, moduleId: ctx.componentId });
   b.addItem({ itemKey: 'flashing-roll-4in', qty: 1, description: `Flashing tape / sill protection allowance for ${ctxName}`, moduleId: ctx.componentId });
 
-  const jambPart = b.linearPart(`${ctxName} door side trim / jamb boards (1x4)`, 'lumber', '1x4', doorHeight, 2, { id: p('door-jambs'), installStepId: p('door') });
-  const headTrimPart = b.linearPart(`${ctxName} door head trim (1x4)`, 'lumber', '1x4', doorWidth + 7.5, 1, { id: p('door-head-trim'), installStepId: p('door') });
+  // Finished door casing is 1x2 nominal (actual 0.75 x 1.5 in) and matches the modelled trim solids
+  // and cut lengths exactly: jambs flank the opening without intruding on clear width; the head
+  // spans across both jambs (doorWidth + 2 x 1.5 in).
+  const TRIM_W = 1.5;
+  const jambPart = b.linearPart(`${ctxName} door side trim / jamb boards (1x2)`, 'lumber', '1x2', doorHeight, 2, { id: p('door-jambs'), installStepId: p('door') });
+  const headTrimPart = b.linearPart(`${ctxName} door head trim (1x2)`, 'lumber', '1x2', doorWidth + 2 * TRIM_W, 1, { id: p('door-head-trim'), installStepId: p('door') });
   b.addSolid({ id: p('s-door'), name: 'Exterior shed door', role: 'door', center: [doorOffset, floorTop + doorHeight / 2, (doorZ0 + doorZ1) / 2], size: [doorWidth, doorHeight, doorThick], color: '#b78454', weightLb: 52, partIds: [] });
   for (const sx of [-1, 1]) {
-    b.addSolid({ id: p(`s-door-jamb-${sx < 0 ? 'l' : 'r'}`), name: 'Door side trim', role: 'trim', center: [doorOffset + sx * (doorWidth / 2 + 1.0), floorTop + doorHeight / 2, -D / 2 - 0.375], size: [2.0, doorHeight, 0.75], color: '#e2d8c6', weightLb: 2.2, partIds: [jambPart] });
+    b.addSolid({ id: p(`s-door-jamb-${sx < 0 ? 'l' : 'r'}`), name: 'Door side trim', role: 'trim', center: [doorOffset + sx * (doorWidth / 2 + TRIM_W / 2), floorTop + doorHeight / 2, -D / 2 - 0.375], size: [TRIM_W, doorHeight, 0.75], color: '#e2d8c6', weightLb: 1.7, partIds: [jambPart] });
   }
-  b.addSolid({ id: p('s-door-head'), name: 'Door head trim', role: 'trim', center: [doorOffset, floorTop + doorHeight + 1.0, -D / 2 - 0.375], size: [doorWidth + 4.0, 2.0, 0.75], color: '#e2d8c6', weightLb: 1.4, partIds: [headTrimPart] });
+  b.addSolid({ id: p('s-door-head'), name: 'Door head trim', role: 'trim', center: [doorOffset, floorTop + doorHeight + TRIM_W / 2, -D / 2 - 0.375], size: [doorWidth + 2 * TRIM_W, TRIM_W, 0.75], color: '#e2d8c6', weightLb: 1.1, partIds: [headTrimPart] });
   const hingeX = hingeLeft ? doorOffset - doorWidth / 2 : doorOffset + doorWidth / 2;
   const dir: 1 | -1 = hingeLeft ? 1 : -1;
   b.addMotion({
@@ -872,7 +882,7 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   const doorStep = b.addStep({
     id: p('door'),
     title: 'Install shed door, trim and flashing',
-    instruction: `Check the rough opening is plumb, square, and ${(2 * roughHalf).toFixed(2)} x ${doorTop.toFixed(2)} in. Set the purchased ${doorWidth} x ${doorHeight} in door${doorWidth === 36 && doorHeight === 80 ? ' (catalog item is 36 x 80)' : ''} with the specified handing; shim hinges, leaving even reveals, and fasten the jamb through shims into framing. Flash the head and jambs, fit the 1x4 trim, and install the pull, hasp and exterior latch. Confirm the door swings ${doorAngle} deg outward without binding.`,
+    instruction: `Check the rough opening is plumb, square, and ${(2 * roughHalf).toFixed(2)} x ${doorTop.toFixed(2)} in. Set the purchased ${doorWidth} x ${doorHeight} in door${doorWidth === 36 && doorHeight === 80 ? ' (catalog item is 36 x 80)' : ''} with the specified handing; shim hinges, leaving even reveals, and fasten the jamb through shims into framing. Flash the head and jambs, fit the 1x2 trim (actual 0.75 x 1.5 in) around the opening without intruding on the clear width, and install the pull, hasp and exterior latch. Confirm the door swings ${doorAngle} deg outward without binding.`,
     tools: ['drill-driver', 'level', 'square', 'tape-measure', 'caulk-gun', 'jigsaw'],
     hardware: ['exterior-door-36x80', 'utility-hinge-pair', 'hasp-latch', 'utility-pull', 'flashing-roll-4in', 'exterior-caulk-tube'],
     partIds: [jambPart, headTrimPart],

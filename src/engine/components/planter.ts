@@ -15,6 +15,9 @@ export const PLANTER_FIELDS: ParamField[] = [
 
 export function buildPlanter(params: Record<string, unknown>, ctx: GenContext): BuildResult {
   const b = new Builder(ctx);
+  // Frame/slat/bottom fasteners named by the assembly steps must be real demand lines.
+  b.addItem({ itemKey: 'exterior-screws-5lb', qty: 1, description: `Exterior coated screws (5 lb box planning allowance) for ${ctx.componentName} walls and bottom slats`, moduleId: ctx.componentId });
+  b.addItem({ itemKey: 'exterior-glue-16oz', qty: 1, description: `Exterior waterproof wood glue for ${ctx.componentName} joints`, moduleId: ctx.componentId });
   const L = b.num(params, 'length', 48, 24, 144);
   const Wd = b.num(params, 'width', 18, 12, 48);
   const H = b.num(params, 'height', 20, 10, 48);

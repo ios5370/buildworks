@@ -1,6 +1,9 @@
 import type {
   AssumptionItem,
   ConnectionIntent,
+  EnvelopeConfig,
+  EnvelopeDefectCode,
+  EnvelopeLayer,
   FloorBuildUpConfig,
   FloorBuildUpLayer,
   MaterialOverride,
@@ -21,6 +24,7 @@ import { newId } from './evaluate';
 import { EXISTING_OBJECT_PRESETS, existingObjectFromPreset, DEFAULT_TOOL_IDS, TOOL_CATALOG } from './catalog';
 import { instantiateLibraryItem } from './library';
 import { shedRoofDepthFor } from './shedSearch';
+import { buildEnvelopePreset, type EnvelopePresetKey } from './envelope';
 
 export type Operation =
   | { op: 'rename'; name: string }
@@ -69,7 +73,16 @@ export type Operation =
   | { op: 'removeConnectionIntent'; intentId: string }
   | { op: 'setMaterialOverride'; override: MaterialOverride }
   | { op: 'removeMaterialOverride'; overrideId: string }
-  | { op: 'reconcileShoppingTicks'; ticks: Record<string, ShoppingProgress>; fingerprint: string };
+  | { op: 'reconcileShoppingTicks'; ticks: Record<string, ShoppingProgress>; fingerprint: string }
+  | { op: 'applyEnvelopePreset'; preset: EnvelopePresetKey }
+  | { op: 'setEnvelope'; patch: Partial<EnvelopeConfig> }
+  | { op: 'updateEnvelopeLayer'; layerId: string; patch: Partial<EnvelopeLayer> }
+  | { op: 'addEnvelopeLayer'; layer: EnvelopeLayer }
+  | { op: 'removeEnvelopeLayer'; layerId: string }
+  | { op: 'setEnvelopeDefect'; code: EnvelopeDefectCode; active: boolean; layerId?: string; note?: string }
+  | { op: 'setPlanterWater'; patch: Partial<NonNullable<EnvelopeConfig['planter']>> }
+  | { op: 'setContinuousInsulation'; system: 'wall' | 'roof'; thicknessIn: number; rPerIn?: number }
+  | { op: 'removeEnvelope' };
 
 export interface OperationContext {
   library?: LibraryItem[];
@@ -687,6 +700,134 @@ export function applyOperations(projectInput: Project, ops: Operation[], ctx: Op
           changes.push(`Reconciled ${n} offline shopping tick(s) from ${fp.slice(0, 28)}${fp.length > 28 ? '…' : ''}`);
           break;
         }
+        case 'applyEnvelopePreset': {
+          const allowed: EnvelopePresetKey[] = ['shed-unconditioned', 'shed-intermittent-workshop', 'shed-conditioned-workshop', 'planter-free-draining', 'planter-water-retaining', 'planter-self-watering', 'deck-box-weather'];
+          if (!allowed.includes(operation.preset)) throw new Error(`Unknown envelope preset "${operation.preset}".`);
+          project.envelope = buildEnvelopePreset(project, operation.preset);
+          changes.push(`Applied envelope/water preset "${operation.preset}" (${project.envelope.layers.length} layers; assumptions visible; preview before committing)`);
+          break;
+        }
+        case 'setEnvelope': {
+          const cur: EnvelopeConfig = project.envelope ? structuredClone(project.envelope) : buildEnvelopePreset(project, 'shed-unconditioned');
+          const patch = operation.patch ?? {};
+          if (patch.layers) {
+            for (const l of patch.layers) validateEnvelopeLayer(l);
+            cur.layers = structuredClone(patch.layers);
+          }
+          if (patch.defects) {
+            for (const d of patch.defects) if (!d || !d.code) throw new Error('Envelope defect needs a code.');
+            cur.defects = structuredClone(patch.defects);
+          }
+          if (patch.use) cur.use = patch.use;
+          if (patch.conditioned !== undefined) cur.conditioned = !!patch.conditioned;
+          if (patch.climateZone !== undefined) cur.climateZone = String(patch.climateZone);
+          if (patch.interiorTempF !== undefined) cur.interiorTempF = num(patch.interiorTempF, 'Interior temperature', { min: -40, max: 130 });
+          if (patch.exteriorTempF !== undefined) cur.exteriorTempF = num(patch.exteriorTempF, 'Exterior temperature', { min: -80, max: 150 });
+          if (patch.interiorRhPct !== undefined) cur.interiorRhPct = num(patch.interiorRhPct, 'Interior RH', { min: 1, max: 100 });
+          if (patch.exteriorRhPct !== undefined) cur.exteriorRhPct = num(patch.exteriorRhPct, 'Exterior RH', { min: 1, max: 100 });
+          if (patch.roofVentilation !== undefined) cur.roofVentilation = patch.roofVentilation;
+          if (patch.wallPressureTreatment !== undefined) cur.wallPressureTreatment = patch.wallPressureTreatment;
+          if (patch.assumptions) cur.assumptions = patch.assumptions.map(String);
+          if (patch.requiredAccessories) cur.requiredAccessories = structuredClone(patch.requiredAccessories);
+          if (patch.planter) cur.planter = { ...(cur.planter ?? { mode: 'free-draining' }), ...patch.planter };
+          if (patch.notes !== undefined) cur.notes = String(patch.notes);
+          project.envelope = cur;
+          changes.push('Updated envelope assumptions/configuration; water and thermal findings will be recalculated from the same model');
+          break;
+        }
+        case 'updateEnvelopeLayer': {
+          if (!project.envelope) throw new Error('No envelope configuration exists on this project. Apply a preset first.');
+          const idx = project.envelope.layers.findIndex((l) => l.id === operation.layerId);
+          if (idx < 0) throw new Error(`Envelope layer "${operation.layerId}" not found.`);
+          const merged = { ...project.envelope.layers[idx], ...operation.patch, id: project.envelope.layers[idx].id };
+          validateEnvelopeLayer(merged);
+          project.envelope.layers[idx] = merged;
+          const bits: string[] = [];
+          if (operation.patch.present !== undefined) bits.push(merged.present ? 'present' : 'physically REMOVED');
+          if (operation.patch.thicknessIn !== undefined) bits.push(`thickness ${merged.thicknessIn} in`);
+          if (operation.patch.coveragePct !== undefined) bits.push(`coverage ${merged.coveragePct}%`);
+          if (operation.patch.rPerIn !== undefined) bits.push(`R ${merged.rPerIn}/in`);
+          if (operation.patch.perms !== undefined) bits.push(`perms ${merged.perms ?? 'unknown'}`);
+          if (operation.patch.purchaseKey !== undefined) bits.push(`purchase ${merged.purchaseKey ?? 'none'}`);
+          changes.push(`Envelope layer "${merged.name}" updated${bits.length ? `: ${bits.join(', ')}` : ''}`);
+          break;
+        }
+        case 'addEnvelopeLayer': {
+          const l = structuredClone(operation.layer);
+          validateEnvelopeLayer(l);
+          if (!project.envelope) project.envelope = { ...buildEnvelopePreset(project, project.blueprintId.startsWith('planter') ? 'planter-free-draining' : 'shed-unconditioned'), layers: [] };
+          if (project.envelope.layers.some((x) => x.id === l.id)) throw new Error(`Envelope layer id "${l.id}" already exists.`);
+          project.envelope.layers.push(l);
+          changes.push(`Added envelope layer "${l.name}" (${l.system}, ${l.thicknessIn} in, ${l.role}, ${l.present ? 'present' : 'removed'})`);
+          break;
+        }
+        case 'removeEnvelopeLayer': {
+          if (!project.envelope) throw new Error('No envelope configuration exists on this project.');
+          const found = project.envelope.layers.find((l) => l.id === operation.layerId);
+          if (!found) throw new Error(`Envelope layer "${operation.layerId}" not found.`);
+          project.envelope.layers = project.envelope.layers.filter((l) => l.id !== operation.layerId);
+          project.envelope.defects = project.envelope.defects.map((d) => d.layerId === operation.layerId ? { ...d, active: false } : d);
+          changes.push(`Removed envelope layer "${found.name}" from the configuration (use present=false for a physical-removal preview instead)`);
+          break;
+        }
+        case 'setEnvelopeDefect': {
+          if (!project.envelope) throw new Error('No envelope configuration exists on this project.');
+          const allowedDefects: EnvelopeDefectCode[] = ['reverse-lap', 'blocked-drain', 'missing-corner-insulation', 'discontinuous-air-layer', 'closed-vent-path', 'missing-head-flashing', 'blocked-weep', 'missing-wrb', 'exposed-end-grain'];
+          if (!allowedDefects.includes(operation.code)) throw new Error(`Unknown envelope defect code "${operation.code}".`);
+          const list = [...project.envelope.defects];
+          const idx = list.findIndex((d) => d.code === operation.code);
+          const next = { code: operation.code, active: !!operation.active, layerId: operation.layerId ?? (idx >= 0 ? list[idx].layerId : undefined), note: operation.note ?? (idx >= 0 ? list[idx].note : undefined) };
+          if (idx >= 0) list[idx] = next; else list.push(next);
+          project.envelope.defects = list;
+          changes.push(`Envelope defect "${operation.code}" ${next.active ? 'SEEDED/ACTIVE' : 'repaired/inactive'}${next.layerId ? ` on ${next.layerId}` : ''}`);
+          break;
+        }
+        case 'setPlanterWater': {
+          if (!project.envelope) project.envelope = buildEnvelopePreset(project, project.blueprintId.startsWith('deckbox') ? 'deck-box-weather' : 'planter-free-draining');
+          const merged = { ...(project.envelope.planter ?? { mode: 'free-draining' }), ...operation.patch };
+          if (!['free-draining', 'water-retaining', 'self-watering'].includes(merged.mode)) throw new Error('Planter water mode must be free-draining, water-retaining or self-watering.');
+          for (const k of ['overflowHeightIn', 'reservoirDepthIn', 'freeboardIn'] as const) if (merged[k] !== undefined) (merged as any)[k] = num(merged[k], k, { min: 0, max: 60 });
+          project.envelope.planter = merged;
+          changes.push(`Planter/container water mode: ${merged.mode}${merged.impermeableLiner ? ' with impermeable liner' : ''}${merged.overflowBlocked ? ' (overflow BLOCKED)' : ''}${merged.leakNearWood ? ' (leak near wood)' : ''}`);
+          break;
+        }
+        case 'setContinuousInsulation': {
+          const system = operation.system;
+          if (system !== 'wall' && system !== 'roof') throw new Error('Continuous insulation system must be wall or roof.');
+          const thickness = num(operation.thicknessIn, 'Continuous insulation thickness', { min: 0, max: 6 });
+          if (!project.envelope) throw new Error('Apply an envelope preset before adding continuous insulation.');
+          const existingIdx = project.envelope.layers.findIndex((l) => l.system === system && l.role === 'continuous-insulation');
+          if (thickness <= 1e-9) {
+            project.envelope.layers = project.envelope.layers.filter((l) => !(l.system === system && l.role === 'continuous-insulation'));
+            changes.push(`Removed continuous insulation from ${system}`);
+            break;
+          }
+          const rPerIn = operation.rPerIn !== undefined ? num(operation.rPerIn, 'R per inch', { min: 0.5, max: 12 }) : 3.85;
+          let purchaseKey = 'eps-rigid-1in-4x8';
+          let coverage = 32;
+          let unitNote = '1 in EPS board nominal';
+          if (thickness > 1.25 && thickness <= 2.25) { purchaseKey = 'eps-rigid-2in-4x8'; unitNote = '2 in EPS board nominal'; }
+          else if (thickness > 2.25) { purchaseKey = 'eps-rigid-2in-4x8'; unitNote = 'multiple 2 in EPS layers (quantity assumes 2-layer build-up; confirm fastening and code)'; }
+          const layer: EnvelopeLayer = {
+            id: `${system}-continuous-insulation`, name: `Exterior continuous EPS insulation, ${thickness} in (${unitNote})`, system, material: 'EPS rigid foam', thicknessIn: thickness, rPerIn, perms: 1.8, role: 'continuous-insulation', present: true, coveragePct: 100,
+            purchaseKey: thickness <= 2.25 ? purchaseKey : purchaseKey, coverageSqFt: coverage, wasteFactor: thickness > 2.25 ? (1.1 * Math.ceil(thickness / 2)) : 1.1, source: 'catalog',
+            notes: 'Exterior continuous insulation screening layer. Confirm product R-value, permeance, ignition/thermal barrier, fastening, and opening/cladding/eave detailing. Adding this layer shifts openings/cladding/roof edge by its thickness.',
+          };
+          if (existingIdx >= 0) project.envelope.layers[existingIdx] = layer;
+          else {
+            const sheathingIdx = project.envelope.layers.findIndex((l) => l.system === system && (l.role === 'sheathing' || l.role === 'structure'));
+            const insertAt = sheathingIdx >= 0 ? sheathingIdx : project.envelope.layers.length;
+            project.envelope.layers.splice(insertAt, 0, layer);
+          }
+          changes.push(`Continuous insulation on ${system} set to ${thickness} in EPS (R-${(thickness * rPerIn).toFixed(1)} nominal, ${purchaseKey}); opening/edge/cladding adjustments flagged`);
+          break;
+        }
+        case 'removeEnvelope': {
+          if (!project.envelope) throw new Error('No envelope configuration to remove.');
+          delete project.envelope;
+          changes.push('Removed envelope/water configuration from the project');
+          break;
+        }
         default:
           throw new Error(`Unsupported operation "${(operation as { op: string }).op}".`);
       }
@@ -696,6 +837,23 @@ export function applyOperations(projectInput: Project, ops: Operation[], ctx: Op
     }
   });
   return { project, added, changes };
+}
+
+function validateEnvelopeLayer(l: EnvelopeLayer): void {
+  if (!l || typeof l !== 'object') throw new Error('Envelope layer must be an object.');
+  if (!l.id || !/^[a-zA-Z0-9_.:-]+$/.test(l.id)) throw new Error('Envelope layer id is missing or contains invalid characters.');
+  if (!l.name || !String(l.name).trim()) throw new Error(`Envelope layer "${l.id}" needs a name.`);
+  if (!['wall', 'roof', 'floor', 'container'].includes(l.system)) throw new Error(`Envelope layer "${l.id}" has an invalid system.`);
+  if (!['structure', 'sheathing', 'wrb', 'drainage-plane', 'air-barrier', 'vapor-control', 'insulation', 'continuous-insulation', 'cladding', 'interior-finish', 'roof-covering', 'underlayment', 'flashing', 'vent-path', 'capillary-break', 'other'].includes(l.role)) throw new Error(`Envelope layer "${l.id}" has an invalid role.`);
+  l.thicknessIn = num(l.thicknessIn, `${l.name} thickness`, { min: 0, max: 48 });
+  l.rPerIn = num(l.rPerIn, `${l.name} R per inch`, { min: 0, max: 20 });
+  if (l.perms !== undefined && l.perms !== null) l.perms = num(l.perms, `${l.name} vapor permeability`, { min: 0, max: 5000 });
+  if (l.coveragePct !== undefined) l.coveragePct = num(l.coveragePct, `${l.name} coverage`, { min: 0, max: 100 });
+  if (l.framingFraction !== undefined) l.framingFraction = num(l.framingFraction, `${l.name} framing fraction`, { min: 0, max: 0.6 });
+  if (l.coverageSqFt !== undefined && l.coverageSqFt <= 0) throw new Error(`${l.name} coverageSqFt must be positive.`);
+  if (l.wasteFactor !== undefined) l.wasteFactor = num(l.wasteFactor, `${l.name} waste factor`, { min: 1, max: 3 });
+  if (l.purchaseKey !== undefined && l.purchaseKey !== null && !String(l.purchaseKey).trim()) throw new Error(`${l.name} purchaseKey must be non-empty when provided.`);
+  if (typeof l.present !== 'boolean') throw new Error(`${l.name} present must be true or false.`);
 }
 
 function cloneAssemblyNodes(nodes: DesignNode[]): DesignNode[] {

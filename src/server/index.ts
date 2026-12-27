@@ -64,6 +64,12 @@ export function createApp(store: Store) {
   const inventory = () => store.state.inventory;
   const catalog = () => store.state.catalog;
   const analyze = (p: Project): Analysis => analyzeProject(p, inventory(), catalog());
+// Analysis memo keyed by project revision + inventory/catalog content. Shed candidate search is
+// expensive; repeated operation/preview/diff calls on the same frozen inputs reuse the result.
+const analysisMemo = new Map<string, Analysis>();
+function hashText(s: string): string { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return `${s.length}:${h.toString(16)}`; }
+function analyzeKey(p: Project): string { return `${p.id}|${p.revisionNumber}|${p.updatedAt}|${hashText(JSON.stringify(inventory()))}|${hashText(JSON.stringify(catalog()))}`; }
+function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hit = analysisMemo.get(k); if (hit) return hit; const a = analyze(p); analysisMemo.set(k, a); if (analysisMemo.size > 24) { const first = analysisMemo.keys().next().value; if (first) analysisMemo.delete(first); } return a; }
   const getProjectOr404 = (req: Request, res: Response): Project | undefined => {
     const p = store.getProject(String(req.params.id));
     if (!p) {
@@ -108,7 +114,7 @@ export function createApp(store: Store) {
       if (!blueprintId) throw new Error('blueprintId is required.');
       const project = createProjectFromBlueprint({ blueprintId: String(blueprintId), name: typeof name === 'string' ? name : undefined, category: typeof category === 'string' ? category : undefined });
       const stored = store.addNewProject(project, 'Created from blueprint');
-      res.status(201).json({ project: stored, analysis: analyze(stored) });
+      res.status(201).json({ project: stored, analysis: cachedAnalyze(stored) });
     } catch (e) {
       next(e);
     }
@@ -120,7 +126,7 @@ export function createApp(store: Store) {
       if (!p) return;
       if (p.locked) throw new Error('Project is locked. Unlock it before saving edits.');
       const nextProject = { ...p, ...(req.body?.project ?? {}), locked: false };
-      const analysis = analyze(nextProject);
+      const analysis = cachedAnalyze(nextProject);
       const committed = store.commitProject(nextProject, { expectedBaseRevision: p.revisionNumber, label: 'Direct save', summary: ['Saved project edits'], analysis });
       res.json({ project: committed.project, revision: committed.revision, analysis: { ...analysis, revisionNumber: committed.project.revisionNumber } });
     } catch (e) {
@@ -156,10 +162,11 @@ export function createApp(store: Store) {
       if (!Array.isArray(ops)) throw new Error('operations must be an array.');
       const baseRev = req.body?.baseRevision !== undefined ? Number(req.body.baseRevision) : p.revisionNumber;
       const applied = applyOperations(p, ops, { library: store.state.library, catalog: catalog(), inventory: inventory() });
-      const nextAnalysis = analyze(applied.project);
-      const prevAnalysis = analyze(p);
+      const nextAnalysis = cachedAnalyze(applied.project);
+      const prevAnalysis = cachedAnalyze(p);
       const committed = store.commitProject({ ...applied.project, lastChangeSummary: applied.changes }, { expectedBaseRevision: baseRev, label: req.body?.label || 'Structured edit', summary: applied.changes, analysis: nextAnalysis });
-      const finalAnalysis = analyze(committed.project);
+      const finalAnalysis = nextAnalysis;
+      analysisMemo.set(analyzeKey(committed.project), finalAnalysis);
       const diff = diffStates({ project: p, analysis: prevAnalysis }, { project: committed.project, analysis: finalAnalysis });
       res.json({ project: committed.project, revision: committed.revision, analysis: finalAnalysis, changes: applied.changes, added: applied.added, diff });
     } catch (e) {
@@ -176,7 +183,7 @@ export function createApp(store: Store) {
       if (!Array.isArray(ops)) throw new Error('operations must be an array.');
       const baseRev = req.body?.baseRevision !== undefined ? Number(req.body.baseRevision) : p.revisionNumber;
       if (baseRev !== p.revisionNumber) throw new Error(`Preview base revision ${baseRev} is stale; project is at revision ${p.revisionNumber}. Reload the preview from current state.`);
-      const prev = analyze(p);
+      const prev = cachedAnalyze(p);
       const preview = computePreview(p, prev, ops, previewCtx());
       const token = `pv_${crypto.randomUUID().slice(0, 10)}`;
       const label = String(req.body?.label || 'What-if preview');
@@ -205,9 +212,9 @@ export function createApp(store: Store) {
       const rec = previews.get(String(req.params.token));
       if (!rec || rec.projectId !== p.id) throw new Error('Preview not found or expired. Create it again before committing.');
       if (p.revisionNumber !== rec.baseRevision) throw new Error(`Preview conflict: it was based on revision ${rec.baseRevision}, but the project is now at revision ${p.revisionNumber}. Nothing was committed; discard and preview again.`);
-      const prev = analyze(p);
+      const prev = cachedAnalyze(p);
       const committed = store.commitProject({ ...rec.project, lastChangeSummary: rec.changes }, { expectedBaseRevision: rec.baseRevision, label: rec.label, summary: rec.changes, analysis: rec.analysis });
-      const analysis = analyze(committed.project);
+      const analysis = cachedAnalyze(committed.project);
       const diff = diffStates({ project: p, analysis: prev }, { project: committed.project, analysis });
       previews.delete(rec.token);
       res.json({ project: committed.project, revision: committed.revision, analysis, changes: rec.changes, diff, committed: true, token: rec.token });
@@ -230,7 +237,7 @@ export function createApp(store: Store) {
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
-      const a = analyze(p);
+      const a = cachedAnalyze(p);
       const alts = generateAlternatives(p, a, store.state.inventory, catalog()).map(({ preview, analysis, diff, ...rest }) => rest);
       res.json({ revisionNumber: p.revisionNumber, alternatives: alts, note: 'Alternatives are non-committing previews unless committed explicitly. Known checkout deltas exclude unknown-price lines; unknown prices never win as free.' });
     } catch (e) {
@@ -242,7 +249,7 @@ export function createApp(store: Store) {
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
-      const a = analyze(p);
+      const a = cachedAnalyze(p);
       const question = String(req.body?.question ?? '');
       const ctx = { selectedPartId: req.body?.selectedPartId, selectedSolidId: req.body?.selectedSolidId, purchaseKey: req.body?.purchaseKey };
       const answer = answerProjectQuestion(p, a, question, ctx);
@@ -257,7 +264,7 @@ export function createApp(store: Store) {
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
-      const a = analyze(p);
+      const a = cachedAnalyze(p);
       const ledger = ledgerFor(p, a);
       res.json({ projectId: p.id, revisionNumber: p.revisionNumber, journal: store.journalFor(p.id), ledger, summary: physicalSummary(ledger, p.id) });
     } catch (e) {
@@ -273,7 +280,7 @@ export function createApp(store: Store) {
       if (!Array.isArray(raw) || raw.length === 0) throw new Error('Provide one or more physical events.');
       const inputs = raw.map((e: PhysicalEventInput) => ({ ...e, projectId: p.id }));
       const result = store.appendJournal(p.id, inputs);
-      const a = analyze(p);
+      const a = cachedAnalyze(p);
       const ledger = ledgerFor(p, a);
       res.status(201).json({ appended: result.appended, duplicates: result.duplicates, journal: store.journalFor(p.id), ledger, summary: physicalSummary(ledger, p.id), message: `${result.appended.length} physical event(s) recorded${result.duplicates.length ? `; ${result.duplicates.length} duplicate import(s) ignored` : ''}. Design revisions were not changed.` });
     } catch (e) {
@@ -286,7 +293,7 @@ export function createApp(store: Store) {
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
-      const a = analyze(p);
+      const a = cachedAnalyze(p);
       const plan = planShortCutRecovery(p, a, store.journalFor(p.id), String(req.params.shortEventId), store.state.inventory, catalog());
       res.json({ plan, revisionNumber: p.revisionNumber });
     } catch (e) {
@@ -299,7 +306,7 @@ export function createApp(store: Store) {
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
-      const a = analyze(p);
+      const a = cachedAnalyze(p);
       const ledger = ledgerFor(p, a);
       const allEvents = [...(store.state.journal ?? [])];
       const plan = planShortCutRecovery(p, a, store.journalFor(p.id), String(req.params.shortEventId), store.state.inventory, catalog());
@@ -322,7 +329,7 @@ export function createApp(store: Store) {
         payload: { shortEventId: plan.shortEventId, optionKind: opt.kind, optionId: opt.id, assetId: opt.assetId, inventoryId: opt.inventoryId, catalogKey: opt.catalogKey, extraPurchase: opt.kind === 'additional-purchase', extraPurchaseCost: opt.cost, extraPurchaseUnknownPrice: opt.unknownPrice, shortRequirement: plan.required },
       };
       const result = store.appendJournal(p.id, [evInput]);
-      const newAnalysis = analyze(p);
+      const newAnalysis = cachedAnalyze(p);
       const newLedger = ledgerFor(p, newAnalysis);
       res.status(201).json({ appended: result.appended, duplicates: result.duplicates, journal: store.journalFor(p.id), ledger: newLedger, summary: physicalSummary(newLedger, p.id), plan, message: `Recovery recorded: ${opt.label}. ${opt.kind === 'additional-purchase' ? 'This is an extra purchase plan — buy and record the part when acquired.' : 'The selected physical stock/offcut is now consumed and cannot be used twice.'}` });
     } catch (e) {
@@ -340,15 +347,15 @@ export function createApp(store: Store) {
       if (!ticks || typeof ticks !== 'object') throw new Error('Ticks object is required.');
       const fingerprint = String(req.body?.sourceId ?? req.body?.fingerprint ?? crypto.createHash('sha256').update(JSON.stringify(ticks)).digest('hex').slice(0, 16));
       if ((p.progress.appliedTickImports ?? []).includes(fingerprint)) {
-        res.json({ project: p, analysis: analyze(p), duplicate: true, applied: 0, message: `Tick import ${fingerprint} was already reconciled; nothing changed and no new revision was created.`, fingerprint });
+        res.json({ project: p, analysis: cachedAnalyze(p), duplicate: true, applied: 0, message: `Tick import ${fingerprint} was already reconciled; nothing changed and no new revision was created.`, fingerprint });
         return;
       }
-      const prev = analyze(p);
+      const prev = cachedAnalyze(p);
       const ops: Operation[] = [{ op: 'reconcileShoppingTicks', ticks: ticks as Record<string, any>, fingerprint }];
       const applied = applyOperations(p, ops, { library: store.state.library, catalog: catalog(), inventory: inventory() });
-      const nextAnalysis = analyze(applied.project);
+      const nextAnalysis = cachedAnalyze(applied.project);
       const committed = store.commitProject({ ...applied.project, lastChangeSummary: applied.changes }, { expectedBaseRevision: p.revisionNumber, label: 'Reconcile offline shopping ticks', summary: applied.changes, analysis: nextAnalysis });
-      const analysis = analyze(committed.project);
+      const analysis = cachedAnalyze(committed.project);
       res.json({ project: committed.project, revision: committed.revision, analysis, diff: diffStates({ project: p, analysis: prev }, { project: committed.project, analysis }), duplicate: false, applied: Object.keys(ticks).length, message: `Reconciled ${Object.keys(ticks).length} tick(s) as revision ${committed.revision.revisionNumber}; idempotency fingerprint ${fingerprint}. Design, quantities and inventory unchanged.`, fingerprint });
     } catch (e) {
       next(e);
@@ -359,13 +366,13 @@ export function createApp(store: Store) {
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
-      const before = { project: p, analysis: analyze(p) };
+      const before = { project: p, analysis: cachedAnalyze(p) };
       const result = store.undo(p.id);
       if (!result.project) {
         res.status(400).json({ error: result.message });
         return;
       }
-      const analysis = analyze(result.project);
+      const analysis = cachedAnalyze(result.project);
       res.json({ project: result.project, analysis, message: result.message, diff: diffStates(before, { project: result.project, analysis }) });
     } catch (e) {
       next(e);
@@ -376,13 +383,13 @@ export function createApp(store: Store) {
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
-      const before = { project: p, analysis: analyze(p) };
+      const before = { project: p, analysis: cachedAnalyze(p) };
       const result = store.redo(p.id);
       if (!result.project) {
         res.status(400).json({ error: result.message });
         return;
       }
-      const analysis = analyze(result.project);
+      const analysis = cachedAnalyze(result.project);
       res.json({ project: result.project, analysis, message: result.message, diff: diffStates(before, { project: result.project, analysis }) });
     } catch (e) {
       next(e);
@@ -404,13 +411,13 @@ export function createApp(store: Store) {
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
-      const before = { project: p, analysis: analyze(p) };
+      const before = { project: p, analysis: cachedAnalyze(p) };
       const target = store.listRevisions(p.id).find((r) => r.id === req.params.rev);
       if (!target) throw new Error('Revision not found.');
       // Restoring previews validation then commits the new revision.
-      const restoredAnalysis = analyze(target.snapshot);
+      const restoredAnalysis = cachedAnalyze(target.snapshot);
       const restored = store.restoreRevision(p.id, String(req.params.rev), { analysis: restoredAnalysis });
-      const analysis = analyze(restored.project);
+      const analysis = cachedAnalyze(restored.project);
       res.json({ project: restored.project, revision: restored.revision, analysis, diff: diffStates(before, { project: restored.project, analysis }) });
     } catch (e) {
       next(e);
@@ -425,9 +432,9 @@ export function createApp(store: Store) {
       const target = revId ? store.listRevisions(p.id).find((r) => r.id === revId || String(r.revisionNumber) === revId) : store.listRevisions(p.id).find((r) => r.revisionNumber === p.revisionNumber);
       if (revId && !target) throw new Error('Revision not found.');
       const base = target?.snapshot ?? p;
-      const analysis = analyze(base);
+      const analysis = cachedAnalyze(base);
       const fork = store.forkProject(p.id, { name: req.body?.name, revisionId: revId, analysis });
-      const forkAnalysis = analyze(fork.project);
+      const forkAnalysis = cachedAnalyze(fork.project);
       res.status(201).json({ project: fork.project, revision: fork.revision, analysis: forkAnalysis, message: `Forked "${p.name}" into "${fork.project.name}".` });
     } catch (e) {
       next(e);
@@ -438,7 +445,7 @@ export function createApp(store: Store) {
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
-      res.json(analyze(p));
+      res.json(cachedAnalyze(p));
     } catch (e) {
       next(e);
     }
@@ -485,7 +492,7 @@ export function createApp(store: Store) {
       const name = String(req.body?.name ?? '').trim();
       if (!nodeIds.length) throw new Error('Select at least one top-level module/assembly to save.');
       if (!name) throw new Error('Assembly name is required.');
-      const analysis = analyze(p);
+      const analysis = cachedAnalyze(p);
       const snapshot = createLibrarySnapshot(p, analysis, { name, description: req.body?.description ? String(req.body.description) : undefined, tags: Array.isArray(req.body?.tags) ? req.body.tags.map(String) : undefined, nodeIds });
       const stored = store.addLibrary(snapshot);
       res.status(201).json({ item: stored, message: `Saved reusable assembly "${stored.name}" (${stored.dims.width.toFixed(1)} x ${stored.dims.depth.toFixed(1)} x ${stored.dims.height.toFixed(1)} in, ${stored.weightLb.toFixed(1)} lb).` });
@@ -519,12 +526,12 @@ export function createApp(store: Store) {
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
-      const analysis = analyze(p);
+      const analysis = cachedAnalyze(p);
       if (analysis.counts.errors > 0) throw new Error('Resolve red validation errors before deducting stock from inventory.');
       if (analysis.inventory.unmakeable.length) throw new Error('Cannot deduct inventory while parts are unmakeable.');
       const updated = inventory().map((it) => ({ ...it, qty: Math.max(0, analysis.inventory.inventoryRemaining[it.id] ?? it.qty) }));
       store.setInventory(updated);
-      res.json({ inventory: store.state.inventory, analysis: analyze(p), message: 'Deducted sheets/boards and hardware used by this revision from shop inventory. Cut-offs are not added back automatically; add usable offcuts as new stock rows if you want them counted.' });
+      res.json({ inventory: store.state.inventory, analysis: cachedAnalyze(p), message: 'Deducted sheets/boards and hardware used by this revision from shop inventory. Cut-offs are not added back automatically; add usable offcuts as new stock rows if you want them counted.' });
     } catch (e) {
       next(e);
     }
@@ -581,7 +588,7 @@ export function createApp(store: Store) {
   const revAnalysis = (req: Request, res: Response): { p: Project; a: Analysis } | undefined => {
     const p = getProjectOr404(req, res);
     if (!p) return undefined;
-    return { p, a: analyze(p) };
+    return { p, a: cachedAnalyze(p) };
   };
 
   app.get('/api/projects/:id/report.md', (req, res, next) => {

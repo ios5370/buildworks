@@ -4,6 +4,7 @@
  */
 import type { Analysis, CutBin, PartReq, Project } from './types';
 import type { PhysicalLedger } from './physical';
+import { buildPartUnitMappings, unitIndexFromUnit, type PartUnitMapping } from './unitMapping';
 
 export interface BomCutLine {
   id: string;
@@ -26,6 +27,7 @@ export interface BomSegment {
   hardwares: string[];
   binId: string;
   binLabel: string;
+  stockId?: string;
   binSource: 'inventory' | 'purchase';
   stockKind: 'sheet' | 'linear';
   stockDims: { widthIn: number; lengthIn: number; thicknessIn?: number; nominal?: string; material: string };
@@ -43,10 +45,18 @@ export interface BomSegment {
   kerfIn: number;
   physicalStatus: string;
   physicalEventIds: string[];
+  /** Actual modelled solid ids for this exact cut unit (not merely the shared part definition). */
+  solidIds: string[];
+  linkMethod: PartUnitMapping['method'] | 'unknown';
+  linkNote: string;
 }
 
 export interface BomBin {
   id: string;
+  stockId?: string;
+  lot?: string;
+  parentStockId?: string;
+  offcut?: boolean;
   label: string;
   source: 'inventory' | 'purchase';
   kind: 'sheet' | 'linear';
@@ -90,6 +100,7 @@ export interface BomModel {
   totalPhysicalUnits: number;
   purchaseBins: number;
   stockBins: number;
+  unitMappings: Record<string, PartUnitMapping>;
 }
 
 function stepHardware(analysis: Analysis, partId: string): { stepId?: string; stepTitle?: string; hardwares: string[] } {
@@ -121,9 +132,15 @@ export function buildBomModel(project: Project, analysis: Analysis, ledger: Phys
   const kerf = project.preferences.kerfIn ?? 0.125;
   const trim = project.preferences.trimAllowanceIn ?? 0;
 
-  // Reserve unit IDs sequentially in bin/cut order so visual labels and physical journal agree deterministically.
-  const nextUnitIndex = new Map<string, number>();
-  const nextIndexFor = (partId: string) => { const n = (nextUnitIndex.get(partId) ?? 0) + 1; nextUnitIndex.set(partId, n); return n; };
+  // Use the allocator/physical-journal unit id (`${partId}#k`) directly. Unit labels P###-k use
+  // the same k, so a selection survives reload, reallocation and journal reconciliation.
+  const mappings = buildPartUnitMappings(analysis);
+  const unitLink = (unitId: string) => {
+    const partId = unitId.slice(0, unitId.lastIndexOf('#'));
+    const m = mappings[partId];
+    const solidIds = m?.unitToSolid[unitId] ?? m?.relatedSolidIds ?? [];
+    return { solidIds, linkMethod: m?.method ?? 'unknown' as const, linkNote: m?.note ?? 'No mapping.' };
+  };
 
   for (const bin of allBins) {
     const segments: BomSegment[] = [];
@@ -133,8 +150,9 @@ export function buildBomModel(project: Project, analysis: Analysis, ledger: Phys
       for (const p of bin.placements) {
         const part = partById.get(p.partId);
         const labelCode = labels[p.partId] ?? 'P???';
-        const idx = nextIndexFor(p.partId);
-        const unitId = `${p.partId}#${idx}`;
+        const unitId = p.itemId;
+        const idx = unitIndexFromUnit(unitId);
+        const link = unitLink(unitId);
         const hw = stepHardware(analysis, p.partId);
         const u = ledger?.units.find((x) => x.unitId === unitId);
         order += 1;
@@ -146,12 +164,13 @@ export function buildBomModel(project: Project, analysis: Analysis, ledger: Phys
         segments.push({
           itemId: p.itemId, unitId, partId: p.partId, localLabel: `${labelCode}-${idx}`, labelCode,
           description: p.label, componentName: p.componentName, stepId: hw.stepId, stepTitle: hw.stepTitle, hardwares: hw.hardwares,
-          binId: bin.id, binLabel: bin.label, binSource: bin.source, stockKind: 'sheet',
+          binId: bin.id, binLabel: bin.label, stockId: bin.stockId, binSource: bin.source, stockKind: 'sheet',
           stockDims: { widthIn: bin.width, lengthIn: bin.length, thicknessIn: bin.thickness, material: bin.material },
           xIn: p.x, yIn: p.y, widthIn: p.w, heightIn: p.h, rotated: p.rotated,
           cutOps: part ? (p.cutOps?.length ? p.cutOps : ['none']) : p.cutOps,
           cutOrder: order, retainedFactoryEdges: edges.length ? edges : ['no factory edge retained (interior piece — establish a reference edge)'], kerfIn: kerf,
           physicalStatus: u?.status ?? 'pending', physicalEventIds: u?.events ?? [],
+          solidIds: link.solidIds, linkMethod: link.linkMethod, linkNote: link.linkNote,
         });
         // Dashed cut lines around parts that need cuts (not intact full-factory panels), spanning the bin for clarity.
         if (p.cutOps.some((c) => c !== 'none')) {
@@ -166,8 +185,9 @@ export function buildBomModel(project: Project, analysis: Analysis, ledger: Phys
       for (const c of bin.cuts) {
         const part = partById.get(c.partId);
         const labelCode = labels[c.partId] ?? 'P???';
-        const idx = nextIndexFor(c.partId);
-        const unitId = `${c.partId}#${idx}`;
+        const unitId = c.itemId;
+        const idx = unitIndexFromUnit(unitId);
+        const link = unitLink(unitId);
         const hw = stepHardware(analysis, c.partId);
         const u = ledger?.units.find((x) => x.unitId === unitId);
         order += 1;
@@ -181,12 +201,13 @@ export function buildBomModel(project: Project, analysis: Analysis, ledger: Phys
         segments.push({
           itemId: c.itemId, unitId, partId: c.partId, localLabel: `${labelCode}-${idx}`, labelCode,
           description: c.label, componentName: c.componentName, stepId: hw.stepId, stepTitle: hw.stepTitle, hardwares: hw.hardwares,
-          binId: bin.id, binLabel: bin.label, binSource: bin.source, stockKind: 'linear',
+          binId: bin.id, binLabel: bin.label, stockId: bin.stockId, binSource: bin.source, stockKind: 'linear',
           stockDims: { widthIn: bin.width, lengthIn: bin.length, thicknessIn: bin.thickness, nominal: bin.nominal, material: bin.material },
           xIn: cutStart, yIn: undefined, widthIn: bin.width, heightIn: c.length, lengthIn: c.length, positionAlongIn: cutStart,
           cutOps: part?.cutOps?.length ? part.cutOps : ['crosscut'], cutOrder: order,
           retainedFactoryEdges: order === 1 ? ['factory start end retained at head (trim if squaring)'] : ['cut end from previous piece'],
           kerfIn: kerf, physicalStatus: u?.status ?? 'pending', physicalEventIds: u?.events ?? [],
+          solidIds: link.solidIds, linkMethod: link.linkMethod, linkNote: link.linkNote,
         });
         const kerfStart = pieceEnd;
         const kerfEnd = Math.min(bin.length, pieceEnd + (exactFull ? 0 : kerf));
@@ -201,7 +222,7 @@ export function buildBomModel(project: Project, analysis: Analysis, ledger: Phys
     const seen = new Set<string>();
     const dedupedLines = cutLines.filter((l) => { const k = `${l.kind}:${l.startIn.toFixed(3)}:${l.endIn.toFixed(3)}`; if (seen.has(k)) return false; seen.add(k); return true; });
     const bomBin: BomBin = {
-      id: bin.id, label: bin.label, source: bin.source, kind: bin.kind, material: bin.material, thicknessIn: bin.thickness, nominal: bin.nominal,
+      id: bin.id, stockId: bin.stockId, lot: bin.lot, parentStockId: bin.parentStockId, offcut: bin.offcut, label: bin.label, source: bin.source, kind: bin.kind, material: bin.material, thicknessIn: bin.thickness, nominal: bin.nominal,
       widthIn: bin.width, lengthIn: bin.length, yieldPct: bin.yieldPct, leftoverLengthIn: bin.leftoverLength, segments, cutLines: dedupedLines,
       trimAllowanceIn: trim, kerfIn: kerf,
       wasteNote: bin.kind === 'sheet'
@@ -219,7 +240,7 @@ export function buildBomModel(project: Project, analysis: Analysis, ledger: Phys
     const unitIds = placed.length ? placed.map((s) => s.unitId) : units.map((u) => u.unitId);
     const unitLabels = placed.length ? placed.map((s) => s.localLabel) : units.map((u) => `${labels[part.id]}-${u.index} (unplaced)`);
     const bins = [...new Set(placed.map((s) => s.binId))];
-    const solidIds = analysis.scene.solids.filter((s) => s.partIds.includes(part.id)).map((s) => s.id);
+    const solidIds = (mappings[part.id]?.relatedSolidIds ?? analysis.scene.solids.filter((s) => s.partIds.includes(part.id)).map((s) => s.id)).slice();
     const steps = analysis.scene.steps.filter((s) => s.partIds.includes(part.id));
     const itemKeys = Array.from(new Set(steps.flatMap((s) => s.hardware))); // all hardware keys named by the linking install step(s)
     traces[part.id] = {
@@ -235,6 +256,7 @@ export function buildBomModel(project: Project, analysis: Analysis, ledger: Phys
     totalPhysicalUnits: analysis.scene.parts.reduce((s, p) => s + Math.max(0, Math.round(p.qty)), 0),
     purchaseBins: allBins.filter((b) => b.source === 'purchase').length,
     stockBins: allBins.filter((b) => b.source === 'inventory').length,
+    unitMappings: mappings,
   };
 }
 

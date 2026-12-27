@@ -87,3 +87,10 @@ Retailer pages were not fully fetched due to bot/JS access limits; product ident
 - **Andersen 113078**: lead recorded only; not used in any rule or detail.
 - **Lowe's CMU items**: search index shows standard 8×8×16 cored block actual 7.625×7.625×15.625 in; item 3306748 half-block page is marked no longer sold. Presets label CMU as reference-only, not takeoff/structural approval; no live offer claims.
 - **Other new files in docs/round-2/** record exact source retrieval limits, rule coverage, fixtures, export manifest and next-session instructions.
+
+
+## Round 3 integration log (2026-12-27)
+
+- **No new runtime dependencies** (no PDF/canvas/SVG rasterizer package). SVG→PNG/PDF uses the browser canvas and an original minimal single-JPEG-page PDF writer in `src/web/Round3Panels.tsx`; server bundle includes vector SVG only.
+- **No external assets/models downloaded/bundled.** Water/thermal guidance URLs supplied in the assignment were recorded in `docs/round-3/source-register.md` as **unverified leads, not fetched this campaign**; no rule cites them as adopted code. All R-values, permeance values, framing fractions, coverage/waste factors, reservoir displacement/wet-load assumptions and new catalog prices are planning assumptions/sample estimates, not product data.
+- **Existing records retained:** LUS26Z/ESR-3096 source register, retail snapshot limits, Blum/TANDEM/Fox Blocks/DCA 6/Andersen/Sweet Home 3D/MakeHuman leads unchanged; none upgraded to verified/manufacturer implementation.

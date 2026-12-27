@@ -59,3 +59,22 @@ Status legend: **Tested** = runnable automated/UI evidence or observed export; *
 | BOM view / bidirectional trace | **Tested** | Labels P###-n, unit IDs, bins/cuts/trim/kerf/retained edges/remnant, step/hardware trace, physical statuses, 4-stage timeline; BOM segment → 3D highlight and 3D board → BOM highlight confirmed in browser smoke. |
 | Interactive mechanisms | **Tested (sampled, illustrative fidelity)** | Drawer moving solids follow one transform; mid-swing collision with clear endpoints; limiting object and uncertainty reported; dual held motion supported; no design mutation; manufacturer linkage not verified. |
 | CMU / ICF / windows / decks | **Unsupported** | Research leads/license notes only; CMU palette reference presets not a takeoff; no structural/code approval. |
+
+
+## Round 3 evidence matrix (2026-12-27)
+
+| Test / requirement | Status | Evidence / actual result |
+|---|---|---|
+| Fine black outline on every modeled solid | **Tested (observed)** | `Viewport3D.tsx` edges + polygonOffset; screenshots 37, 41, 45, 47; DOM `data-outlined-solids`/`data-visible-solids`; 2D strokes darkened |
+| Compatibility before optimization / unknown properties / resaw | **Tested** | `tests/round3.test.ts`; 326 rejected stock combinations in default shed; `allocationRejections` in report |
+| Copy conservation / one board or sheet supplies multiple pieces / no phantom bins / two 48 in from 96 in rejected | **Tested** | `tests/round3.test.ts`; stock usage reconciles to used bins |
+| Frozen shed recalculation | **Tested** | skids 0 stock/3 buy (+$50.98 subtotal, +$56.08 checkout fixture delta); 2x4 inventory untouched; deck panels 2 stock; 56 provisional rafter nails |
+| Independent fabrication auditor & manifest | **Tested** | bundle files; CLI pass/fail; live resolved workshop 91 units/91 cuts/82 copies/22 hardware lines/66 packs/0 errors; all 11 seeded projects PASS; tamper matrix |
+| Individual P017-1/P017-2 trace | **Tested** | unit ids → distinct solids; browser 49/49 checks including one selected floor piece, one 3D solid, reverse-select zoom 130% |
+| Floor Layout one picture / true scale / zones / unscaled strip / staging | **Tested** | engine test + browser 37/49; 82 stock copies/91 units/67 packages; 20×20 ft → 8 batches, 1200×1200 → fits; files SVG 285 KB/PNG 2.2 MB/PDF 3.1 MB |
+| Layer visibility viewing-only sync | **Tested** | hide roof finish 85→83 solids; plan 64/85; errors/warnings/subtotal unchanged; named views/restore; shortcuts/Escape in smoke |
+| Envelope parallel-path R/U, dew point, seeded 5 defects, repair one, removal vs hide, continuous foam preview | **Tested** | wall 10.63 (74% coverage) → 13.63 repaired; foam 2 in adds EPS board line and +2.00 in jamb/flashing effects; preview discard exact; tests |
+| Planter/deck box containment | **Tested** | 3 modes, reservoir/wet load/overflow/freeboard, clogged/leak/porous-liner errors; deck box retained-water blocked |
+| 1366×768 / 1920×1080 / 820×1180 / 390×844 | **Partial (tested)** | screenshots 48–51, no horizontal overflow, phone overlay closes; 125% zoom and full keyboard/screen-reader audit not done |
+| In-app audit navigation / auto corrected revision | **Unsupported** | CLI/JSON only |
+| Manufacturer hardware/tool access, windows, decks, CMU/ICF, guillotine sequence | **Unsupported** | leads only; documented limitations |

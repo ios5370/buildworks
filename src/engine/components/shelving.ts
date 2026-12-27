@@ -17,6 +17,10 @@ export const SHELVING_FIELDS: ParamField[] = [
 
 export function buildShelving(params: Record<string, unknown>, ctx: GenContext): BuildResult {
   const b = new Builder(ctx);
+  // Consumables/hardware named by the assembly steps are real demand lines (previously orphan references).
+  b.addItem({ itemKey: 'wood-glue-16oz', qty: 1, description: `Wood glue for ${ctx.componentName} sides, back and shelves`, moduleId: ctx.componentId });
+  b.addItem({ itemKey: 'pocket-hole-screws-100', qty: 1, description: `Pocket-hole screws (100 ct) for ${ctx.componentName} joinery`, moduleId: ctx.componentId });
+  b.addItem({ itemKey: 'shelf-pins-4pk', qty: 1, description: `Shelf pins (4-pack) for adjustable shelves in ${ctx.componentName}`, moduleId: ctx.componentId });
   const W = b.num(params, 'width', 48, 18, 144);
   const D = b.num(params, 'depth', 18, 10, 30);
   const H = b.num(params, 'height', 72, 18, 108);

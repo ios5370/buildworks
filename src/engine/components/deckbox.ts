@@ -17,6 +17,9 @@ export const DECKBOX_FIELDS: ParamField[] = [
 
 export function buildDeckBox(params: Record<string, unknown>, ctx: GenContext): BuildResult {
   const b = new Builder(ctx);
+  // Assembly steps name exterior screws and waterproof glue; include them as real demand lines.
+  b.addItem({ itemKey: 'exterior-screws-5lb', qty: 1, description: `Exterior coated screws (5 lb box planning allowance) for ${ctx.componentName} body, lid battens and hardware`, moduleId: ctx.componentId });
+  b.addItem({ itemKey: 'exterior-glue-16oz', qty: 1, description: `Exterior waterproof wood glue for ${ctx.componentName} joints and lid battens`, moduleId: ctx.componentId });
   const L = b.num(params, 'length', 48, 30, 96);
   const D = b.num(params, 'depth', 22, 16, 36);
   const H = b.num(params, 'height', 20, 14, 36);
@@ -133,8 +136,8 @@ export function buildDeckBox(params: Record<string, unknown>, ctx: GenContext): 
   b.addSolid({ id: p('s-trim-front'), name: 'Lid front batten', role: 'trim', center: [0, trimY, lidBackZ - lidD + 1.75], size: [lidW, 0.75, 3.5], materialId: 'cedar', partIds: [trimLongPart] });
   b.addSolid({ id: p('s-trim-back'), name: 'Lid back batten', role: 'trim', center: [0, trimY, lidBackZ - 1.75], size: [lidW, 0.75, 3.5], materialId: 'cedar', partIds: [trimLongPart] });
   const shortLen = Math.max(4, lidD - 7.0);
-  b.addSolid({ id: p('s-trim-left'), name: 'Lid left batten', role: 'trim', center: [-lidW / 2 + 0.375, trimY, lidZc], size: [0.75, 0.75, shortLen], materialId: 'cedar', partIds: [trimShortPart] });
-  b.addSolid({ id: p('s-trim-right'), name: 'Lid right batten', role: 'trim', center: [lidW / 2 - 0.375, trimY, lidZc], size: [0.75, 0.75, shortLen], materialId: 'cedar', partIds: [trimShortPart] });
+  b.addSolid({ id: p('s-trim-left'), name: 'Lid left batten', role: 'trim', center: [-lidW / 2 + 1.75, trimY, lidZc], size: [3.5, 0.75, shortLen], materialId: 'cedar', partIds: [trimShortPart] });
+  b.addSolid({ id: p('s-trim-right'), name: 'Lid right batten', role: 'trim', center: [lidW / 2 - 1.75, trimY, lidZc], size: [3.5, 0.75, shortLen], materialId: 'cedar', partIds: [trimShortPart] });
   // pulls / hinges small decor solids
   b.addSolid({ id: p('s-pull-front'), name: 'Front utility pull', role: 'decor', center: [0, lift + bodyH * 0.62, -halfD - 0.6], size: [5, 0.7, 1.0], color: '#3d424a', weightLb: 0.35, partIds: [] });
   b.addSolid({ id: p('s-hasp'), name: 'Hasp latch', role: 'decor', center: [0, lidBaseY - 0.1, -halfD - 0.55], size: [2.5, 2.0, 0.35], color: '#9b8b63', weightLb: 0.4, partIds: [] });

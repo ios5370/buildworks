@@ -568,11 +568,14 @@ describe('Round 2 accepted shed — explicit fasteners, stock reconciliation, ma
     expect(req('framing-nails-10d-1lb').qtyNeeded).toBeGreaterThan(0);
     // The fastener planning warning keeps connector/uplift review unresolved instead of declaring the build complete.
     expect(a.issues.some((i) => i.code === 'shed.fastener-takeoff' && i.severity === 'warning' && /UNRESOLVED/.test(i.message))).toBe(true);
-    // Three 4x4 skids total: 2 from shop stock + 1 bought (one purchase line, not an omission); 2 floor deck panels come from stock.
+    // Round 3 corrected physical allocation: the default shop stock has two treated 4x4 x 8 ft boards,
+    // but a 96 in skid plus 0.25 in end trim and 0.125 in kerf needs 96.375 in, so those boards cannot
+    // supply it. The old 2-stock result came from regular 2x4 x 10 ft stock being misallocated as 4x4.
+    // All three 4x4 x 10 ft skids are therefore bought; two floor deck panels still come from stock.
     const skid = a.inventory.cutList.find((r) => /4x4 floor skids/i.test(r.description))!;
     expect(skid.qty).toBe(3);
-    expect(skid.fromStock).toBe(2);
-    expect(skid.fromPurchase).toBe(1);
+    expect(skid.fromStock).toBe(0);
+    expect(skid.fromPurchase).toBe(3);
     const deck = a.inventory.cutList.find((r) => /floor deck panel/i.test(r.description))!;
     expect(deck.qty).toBe(2);
     expect(deck.fromStock).toBe(2);

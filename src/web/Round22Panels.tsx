@@ -126,7 +126,7 @@ function InfoIcon() { return <span className="r22-info">i</span>; }
 const SEG_COLORS = ['#d9b37c', '#b9c9a6', '#c8b3d9', '#9ec5d6', '#e0b48f', '#a7c4bc', '#d6c38f', '#c4a6a6'];
 function hashIdx(s: string, n: number) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h % n; }
 
-export function BomViewPanel({ project, analysis, selectedPartIds, onSelectPart, onOpenStock, toast }: { project: Project; analysis: Analysis; selectedPartIds: string[]; onSelectPart: (partId: string) => void; onOpenStock: () => void; toast: (m: string, k?: string) => void }) {
+export function BomViewPanel({ project, analysis, selectedPartIds, selectedUnitId = null, onSelectPart, onSelectUnit, onOpenStock, toast }: { project: Project; analysis: Analysis; selectedPartIds: string[]; selectedUnitId?: string | null; onSelectPart: (partId: string) => void; onSelectUnit?: (seg: BomSegment) => void; onOpenStock: () => void; toast: (m: string, k?: string) => void }) {
   const [ledger, setLedger] = useState<PhysicalLedger | null>(null);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState<'all' | 'purchase' | 'stock' | 'selected'>('all');
@@ -140,13 +140,14 @@ export function BomViewPanel({ project, analysis, selectedPartIds, onSelectPart,
   const bom = useMemo(() => buildBomModel(project, analysis, ledger), [project, analysis, ledger]);
   const timeline = useMemo(() => buildAssemblyTimeline(project, analysis, ledger, bom), [project, analysis, ledger, bom]);
   const sel = new Set(selectedPartIds);
-  const bins = bom.bins.filter((b) => filter === 'all' ? true : filter === 'selected' ? b.segments.some((s) => sel.has(s.partId)) : b.source === filter);
+  const isPicked = (s: BomSegment) => selectedUnitId ? s.unitId === selectedUnitId : sel.has(s.partId);
+  const bins = bom.bins.filter((b) => filter === 'all' ? true : filter === 'selected' ? b.segments.some(isPicked) : b.source === filter);
   const allSegments = bom.bins.flatMap((b) => b.segments);
-  const selectedSegments = allSegments.filter((s) => sel.has(s.partId));
+  const selectedSegments = allSegments.filter(isPicked);
   const segmentsFiltered = allSegments.filter((s) => !compQuery.trim() || `${s.localLabel} ${s.description} ${s.componentName} ${s.physicalStatus}`.toLowerCase().includes(compQuery.toLowerCase()));
   const selectSeg = (seg: BomSegment) => {
-    onSelectPart(seg.partId);
-    toast(`Selected ${seg.localLabel} · ${seg.description} — highlighted in the 3D structure and Selection inspector. Source: ${seg.binLabel.replace(/^(Purchase|Stock): /, '')}.`, 'info');
+    if (onSelectUnit) onSelectUnit(seg); else onSelectPart(seg.partId);
+    toast(`Selected ${seg.localLabel} (${seg.unitId.split('#').pop()}) · ${seg.description} — ${seg.linkMethod === 'deterministic-order' ? `highlights solid ${seg.solidIds[0] ?? '—'} in 3D` : seg.linkMethod === 'ambiguous' ? 'related solids highlighted (one-to-one mapping unproven)' : 'no linked solid'}. Source: ${seg.binLabel.replace(/^(Purchase|Stock): /, '')}.`, 'info');
   };
   const stageIcon = (state: string) => state === 'done' ? <CheckCircle2 size={14} /> : state === 'blocked' ? <AlertTriangle size={14} /> : state === 'active' ? <Clock size={14} /> : <Circle size={14} />;
   return (
@@ -161,7 +162,7 @@ export function BomViewPanel({ project, analysis, selectedPartIds, onSelectPart,
       <div className="metric-row">
         <div className="metric"><span>Sheet + board regions</span><strong>{bom.totalBins}</strong><small>{bom.purchaseBins} purchased · {bom.stockBins} shop stock</small></div>
         <div className="metric"><span>Fabricated units</span><strong>{bom.totalPhysicalUnits}</strong><small>{allSegments.length} placed segments in bins</small></div>
-        <div className="metric"><span>Selected part</span><strong>{selectedPartIds.length ? (bom.traces[selectedPartIds[0]]?.labelCode ?? '—') : '—'}</strong><small>{selectedPartIds.length ? (selectedSegments[0]?.description ?? bom.traces[selectedPartIds[0]]?.description ?? 'not placed') : 'click a segment, list row or 3D board'}</small></div>
+        <div className="metric"><span>Selected piece</span><strong>{selectedSegments[0]?.localLabel ?? (selectedPartIds.length ? (bom.traces[selectedPartIds[0]]?.labelCode ?? '—') : '—')}</strong><small>{selectedSegments[0] ? `${selectedSegments[0].description} · ${selectedSegments[0].linkMethod}` : selectedPartIds.length ? (bom.traces[selectedPartIds[0]]?.description ?? 'not placed') : 'click a segment, list row or 3D board'}</small></div>
         <div className="metric"><span>Physical progress</span><strong>{ledger ? `${ledger.totals.cut + ledger.totals.installed}/${ledger.totals.totalUnits}` : '—'}</strong><small>cut/installed of modeled units{ledger?.totals.short ? ` · ${ledger.totals.short} short` : ''}</small></div>
         <div className="metric"><span>Kerf / trim</span><strong>{project.preferences.kerfIn} in</strong><small>kerf · {project.preferences.trimAllowanceIn} in end trim</small></div>
         <div className="metric"><span>Waste/remnant</span><strong>{analysis.inventory.totals.sheetYieldPct.toFixed(1)}%</strong><small>sheet yield (not a saving until salvaged/measured)</small></div>
@@ -176,7 +177,7 @@ export function BomViewPanel({ project, analysis, selectedPartIds, onSelectPart,
               <div className="r22-stage-items">
                 {st.items.slice(0, 24).map((it) => {
                   const seg = it.partId ? allSegments.find((s) => s.partId === it.partId && (!it.unitId || s.unitId === it.unitId)) : undefined;
-                  return <button key={it.id} className={`r22-stage-item state-${it.state} ${it.partId && sel.has(it.partId) ? 'selected' : ''}`} disabled={!it.partId} onClick={() => it.partId && onSelectPart(it.partId)} title={it.detail}><span>{stageIcon(it.state)}</span><div><b>{it.label}</b><small>{it.detail}</small></div></button>;
+                  return <button key={it.id} className={`r22-stage-item state-${it.state} ${seg ? isPicked(seg) : !!it.partId && sel.has(it.partId) ? 'selected' : ''}`} disabled={!it.partId} onClick={() => { if (seg && onSelectUnit) selectSeg(seg); else if (it.partId) onSelectPart(it.partId); }} title={it.detail}><span>{stageIcon(it.state)}</span><div><b>{it.label}</b><small>{it.detail}</small></div></button>;
                 })}
                 {st.items.length > 24 && <div className="muted small">+ {st.items.length - 24} more item(s) — filter in the component list or Bins below.</div>}
               </div>
@@ -188,14 +189,14 @@ export function BomViewPanel({ project, analysis, selectedPartIds, onSelectPart,
       <div className="r22-bom-layout">
         <div className="r22-bins">
           {bins.length === 0 && <div className="empty-note">No stock/purchase regions match this filter. Purchase sheet goods/boards or adjust inventory to see cut layouts.</div>}
-          {bins.map((bin) => <BomBinCard key={bin.id} project={project} bin={bin} selectedPartIds={sel} allSegments={allSegments} onSelectSeg={selectSeg} />)}
+          {bins.map((bin) => <BomBinCard key={bin.id} project={project} bin={bin} selectedPartIds={sel} selectedUnitId={selectedUnitId} allSegments={allSegments} onSelectSeg={selectSeg} />)}
         </div>
         <aside className="r22-components">
           <div className="side-label in-panel">Fabricated components &amp; labels ({segmentsFiltered.length})</div>
           <div className="r22-palette-search small"><Search size={13} /><input type="text" placeholder="Filter labels, parts, status…" value={compQuery} onChange={(e) => setCompQuery(e.target.value)} /></div>
           <div className="r22-comp-list">
             {segmentsFiltered.map((s) => (
-              <button key={s.unitId} className={`r22-comp-row ${sel.has(s.partId) ? 'selected' : ''} status-${s.physicalStatus}`} onClick={() => selectSeg(s)}>
+              <button key={s.unitId} className={`r22-comp-row ${isPicked(s) ? 'selected' : ''} status-${s.physicalStatus}`} onClick={() => selectSeg(s)}>
                 <span className="r22-comp-label">{s.localLabel}</span>
                 <div><strong>{s.description}</strong><small>{s.componentName} · {fmt(s.widthIn, 2)} × {fmt(s.heightIn, 2)} in · cut #{s.cutOrder} · {s.cutOps.join('+')}</small><small>{s.physicalStatus === 'pending' ? 'not fabricated (journal)' : `physical: ${s.physicalStatus}`}{s.stepTitle ? ` · install: ${s.stepTitle}` : ''}</small></div>
               </button>
@@ -205,12 +206,13 @@ export function BomViewPanel({ project, analysis, selectedPartIds, onSelectPart,
           <div className="r22-mapping-note"><b>Hardware / installation links:</b> {selectedSegments.length ? selectedSegments.slice(0, 2).map((s) => <div key={s.unitId}><code>{s.localLabel}</code> → {s.stepTitle ?? 'no linked step'}{s.hardwares.length ? ` · hardware: ${s.hardwares.map((h) => h).join(', ')}` : ' · no hardware listed'}</div>) : <span className="muted">Select a segment to see its step, hardware, step/install order, bin and physical events. Every link comes from the same part ID in the project model.</span>}</div>
         </aside>
       </div>
-      <div className="hint-line">Traceability: label <code>P###-n</code> = part code + physical cut unit index in bin placement order. Selecting a label highlights all solids sharing its part ID (for example every roof rafter) and narrows Cut list / Selection inspector; the physical journal uses the same <code>partId#n</code> unit IDs. Design revisions and substitutions regenerate these links; physical fabrications remain in the journal.</div>
+      <div className="hint-line">Traceability: label <code>P###-n</code> = part code + physical cut unit index; the same <code>partId#n</code> id is used by the physical journal. When the number of cut units equals the modelled solids for a part, unit k highlights only its own solid (for example one worktop layer, not its identical sibling). Where counts differ the selection is marked <b>related only</b> and never guesses a one-to-one map. Design revisions regenerate these links; physical fabrications remain in the journal.</div>
     </div>
   );
 }
 
-function BomBinCard({ project, bin, selectedPartIds, allSegments, onSelectSeg }: { project: Project; bin: BomBin; selectedPartIds: Set<string>; allSegments: BomSegment[]; onSelectSeg: (s: BomSegment) => void }) {
+function BomBinCard({ project, bin, selectedPartIds, selectedUnitId, allSegments, onSelectSeg }: { project: Project; bin: BomBin; selectedPartIds: Set<string>; selectedUnitId: string | null; allSegments: BomSegment[]; onSelectSeg: (s: BomSegment) => void }) {
+  const picked = (s: BomSegment) => selectedUnitId ? s.unitId === selectedUnitId : selectedPartIds.has(s.partId);
   const isSheet = bin.kind === 'sheet';
   const maxW = isSheet ? 470 : 620;
   const scale = isSheet ? Math.min(maxW / Math.max(bin.widthIn, 1), 300 / Math.max(bin.lengthIn, 1)) : Math.min(maxW / Math.max(bin.lengthIn, 1), 520 / Math.max(bin.lengthIn, 1));
@@ -218,7 +220,7 @@ function BomBinCard({ project, bin, selectedPartIds, allSegments, onSelectSeg }:
   const dw = isSheet ? bin.widthIn * scale : bin.lengthIn * scale;
   const dh = isSheet ? bin.lengthIn * scale : 54;
   const W = Math.ceil(padL + dw + padR), H = Math.ceil(padT + dh + padB);
-  const selectedHere = bin.segments.some((s) => selectedPartIds.has(s.partId));
+  const selectedHere = bin.segments.some(picked);
   return (
     <div className={`r22-bin-card ${bin.source} ${selectedHere ? 'selected' : ''}`}>
       <div className="r22-bin-head">
@@ -237,11 +239,11 @@ function BomBinCard({ project, bin, selectedPartIds, allSegments, onSelectSeg }:
               {!bin.cutLines.some((l) => l.kind === 'cut' && Math.abs(l.startIn - 0) < 0.01) && <line x1={padL} y1={padT} x2={padL + dw} y2={padT} stroke="#166534" strokeWidth="3" />}
               {bin.segments.map((s) => {
                 const x = padL + (s.xIn ?? 0) * scale, y = padT + (s.yIn ?? 0) * scale, w = s.widthIn * scale, h = s.heightIn * scale;
-                const isSel = selectedPartIds.has(s.partId);
+                const isSel = picked(s);
                 const fill = SEG_COLORS[hashIdx(s.partId, SEG_COLORS.length)];
                 return (
                   <g key={s.unitId} className="r22-seg" onClick={() => onSelectSeg(s)} style={{ cursor: 'pointer' }}>
-                    <rect x={x} y={y} width={w} height={h} fill={fill} fillOpacity={isSel ? 0.95 : 0.8} stroke={isSel ? '#b45309' : '#334155'} strokeWidth={isSel ? 3.2 : 1.1} strokeDasharray="none" />
+                    <rect x={x} y={y} width={w} height={h} fill={fill} fillOpacity={isSel ? 0.95 : 0.8} stroke={isSel ? '#b45309' : '#111111'} strokeWidth={isSel ? 3.2 : 1.1} strokeDasharray="none" />
                     <text x={x + w / 2} y={y + h / 2 - 3} textAnchor="middle" fontSize={Math.min(12, Math.max(8, w / 5))} fontWeight="800" fill="#17202a">{s.localLabel}</text>
                     {h > 28 && <text x={x + w / 2} y={y + h / 2 + 10} textAnchor="middle" fontSize="8.6" fill="#1f2937">{fmt(s.widthIn, 2)} × {fmt(s.heightIn, 2)} in</text>}
                     {h > 44 && <text x={x + w / 2} y={y + h / 2 + 21} textAnchor="middle" fontSize="7.8" fill="#334155">{s.cutOps.join('+')} · {s.physicalStatus}</text>}
@@ -279,11 +281,11 @@ function BomBinCard({ project, bin, selectedPartIds, allSegments, onSelectSeg }:
               <text x={padL + 4} y={padT + dh + 12} fontSize="8" fill="#166534">factory end (retained at head)</text>
               {bin.segments.map((s) => {
                 const x = padL + (s.positionAlongIn ?? 0) * scale, w = Math.max(1, (s.lengthIn ?? 0) * scale);
-                const isSel = selectedPartIds.has(s.partId);
+                const isSel = picked(s);
                 const fill = SEG_COLORS[hashIdx(s.partId, SEG_COLORS.length)];
                 return (
                   <g key={s.unitId} className="r22-seg" onClick={() => onSelectSeg(s)} style={{ cursor: 'pointer' }}>
-                    <rect x={x} y={padT} width={w} height={dh} fill={fill} fillOpacity={isSel ? 0.97 : 0.82} stroke={isSel ? '#b45309' : '#334155'} strokeWidth={isSel ? 3 : 1.1} />
+                    <rect x={x} y={padT} width={w} height={dh} fill={fill} fillOpacity={isSel ? 0.97 : 0.82} stroke={isSel ? '#b45309' : '#111111'} strokeWidth={isSel ? 3 : 1.1} />
                     <text x={x + w / 2} y={padT + 18} textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#17202a">{s.localLabel}</text>
                     <text x={x + w / 2} y={padT + 31} textAnchor="middle" fontSize="8.6" fill="#1f2937">{fmt(s.lengthIn ?? 0, 2)} in</text>
                     <text x={x + w / 2} y={padT + 43} textAnchor="middle" fontSize="7.8" fill="#334155">#{s.cutOrder} · {s.cutOps.join('+')} · {s.physicalStatus}</text>
@@ -304,8 +306,8 @@ function BomBinCard({ project, bin, selectedPartIds, allSegments, onSelectSeg }:
         <div className="r22-bin-side">
           <div className="side-label in-panel">Cut sequence / pieces</div>
           {bin.segments.length === 0 && <div className="empty-note small">No pieces placed on this stock item.</div>}
-          {bin.segments.sort((a, b) => a.cutOrder - b.cutOrder).map((s) => (
-            <button key={s.unitId} className={`r22-piece-row ${selectedPartIds.has(s.partId) ? 'selected' : ''} status-${s.physicalStatus}`} onClick={() => onSelectSeg(s)}>
+          {[...bin.segments].sort((a, b) => a.cutOrder - b.cutOrder).map((s) => (
+            <button key={s.unitId} className={`r22-piece-row ${picked(s) ? 'selected' : ''} status-${s.physicalStatus}`} onClick={() => onSelectSeg(s)}>
               <span className="r22-comp-label">{s.localLabel}</span>
               <div><strong>{s.description}</strong><small>{fmt(s.widthIn, 2)} × {fmt(s.heightIn, 2)} in · cut #{s.cutOrder} · {s.cutOps.join('+')}</small><small>{s.physicalStatus === 'pending' ? 'not yet fabricated' : `physical: ${s.physicalStatus}`} · {s.stepTitle ?? 'no linked step'}</small></div>
             </button>

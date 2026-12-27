@@ -1,5 +1,5 @@
 BuildWorks export — Detached storage shed — Tennessee scenario — revision 5
-Generated: 2026-12-27T22:29:46.661Z
+Generated: 2026-12-27T23:46:58.771Z
 Status: DRAFT — not construction-ready. Local jurisdiction/site review and qualified engineering review remain unresolved.
 
 Contents:
@@ -14,8 +14,13 @@ Contents:
   drawings.html           dimensioned plan, four elevations and cut maps with scale bars
   print.html              drawing set with Print / Save PDF button
   cut-maps.svg / plan.svg vector assets
+  floor-layout.svg        ONE true-scale master floor drawing of all assigned materials (unscaled package strip marked)
+  fabrication-manifest.json typed supply/demand/cut/geometry/hardware manifest for the independent fabrication auditor
   model.obj               lightweight 3D geometry (box approximation, inches, Y-up)
   physical-journal.json   append-only physical events, short-cut/offcut/installed record and ledger (independent of design undo)
+
+Independent fabrication audit (runs on this folder without the live database):
+  npx tsx scripts/audit-fabrication.ts "<this folder>"
 
 Caveats: prices are sample estimates unless the catalog marks them verified; live store stock is not queried.
 The key-free local parser is not an AI model. See report.md for limitations, sources and unresolved review items.

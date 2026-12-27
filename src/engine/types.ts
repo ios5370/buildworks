@@ -26,7 +26,8 @@ export type IssueCategory =
   | 'code'
   | 'tools'
   | 'constraint'
-  | 'assembly';
+  | 'assembly'
+  | 'envelope';
 
 // ---------------------------------------------------------------------------
 // Project
@@ -240,6 +241,237 @@ export interface FloorBuildUpLayer {
   notes?: string;
   /** explicit evidence label, e.g. measured field thickness or catalog item */
   evidence?: string;
+}
+
+
+// ---------------------------------------------------------------------------
+// Round 3: building envelope, water management, insulation and containment
+// ---------------------------------------------------------------------------
+
+export type EnvelopeSystem = 'wall' | 'roof' | 'floor' | 'container';
+export type EnvelopeRole =
+  | 'structure'
+  | 'sheathing'
+  | 'wrb'
+  | 'drainage-plane'
+  | 'air-barrier'
+  | 'vapor-control'
+  | 'insulation'
+  | 'continuous-insulation'
+  | 'cladding'
+  | 'interior-finish'
+  | 'roof-covering'
+  | 'underlayment'
+  | 'flashing'
+  | 'vent-path'
+  | 'capillary-break'
+  | 'other';
+
+export interface EnvelopeLayer {
+  id: string;
+  name: string;
+  system: EnvelopeSystem;
+  /** order from EXTERIOR (0) to INTERIOR (last) for wall/roof; floor is top (interior finish) to bottom (exterior/crawlspace) unless flip note says otherwise */
+  material: string;
+  thicknessIn: number;
+  /** rated thermal resistance per inch, R-value per inch (0 for membranes/air barriers where no R is credited) */
+  rPerIn: number;
+  /** vapor permeability in perms; null/undefined = unknown (blocks verified drying/vapor claims) */
+  perms?: number | null;
+  role: EnvelopeRole;
+  /** occupies the framing cavity: evaluated by area-weighted parallel path rather than series average */
+  cavity?: boolean;
+  /** layer is physically present. false represents a real removal (changes quantities/findings); UI hiding does NOT change this. */
+  present: boolean;
+  /** installed continuity/coverage of the intended area, percent (100 = fully continuous) */
+  coveragePct?: number;
+  /** framing fraction for cavity layers, e.g. 0.15 for 2x4 studs at 16 in o.c. */
+  framingFraction?: number;
+  /** optional catalog item + coverage for layers that have purchased material (drives shopping deltas) */
+  purchaseKey?: string;
+  coverageSqFt?: number;
+  /** waste/lap factor applied to purchased coverage (e.g., 1.15 for laps/returns) */
+  wasteFactor?: number;
+  /** optional exterior/interior side marker for dew-point screening */
+  side?: 'exterior' | 'interior';
+  source: 'catalog' | 'field' | 'assumption' | 'research';
+  notes?: string;
+}
+
+export type EnvelopeDefectCode =
+  | 'reverse-lap'
+  | 'blocked-drain'
+  | 'missing-corner-insulation'
+  | 'discontinuous-air-layer'
+  | 'closed-vent-path'
+  | 'missing-head-flashing'
+  | 'blocked-weep'
+  | 'missing-wrb'
+  | 'exposed-end-grain';
+
+export interface EnvelopeDefect {
+  code: EnvelopeDefectCode;
+  active: boolean;
+  layerId?: string;
+  note?: string;
+}
+
+export interface PlanterWaterConfig {
+  mode: 'free-draining' | 'water-retaining' | 'self-watering';
+  /** overflow elevation above planter floor (in) */
+  overflowHeightIn?: number;
+  /** reservoir depth below growing medium for self-watering (in) */
+  reservoirDepthIn?: number;
+  /** freeboard from rim to design water/soil surface (in) */
+  freeboardIn?: number;
+  /** true = impermeable liner; false = porous geotextile only */
+  impermeableLiner?: boolean;
+  overflowBlocked?: boolean;
+  leakNearWood?: boolean;
+}
+
+export interface EnvelopeConfig {
+  /** how the structure is actually used; drives whether insulation/vapor control is appropriate */
+  use: 'unconditioned-shed' | 'intermittent-workshop' | 'conditioned-workshop' | 'outdoor-box' | 'planter' | 'interior-bench' | 'custom';
+  conditioned: boolean;
+  climateZone?: string;
+  interiorTempF?: number;
+  exteriorTempF?: number;
+  interiorRhPct?: number;
+  exteriorRhPct?: number;
+  /** roof/attic ventilation approach: 'unvented' requires explicit engineering review */
+  roofVentilation?: 'vented-baffle' | 'attic-vented' | 'unvented';
+  wallPressureTreatment?: 'drained-ventilated' | 'drained-not-ventilated' | 'none';
+  /** visible preliminary assumptions offered when inputs are missing */
+  assumptions: string[];
+  layers: EnvelopeLayer[];
+  defects: EnvelopeDefect[];
+  planter?: PlanterWaterConfig;
+  /** accessories/materials that must survive into the packet (waterproofing, flashing, WRB tape, vents) */
+  requiredAccessories?: Array<{ key: string; qty: number; reason: string }>;
+  notes?: string;
+}
+
+export interface EnvelopeLayerResult {
+  layerId: string;
+  name: string;
+  system: EnvelopeSystem;
+  role: EnvelopeRole;
+  material: string;
+  thicknessIn: number;
+  rValue: number;
+  perms: number | null;
+  present: boolean;
+  cavity: boolean;
+  coveragePct: number;
+  framingFraction?: number;
+  purchaseKey?: string;
+  quantity?: number;
+  source: EnvelopeLayer['source'];
+  notes: string[];
+}
+
+export interface EnvelopeSystemResult {
+  system: 'wall' | 'roof' | 'floor';
+  label: string;
+  layers: EnvelopeLayerResult[];
+  continuousR: number;
+  centerOfCavityR: number; // clear-cavity series R (not directly comparable to whole assembly)
+  framePathR: number;
+  clearPathR: number;
+  missingPathR: number;
+  framingFraction: number;
+  cavityCoverage: number;
+  uClear: number;
+  uFrame: number;
+  uMissing: number;
+  areaWeightedU: number;
+  wholeAssemblyR: number;
+  framingSharePct: number;
+  condensingSurfaceTempF: number | null;
+  interiorDewPointF: number | null;
+  condensingRisk: 'likely' | 'possible' | 'unlikely' | 'unknown';
+  vaporControlLayer?: string;
+  vaporControlPerms?: number | null;
+  dryingAssessment: string;
+  thicknessIn: number;
+  messages: string[];
+  unsupported: string[];
+}
+
+export interface EnvelopeRouteStep {
+  id: string;
+  label: string;
+  status: 'pass' | 'warn' | 'fail' | 'unresolved' | 'na';
+  detail: string;
+}
+
+export interface EnvelopeWaterRoute {
+  id: string;
+  system: 'roof' | 'wall' | 'opening' | 'foundation' | 'vapor-air' | 'container';
+  name: string;
+  medium: 'bulk-water' | 'vapor' | 'air' | 'mixed';
+  steps: EnvelopeRouteStep[];
+  exit: string;
+  status: 'pass' | 'warn' | 'fail' | 'unresolved';
+  issueCodes: string[];
+}
+
+export interface PlanterWaterResult {
+  applicable: boolean;
+  componentName?: string;
+  kind?: 'planter' | 'deck-box';
+  mode: PlanterWaterConfig['mode'];
+  grossVolumeCuFt: number;
+  mediumVolumeCuFt: number;
+  netReservoirGal: number;
+  waterRetainedGal: number;
+  wetMediaLb: number;
+  gravelLb: number;
+  waterLb: number;
+  totalWetLb: number;
+  structureWeightLb: number;
+  totalLoadedLb: number;
+  mediumDepthIn: number;
+  reservoirDepthIn: number;
+  overflowHeightIn: number;
+  freeboardIn: number;
+  topOfOverflowAboveFloorIn: number;
+  wetZone: string;
+  liner: string;
+  drainageAreaSqIn: number;
+  cloggedOverflowIssue: boolean;
+  leakNearWoodIssue: boolean;
+  compatibility: string;
+  messages: string[];
+  issues: Array<{ code: string; severity: Severity; title: string; message: string; detail?: Record<string, string | number | boolean | null> }>;
+  basketDelta: Array<{ itemKey: string; qty: number; reason: string }>;
+  comparisons: Array<{ mode: PlanterWaterConfig['mode']; label: string; netReservoirGal: number; totalWetLb: number; suitable: string; warnings: string }>;
+}
+
+export interface EnvelopeAnalysis {
+  configured: boolean;
+  use: EnvelopeConfig['use'];
+  conditioned: boolean;
+  assumptions: string[];
+  missingInputs: string[];
+  systems: EnvelopeSystemResult[];
+  routes: EnvelopeWaterRoute[];
+  planter?: PlanterWaterResult;
+  thermalSummary: {
+    wholeEnvelopeAreaWeightedU?: number;
+    wholeEnvelopeAreaWeightedR?: number;
+    interiorTempF: number | null;
+    exteriorTempF: number | null;
+    interiorRhPct: number | null;
+    interiorDewPointF: number | null;
+    limits: string[];
+    vaporControlAssessment: string;
+  };
+  accessories: Array<{ key: string; qty: number; reason: string; present: boolean; generated: boolean }>;
+  issues: ValidationIssue[];
+  status: 'ok' | 'needs-review' | 'fail';
+  plainLanguage: string;
 }
 
 export interface FloorBuildUpConfig {
@@ -498,6 +730,8 @@ export interface Project {
   connections?: ConnectionIntent[];
   /** Round 2: explicit sheet-goods product overrides (thickness/actual dimensions). */
   materialOverrides?: MaterialOverride[];
+  /** Round 3: building-envelope use, layers, water management and insulation configuration. */
+  envelope?: EnvelopeConfig;
   shed: ShedDesignConstraints;
   constraints: ConstraintItem[];
   assumptions: AssumptionItem[];
@@ -522,7 +756,20 @@ export type SheetMaterial =
 
 export type LinearMaterial = 'lumber' | 'treated-lumber' | 'cedar';
 
-export interface SheetStockSpec {
+export interface StockQualification {
+  /** Required/supplied grade or rating. Unknown required properties block verified allocation. */
+  grade?: string;
+  /** Required/supplied treatment or exposure rating, e.g. ground-contact. */
+  treatment?: string;
+  /** Required/supplied exposure/service condition. */
+  exposure?: string;
+  /** Species or product family where relevant. */
+  species?: string;
+  /** Sheet strength axis / face grain where relevant ('none' = no directional requirement). */
+  strengthAxis?: 'length' | 'width' | 'none';
+}
+
+export interface SheetStockSpec extends StockQualification {
   kind: 'sheet';
   material: SheetMaterial;
   /** nominal thickness in inches, e.g. 0.75 for 3/4 */
@@ -535,7 +782,7 @@ export interface SheetStockSpec {
   actualLength: number;
 }
 
-export interface LinearStockSpec {
+export interface LinearStockSpec extends StockQualification {
   kind: 'linear';
   material: LinearMaterial;
   /** nominal trade size, e.g. "2x4" */
@@ -556,6 +803,8 @@ export interface InventorySheetItem extends SheetStockSpec {
   location?: string;
   notes?: string;
   offcut?: boolean;
+  /** Original stock piece id when this is a measured remnant/offcut. */
+  parentStockId?: string;
 }
 
 export interface InventoryLinearItem extends LinearStockSpec {
@@ -568,6 +817,8 @@ export interface InventoryLinearItem extends LinearStockSpec {
   location?: string;
   notes?: string;
   offcut?: boolean;
+  /** Original stock piece id when this is a measured remnant/offcut. */
+  parentStockId?: string;
 }
 
 export interface InventoryItemRecord {
@@ -613,6 +864,8 @@ export interface PurchaseCatalogItem {
   actualLength?: number;
   nominalWidth?: number;
   nominalLength?: number;
+  /** Supplied thickness when it differs from the nominal/modeled thickness (optional, verify against listing). */
+  actualThickness?: number;
   /** hardware / coverage metadata */
   coverageSqFt?: number;
   weightLb?: number;
@@ -623,6 +876,8 @@ export interface PurchaseCatalogItem {
   grade?: string;
   treatment?: string;
   exposure?: string;
+  species?: string;
+  strengthAxis?: 'length' | 'width' | 'none';
   notes?: string;
   source?: 'sample' | 'imported' | 'edited';
   variantOf?: string;
@@ -736,7 +991,7 @@ export interface LocalPart {
   id: string;
   description: string;
   qty: number;
-  stock:
+  stock: (
     | {
         kind: 'sheet';
         material: SheetMaterial;
@@ -751,7 +1006,8 @@ export interface LocalPart {
         thickness: number;
         width: number;
         length: number;
-      };
+      }
+  ) & StockQualification;
   purchaseKey: string;
   canRotate?: boolean;
   grain?: 'length' | 'width' | 'none';
@@ -767,6 +1023,8 @@ export interface LocalPart {
   solidIds?: string[];
   /** part spans an opening from this panel; linked cutout op */
   sourcedFromPanel?: boolean;
+  /** explicit permission to obtain this linear part by resawing a larger cross-section; never implied */
+  allowResaw?: { tool: string; kerfIn?: number; note?: string };
 }
 
 export interface LocalItemReq {
@@ -1136,7 +1394,8 @@ export interface StatusItem {
     | 'code'
     | 'tools'
     | 'buildUp'
-    | 'connections';
+    | 'connections'
+    | 'envelope';
   label: string;
   state: StatusState;
   summary: string;
@@ -1169,6 +1428,18 @@ export interface CutBin {
   source: 'inventory' | 'purchase';
   inventoryId?: string;
   purchaseKey?: string;
+  /** Stable physical stock identifier: inventory item id + copy, or purchase itemKey + copy. */
+  stockId?: string;
+  /** Lot/product identity (inventory itemKey or catalog product number). */
+  lot?: string;
+  /** 1-based copy index within the inventory or purchase lot. */
+  copyIndex?: number;
+  parentStockId?: string;
+  offcut?: boolean;
+  grade?: string;
+  treatment?: string;
+  species?: string;
+  exposure?: string;
   label: string;
   kind: 'sheet' | 'linear';
   material: string;
@@ -1185,6 +1456,8 @@ export interface CutBin {
   leftoverRemarks?: string;
   actualWidth?: number;
   actualLength?: number;
+  /** Explicit larger-profile transformation used for this stock piece (never implied). */
+  resaw?: { tool: string; kerfIn: number; sourceSectionIn: [number, number]; targetSectionIn: [number, number]; note: string };
 }
 
 export interface CutListRow {
@@ -1258,6 +1531,8 @@ export interface InventoryPlan {
   purchases: PurchaseLine[];
   stockUsage: StockUsageLine[];
   inventoryRemaining: Record<string, number>;
+  /** Cheap/incompatible stock that was deliberately skipped, with the reason. */
+  allocationRejections?: Array<{ stockId: string; name: string; kind: 'sheet' | 'linear' | 'purchase-bin'; reason: string; partIds: string[] }>;
   unmakeable: Array<{ partId: string; description: string; reason: string }>;
   itemRequirements: Array<{
     itemKey: string;
@@ -1374,6 +1649,8 @@ export interface Analysis {
   cutExceptions: CutExceptionCounts;
   shed?: ShedSearchResult;
   buildUp?: BuildUpEvaluation;
+  /** Round 3: water management, insulation and containment analysis (undefined when not configured). */
+  envelope?: EnvelopeAnalysis;
   connections?: ConnectionEvaluation[];
   toolReport: {
     owned: string[];

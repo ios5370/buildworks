@@ -15,7 +15,7 @@ function poly(points: Array<[number, number]>): string {
   return points.map((p) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ');
 }
 
-export function renderPlanSvg(project: Project, analysis: Analysis, opts: { width?: number } = {}): string {
+export function renderPlanSvg(project: Project, analysis: Analysis, opts: { width?: number; hiddenSolidIds?: string[]; hiddenExistingIds?: string[]; opacityBySolid?: Record<string, number>; revealSolidIds?: string[] } = {}): string {
   const W = opts.width ?? 1200;
   const space = project.space;
   const left = 74, right = 34, top = 66, bottom = 64;
@@ -28,6 +28,11 @@ export function renderPlanSvg(project: Project, analysis: Analysis, opts: { widt
   const px = (x: number) => ox + x * scale;
   const pz = (z: number) => oy + (space.depth - z) * scale; // back (z=depth) at top, front (z=0) at bottom
   const out: string[] = [];
+  const hiddenSolids = new Set(opts.hiddenSolidIds ?? []);
+  const revealedSolids = new Set(opts.revealSolidIds ?? []);
+  const hiddenExisting = new Set(opts.hiddenExistingIds ?? []);
+  const visSolid = (s: Solid) => !hiddenSolids.has(s.id) || revealedSolids.has(s.id);
+  const opFactor = (s: Solid) => Math.max(0.02, Math.min(1, opts.opacityBySolid?.[s.id] ?? 1));
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Dimensioned plan drawing">`);
   out.push(`<defs><pattern id="grid" width="${12 * scale}" height="${12 * scale}" patternUnits="userSpaceOnUse"><path d="M ${12 * scale} 0 L 0 0 0 ${12 * scale}" fill="none" stroke="#d9e0e8" stroke-width="0.6"/></pattern><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#b4531b" stroke-width="2" opacity="0.35"/></pattern></defs>`);
   out.push(`<rect width="${W}" height="${H}" fill="#fbfaf7"/>`);
@@ -50,6 +55,7 @@ export function renderPlanSvg(project: Project, analysis: Analysis, opts: { widt
   }
   // existing objects + clearance zones
   for (const o of project.existingObjects) {
+    if (hiddenExisting.has(o.id)) continue;
     const corners: Array<[number, number]> = [[-o.width / 2, -o.depth / 2], [o.width / 2, -o.depth / 2], [o.width / 2, o.depth / 2], [-o.width / 2, o.depth / 2]].map(([x, z]) => {
       const a = (o.rotY * Math.PI) / 180;
       return [o.x + x * Math.cos(a) + z * Math.sin(a), o.z + (-x * Math.sin(a) + z * Math.cos(a))] as [number, number];
@@ -74,13 +80,14 @@ export function renderPlanSvg(project: Project, analysis: Analysis, opts: { widt
   // Draw sheathing last as translucent outline so walls read clearly
   const walls = analysis.scene.solids.filter((s) => s.role === 'sheathing' && !s.visualOnly);
   for (const s of planSolids) {
-    if (s.role === 'sheathing') continue;
+    if (s.role === 'sheathing' || !visSolid(s)) continue;
     const pts = solidCorners2D(s).map(([x, z]) => [px(x), pz(z)] as [number, number]);
-    out.push(`<polygon points="${poly(pts)}" fill="${s.color}" fill-opacity="${Math.min(0.95, Math.max(0.35, s.opacity * 0.9))}" stroke="#3e3020" stroke-width="0.7" stroke-linejoin="round"/>`);
+    out.push(`<polygon points="${poly(pts)}" fill="${s.color}" fill-opacity="${(Math.min(0.95, Math.max(0.35, s.opacity * 0.9)) * opFactor(s)).toFixed(3)}" stroke="#111111" stroke-width="0.9" stroke-linejoin="round" data-plan-solid="${esc(s.id)}"/>`);
   }
   for (const s of walls) {
+    if (!visSolid(s)) continue;
     const pts = solidCorners2D(s).map(([x, z]) => [px(x), pz(z)] as [number, number]);
-    out.push(`<polygon points="${poly(pts)}" fill="${s.color}" fill-opacity="0.55" stroke="#5b4a36" stroke-width="1.4" stroke-linejoin="round"/>`);
+    out.push(`<polygon points="${poly(pts)}" fill="${s.color}" fill-opacity="${(0.55 * opFactor(s)).toFixed(3)}" stroke="#111111" stroke-width="1.1" stroke-linejoin="round" data-plan-solid="${esc(s.id)}"/>`);
   }
   // node labels
   for (const ns of analysis.scene.nodeSummaries) {
@@ -152,7 +159,7 @@ export function renderElevationSvg(project: Project, analysis: Analysis, side: '
     const v0 = Math.max(0, s.center[1] - s.size[1] / 2), v1 = Math.min(space.height, s.center[1] + s.size[1] / 2);
     if (v1 <= v0) continue;
     const x0 = ox + u0 * scale, x1 = ox + u1 * scale, y0 = py(v1), y1 = py(v0);
-    out.push(`<rect x="${x0.toFixed(2)}" y="${y0.toFixed(2)}" width="${(x1 - x0).toFixed(2)}" height="${(y1 - y0).toFixed(2)}" fill="${s.color}" fill-opacity="${s.opacity}" stroke="#3e3020" stroke-width="0.45"/>`);
+    out.push(`<rect x="${x0.toFixed(2)}" y="${y0.toFixed(2)}" width="${(x1 - x0).toFixed(2)}" height="${(y1 - y0).toFixed(2)}" fill="${s.color}" fill-opacity="${s.opacity}" stroke="#111111" stroke-width="0.7"/>`);
   }
   for (const o of project.existingObjects) {
     const u0 = (side === 'front' || side === 'back' ? o.x : o.z) - (side === 'front' || side === 'back' ? o.width : o.depth) / 2;
@@ -205,7 +212,7 @@ export function renderCutMapsSvg(project: Project, analysis: Analysis): string {
     out.push(`<rect x="${sx}" y="${sy}" width="${bin.width * s}" height="${bin.length * s}" fill="#f1ede4" stroke="#273444" stroke-width="1.8"/>`);
     bin.placements.forEach((pl, pi) => {
       const rx = sx + pl.x * s, ry = sy + pl.y * s, rw = pl.w * s, rh = pl.h * s;
-      out.push(`<rect x="${rx.toFixed(2)}" y="${ry.toFixed(2)}" width="${rw.toFixed(2)}" height="${rh.toFixed(2)}" fill="${palette[pi % palette.length]}" stroke="#3c2e1f" stroke-width="1"/>`);
+      out.push(`<rect x="${rx.toFixed(2)}" y="${ry.toFixed(2)}" width="${rw.toFixed(2)}" height="${rh.toFixed(2)}" fill="${palette[pi % palette.length]}" stroke="#111111" stroke-width="1"/>`);
       const label = `#${pi + 1} ${pl.label}`;
       const fs = Math.min(9.5, Math.max(6.5, rw / 22));
       const maxChars = Math.max(4, Math.floor(rw / (fs * 0.56)));
@@ -241,7 +248,7 @@ export function renderCutMapsSvg(project: Project, analysis: Analysis): string {
     out.push(`<rect x="${x0}" y="${y0 + 20}" width="${barW}" height="25" fill="#f1ede4" stroke="#273444" stroke-width="1.2"/>`);
     bin.cuts.forEach((c, ci) => {
       const wpx = c.length * xScale;
-      out.push(`<rect x="${cx.toFixed(2)}" y="${y0 + 20}" width="${Math.max(0.8, wpx).toFixed(2)}" height="25" fill="${palette[ci % palette.length]}" stroke="#3c2e1f" stroke-width="0.8"/>`);
+      out.push(`<rect x="${cx.toFixed(2)}" y="${y0 + 20}" width="${Math.max(0.8, wpx).toFixed(2)}" height="25" fill="${palette[ci % palette.length]}" stroke="#111111" stroke-width="0.8"/>`);
       if (wpx > 28) out.push(`<text x="${(cx + wpx / 2).toFixed(2)}" y="${y0 + 36}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">${formatInchesSmart(c.length, 8)}</text>`);
       cx += wpx;
     });
@@ -378,7 +385,7 @@ export function renderSectionCapsSvg(project: Project, analysis: Analysis, opts:
   for (const c of caps) {
     const d = c.outer.map((p, i) => `${i ? 'L' : 'M'}${tx(p[0]).toFixed(2)},${ty(p[1]).toFixed(2)}`).join(' ') + ' Z';
     const holesD = c.holes.map((h) => h.map((p, i) => `${i ? 'L' : 'M'}${tx(p[0]).toFixed(2)},${ty(p[1]).toFixed(2)}`).join(' ') + ' Z').join(' ');
-    out.push(`<path d="${d} ${holesD}" fill="${c.color}" fill-opacity="0.86" fill-rule="evenodd" stroke="#26313d" stroke-width="0.7"/>`);
+    out.push(`<path d="${d} ${holesD}" fill="${c.color}" fill-opacity="0.86" fill-rule="evenodd" stroke="#111111" stroke-width="0.8"/>`);
   }
   const roleCounts = new Map<string, number>();
   for (const c of caps) roleCounts.set(c.role, (roleCounts.get(c.role) ?? 0) + 1);

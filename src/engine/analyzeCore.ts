@@ -17,6 +17,7 @@ import { TOOL_CATALOG, toolName } from './catalog';
 import { clamp } from './units';
 import { evaluateBuildUp } from './buildUp';
 import { connectionIssues, connectionRequirementItems, evaluateConnections } from './connections';
+import { envelopeExtraItems, evaluateEnvelope } from './envelope';
 
 /** Tools that can substitute for another required tool. */
 const TOOL_ALTERNATIVES: Record<string, string[]> = {
@@ -33,6 +34,7 @@ const STATUS_LABELS: Record<StatusItem['id'], string> = {
   tools: 'Tools & outsourced cuts',
   buildUp: 'Floor buildup & openings',
   connections: 'Connections & fasteners',
+  envelope: 'Water, air & insulation',
 };
 
 function footprintSqFt(project: Project, scene: Scene): number {
@@ -152,7 +154,31 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
       }
     }
   }
-  const sceneForPlan: Scene = extraItems.length ? { ...scene, items: [...scene.items, ...extraItems] } : scene;
+  // Extra specialty items (connection hardware, floor-buildup fasteners/transition strip, outsourced
+  // cut service) are referenced by one explicit synthetic installation step so procurement, labels and
+  // steps reconcile in the independent audit (no orphan hardware).
+  const extraHardware = Array.from(new Set(extraItems.map((i) => i.itemKey)));
+  const extrasStep: Scene['steps'][number] | null = extraHardware.length ? {
+    id: 'extras:install', localId: 'install', componentId: 'extras', componentName: 'Connections & floor transitions', rootNodeId: 'extras',
+    title: 'Install specialty connections, floor transitions and outsourced cut service items',
+    instruction: 'Install listed connector/hanger hardware with the verified product schedule and specified fasteners. Fit floor transition strips/fasteners only after floor layers and doorway clearances are reconciled. If store panel-saw cuts are listed, obtain them before field assembly and verify critical dimensions. Confirm product instructions, local code and inspection hold points.',
+    tools: ['tape-measure', 'drill-driver', 'hammer', 'circular-saw', 'caulk-gun'], hardware: extraHardware, hardwareItemKeys: extraHardware, partIds: [], dependsOn: [], checkMeasurement: 'Hardware matches the verified connection schedule; floor transition clears the door swing or finish stops at the opening; outsourced cuts verified against the cut list before assembly.', reviewPoint: true,
+    caution: 'Listing an item in this step does not approve its use outside the documented scope. Uplift, local code and site-specific conditions remain separate unresolved checks.',
+  } : null;
+  // Round 3: envelope/water/insulation items flow through the same purchase plan and synthetic step
+  // so every generated layer/accessory is referenced by an installation step (no orphan hardware).
+  const envAdd = envelopeExtraItems(project, scene);
+  for (const it of envAdd.items) extraItems.push(it);
+  const envHardware = Array.from(new Set(envAdd.items.map((i) => i.itemKey)));
+  const envelopeStep: Scene['steps'][number] | null = envHardware.length ? {
+    id: 'envelope:install', localId: 'install', componentId: 'envelope', componentName: 'Building envelope', rootNodeId: 'envelope',
+    title: 'Install water management, air control and insulation layers',
+    instruction: 'Install layers in the stated order from the drainage plane outward/inward. Integrate WRB, head/sill flashings, rainscreen gap, insulation (full cavity coverage; no compression), air barrier and interior finish. Inspect laps/flashing/air sealing BEFORE concealment. Do not install a vapor retarder on both sides unless a hygrothermal review approves it. Confirm product instructions and local code.',
+    tools: ['tape-measure', 'utility-knife', 'caulk-gun', 'drill-driver', 'hammer', 'square', 'level', 'stapler'],
+    hardware: envHardware, hardwareItemKeys: envHardware, partIds: [], dependsOn: [], checkMeasurement: 'Stage inspection before covering: WRB laps shed downhill; head flashing over WRB; weeps/base of rainscreen open; cavities fully filled at corners/edges; air barrier continuous at corners, plates, openings and penetrations; roof ventilation path open; required accessories present.', reviewPoint: true,
+    caution: 'Water-route and thermal results are screening calculations only. Hidden defects remain in the issue list until repaired. No condensation immunity, watertightness, energy-code compliance or sealed engineering is claimed.',
+  } : null;
+  const sceneForPlan: Scene = (extraItems.length || envelopeStep || extrasStep) ? { ...scene, items: extraItems.length ? [...scene.items, ...extraItems] : scene.items, steps: [...scene.steps, ...(extrasStep ? [extrasStep] : []), ...(envelopeStep ? [envelopeStep] : [])] } : scene;
   const plan = optimizeInventory(sceneForPlan, project, inventory, catalog);
   const tools = toolReport(project, scene, cutExceptions);
   const outsourcedFeeLine = plan.purchases.find((p) => p.catalogKey === 'supplier-panel-cut');
@@ -238,6 +264,11 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
       issues.push({ id: 'assumptions-summary', code: 'project.assumptions', severity: 'info', category: 'code', title: 'Active scenario assumptions', message: assumptions });
     }
   }
+
+  // Round 3: envelope, water and thermal screening. Issues are part of the same authoritative list
+  // and remain discoverable even when a layer is visually hidden in the viewport.
+  const envelope = evaluateEnvelope(project, sceneForPlan);
+  if (envelope) issues.push(...envelope.issues);
 
   // De-duplicate issue ids and sort by severity
   const seenIds = new Set<string>();
@@ -360,6 +391,22 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
     });
   }
 
+  if (envelope) {
+    const envErrs = envelope.issues.filter((i) => i.severity === 'error').length;
+    const envWarns = envelope.issues.filter((i) => i.severity === 'warning').length;
+    const state: StatusState = envErrs ? 'fail' : envWarns || envelope.missingInputs.length ? 'warn' : 'pass';
+    statuses.push({
+      id: 'envelope', label: STATUS_LABELS.envelope, state,
+      summary: state === 'fail' ? `${envErrs} water/thermal defect(s)` : state === 'warn' ? 'Screening only — assumptions & review items' : 'Screening checks pass within scope',
+      details: [
+        envelope.plainLanguage,
+        ...envelope.systems.map((x) => `${x.label}: whole R ${x.wholeAssemblyR.toFixed(2)} vs clear-cavity R ${x.centerOfCavityR.toFixed(2)}; framing path ${x.framePathR.toFixed(2)}; area-weighted U ${x.areaWeightedU.toFixed(4)} (not an average of R-values).`),
+        ...envelope.routes.map((r) => `${r.name}: ${r.status.toUpperCase()} · exit: ${r.exit}`),
+        `Unresolved inputs: ${envelope.missingInputs.join('; ') || 'none listed'}.`,
+      ],
+    });
+  }
+
   const totalWeight = Math.round(scene.solids.reduce((s, x) => s + x.weightLb, 0) * 10) / 10;
   const canShop = counts.errors === 0 && missingPriceCount === 0;
   const engineeringReview: Analysis['deliverables']['engineeringReview'] = counts.errors === 0 ? 'draft-for-review' : 'not-ready';
@@ -381,7 +428,7 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
     projectId: project.id,
     revisionNumber: project.revisionNumber,
     generatedAt: new Date().toISOString(),
-    scene,
+    scene: sceneForPlan,
     issues,
     counts,
     statuses,
@@ -389,6 +436,7 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
     cutExceptions,
     shed: undefined,
     buildUp,
+    envelope,
     connections: connectionEvals.length ? connectionEvals : undefined,
     toolReport: toolsWithSupplier,
     totals: {

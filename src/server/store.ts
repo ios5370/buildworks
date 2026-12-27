@@ -14,6 +14,7 @@ import type {
 } from '../engine/types';
 import { buildDefaultCatalog, defaultInventory } from '../engine/catalog';
 import { createProjectFromBlueprint } from '../engine/templates';
+import { applyOperations, type Operation } from '../engine/operations';
 import { appendPhysicalEvents, PhysicalJournalError, type PhysicalEventInput, type PhysicalEvent } from '../engine/physical';
 
 const MAX_REVISIONS_PER_PROJECT = 40;
@@ -34,6 +35,22 @@ function nowIso(): string {
 
 function clone<T>(v: T): T {
   return structuredClone(v);
+}
+
+/** Round 3 seeded example: the same shed converted to an intermittently heated workshop with seeded envelope defects. */
+function createWorkshopEnvelopeExample(now?: string): Project {
+  const base = createProjectFromBlueprint({ blueprintId: 'shed.gable', name: 'Intermittently heated workshop shed — water, air & insulation', now });
+  const ops: Operation[] = [
+    { op: 'applyEnvelopePreset', preset: 'shed-intermittent-workshop' },
+    { op: 'setEnvelopeDefect', code: 'reverse-lap', active: true, layerId: 'roof-underlayment', note: 'Seeded: roof underlayment laps run uphill.' },
+    { op: 'setEnvelopeDefect', code: 'blocked-drain', active: true, layerId: 'wall-drainage-gap', note: 'Seeded: base of rainscreen gap blocked.' },
+    { op: 'setEnvelopeDefect', code: 'missing-corner-insulation', active: true, layerId: 'wall-cavity-insulation', note: 'Seeded: wall corner cavity left empty.' },
+    { op: 'setEnvelopeDefect', code: 'discontinuous-air-layer', active: true, layerId: 'wall-air-barrier', note: 'Seeded: air barrier discontinuous at corner/top plate.' },
+    { op: 'setEnvelopeDefect', code: 'closed-vent-path', active: true, layerId: 'roof-vent-path', note: 'Seeded: eave baffle blocked.' },
+  ];
+  const res = applyOperations(base, ops);
+  res.project.lastChangeSummary = res.changes.slice(0, 12);
+  return res.project;
 }
 
 function summaryFromAnalysis(a: Analysis) {
@@ -90,6 +107,7 @@ export class Store {
       const p = createProjectFromBlueprint({ blueprintId: spec.bp, name: spec.name, now });
       projects.push(p);
     }
+    projects.push(createWorkshopEnvelopeExample(now));
     const revisions: Revision[] = projects.map((p) => ({
       id: `rev_${p.id}_1`,
       projectId: p.id,
@@ -111,7 +129,7 @@ export class Store {
       chat: [],
       provider: { ...DEFAULT_PROVIDER },
       journal: [],
-      seededExamples: ['detail.floor-buildup', 'connection.joist-hanger'],
+      seededExamples: ['detail.floor-buildup', 'connection.joist-hanger', 'envelope.workshop'],
       activeProjectId: (shed ?? projects[0]).id,
       updatedAt: now,
     };
@@ -190,6 +208,13 @@ export class Store {
       }
       if (!s.seededExamples.includes(ex.bp)) s.seededExamples.push(ex.bp);
     }
+    // Round 3: add the seeded workshop envelope example once when upgrading, without touching user projects.
+    if (!s.seededExamples.includes('envelope.workshop') && !s.projects.some((p) => p.envelope?.use === 'intermittent-workshop')) {
+      const p = createWorkshopEnvelopeExample();
+      s.projects.push(p);
+      s.revisions.push({ id: `rev_${p.id}_1`, projectId: p.id, revisionNumber: 1, createdAt: p.createdAt, label: 'Created from blueprint (Round 3 envelope example — seeded defects active)', snapshot: clone(p), summary: p.lastChangeSummary ?? ['Created from blueprint'] });
+    }
+    if (!s.seededExamples.includes('envelope.workshop')) s.seededExamples.push('envelope.workshop');
     // Merge in new default catalog entries without overwriting user edits.
     const existing = new Set(s.catalog.map((c) => c.itemKey));
     for (const item of buildDefaultCatalog()) if (!existing.has(item.itemKey)) s.catalog.push(item);

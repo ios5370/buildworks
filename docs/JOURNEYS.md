@@ -68,3 +68,14 @@ Planter, deck box/storage bench, table, shelving/bin rack, base/wall cabinet, to
 - **BOM/fabrication:** Workbench → BOM view: click segment `P017-1` highlights solids in 3D; click board in 3D highlights BOM row; timeline stages show materials/fabrication/assembly/complete + physical statuses; exploded 3D slider.
 - **Palette/figures:** Empty garage → Palette → search cinderblock/CMU or 178 cm → drag tote to Plan/3D, click Place figures → no purchase change; reference figures use 3D procedural figures and plan/elevation rectangles.
 - **Operate:** Workbench/cabinet/tote bay/enclosure/shed → Operate: scrub drawer/door, Play, Hold at max safe, second held motion; pose/motion does not change revision/quantities; fidelity and sampling uncertainty shown.
+
+
+## Round 3 journeys (2026-12-27)
+
+- **Workshop envelope → floor → 3D:** open **Intermittently heated workshop shed — water, air & insulation** (rev 2 resolved): Floor Layout + linked 3D split default; Fit All, navigate/zoom/search/filter/minimap, click piece/stock outline, download SVG/PNG/PDF. Three seeded defects were repaired for handback; the original five-defect rev 1 remains in history/redo.
+- **Peel layers without changing truth:** Inspect & layers → hide Roof finish; 3D solids 85→83 and Plan omits them while Validation/cost remain identical; Show all; Peel roof finish → Restore previous; stage Layers drawer; `Alt+Shift` shortcuts; `Escape`.
+- **Water/heat:** Water & Heat → read routes/missing inputs/R; untick missing corner insulation; Preview 2 in wall foam (EPS purchase, R increase, jamb/flashing +2.00 in) → Discard; repairs and foam preview are explicit revisions.
+- **Planter/deck box:** Water & Heat → free-draining → water-retaining → self-watering; clogged overflow/leak toggles; deck box rain-shedding preset then blocked retained water.
+- **Buildup:** Doorway floor buildup opens computed section detail; View 3D room still available.
+- **Fabrication audit:** Export bundle → `npm run audit:fabrication -- exports/<folder>`; or inspect `docs/round-3/examples/`.
+- **Phone/tablet:** 390×844 project selection closes overlay sidebar; Floor Layout usable at 820×1180 no horizontal overflow.

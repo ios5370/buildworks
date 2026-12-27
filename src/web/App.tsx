@@ -4,7 +4,7 @@ import {
   MessageSquare, Undo2, Redo2, Lock, LockOpen, GitFork, Download, Printer, Trash2, Copy, X, Check, AlertTriangle, Info,
   CheckCircle2, ExternalLink, RefreshCw, Send, Settings, Search, Ruler, Weight, Layers, ShoppingCart, ListChecks, ChevronDown,
   ChevronRight, Pencil, Eye, MapPin, Play, FileText, Save, ShieldAlert, CircleDollarSign, Loader2, SlidersHorizontal, Upload,
-  FolderOpen, DollarSign, ClipboardList, ArrowRight, BadgeCheck, RotateCcw, Sparkles, TriangleAlert,
+  FolderOpen, DollarSign, ClipboardList, ArrowRight, BadgeCheck, RotateCcw, Sparkles, TriangleAlert, PanelLeft, PanelRight, Menu, Droplets, LayoutGrid,
 } from 'lucide-react';
 import type { Analysis, DesignNode, ExistingObject, InventoryItem, LibraryItem, Project, PurchaseCatalogItem, ValidationIssue } from '../engine/types';
 import { analyzeProject } from '../engine/analyze';
@@ -12,20 +12,27 @@ import { BLUEPRINTS, CATEGORIES, categoryName, getCategory, type BlueprintDefini
 import { COMPONENTS, getComponent, resolvedParams, type ComponentDefinition, type ParamField } from '../engine/components';
 import { formatFtIn, formatInchesSmart, formatMoney, formatWeight } from '../engine/units';
 import { EXISTING_OBJECT_PRESETS, TOOL_CATALOG, toolName } from '../engine/catalog';
-import { renderPlanSvg, renderCutMapsSvg } from '../engine/drawings';
+import { renderPlanSvg, renderCutMapsSvg, renderFloorBuildupSvg } from '../engine/drawings';
 import { api } from './api';
 import Viewport3D from './Viewport3D';
 import { AskBox, BuildupPanel, BuildLogPanel, ComparePanel, ConnectionsPanel } from './Round2Panels';
 import { BomViewPanel, MechanismsPanel, PalettePanel, type PalettePayload } from './Round22Panels';
+import { EnvelopePanel, FloorLayoutPanel, LayerTreePanel, type LayerViewState } from './Round3Panels';
+import { buildLayerModel, buildLayerRenderState, type LayerGroupBy } from '../engine/layers';
+import { buildPartUnitMappings, partIdFromUnit, solidsForUnit } from '../engine/unitMapping';
+import { buildBomModel } from '../engine/bomView';
 import { evaluateMotionPose } from '../engine/mechanisms';
 
 // ---------------------------------------------------------------------------
 // Types, icons, helpers
 // ---------------------------------------------------------------------------
 type View = 'project' | 'inventory' | 'catalog' | 'library' | 'exports';
-type InspectorTab = 'design' | 'palette' | 'requirements' | 'objects' | 'library' | 'selection';
-type ResultsTab = 'validation' | 'bom' | 'cutlist' | 'purchases' | 'stock' | 'assembly' | 'operate' | 'shed' | 'connections' | 'buildup' | 'buildlog' | 'compare' | 'revisions';
-type Selection = { kind: 'solid' | 'part' | 'purchase' | 'bin'; id: string } | null;
+type InspectorTab = 'design' | 'palette' | 'requirements' | 'objects' | 'layers' | 'library' | 'selection';
+type ResultsTab = 'validation' | 'bom' | 'cutlist' | 'purchases' | 'stock' | 'assembly' | 'operate' | 'envelope' | 'shed' | 'connections' | 'buildup' | 'buildlog' | 'compare' | 'revisions';
+type Selection = { kind: 'solid' | 'part' | 'purchase' | 'bin' | 'unit'; id: string; unitIds?: string[]; stockId?: string } | null;
+const EMPTY_LAYER_STATE: LayerViewState = { hidden: [], opacity: {}, locked: [], isolate: null };
+function uiGet<T>(key: string, fallback: T): T { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; } }
+function uiSet(key: string, value: unknown) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* ignore */ } }
 type ModalState =
   | null
   | { type: 'new' }
@@ -254,7 +261,7 @@ function Sidebar({ state, activeId, view, onSelectProject, onView, onNew, active
 // ---------------------------------------------------------------------------
 function SelectionInspector({ selection, project, analysis, onSelect, setInspectorTab, setResultsTab, setSelectedSolid, projectProgress, runOps, toast }: { selection: Selection; project: Project; analysis: Analysis; onSelect: (s: Selection) => void; setInspectorTab: (t: InspectorTab) => void; setResultsTab: (t: ResultsTab) => void; setSelectedSolid: (id: string | null) => void; projectProgress: Project['progress']; runOps?: (ops: any[], label?: string) => Promise<any>; toast?: (m: string, k?: string) => void }) {
   if (!selection) return <div className="empty-note">Click a board or part in the 3D view, cut list, stock plan or shopping list to inspect its dimensions, source stock sheet/board, sibling parts and installing step.</div>;
-  const askCtx = selection.kind === 'part' ? { selectedPartId: selection.id } : selection.kind === 'solid' ? { selectedSolidId: selection.id } : selection.kind === 'purchase' ? { purchaseKey: selection.id } : {};
+  const askCtx = selection.kind === 'part' ? { selectedPartId: selection.id } : selection.kind === 'unit' ? { selectedPartId: partIdFromUnit(selection.id) } : selection.kind === 'solid' ? { selectedSolidId: selection.id } : selection.kind === 'purchase' ? { purchaseKey: selection.id } : {};
   const ask = <AskBox projectId={project.id} context={askCtx} runOps={runOps} toast={toast} compact />;
   const { scene, inventory } = analysis;
   const partRow = (pid: string) => inventory.cutList.find((r) => r.partId === pid);
@@ -316,6 +323,37 @@ function SelectionInspector({ selection, project, analysis, onSelect, setInspect
         <div className="kv"><span>Material / finish</span><span>{s.materialId ?? 'purchased / mixed'} <i className="swatch" style={{ background: s.color }} /></span></div>
         {s.partIds.length === 0 && <div className="sel-note">This solid is a purchased assembly, finish layer or visual element without a manufactured cut part. See the module's shopping lines and build steps.</div>}
         {s.partIds.map((pid) => <PartCard key={pid} pid={pid} />)}
+        {ask}
+      </div>
+    );
+  }
+  if (selection.kind === 'unit') {
+    const unitIds = selection.unitIds?.length ? selection.unitIds : [selection.id];
+    const bom = buildBomModel(project, analysis, null);
+    const allSegs = bom.bins.flatMap((b) => b.segments);
+    const segs = unitIds.map((u) => allSegs.find((x) => x.unitId === u)).filter(Boolean) as typeof allSegs;
+    if (!segs.length) return <div className="empty-note">Selected cut unit no longer exists in this revision (stock may have been reallocated or the revision changed). Select the piece again in Floor Layout, BOM view or 3D.</div>;
+    const first = segs[0];
+    return (
+      <div className="selection-panel" data-selected-unit-ids={unitIds.join(',')}>
+        <div className="sel-hero"><div><strong>{segs.length > 1 ? `${segs.length} selected pieces from one stock copy` : `Selected cut piece ${first.localLabel}`}</strong><small>{segs.length > 1 ? first.binLabel.replace(/^(Stock|Purchase): /, '') : `${first.description} · unit ${first.unitId}`}</small></div><button className="icon-btn" onClick={() => onSelect(null)}><X size={15} /></button></div>
+        {segs.map((seg) => (
+          <div key={seg.unitId} className="sel-card" data-segment-unit={seg.unitId}>
+            <div className="sel-title"><Ruler size={15} /><strong>{seg.localLabel} · {seg.description}</strong></div>
+            <div className="kv"><span>Cut unit (stable ID)</span><code>{seg.unitId}</code></div>
+            <div className="kv"><span>Stock copy</span><span>{seg.binLabel.replace(/^(Stock|Purchase): /, '')}{seg.stockId ? ` · stockId ${seg.stockId}` : ''}</span></div>
+            <div className="kv"><span>Stock dimensions</span><span>{seg.stockKind === 'sheet' ? `${formatInchesSmart(seg.stockDims.widthIn, 8)} × ${formatInchesSmart(seg.stockDims.lengthIn, 8)} in sheet, ${seg.stockDims.thicknessIn ?? '?'} in` : `${seg.stockDims.nominal ?? ''} ${seg.stockDims.thicknessIn ?? '?'} × ${seg.stockDims.widthIn} in × ${seg.stockDims.lengthIn} in`}</span></div>
+            <div className="kv"><span>Finished piece</span><span>{formatInchesSmart(seg.widthIn, 8)} × {formatInchesSmart(seg.heightIn, 8)} in{seg.lengthIn !== undefined ? ` (${formatInchesSmart(seg.lengthIn, 8)} long)` : ''}</span></div>
+            <div className="kv"><span>Placement / operation</span><span>{seg.stockKind === 'sheet' ? `at x=${(seg.xIn ?? 0).toFixed(2)}, y=${(seg.yIn ?? 0).toFixed(2)}${seg.rotated ? ' · rotated 90°' : ''}` : `starts +${(seg.positionAlongIn ?? 0).toFixed(3)} in along board`} · cut #{seg.cutOrder} · {seg.cutOps.join('+')}</span></div>
+            <div className="kv"><span>Retained factory edge(s)</span><span>{seg.retainedFactoryEdges.join('; ')}</span></div>
+            <div className="kv"><span>Physical status</span><span>{seg.physicalStatus} · journal events {seg.physicalEventIds.length}</span></div>
+            <div className="kv"><span>Linked 3D solid</span><span>{seg.solidIds.length ? seg.solidIds.join(', ') : 'none'} <span className={`tag ${seg.linkMethod === 'deterministic-order' ? 'good' : 'subtle'}`}>{seg.linkMethod}</span></span></div>
+            <div className="sel-note">{seg.linkNote}</div>
+            <div className="kv"><span>Install step</span><span>{seg.stepTitle ?? 'no linked step'}</span></div>
+            <div className="kv"><span>Hardware at step</span><span>{seg.hardwares.length ? seg.hardwares.join(', ') : 'none listed'}</span></div>
+          </div>
+        ))}
+        {selection.stockId && <button className="btn btn-ghost btn-sm" onClick={() => { setResultsTab('bom'); }}><Layers size={14} /> Open BOM view for all pieces on this stock</button>}
         {ask}
       </div>
     );
@@ -1339,7 +1377,14 @@ export default function App() {
   const [isolate, setIsolate] = useState(false);
   const [clipY, setClipY] = useState(9999);
   const [clipX, setClipX] = useState(9999);
-  const [stageMode, setStageMode] = useState<'3d' | 'plan'>('3d');
+  const [stageMode, setStageMode] = useState<'3d' | 'plan' | 'floor' | 'detail'>('3d');
+  const [layerState, setLayerState] = useState<LayerViewState>(EMPTY_LAYER_STATE);
+  const [layerGroupBy, setLayerGroupBy] = useState<LayerGroupBy>('system');
+  const [zoomRequest, setZoomRequest] = useState<{ center: [number, number, number]; span: number; nonce: number } | null>(null);
+  const [layersOpen, setLayersOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [modal, setModal] = useState<ModalState>(null);
   const [toastState, setToastState] = useState<{ id: number; msg: string; kind: string } | null>(null);
   const [validationFilter, setValidationFilter] = useState('issues');
@@ -1373,6 +1418,25 @@ export default function App() {
 
   const project: Project | undefined = state?.projects.find((p: Project) => p.id === activeId);
   const freshAnalysis = analysis && project && analysis.projectId === project.id ? analysis : null;
+  const viewProject: Project | undefined = preview?.project ?? project;
+  const viewAnalysis: Analysis | null = preview?.analysis ?? freshAnalysis;
+  const layerModel = useMemo(() => viewProject && viewAnalysis ? buildLayerModel(viewProject, viewAnalysis, layerGroupBy) : null, [viewProject, viewAnalysis, layerGroupBy]);
+  const layerRender = useMemo(() => layerModel ? buildLayerRenderState(layerModel, layerState) : { hiddenSolidIds: [], hiddenExistingIds: [], opacityBySolid: {}, hiddenCount: 0 }, [layerModel, layerState]);
+  const unitSolidIds = useMemo(() => {
+    if (!viewAnalysis || selection?.kind !== 'unit') return [] as string[];
+    const maps = buildPartUnitMappings(viewAnalysis);
+    const ids = selection.unitIds?.length ? selection.unitIds : [selection.id];
+    return Array.from(new Set(ids.flatMap((uid) => solidsForUnit(maps, uid).solidIds)));
+  }, [viewAnalysis, selection]);
+  const bomSelectedPartIds = useMemo(() => {
+    if (!viewAnalysis || !selection) return [] as string[];
+    if (selection.kind === 'part') return [selection.id];
+    if (selection.kind === 'solid') return viewAnalysis.scene.solids.find((x) => x.id === selection.id)?.partIds ?? [];
+    if (selection.kind === 'unit') { const ids = selection.unitIds?.length ? selection.unitIds : [selection.id]; return Array.from(new Set(ids.map((u) => partIdFromUnit(u)))); }
+    return [] as string[];
+  }, [viewAnalysis, selection]);
+  const selectedLayerSolidIds = useMemo(() => selection?.kind === 'unit' ? unitSolidIds : selection?.kind === 'solid' && selectedSolidId ? [selectedSolidId] : [], [selection, unitSolidIds, selectedSolidId]);
+  const planRevealIds = useMemo(() => Array.from(new Set([...(unitSolidIds ?? []), ...(selectedSolidId ? [selectedSolidId] : [])])), [unitSolidIds, selectedSolidId]);
 
   // Recompute analysis from the single authoritative engine whenever the project, inventory or catalog changes.
   useEffect(() => {
@@ -1391,7 +1455,7 @@ export default function App() {
     return () => clearTimeout(h);
   }, [project?.id, project ? JSON.stringify(project) : '', state ? JSON.stringify(state.inventory) : '', state ? JSON.stringify(state.catalog) : '']); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Reset project-scoped UI on project switch
+  // Reset project-scoped UI on project switch; restore saved viewing state for that project.
   useEffect(() => {
     if (!project) return;
     setSelectedNodeId(project.design.nodes[0]?.id ?? null);
@@ -1401,8 +1465,78 @@ export default function App() {
     setShowConversation(false); setChatInput('');
     setClipY(project.space.height + 1); setClipX(project.space.width + 1);
     setPreview(null); setExplode(0); setMechanismPose(null);
+    // Round 3: restore visual-only layer state and group-by for this project; default analytical
+    // buildup details and the seeded workshop envelope example to their meaningful stage.
+    const savedLayers = uiGet<LayerViewState>(`bw-layers-${project.id}`, EMPTY_LAYER_STATE);
+    setLayerState({ hidden: savedLayers.hidden ?? [], opacity: savedLayers.opacity ?? {}, locked: savedLayers.locked ?? [], isolate: null });
+    setLayerGroupBy(uiGet<LayerGroupBy>(`bw-layergroup-${project.id}`, 'system'));
+    setLayersOpen(false); setZoomRequest(null);
+    const savedStage = uiGet<string>(`bw-stagemode-${project.id}`, '');
+    const defaultFloor = project.envelope?.use === 'intermittent-workshop' && !savedStage;
+    if (['3d', 'plan', 'floor', 'detail'].includes(savedStage)) setStageMode(savedStage as any);
+    else if (project.buildUp?.enabled) setStageMode('detail');
+    else if (project.envelope?.use === 'intermittent-workshop') setStageMode('floor');
+    else setStageMode('3d');
+    // Spacious primary canvas for the one-picture floor overview: hide the inspector by default there
+    // (topbar toggle or Design/Inspect modes bring it back). Other projects keep the inspector open.
+    setInspectorCollapsed(defaultFloor);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId]);
+  // Persist visual-only layer settings and stage mode per project. They are never sent to the analysis API.
+  useEffect(() => { if (project?.id) uiSet(`bw-layers-${project.id}`, { hidden: layerState.hidden, opacity: layerState.opacity, locked: layerState.locked }); }, [layerState, project?.id]);
+  useEffect(() => { if (project?.id) uiSet(`bw-layergroup-${project.id}`, layerGroupBy); }, [layerGroupBy, project?.id]);
+  useEffect(() => { if (project?.id && stageMode) uiSet(`bw-stagemode-${project.id}`, stageMode); }, [stageMode, project?.id]);
+
+  // Keyboard: Escape steps back predictably (menu/drawer → selection → conversation); Alt+Shift layer shortcuts are viewing-only.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+      if (e.key === 'Escape') {
+        if (toolsOpen) { setToolsOpen(false); return; }
+        if (layersOpen) { setLayersOpen(false); return; }
+        if (selection) { setSelection(null); setSelectedSolidId(null); return; }
+        if (showConversation) { setShowConversation(false); return; }
+        return;
+      }
+      if (e.altKey && e.shiftKey && layerModel) {
+        const k = e.key.toLowerCase();
+        if (!['h', 's', 'i', 'a', 'r'].includes(k)) return;
+        e.preventDefault();
+        const hiddenNow = new Set(layerState.hidden);
+        const lockedNow = new Set(layerState.locked);
+        const leafParent = new Map<string, string>();
+        for (const g of layerModel.nodes) for (const c of g.children) leafParent.set(c.id, g.id);
+        const isLeafHidden = (gid: string, cid: string) => hiddenNow.has(gid) || hiddenNow.has(cid);
+        const isLocked = (gid: string, cid?: string) => lockedNow.has(gid) || (!!cid && lockedNow.has(cid));
+        const selectedLeafIds = new Set<string>();
+        for (const g of layerModel.nodes) for (const c of g.children) if (c.solidIds.some((id) => selectedLayerSolidIds.includes(id))) selectedLeafIds.add(c.id);
+        if (k === 'h') {
+          if (!selectedLeafIds.size) { toast('Select a solid first, then Alt+Shift+H hides it (viewing only; checks and costs unchanged).', 'info'); return; }
+          const next = new Set(hiddenNow); for (const cid of selectedLeafIds) { const gid = leafParent.get(cid)!; if (!isLocked(gid, cid)) next.add(cid); }
+          setLayerState((st) => ({ ...st, hidden: Array.from(next), isolate: null }));
+          toast(`Hid ${selectedLeafIds.size} selected layer row(s) visually. Hidden solids still count in checks, water, insulation, cost and checks.`, 'info');
+        } else if (k === 's') {
+          if (!selectedLeafIds.size) { toast('Select a solid first, then Alt+Shift+S shows only its layer row.', 'info'); return; }
+          const next: string[] = [];
+          for (const g of layerModel.nodes) { if (g.analyticOnly) continue; for (const c of g.children) if (!selectedLeafIds.has(c.id) && !isLocked(g.id, c.id)) next.push(c.id); }
+          setLayerState((st) => ({ ...st, hidden: next, isolate: null }));
+          toast('Showing only the selected layer row; all other unlocked rows hidden visually. Nothing deleted; totals unchanged.', 'info');
+        } else if (k === 'i') {
+          const next: string[] = [];
+          for (const g of layerModel.nodes) { if (g.analyticOnly) continue; for (const c of g.children) if (!isLocked(g.id, c.id) && !isLeafHidden(g.id, c.id)) next.push(c.id); }
+          setLayerState((st) => ({ ...st, hidden: next, isolate: null }));
+        } else if (k === 'a') {
+          setLayerState((st) => ({ ...st, hidden: [], isolate: null }));
+          toast('Show all layers (visual only).', 'info');
+        } else if (k === 'r') {
+          window.dispatchEvent(new Event('bw-restore-layer-view'));
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [toolsOpen, layersOpen, selection, showConversation, layerModel, layerState, selectedLayerSolidIds, toast]);
 
   // Load revisions when the revisions tab is visible or revision changes
   useEffect(() => {
@@ -1412,6 +1546,8 @@ export default function App() {
 
   const selectProject = (id: string) => {
     setActiveId(id); setView('project');
+    // On phone widths the project navigation is an overlay drawer: selecting a project closes it so the workspace is reachable.
+    if (typeof window !== 'undefined' && window.innerWidth <= 820) setSidebarCollapsed(true);
     api(`/api/projects/${id}/activate`, { method: 'POST', body: {} }).catch(() => undefined);
   };
 
@@ -1617,8 +1753,21 @@ export default function App() {
     setSelectedSolidId(sol?.id ?? null);
     setInspectorTab('selection');
   };
+  const selectUnit = (unitId: string) => {
+    setSelectedSolidId(null);
+    setSelection({ kind: 'unit', id: unitId, unitIds: [unitId] });
+    setInspectorTab('selection');
+  };
+  const selectStock = (stockId: string, unitIds: string[], partIds: string[]) => {
+    setSelectedSolidId(null);
+    setSelection({ kind: 'unit', id: unitIds[0] ?? stockId, unitIds, stockId });
+    setInspectorTab('selection');
+    toast(`Selected the whole stock copy (${unitIds.length} cut piece(s); ${partIds.length} part definition(s)). Every descendant piece, its stock outline and linked 3D solids are highlighted. Click a single piece to narrow to just that piece.`, 'info');
+  };
   const selectPurchase = (key: string) => { setSelection({ kind: 'purchase', id: key }); setInspectorTab('selection'); };
   const selectBin = (id: string) => { setSelection({ kind: 'bin', id }); setInspectorTab('selection'); };
+  const zoomLayer = (bounds: { center: [number, number, number]; span: number } | undefined) => { if (!bounds) return; setZoomRequest({ ...bounds, nonce: Date.now() }); setStageMode('3d'); toast('Zoomed 3D view to the chosen layer/solid. Use Fit in the viewport to return to the whole model.', 'info'); };
+  const toggleLayers = () => setLayersOpen((v) => !v);
 
   const focusIssue = (iss: ValidationIssue) => {
     const aa = freshAnalysis;
@@ -1649,13 +1798,15 @@ export default function App() {
   const modalNodeForSave = modal?.type === 'save-assembly' ? (project?.design.nodes.find((n) => n.id === modal.nodeId) ?? null) : null;
 
   return (
-    <div className="app">
+    <div className={`app ${sidebarCollapsed ? 'sidebar-collapsed' : ''} tools-open-${toolsOpen ? '1' : '0'}`}>
       <Sidebar state={state} activeId={activeId} view={view} onSelectProject={selectProject} onView={(v) => setView(v)} onNew={() => setModal({ type: 'new' })} activeAnalysis={a} />
       <main className="main">
+        {toastState && <div className={`toast toast-inline toast-${toastState.kind}`} key={toastState.id} role="status">{toastState.kind === 'err' ? <AlertTriangle size={16} /> : toastState.kind === 'ok' ? <CheckCircle2 size={16} /> : <Info size={16} />}<span>{toastState.msg}</span><button className="icon-btn" onClick={() => setToastState(null)} title="Dismiss message"><X size={14} /></button></div>}
         {view === 'project' && dp && (
           <>
             <header className="topbar">
               <div className="top-project">
+                <button className="icon-btn collapse-btn" title={sidebarCollapsed ? 'Show project sidebar' : 'Hide project sidebar (more canvas)'} onClick={() => setSidebarCollapsed((v) => !v)}><PanelLeft size={17} /></button>
                 <CatalogAvatar icon={getCategory(dp.category)?.icon ?? 'plus'} size={36} />
                 <div className="top-title">
                   <div className="title-line"><strong>{dp.name}</strong><span className="tag subtle">{categoryName(dp.category)}</span><span className="tag subtle">rev {dp.revisionNumber}</span>{dp.locked && <span className="tag lock"><Lock size={11} /> locked</span>}{dp.forkedFrom && <span className="tag subtle">fork</span>}{computing && <span className="recomputing"><Loader2 size={12} className="spin" /> recomputing…</span>}</div>
@@ -1674,9 +1825,38 @@ export default function App() {
                 <button className="btn btn-ghost btn-sm" title="Fork this project" onClick={() => void forkProject()}><GitFork size={14} /> Fork</button>
                 <button className="btn btn-ghost btn-sm" title="Open print-ready drawings in a new tab" onClick={() => window.open(`/api/projects/${dp.id}/print`, '_blank')}><Printer size={14} /> Print</button>
                 <button className="btn btn-ghost btn-sm" title="Export complete revision-stamped bundle" onClick={() => void createExport()} disabled={exporting}>{exporting ? <Loader2 size={14} className="spin" /> : <FolderOutput size={14} />} Export bundle</button>
+                <button className="icon-btn collapse-btn" title={inspectorCollapsed ? 'Show inspector' : 'Hide inspector (more canvas)'} onClick={() => setInspectorCollapsed((v) => !v)}><PanelRight size={17} /></button>
                 <button className={`btn btn-sm ${showConversation ? 'btn-primary' : 'btn-ghost'} conv-toggle`} onClick={() => setShowConversation(!showConversation)}><MessageSquare size={15} /> Conversation <span className={`mode-dot ${provider.hasKey && provider.enabled ? 'live' : 'local'}`} /></button>
               </div>
             </header>
+            <div className="mode-bar" role="toolbar" aria-label="Task modes and tools">
+              <div className="mode-group">
+                <span className="mode-label">Mode</span>
+                <button className={`mode-btn ${inspectorTab === 'design' && resultsTab === 'validation' ? 'on' : ''}`} onClick={() => { setInspectorTab('design'); setResultsTab('validation'); setInspectorCollapsed(false); setToolsOpen(false); }}><SlidersHorizontal size={14} /> Design</button>
+                <button className={`mode-btn ${inspectorTab === 'layers' ? 'on' : ''}`} onClick={() => { setInspectorTab('layers'); setResultsTab('validation'); setInspectorCollapsed(false); setToolsOpen(false); }}><Layers size={14} /> Inspect &amp; layers</button>
+                <button className={`mode-btn ${stageMode === 'floor' ? 'on' : ''}`} onClick={() => { setStageMode('floor'); setInspectorCollapsed(true); setToolsOpen(false); }}><LayoutGrid size={14} /> Floor Layout</button>
+                <button className={`mode-btn ${['bom', 'cutlist', 'purchases', 'stock'].includes(resultsTab) ? 'on' : ''}`} onClick={() => { setInspectorTab('design'); setResultsTab('bom'); setStageMode('3d'); setInspectorCollapsed(true); setToolsOpen(false); }}><ShoppingCart size={14} /> Cut &amp; Buy</button>
+                <button className={`mode-btn ${['assembly', 'buildlog'].includes(resultsTab) ? 'on' : ''}`} onClick={() => { setInspectorTab('design'); setResultsTab('assembly'); setStageMode('3d'); setInspectorCollapsed(true); setToolsOpen(false); }}><Hammer size={14} /> Build</button>
+                <button className={`mode-btn ${resultsTab === 'envelope' ? 'on' : ''}`} onClick={() => { setInspectorTab('design'); setResultsTab('envelope'); setStageMode('3d'); setInspectorCollapsed(true); setToolsOpen(false); }}><Droplets size={14} /> Water &amp; Heat</button>
+                <button className="mode-btn" onClick={() => { if (project?.blueprintId === 'detail.floor-buildup' || project?.buildUp?.enabled) { setStageMode('detail'); setResultsTab('buildup'); setToolsOpen(false); } else { setInspectorTab('layers'); setToolsOpen(false); } }}><Ruler size={14} /> Section</button>
+              </div>
+              <span className="flex-spacer" />
+              <div className="all-tools-wrap">
+                <button className={`btn btn-ghost btn-sm ${toolsOpen ? 'btn-primary' : ''}`} aria-haspopup="menu" aria-expanded={toolsOpen} onClick={() => setToolsOpen((v) => !v)}><Menu size={14} /> All tools <ChevronDown size={12} /></button>
+                {toolsOpen && (
+                  <div className="all-tools-menu" role="menu" aria-label="All tools">
+                    <div className="tools-col"><span className="side-label in-panel">Inspector</span>
+                      {([['design', 'Design parameters'], ['layers', 'Inspect & layers'], ['palette', 'Palette & library objects'], ['requirements', 'Needs & constraints'], ['objects', 'Existing objects & figures'], ['library', 'Reusable assemblies']] as Array<[InspectorTab, string]>).map(([id, label]) => <button key={id} role="menuitem" className={inspectorTab === id ? 'on' : ''} onClick={() => { setInspectorTab(id); setInspectorCollapsed(false); setToolsOpen(false); }}>{label}</button>)}
+                      <span className="side-label in-panel">Stage</span>
+                      {([['3d', '3D view'], ['plan', 'Plan view'], ['floor', 'Floor Layout (all materials)'], ...(dp.buildUp ? [['detail', 'Buildup section detail'] as [string, string]] : [])] as Array<[string, string]>).map(([id, label]) => <button key={id} role="menuitem" className={stageMode === id ? 'on' : ''} onClick={() => { setStageMode(id as any); setToolsOpen(false); }}>{label}</button>)}
+                    </div>
+                    <div className="tools-col"><span className="side-label in-panel">Results &amp; verification</span>
+                      {([['validation', 'Validation & issues'], ['bom', 'BOM view & cut diagrams'], ['cutlist', 'Cut list'], ['purchases', 'Purchases & checklist'], ['stock', 'Stock plan'], ['assembly', 'Assembly steps'], ['envelope', 'Water, air & insulation'], ['operate', 'Operate mechanisms'], ...(hasShed ? [['shed', 'Shed solver'] as [ResultsTab, string]] : []), ...(a?.connections?.length ? [['connections', 'Connections & fasteners'] as [ResultsTab, string]] : []), ...(a?.buildUp ? [['buildup', 'Floor buildup'] as [ResultsTab, string]] : []), ['buildlog', 'Build log & recovery'], ['compare', 'Compare & preview'], ['revisions', 'Revisions & history']] as Array<[ResultsTab, string]>).map(([id, label]) => <button key={id} role="menuitem" className={resultsTab === id ? 'on' : ''} onClick={() => { setResultsTab(id); setToolsOpen(false); }}>{label}</button>)}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
             {preview && (
               <div className="preview-banner" role="status">
                 <div className="preview-left"><span className="pill preview-pill">PREVIEW — NOT COMMITTED</span><div><strong>{preview.label}</strong><small>based on rev {preview.baseRevision} · {preview.changes.length} change(s) · live revision stays {project?.revisionNumber} until you commit</small></div></div>
@@ -1684,17 +1864,18 @@ export default function App() {
                 <div className="btn-row"><button className="btn btn-primary btn-sm" onClick={() => void commitPreview()}>Commit preview as new revision</button><button className="btn btn-ghost btn-sm" onClick={() => void discardPreview()}>Discard preview</button></div>
               </div>
             )}
-            <div className="workspace">
+            <div className={`workspace ${inspectorCollapsed ? 'inspector-collapsed' : ''}`}>
               <section className="inspector">
                 <div className="inspector-tabs">
-                  {([['design', 'Design', <SlidersHorizontal key="i" size={14} />], ['palette', 'Palette', <Boxes key="i" size={14} />], ['requirements', 'Needs', <Ruler key="i" size={14} />], ['objects', 'Objects', <Boxes key="i" size={14} />], ['library', 'Library', <LibraryIcon key="i" size={14} />], ...(selection ? [['selection', 'Board', <Eye key="i" size={14} />]] : [])] as Array<[InspectorTab, string, ReactNode]>).map(([id, label, icon]) => (
-                    <button key={id} className={inspectorTab === id ? 'on' : ''} onClick={() => setInspectorTab(id)}>{icon}{label}{id === 'objects' && dp.existingObjects.length > 0 && <em>{dp.existingObjects.length}</em>}</button>
+                  {([['design', 'Design', <SlidersHorizontal key="i" size={14} />], ['layers', 'Layers', <Layers key="i" size={14} />], ['palette', 'Palette', <Boxes key="i" size={14} />], ['requirements', 'Needs', <Ruler key="i" size={14} />], ['objects', 'Objects', <Boxes key="i" size={14} />], ['library', 'Library', <LibraryIcon key="i" size={14} />], ...(selection ? [['selection', 'Board', <Eye key="i" size={14} />]] : [])] as Array<[InspectorTab, string, ReactNode]>).map(([id, label, icon]) => (
+                    <button key={id} className={inspectorTab === id ? 'on' : ''} onClick={() => setInspectorTab(id)}>{icon}{label}{id === 'objects' && dp.existingObjects.length > 0 && <em>{dp.existingObjects.length}</em>}{id === 'layers' && layerRender.hiddenCount > 0 && <em>{layerRender.hiddenCount} hidden</em>}</button>
                   ))}
                 </div>
                 <div className="inspector-scroll">
                   {!a ? <div className="empty-note big"><Loader2 className="spin" size={18} /> Computing geometry, clearances, stock plan and checks…</div> : (
                     <>
                       {inspectorTab === 'design' && <DesignTab project={dp} analysis={a} selectedNodeId={selectedNodeId} setSelectedNodeId={setSelectedNodeId} runOps={runOps} onOpenAdd={() => setModal({ type: 'add-component' })} onOpenSave={(id?: string) => openSaveAssembly(id)} onInsertLibrary={insertLibrary} library={state.library} />}
+                      {inspectorTab === 'layers' && <LayerTreePanel project={dp} analysis={a} layerState={layerState} setLayerState={setLayerState} groupBy={layerGroupBy} setGroupBy={setLayerGroupBy} onZoom={zoomLayer} selectedSolidIds={selectedLayerSolidIds} onRevealSelection={() => { if (selectedLayerSolidIds.length) { setStageMode('3d'); toast(`Revealed ${selectedLayerSolidIds.length} selected solid(s) temporarily; dismiss the selection to restore the prior hidden state. Hidden solids still count in checks and quantities.`, 'info'); } else toast('Select a solid in 3D, Floor Layout, BOM or Cut list first.', 'info'); }} />}
                       {inspectorTab === 'palette' && <PalettePanel project={dp} analysis={a} state={state} onPlace={placeFromPalette} toast={toast} />}
                       {inspectorTab === 'requirements' && <RequirementsTab project={dp} analysis={a} runOps={runOps} toast={toast} />}
                       {inspectorTab === 'objects' && <ObjectsTab project={dp} runOps={runOps} selectedObjectId={selectedObjectId} setSelectedObjectId={setSelectedObjectId} />}
@@ -1713,21 +1894,40 @@ export default function App() {
                   )}
                 </div>
               </section>
-              <section className="stage">
+              <section className={`stage ${stageMode === 'floor' ? 'floor-mode' : ''}`}>
                 <div className="stage-bar">
-                  <div className="seg view-seg"><button className={stageMode === '3d' ? 'on' : ''} onClick={() => setStageMode('3d')}><Boxes size={14} /> 3D view</button><button className={stageMode === 'plan' ? 'on' : ''} onClick={() => setStageMode('plan')}><MapPin size={14} /> Plan view</button></div>
+                  <div className="seg view-seg"><button className={stageMode === '3d' ? 'on' : ''} onClick={() => setStageMode('3d')}><Boxes size={14} /> 3D view</button><button className={stageMode === 'plan' ? 'on' : ''} onClick={() => setStageMode('plan')}><MapPin size={14} /> Plan view</button><button className={stageMode === 'floor' ? 'on' : ''} onClick={() => { setStageMode('floor'); setInspectorCollapsed(true); }}><LayoutGrid size={14} /> Floor Layout</button>{dp.buildUp && <button className={stageMode === 'detail' ? 'on' : ''} onClick={() => setStageMode('detail')}><Ruler size={14} /> Section detail</button>}<button className={`view-action ${layersOpen ? 'on' : ''}`} onClick={() => setLayersOpen((v) => !v)} title="Open visual layer controls without leaving the stage"><Layers size={14} /> Layers{layerRender.hiddenCount > 0 ? ` (${layerRender.hiddenCount} hidden)` : ''}</button></div>
                   {a && <div className="stage-info"><span><Ruler size={13} /> Space {fmt(dp.space.width)} × {fmt(dp.space.depth)} × {fmt(dp.space.height)}</span><span><Weight size={13} /> {formatWeight(a.totals.estimatedWeightLb)}</span><span><Layers size={13} /> {a.scene.solids.length} solids</span><button className="link-btn" onClick={() => { setResultsTab('revisions'); }}><RotateCcw size={12} /> rev {dp.revisionNumber} history</button></div>}
                 </div>
-                <div className="viewport">
-                  {!a ? <div className="vp-loading"><Loader2 size={28} className="spin" /><div>Building geometry, running clearance/load checks, packing stock and searching candidates…</div></div> : stageMode === '3d' ? (
-                    <Viewport3D project={dp} analysis={a} selectedSolidId={selectedSolidId} selectedPartId={selection?.kind === 'part' ? selection.id : null} pose={mechanismPose} poseConflict={poseConflictNow} explode={explode} setExplode={setExplode} onPaletteDrop={onPaletteDrop3D} onSelectSolid={selectSolid} showClearances={showClearances} xray={xray} isolate={isolate} clipX={clipX} clipY={clipY} setShowClearances={setShowClearances} setXray={setXray} setIsolate={setIsolate} setClipX={setClipX} setClipY={setClipY} />
-                  ) : (
-                    <div className="plan-view" onClick={() => setStageMode('3d')} onDragOver={(e) => { if (e.dataTransfer.types.includes('application/x-buildworks-palette')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }} onDrop={(e) => { e.stopPropagation(); void onPlanDrop(e); }} title="Drop palette cards here to place at the pointer; click to return to 3D"><div className="plan-svg" dangerouslySetInnerHTML={{ __html: renderPlanSvg(dp!, a, { width: 1200 }) }} /></div>
+                <div className={`viewport mode-${stageMode}`}>
+                  {!a ? <div className="vp-loading"><Loader2 size={28} className="spin" /><div>Building geometry, running clearance/load checks, packing stock and searching candidates…</div></div> : (
+                    <>
+                      {stageMode === '3d' && (
+                        <Viewport3D project={dp} analysis={a} selectedSolidId={selectedSolidId} selectedPartId={selection?.kind === 'part' ? selection.id : null} selectedUnitSolidIds={unitSolidIds} selectedPartContext={selection?.kind === 'unit' ? partIdFromUnit(selection.id) : null} hiddenSolidIds={layerRender.hiddenSolidIds} opacityBySolid={layerRender.opacityBySolid} zoomRequest={zoomRequest} pose={mechanismPose} poseConflict={poseConflictNow} explode={explode} setExplode={setExplode} onPaletteDrop={onPaletteDrop3D} onSelectSolid={selectSolid} showClearances={showClearances} xray={xray} isolate={isolate} clipX={clipX} clipY={clipY} setShowClearances={setShowClearances} setXray={setXray} setIsolate={setIsolate} setClipX={setClipX} setClipY={setClipY} />
+                      )}
+                      {stageMode === 'plan' && (
+                        <div className="plan-view" onClick={() => setStageMode('3d')} onDragOver={(e) => { if (e.dataTransfer.types.includes('application/x-buildworks-palette')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }} onDrop={(e) => { e.stopPropagation(); void onPlanDrop(e); }} title="Drop palette cards here to place at the pointer; click to return to 3D"><div className="plan-svg" dangerouslySetInnerHTML={{ __html: renderPlanSvg(dp!, a, { width: 1200, hiddenSolidIds: layerRender.hiddenSolidIds, hiddenExistingIds: layerRender.hiddenExistingIds, opacityBySolid: layerRender.opacityBySolid, revealSolidIds: planRevealIds }) }} /></div>
+                      )}
+                      {stageMode === 'floor' && (
+                        <FloorLayoutPanel key={`${dp.id}-${dp.revisionNumber}`} project={dp} analysis={a} inventory={state.inventory} selectedUnitIds={selection?.kind === 'unit' ? (selection.unitIds?.length ? selection.unitIds : [selection.id]) : []} selectedSolidId={selection?.kind === 'solid' ? selectedSolidId : null} selectedPartId={selection?.kind === 'part' ? selection.id : null} onSelectUnit={selectUnit} onSelectStock={selectStock} onSelectPurchase={selectPurchase} toast={toast} defaultSplit={dp.envelope?.use === 'intermittent-workshop'} render3D={() => (
+                          <Viewport3D project={dp} analysis={a} selectedSolidId={selectedSolidId} selectedPartId={selection?.kind === 'part' ? selection.id : null} selectedUnitSolidIds={unitSolidIds} selectedPartContext={selection?.kind === 'unit' ? partIdFromUnit(selection.id) : null} hiddenSolidIds={layerRender.hiddenSolidIds} opacityBySolid={layerRender.opacityBySolid} zoomRequest={zoomRequest} pose={mechanismPose} poseConflict={poseConflictNow} explode={explode} setExplode={setExplode} onPaletteDrop={onPaletteDrop3D} onSelectSolid={selectSolid} showClearances={showClearances} xray={xray} isolate={isolate} clipX={clipX} clipY={clipY} setShowClearances={setShowClearances} setXray={setXray} setIsolate={setIsolate} setClipX={setClipX} setClipY={setClipY} />
+                        )} />
+                      )}
+                      {stageMode === 'detail' && (
+                        dp.buildUp && a.buildUp ? <div className="detail-view"><div className="detail-view-head"><div><strong>Dimensioned doorway buildup section — this is the computed result</strong><small>The analytical example has no 3D solids, so this real section replaces the empty-room viewport. Whole-room 3D is still one click away; use Build-up for locks, alternatives and edits.</small></div><div className="btn-row"><button className="btn btn-primary btn-sm" onClick={() => setResultsTab('buildup')}>Open Build-up controls</button><button className="btn btn-ghost btn-sm" onClick={() => setStageMode('3d')}>View 3D room</button></div></div><div className="detail-view-svg" dangerouslySetInnerHTML={{ __html: renderFloorBuildupSvg(dp, a) }} /></div> : <div className="empty-note big">This project has no computed buildup section. Use 3D, Plan or Floor Layout.</div>
+                      )}
+                    </>
+                  )}
+                  {layersOpen && a && (
+                    <div className="stage-layers-drawer" role="dialog" aria-label="Layer visibility">
+                      <div className="stage-drawer-head"><strong><Layers size={14} /> Layers — viewing only</strong><button className="icon-btn" title="Close layer drawer (Esc)" onClick={() => setLayersOpen(false)}><X size={15} /></button></div>
+                      <LayerTreePanel project={dp} analysis={a} layerState={layerState} setLayerState={setLayerState} groupBy={layerGroupBy} setGroupBy={setLayerGroupBy} onZoom={(b) => { zoomLayer(b); setLayersOpen(false); }} selectedSolidIds={selectedLayerSolidIds} onRevealSelection={() => { setStageMode('3d'); toast('Selected solids are revealed temporarily; deselect to restore visibility.', 'info'); }} />
+                    </div>
                   )}
                 </div>
                 <div className="results-dock">
                   <div className="results-tabs">
-                    {([['validation', 'Validation', <ShieldAlert key="i" size={14} />, a ? a.counts.errors + a.counts.warnings : 0], ['bom', 'BOM view', <Layers key="i" size={14} />, a ? a.inventory.sheetBins.length + a.inventory.linearBins.length : 0], ['cutlist', 'Cut list', <ListChecks key="i" size={14} />, a?.inventory.totals.partsCount ?? 0], ['purchases', 'Purchases', <ShoppingCart key="i" size={14} />, a?.inventory.purchases.length ?? 0], ['stock', 'Stock plan', <Layers key="i" size={14} />, a ? a.inventory.sheetBins.length + a.inventory.linearBins.length : 0], ['assembly', 'Assembly', <ClipboardList key="i" size={14} />, a?.scene.steps.length ?? 0], ['operate', 'Operate', <Play key="i" size={14} />, a ? a.scene.motions.filter((m) => m.movingSolidIds?.length > 0 && (m.poseKind === 'translate' || m.poseKind === 'rotateY')).length : 0], ...(hasShed ? [['shed', 'Shed solver', <Warehouse key="i" size={14} />, a?.shed?.candidates.length ?? 0] as [ResultsTab, string, ReactNode, number]] : []), ...(a?.connections?.length ? [['connections', 'Connections', <Wrench key="i" size={14} />, a.connections.length] as [ResultsTab, string, ReactNode, number]] : []), ...(a?.buildUp ? [['buildup', 'Build-up', <Layers key="i" size={14} />, 1] as [ResultsTab, string, ReactNode, number]] : []), ['buildlog', 'Build log', <ClipboardList key="i" size={14} />, journalCount], ['compare', 'Compare', <Sparkles key="i" size={14} />, 0], ['revisions', 'Revisions', <RotateCcw key="i" size={14} />, dp.revisionNumber]] as Array<[ResultsTab, string, ReactNode, number]>).map(([id, label, icon, count]) => (
+                    {([['validation', 'Validation', <ShieldAlert key="i" size={14} />, a ? a.counts.errors + a.counts.warnings : 0], ['bom', 'BOM view', <Layers key="i" size={14} />, a ? a.inventory.sheetBins.length + a.inventory.linearBins.length : 0], ['cutlist', 'Cut list', <ListChecks key="i" size={14} />, a?.inventory.totals.partsCount ?? 0], ['purchases', 'Purchases', <ShoppingCart key="i" size={14} />, a?.inventory.purchases.length ?? 0], ['stock', 'Stock plan', <Layers key="i" size={14} />, a ? a.inventory.sheetBins.length + a.inventory.linearBins.length : 0], ['assembly', 'Assembly', <ClipboardList key="i" size={14} />, a?.scene.steps.length ?? 0], ['operate', 'Operate', <Play key="i" size={14} />, a ? a.scene.motions.filter((m) => m.movingSolidIds?.length > 0 && (m.poseKind === 'translate' || m.poseKind === 'rotateY')).length : 0], ...(a?.envelope ? [['envelope', 'Water & Heat', <Droplets key="i" size={14} />, a.envelope.issues.filter((i) => i.severity === 'error').length] as [ResultsTab, string, ReactNode, number]] : []), ...(hasShed ? [['shed', 'Shed solver', <Warehouse key="i" size={14} />, a?.shed?.candidates.length ?? 0] as [ResultsTab, string, ReactNode, number]] : []), ...(a?.connections?.length ? [['connections', 'Connections', <Wrench key="i" size={14} />, a.connections.length] as [ResultsTab, string, ReactNode, number]] : []), ...(a?.buildUp ? [['buildup', 'Build-up', <Layers key="i" size={14} />, 1] as [ResultsTab, string, ReactNode, number]] : []), ['buildlog', 'Build log', <ClipboardList key="i" size={14} />, journalCount], ['compare', 'Compare', <Sparkles key="i" size={14} />, 0], ['revisions', 'Revisions', <RotateCcw key="i" size={14} />, dp.revisionNumber]] as Array<[ResultsTab, string, ReactNode, number]>).map(([id, label, icon, count]) => (
                       <button key={id} className={resultsTab === id ? 'on' : ''} onClick={() => setResultsTab(id)}>{icon}<span>{label}</span><em className={id === 'validation' && a && a.counts.errors > 0 ? 'err' : ''}>{count}</em></button>
                     ))}
                     <span className="flex-spacer" />
@@ -1737,8 +1937,9 @@ export default function App() {
                     {!a ? <div className="empty-note">Analysis pending…</div> : (
                       <>
                         {resultsTab === 'validation' && <ValidationTab analysis={a} filter={validationFilter} setFilter={setValidationFilter} onFocusIssue={focusIssue} />}
-                        {resultsTab === 'bom' && <BomViewPanel project={dp} analysis={a} selectedPartIds={selection?.kind === 'part' ? [selection.id] : selection?.kind === 'solid' ? (a.scene.solids.find((s) => s.id === selection.id)?.partIds ?? []) : []} onSelectPart={selectPart} onOpenStock={() => setResultsTab('stock')} toast={toast} />}
+                        {resultsTab === 'bom' && <BomViewPanel project={dp} analysis={a} selectedPartIds={bomSelectedPartIds} selectedUnitId={selection?.kind === 'unit' && !selection.stockId ? selection.id : null} onSelectPart={selectPart} onSelectUnit={(seg) => selectUnit(seg.unitId)} onOpenStock={() => setResultsTab('stock')} toast={toast} />}
                         {resultsTab === 'operate' && <MechanismsPanel project={dp} analysis={a} pose={mechanismPose} setPose={setMechanismPose} toast={toast} />}
+                        {resultsTab === 'envelope' && <EnvelopePanel project={dp} analysis={a} runOps={runOps} startPreview={startPreview} toast={toast} />}
                         {resultsTab === 'cutlist' && <CutListTab project={dp} analysis={a} onSelectPart={selectPart} />}
                         {resultsTab === 'purchases' && <PurchasesTab project={dp} analysis={a} catalog={state.catalog} runOps={runOps} onSelectPurchase={selectPurchase} onApplyInventory={applyInventory} onReconcile={reconcileTicks} toast={toast} />}
                         {resultsTab === 'stock' && <StockTab project={dp} analysis={a} onSelectBin={selectBin} selectedBinId={selection?.kind === 'bin' ? selection.id : null} />}
@@ -1786,7 +1987,6 @@ export default function App() {
       {modal?.type === 'provider' && <ProviderModal provider={provider} onClose={() => setModal(null)} refresh={refresh} toast={toast} />}
       {modal?.type === 'add-inventory' && <AddInventoryModal state={state} onClose={() => setModal(null)} onAdded={async () => { await refresh(); toast('Stock added to inventory', 'ok'); }} />}
       {modal?.type === 'edit-catalog' && <CatalogEditModal item={modal.item} onClose={() => setModal(null)} onSaved={async () => { await refresh(); setModal(null); toast('Catalog item saved', 'ok'); }} />}
-      {toastState && <div className={`toast toast-${toastState.kind}`} key={toastState.id}>{toastState.kind === 'err' ? <AlertTriangle size={16} /> : toastState.kind === 'ok' ? <CheckCircle2 size={16} /> : <Info size={16} />}<span>{toastState.msg}</span><button className="icon-btn" onClick={() => setToastState(null)}><X size={14} /></button></div>}
     </div>
   );
 }

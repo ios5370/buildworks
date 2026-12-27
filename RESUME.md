@@ -10,7 +10,7 @@ Start BuildWorks.cmd            # double-click; also BuildWorks.cmd alias. Reope
 Stop BuildWorks.cmd
 Repair BuildWorks.cmd           # npm ci + build + tests + restart
 npm run build
-npm test                        # 3 files, 34 tests (engine, acceptance/API, v2)
+npm test                        # 70 tests across 6 files (round3 adds 12)
 npm run acceptance              # tests + evidence + example bundle
 node scripts/smoke-ui.mjs       # needs server running on clean seeded data for deterministic results
 npm run bw -- help              # CLI / agent
@@ -45,3 +45,13 @@ Server: loopback only, first free port from 8787; health `/api/health`; logs `lo
 - `.dock-body > * {flex-shrink:0}` CSS rule and sheet allocator material+thickness bin check.
 - PowerShell scripts must remain ASCII-only (Windows PowerShell 5.1 misreads UTF-8 em dashes as smart quotes).
 - Launcher scripts `*.ps1` and `BuildWorks.cmd`/`Start BuildWorks.cmd`; keep user data under `data/` when updating.
+
+
+## Round 3 state (2026-12-27)
+
+- Live app on http://127.0.0.1:8787 (PID in `data/server.pid`): active **Intermittently heated workshop shed - water, air & insulation rev 2** (0 errors, 14 warnings, 10 passes, $3,185.70 checkout); accepted shed rev 11, doorway buildup rev 2, 11 projects, journal 0.
+- New in Round 3: black outline on every modeled solid; pre-optimization stock compatibility gate + copy/quantity fixes; independent `fabrication-manifest.json` + `npm run audit:fabrication -- <export-folder>` CLI; exact unit→solid traceability; master true-scale Floor Layout (stage tab, SVG/PNG/PDF); visual-only layer tree; water/air/insulation/planter containment engine and seeded resolved workshop example; task-mode UI, in-flow toasts, buildup detail stage default, phone overlay nav.
+- Final verification: build PASS; `npm test` 70/70; acceptance 21/21 (17-file bundle + ZIP); clean isolated browser smoke 53/53 + 41/41 + 49/49; independent audit all 11 seeded projects PASS and live resolved workshop export PASS (91 units, 91 cuts, 82 stock copies, 22 hardware lines, 66 packs, 0 errors/0 warnings).
+- Full handoff: `docs/round-3/report.md`, `rule-coverage.md`, `source-register.md`, `fixtures.md`, `examples/`, `docs/evidence/`, screenshots `04…51`.
+- Do not reset `data/buildworks.json` for handback. Test automation must use port 8799 + `%TEMP%\bw-r3-test`. Pre-Round-3 backups are ignored in `docs/round-2/backups/`.
+- Remaining highest-value work: in-app audit findings/navigation + corrected-revision export; executable guillotine cut sequence/label printing/auto shared remnant return; manufacturer hinge/slide/tool-access verification; windows/decks/CMU/ICF engines from verified current official sources; floor-layout tiled print/custom arrangement/server raster; full phone/touch + accessibility audit; live provider/retailer evidence.

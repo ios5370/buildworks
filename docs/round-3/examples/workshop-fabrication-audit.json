@@ -1,0 +1,325 @@
+{
+  "ok": true,
+  "auditVersion": 1,
+  "auditedAt": "2026-12-27T23:52:36.037Z",
+  "packet": {
+    "manifestFormat": "buildworks-fabrication-manifest",
+    "projectId": "proj_c265771d",
+    "projectName": "Intermittently heated workshop shed — water, air & insulation",
+    "revisionNumber": 2,
+    "fingerprint": "3a15b9ef673c13bb"
+  },
+  "counts": {
+    "errors": 0,
+    "warnings": 0,
+    "stocks": 82,
+    "demands": 91,
+    "cuts": 91,
+    "hardware": 22,
+    "steps": 8,
+    "accessories": 6
+  },
+  "totals": {
+    "inventoryCopies": 13,
+    "purchaseCopies": 69,
+    "purchasedPacks": 66,
+    "byPart": [
+      {
+        "partId": "node_02f3cae6:shed-skids",
+        "labelCode": "P001",
+        "units": 3,
+        "cuts": 3,
+        "stockIds": [
+          "purchase:treated-lumber-4x4-120#1",
+          "purchase:treated-lumber-4x4-120#2",
+          "purchase:treated-lumber-4x4-120#3"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-sheath-back-1",
+        "labelCode": "P002",
+        "units": 2,
+        "cuts": 2,
+        "stockIds": [
+          "purchase:sheet-osb-7-16#2",
+          "purchase:sheet-osb-7-16#3"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-studs-cripples",
+        "labelCode": "P003",
+        "units": 3,
+        "cuts": 3,
+        "stockIds": [
+          "inv_7_yn2f#1"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-door-head-trim",
+        "labelCode": "P004",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "purchase:lumber-1x2-96#3"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-door-header",
+        "labelCode": "P005",
+        "units": 2,
+        "cuts": 2,
+        "stockIds": [
+          "purchase:lumber-2x6-96#14"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-studs-jacks",
+        "labelCode": "P006",
+        "units": 2,
+        "cuts": 2,
+        "stockIds": [
+          "purchase:lumber-2x4-96#26",
+          "purchase:lumber-2x4-96#27"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-door-jambs",
+        "labelCode": "P007",
+        "units": 2,
+        "cuts": 2,
+        "stockIds": [
+          "purchase:lumber-1x2-96#1",
+          "purchase:lumber-1x2-96#2"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-plate-top-fb",
+        "labelCode": "P008",
+        "units": 4,
+        "cuts": 4,
+        "stockIds": [
+          "inv_6_yj2t#1",
+          "inv_6_yj2t#2",
+          "inv_6_yj2t#3",
+          "inv_6_yj2t#4"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-plate-top-sides",
+        "labelCode": "P009",
+        "units": 4,
+        "cuts": 4,
+        "stockIds": [
+          "purchase:lumber-2x4-96#22",
+          "purchase:lumber-2x4-96#23",
+          "purchase:lumber-2x4-96#24",
+          "purchase:lumber-2x4-96#25"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-deck-48.0000x96.0000",
+        "labelCode": "P010",
+        "units": 2,
+        "cuts": 2,
+        "stockIds": [
+          "inv_1_lpg8#1",
+          "inv_1_lpg8#2"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-joists",
+        "labelCode": "P011",
+        "units": 7,
+        "cuts": 7,
+        "stockIds": [
+          "purchase:lumber-2x6-120#1",
+          "purchase:lumber-2x6-120#2",
+          "purchase:lumber-2x6-120#3",
+          "purchase:lumber-2x6-120#4",
+          "purchase:lumber-2x6-120#5",
+          "purchase:lumber-2x6-120#6",
+          "purchase:lumber-2x6-120#7"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-sheath-front-0",
+        "labelCode": "P012",
+        "units": 2,
+        "cuts": 2,
+        "stockIds": [
+          "inv_5_4gjz#1",
+          "purchase:sheet-osb-7-16#1"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-studs-full",
+        "labelCode": "P013",
+        "units": 25,
+        "cuts": 25,
+        "stockIds": [
+          "inv_6_yj2t#5",
+          "inv_6_yj2t#6",
+          "inv_7_yn2f#1",
+          "inv_7_yn2f#2",
+          "purchase:lumber-2x4-96#1",
+          "purchase:lumber-2x4-96#2",
+          "purchase:lumber-2x4-96#3",
+          "purchase:lumber-2x4-96#4",
+          "purchase:lumber-2x4-96#5",
+          "purchase:lumber-2x4-96#6",
+          "purchase:lumber-2x4-96#7",
+          "purchase:lumber-2x4-96#8",
+          "purchase:lumber-2x4-96#9",
+          "purchase:lumber-2x4-96#10",
+          "purchase:lumber-2x4-96#11",
+          "purchase:lumber-2x4-96#12",
+          "purchase:lumber-2x4-96#13",
+          "purchase:lumber-2x4-96#14",
+          "purchase:lumber-2x4-96#15",
+          "purchase:lumber-2x4-96#16",
+          "purchase:lumber-2x4-96#17",
+          "purchase:lumber-2x4-96#18",
+          "purchase:lumber-2x4-96#19",
+          "purchase:lumber-2x4-96#20",
+          "purchase:lumber-2x4-96#21"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-gable-blank-0",
+        "labelCode": "P014",
+        "units": 4,
+        "cuts": 4,
+        "stockIds": [
+          "purchase:sheet-osb-7-16#8",
+          "purchase:sheet-osb-7-16#9"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-sheath-left-2",
+        "labelCode": "P015",
+        "units": 2,
+        "cuts": 2,
+        "stockIds": [
+          "purchase:sheet-osb-7-16#4",
+          "purchase:sheet-osb-7-16#5"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-ridge",
+        "labelCode": "P016",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_8_uhr2#1"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-sheath-right-3",
+        "labelCode": "P017",
+        "units": 2,
+        "cuts": 2,
+        "stockIds": [
+          "purchase:sheet-osb-7-16#6",
+          "purchase:sheet-osb-7-16#7"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-rafters",
+        "labelCode": "P018",
+        "units": 14,
+        "cuts": 14,
+        "stockIds": [
+          "inv_8_uhr2#2",
+          "purchase:lumber-2x6-96#1",
+          "purchase:lumber-2x6-96#2",
+          "purchase:lumber-2x6-96#3",
+          "purchase:lumber-2x6-96#4",
+          "purchase:lumber-2x6-96#5",
+          "purchase:lumber-2x6-96#6",
+          "purchase:lumber-2x6-96#7",
+          "purchase:lumber-2x6-96#8",
+          "purchase:lumber-2x6-96#9",
+          "purchase:lumber-2x6-96#10",
+          "purchase:lumber-2x6-96#11",
+          "purchase:lumber-2x6-96#12",
+          "purchase:lumber-2x6-96#13"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-roof-panels",
+        "labelCode": "P019",
+        "units": 4,
+        "cuts": 4,
+        "stockIds": [
+          "purchase:sheet-osb-7-16#8",
+          "purchase:sheet-osb-7-16#9",
+          "purchase:sheet-osb-7-16#10",
+          "purchase:sheet-osb-7-16#11"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-plate-bottom-back",
+        "labelCode": "P020",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "purchase:treated-lumber-2x4-96#1"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-plate-bottom-front-l",
+        "labelCode": "P021",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "purchase:treated-lumber-2x4-96#4"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-plate-bottom-front-r",
+        "labelCode": "P022",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "purchase:treated-lumber-2x4-96#4"
+        ]
+      },
+      {
+        "partId": "node_02f3cae6:shed-plate-bottom-sides",
+        "labelCode": "P023",
+        "units": 2,
+        "cuts": 2,
+        "stockIds": [
+          "purchase:treated-lumber-2x4-96#2",
+          "purchase:treated-lumber-2x4-96#3"
+        ]
+      }
+    ]
+  },
+  "issues": [],
+  "checked": [
+    "packet.format-version",
+    "fingerprint.project-vs-manifest",
+    "allowances.project-vs-manifest",
+    "summary.counts",
+    "stocks.ids-unique",
+    "demands.unit-ids-unique",
+    "demands.part-quantities",
+    "cuts.unit-coverage",
+    "cuts.stock-compatibility",
+    "cuts.linear-kerf-trim-fit",
+    "cuts.sheet-placement-fit-kerf-overlap",
+    "geometry.unit-solid-links",
+    "geometry.section-vs-solid",
+    "hardware.unique-and-quantities",
+    "steps.hardware-and-dependencies",
+    "accessories.required-obligations",
+    "procurement.shopping-csv-reconciliation"
+  ],
+  "limits": [
+    "Geometry-based fabrication audit; not a sealed engineering check and not a substitute for local code/product instructions.",
+    "Sheet/board cut order is checked for fit, overlap, kerf and trim; physical saw support, guillotine sequence, clamp access and operator skill are not simulated here.",
+    "Hardware schedules are limited to the manifest item quantities; fastener adequacy, uplift and connection design remain separate scope-limited checks.",
+    "The auditor never repairs the frozen record; create a corrected revision and re-export."
+  ]
+}

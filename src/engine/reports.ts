@@ -233,6 +233,55 @@ function buildUpMarkdown(project: Project, analysis: Analysis): string[] {
   return out;
 }
 
+function envelopeMarkdown(project: Project, analysis: Analysis): string[] {
+  const e = analysis.envelope;
+  if (!e) return [];
+  const out: string[] = ['## Water management, air, insulation and containment (screening only)', ''];
+  out.push(`- **Intended use:** ${e.use} (${e.conditioned ? 'conditioned / intermittently conditioned' : 'unconditioned'}); status **${e.status}**. ${e.plainLanguage}`);
+  out.push('- **Limits:** ' + e.thermalSummary.limits.join(' '));
+  out.push('- **Assumptions:** ' + e.assumptions.join(' | '));
+  out.push('- **Missing / unresolved inputs:** ' + (e.missingInputs.join('; ') || 'none listed') + '.');
+  if (e.systems.length) {
+    out.push('', '### Thermal screening by area-weighted parallel paths (never an average of R-values)', '');
+    out.push('U_path and R are in h·ft²·°F/Btu (R) and Btu/(h·ft²·°F) (U). Whole-assembly R = 1/U; clear-cavity R is shown separately and is not the whole-assembly value.', '');
+    out.push('| System | Whole R | Clear-cavity R | Framing-path R | Missing-insulation path R | U | Framing fraction | Cavity coverage | Condensing surface °F | Interior dew point °F | Risk |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|');
+    for (const s of e.systems) out.push(`| ${s.label} | ${s.wholeAssemblyR.toFixed(2)} | ${s.centerOfCavityR.toFixed(2)} | ${s.framePathR.toFixed(2)} | ${s.missingPathR.toFixed(2)} | ${s.areaWeightedU.toFixed(4)} | ${s.framingSharePct.toFixed(1)}% | ${(s.cavityCoverage * 100).toFixed(0)}% | ${s.condensingSurfaceTempF ?? '-'} | ${s.interiorDewPointF ?? '-'} | ${s.condensingRisk} |`);
+    for (const s of e.systems) {
+      out.push('', `#### ${s.label} layers (listed exterior → interior for wall/roof; floor stack order in table below)`, '');
+      out.push('| Layer | Role | Present | Thickness in | R | Perms | Coverage | Purchase quantity | Notes |', '|---|---|---|---:|---:|---:|---:|---|---|');
+      for (const l of s.layers) out.push(`| ${l.name} | ${l.role}${l.cavity ? ' (cavity)' : ''} | ${l.present ? 'yes' : 'REMOVED'} | ${l.thicknessIn.toFixed(3)} | ${l.rValue.toFixed(2)} | ${l.perms === null ? 'UNKNOWN' : l.perms} | ${l.coveragePct.toFixed(0)}% | ${l.purchaseKey ? `${l.purchaseKey} × ${l.quantity ?? '?'}` : 'existing / none'} | ${l.notes.join(' ')} |`);
+      out.push('', `- Drying / vapor: ${s.dryingAssessment}`);
+      for (const m of s.messages) out.push(`- ${m}`);
+      if (s.unsupported.length) out.push(`- Unsupported/unresolved: ${s.unsupported.join('; ')}`);
+    }
+  }
+  if (e.routes.length) {
+    out.push('', '### Traced water routes (geometry/defect screening — not fluid simulation or watertightness test)', '');
+    for (const r of e.routes) {
+      out.push(`#### ${r.name} — ${r.status.toUpperCase()}`, '');
+      for (const st of r.steps) out.push(`- **${st.label}** — ${st.status.toUpperCase()}: ${st.detail}`);
+      out.push(`- **Exit / unresolved destination:** ${r.exit}`, '');
+    }
+  }
+  const p = e.planter;
+  if (p) {
+    out.push('', `### ${p.kind === 'deck-box' ? 'Deck box' : 'Planter'} containment modes — intentional water vs leakage`, '');
+    out.push(`- **Active mode:** ${p.mode}; **gross interior volume:** ${p.grossVolumeCuFt.toFixed(2)} cu ft; **net standing reservoir:** ${p.netReservoirGal.toFixed(1)} gal; **retained-water equivalent:** ${p.waterRetainedGal.toFixed(1)} gal.`);
+    out.push(`- **Overflow top above floor:** ${p.topOfOverflowAboveFloorIn.toFixed(2)} in; **freeboard below rim:** ${p.freeboardIn.toFixed(2)} in; **reservoir depth:** ${p.reservoirDepthIn.toFixed(2)} in; **medium depth:** ${p.mediumDepthIn.toFixed(2)} in.`);
+    out.push(`- **Loaded weight (wet):** ${p.totalWetLb.toFixed(0)} lb = structure ${p.structureWeightLb.toFixed(0)} + wet medium ${p.wetMediaLb.toFixed(0)} + gravel ${p.gravelLb.toFixed(0)} + retained water ${p.waterLb.toFixed(0)} lb. Water capacity does not prove structural adequacy.`);
+    out.push(`- **Wet zone:** ${p.wetZone}. **Liner:** ${p.liner}. **Compatibility:** ${p.compatibility}. **Nominal drainage/open area:** ${p.drainageAreaSqIn.toFixed(1)} sq in (geometry estimate only).`);
+    out.push('', '| Comparison mode | Net reservoir gal | Wet load lb | Suitability / warning |', '|---|---:|---:|---|');
+    for (const c of p.comparisons) out.push(`| ${c.label}${c.mode === p.mode ? ' (active)' : ''} | ${c.netReservoirGal.toFixed(1)} | ${c.totalWetLb.toFixed(0)} | ${c.suitable}. ${c.warnings} |`);
+    for (const m of p.messages) out.push(`- ${m}`);
+  }
+  if (e.accessories.length) {
+    out.push('', '### Required water-management / containment accessories', '');
+    for (const a of e.accessories) out.push(`- ${a.present ? 'IN TAKEOFF' : 'MISSING'} — \`${a.key}\` × ${a.qty}: ${a.reason}`);
+  }
+  out.push('');
+  return out;
+}
+
 function connectionsMarkdown(project: Project, analysis: Analysis): string[] {
   const evals = analysis.connections ?? [];
   if (!evals.length) return [];
@@ -286,6 +335,14 @@ function sourcingLedgerMarkdown(analysis: Analysis): string[] {
   out.push('');
   out.push('| Hardware / item requirement | Needed | From stock | Owned qty applied | Still to buy | Unit | Supplies |', '|---|---:|---:|---:|---:|---|---|');
   for (const it of analysis.inventory.itemRequirements) out.push(`| ${it.name} | ${it.qtyNeeded} | ${it.stockUsed} | ${it.ownedApplied ?? 0} | ${it.buyQty} | ${it.unit} | ${it.suppliedParts.map((x) => x.slice(0, 80)).join('; ')} |`);
+  const rejected = analysis.inventory.allocationRejections ?? [];
+  if (rejected.length) {
+    out.push('', '### Rejected / skipped stock — compatibility is checked BEFORE best-fit optimization', '');
+    out.push('Cheap or tempting stock is deliberately rejected when material, actual section/thickness, length, grade, treatment, exposure or strength axis is incompatible. A larger profile is never silently ripped/planed; that requires an explicit resaw transformation with tool, kerf and remnant plan.', '');
+    out.push('| Skipped stock copy | Kind | Reason | Affected cut units |', '|---|---|---|---|');
+    for (const r of rejected.slice(0, 40)) out.push(`| ${r.name} (${r.stockId}) | ${r.kind} | ${r.reason} | ${r.partIds.length} unit(s) |`);
+    if (rejected.length > 40) out.push(`| … ${rejected.length - 40} more rejected stock/part combinations | | See analysis.json allocationRejections | |`);
+  }
   out.push('', '_Stock-covered parts that need no purchase (for example floor deck panels cut from shop plywood) are listed above and in the cut list. A single purchase line for 1 board/package can cover multiple units after shop stock is consumed (for example 3 skids = 2 from stock + 1 bought); read the Stock and Purchase columns together before assuming an omission._', '');
   return out;
 }
@@ -330,6 +387,7 @@ export function buildReportMarkdown(project: Project, analysis: Analysis, opts: 
   out.push('');
   out.push(...shedSearchMarkdown(project, analysis));
   out.push(...buildUpMarkdown(project, analysis));
+  out.push(...envelopeMarkdown(project, analysis));
 
   out.push('## Validation findings', '');
   out.push(`Counts: **${analysis.counts.errors} errors**, **${analysis.counts.warnings} warnings**, ${analysis.counts.passes} passing, ${analysis.counts.infos} informational.`, '');
@@ -469,6 +527,7 @@ export function buildProjectJson(project: Project, analysis: Analysis): string {
         toolReport: { ...analysis.toolReport, required: analysis.toolReport.required.filter((r) => !r.owned) },
         shed: analysis.shed ? { ...analysis.shed, candidates: analysis.shed.candidates.slice(0, 12), rejected: analysis.shed.rejected.slice(0, 20) } : undefined,
         buildUp: analysis.buildUp,
+        envelope: analysis.envelope,
         connections: analysis.connections,
         issues: analysis.issues,
       },

@@ -1,6 +1,6 @@
 # BuildWorks report — Detached storage shed — Tennessee scenario
 
-**Revision 5 · Sheds & Structures · generated 12/27/2026, 4:29:46 PM · DRAFT — NOT FOR CONSTRUCTION**
+**Revision 5 · Sheds & Structures · generated 12/27/2026, 5:46:57 PM · DRAFT — NOT FOR CONSTRUCTION**
 
 > Suitable for viewing and a drafted shopping trip; local code/site review remains unresolved.
 
@@ -17,9 +17,9 @@
 | Status | State | Summary | Details |
 |---|---|---|---|
 | Geometric fit | **PASS** | Fit and clearances clear | All modeled solids are inside the space and free of unintended collisions. All drawer, door, lid, bin, caster and access envelopes checked. Existing-object required clearances respected. |
-| Stock allocation | **PASS** | All parts allocated | 17 sheet(s) / 67 board(s) allocated; sheet yield 76.9%, linear yield 86.0%. 16 inventory line(s) used, saving about $374.29 vs. buying all new. Every part is placed on a stock or purchased sheet/board with kerf accounted for. |
-| Shopping completeness | **WARN** | Draft pricing / missing details | 21 purchase line(s); exact subtotal $1138.78, checkout with 10% contingency and 0% tax ≈ $1252.66. All lines have prices. 21 line(s) use sample estimates rather than verified live prices; 21 line(s) lack a product number. Quantities are computed from model parts, coverage rules, package rounding and inventory; tool needs are listed separately. |
-| Local availability | **UNRESOLVED** | Needs store confirmation | Live stock was not queried from Lowe's or any retailer (no public store-inventory API is used). Every purchase line starts as availability "unknown"; confirm stock at your selected store or update the catalog after checking. 21 line(s) require a pre-trip stock confirmation. |
+| Stock allocation | **PASS** | All parts allocated | 14 sheet(s) / 68 board(s) allocated; sheet yield 93.4%, linear yield 84.1%. 7 inventory line(s) used, saving about $245.26 vs. buying all new. Every part is placed on a stock or purchased sheet/board with kerf accounted for. |
+| Shopping completeness | **WARN** | Draft pricing / missing details | 20 purchase line(s); exact subtotal $1269.86, checkout with 10% contingency and 0% tax ≈ $1396.85. All lines have prices. 20 line(s) use sample estimates rather than verified live prices; 20 line(s) lack a product number. Quantities are computed from model parts, coverage rules, package rounding and inventory; tool needs are listed separately. |
+| Local availability | **UNRESOLVED** | Needs store confirmation | Live stock was not queried from Lowe's or any retailer (no public store-inventory API is used). Every purchase line starts as availability "unknown"; confirm stock at your selected store or update the catalog after checking. 20 line(s) require a pre-trip stock confirmation. |
 | Structural checks | **PASS** | Implemented checks pass | 3 implemented structural/safety checks pass. No structural warnings. Scope: bending deflection/stress of work surfaces, shelves, rafters and floor joists; caster, drawer-slide and wall-mount capacities; bearing pressure; tip-over restraint. Planning values only — not a sealed engineering review. |
 | Jurisdictional review | **UNRESOLVED** | Local review unresolved | Fastener takeoff is a planning allowance — connection schedule and uplift path unresolved Local jurisdiction is unresolved Site-specific structural and code review not performed Shed model scope Active scenario assumptions |
 | Tools & outsourced cuts | **WARN** | 6 tool(s) not owned | Owned: Tape measure & pencil, Circular saw, Drill/driver, Framing square / speed square. Not marked owned: Spirit level (2 ft), Sawhorses (2), Step ladder, Jigsaw, Bar clamps / spring clamps (4+), Caulk gun (borrow/rent/acquire or confirm an alternative). Field sheet cuts: 10 part(s) including 0 rip(s), 4 pure crosscut(s), 4 diagonal(s); field linear crosscuts: 73. Outsourced cuts needed with current tools: 0. |
@@ -67,9 +67,9 @@
 
 ## Geometry, space and weights
 
-- Top-level modules/nodes: 1; evaluated solids: 85; moving/access envelopes: 2; estimated modeled weight: 1655 lb; usable footprint (shed or modules): 64 sq ft.
+- Top-level modules/nodes: 1; evaluated solids: 85; moving/access envelopes: 2; estimated modeled weight: 1654 lb; usable footprint (shed or modules): 64 sq ft.
 - Evaluated overall extents: x 59.58–180.42, y 0.00–121.82, z 142.20–239.95 in.
-- **Storage Shed** (shed.gable): footprint 10 ft 7/8 in × 8 ft 1 3/4 in × 10 ft 1 13/16 in high; weight 1655 lb.
+- **Storage Shed** (shed.gable): footprint 10 ft 7/8 in × 8 ft 1 3/4 in × 10 ft 1 13/16 in high; weight 1654 lb.
 
 ## Shed candidate search (bounded enumeration)
 
@@ -83,16 +83,16 @@
 
 | Rank | Candidate | Area sq ft | Field-cut sheet parts | Sheet rips | Checkout est. | Sheets | Notes |
 |---:|---|---:|---:|---:|---:|---:|---|
-| 1 | 8 x 8 ft (96 x 96 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters | 64 | 10 | 0 | $1,252.66 | 17 | zero sheet cuts preferred but not achieved: 10 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
-| 2 | 8 x 8 ft (96 x 96 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 64 | 10 | 0 | $1,648.53 | 17 | zero sheet cuts preferred but not achieved: 10 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
-| 3 | 12 x 8 ft (144 x 96 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters | 96 | 11 | 0 | $1,679.02 | 22 | zero sheet cuts preferred but not achieved: 11 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
-| 4 | 12 x 8 ft (144 x 96 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 96 | 11 | 0 | $2,171.21 | 21 | zero sheet cuts preferred but not achieved: 11 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
-| 5 | 8 x 12 ft (96 x 144 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 96 | 12 | 0 | $2,241.40 | 21 | zero sheet cuts preferred but not achieved: 12 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
-| 6 | 12 x 12 ft (144 x 144 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 144 | 13 | 0 | $2,881.95 | 25 | zero sheet cuts preferred but not achieved: 13 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
-| 7 | 8 x 12 ft (96 x 144 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters | 96 | 14 | 0 | $1,846.91 | 23 | zero sheet cuts preferred but not achieved: 14 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
-| 8 | 8 x 16 ft (96 x 192 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 128 | 14 | 0 | $2,787.68 | 25 | zero sheet cuts preferred but not achieved: 14 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
-| 9 | 12 x 16 ft (144 x 192 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 192 | 15 | 0 | $3,619.15 | 29 | zero sheet cuts preferred but not achieved: 15 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
-| 10 | 12 x 12 ft (144 x 144 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters | 144 | 16 | 0 | $2,387.72 | 29 | zero sheet cuts preferred but not achieved: 16 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 1 | 8 x 8 ft (96 x 96 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters | 64 | 10 | 0 | $1,396.85 | 14 | zero sheet cuts preferred but not achieved: 10 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 2 | 8 x 8 ft (96 x 96 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 64 | 10 | 0 | $1,745.99 | 12 | zero sheet cuts preferred but not achieved: 10 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 3 | 12 x 8 ft (144 x 96 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters | 96 | 11 | 0 | $1,835.03 | 19 | zero sheet cuts preferred but not achieved: 11 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 4 | 12 x 8 ft (144 x 96 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 96 | 11 | 0 | $2,271.48 | 16 | zero sheet cuts preferred but not achieved: 11 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 5 | 8 x 12 ft (96 x 144 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 96 | 12 | 0 | $2,348.74 | 16 | zero sheet cuts preferred but not achieved: 12 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 6 | 12 x 12 ft (144 x 144 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 144 | 13 | 0 | $2,992.09 | 20 | zero sheet cuts preferred but not achieved: 13 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 7 | 8 x 12 ft (96 x 144 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters | 96 | 14 | 0 | $1,984.83 | 20 | zero sheet cuts preferred but not achieved: 14 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 8 | 8 x 16 ft (96 x 192 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 128 | 14 | 0 | $2,885.14 | 20 | zero sheet cuts preferred but not achieved: 14 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 9 | 12 x 16 ft (144 x 192 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 192 | 15 | 0 | $3,719.42 | 24 | zero sheet cuts preferred but not achieved: 15 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 10 | 12 x 12 ft (144 x 144 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters | 144 | 16 | 0 | $2,506.88 | 26 | zero sheet cuts preferred but not achieved: 16 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
 
 **Distinct objective winners (fewer than three if candidates coincide):**
 
@@ -163,7 +163,7 @@ _None._
 ### Warnings (8)
 
 - **WARN · code · `shed.fastener-takeoff` — Fastener takeoff is a planning allowance — connection schedule and uplift path unresolved**  
-  Shopping now includes explicit fasteners: 12 lb-box(es) sheathing nails (1068 planned), 3 lb-box(es) roofing nails (357 planned), 1 box(es) 5 lb exterior deck screws (72 planned), 1 box(es) structural screws (42 planned), 3 lb-box(es) 16d framing nails (140 planned) and 1 lb-box(es) 10d nails (42 planned). Quantities assume 6 in perimeter / 12 in field sheathing spacing and stated nails-per-pound. These are not engineered connector schedules: ridge/rafter-to-plate uplift connectors, bottom-plate anchor bolts, and continuous load path remain UNRESOLVED and must be selected for the site/wind exposure.
+  Shopping now includes explicit fasteners: 12 lb-box(es) sheathing nails (1068 planned), 3 lb-box(es) roofing nails (357 planned), 1 box(es) 5 lb exterior deck screws (72 planned), 1 box(es) structural screws (42 planned), 3 lb-box(es) 16d framing nails (140 planned) and 1 lb-box(es) 10d nails (56 planned). Quantities assume 6 in perimeter / 12 in field sheathing spacing and stated nails-per-pound. These are not engineered connector schedules: ridge/rafter-to-plate uplift connectors, bottom-plate anchor bolts, and continuous load path remain UNRESOLVED and must be selected for the site/wind exposure.
 - **WARN · code · `code.jurisdiction-unresolved` — Local jurisdiction is unresolved**  
   Tennessee is known, but the city/town and county are not specified. Permit thresholds, zoning setbacks, adopted amendments, wind/snow/seismic values, and inspection requirements cannot be finalized until the local jurisdiction is identified and confirmed.
 - **WARN · code · `code.site-review` — Site-specific structural and code review not performed**  
@@ -203,13 +203,13 @@ _None._
 - **PASS · geometry · `geometry.panel-coverage` — Panel coverage — Gable sheathing coverage (Storage Shed)**  
   2 full-width panels at 47.875 in (actual) x 95.875 in with 0.125 in seams: covered width 95.875 in vs. required 95.125 in (allowance for corner/trim overlap 0.875 in); height available 11.891 in vs. required 11.891 in (max 0.25 in top gap). Edges must land on framing/blocking and be fastened per manufacturer.
 - **PASS · inventory · `inventory.budget` — Estimated checkout within budget**  
-  Estimated store checkout $1252.66 vs. budget $1800.00 (margin $547.34). Cash outlay is lower than buying everything new by about $374.29 thanks to shop inventory.
+  Estimated store checkout $1396.85 vs. budget $1800.00 (margin $403.15). Cash outlay is lower than buying everything new by about $245.26 thanks to shop inventory.
 - **PASS · structural · `structural.joist-check` — Floor joist check — Floor joists (Storage Shed)**  
   2x6 joists @ 16 in o.c., 46.25 in span between skids, 40 psf live + 10 psf dead: deflection 0.000 in vs. L/360 = 0.128 in; bending stress 196 psi vs. 1100 psi. Estimated total load capacity at deflection limit ≈ 29867 psf (live + dead).
 - **PASS · structural · `structural.rafter-check` — Roof rafter check — Roof rafters (Storage Shed)**  
   2x4 rafters @ 16 in o.c., 60.00 in horizontal span (61.85 in slope at 3.0:12), 20 psf live + 12 psf dead: deflection 0.001 in vs. L/180 = 0.344 in; bending stress 539 psi vs. 1100 psi planning allowable. Estimated total load capacity at deflection limit ≈ 8874 psf (live + dead).
 - **PASS · structural · `structural.bearing-pressure` — Support pressure — Shed floor load on skids (Storage Shed)**  
-  Estimated loaded weight 1655 lb on 7.00 sq ft = 236.5 psf vs. 2000 psf planning limit. Assumes skids bear on firm, drained soil/gravel with allowable bearing 2000 psf (planning value). Confirm site soils.
+  Estimated loaded weight 1654 lb on 7.00 sq ft = 236.3 psf vs. 2000 psf planning limit. Assumes skids bear on firm, drained soil/gravel with allowable bearing 2000 psf (planning value). Confirm site soils.
 
 ## Cutting exceptions and tool capability
 
@@ -241,37 +241,34 @@ _None._
 
 | Part ID | Module | Description | Stock | Size (in) | Qty | Cut operations | From stock / buy | Stock IDs |
 |---|---|---|---|---|---:|---|---|---|
-| `shed-skids` (6473b5fa) | Storage Shed | Storage Shed 4x4 floor skids | treated-lumber 4x4 | 4x4 × 96" | 3 | crosscut | 2 / 1 | lbin-inv-inv_7_b76r-1, lbin-inv-inv_7_b76r-2, lbin-buy-treated-lumber-4x4-120-1 |
-| `shed-joists` (6473b5fa) | Storage Shed | Storage Shed floor joists (2x6) | lumber 2x6 | 2x6 × 96" | 7 | crosscut | 0 / 7 | lbin-buy-lumber-2x6-120-1, lbin-buy-lumber-2x6-120-2, lbin-buy-lumber-2x6-120-3, lbin-buy-lumber-2x6-120-4, lbin-buy-lumber-2x6-120-5, lbin-buy-lumber-2x6-120-6, lbin-buy-lumber-2x6-120-7 |
-| `shed-deck-48.0000x96.0000` (6473b5fa) | Storage Shed | Storage Shed floor deck panel 48 x 96 | plywood 0.75" | 48" × 96" | 2 | none | 2 / 0 | bin-inv-inv_1_v061-1, bin-inv-inv_1_v061-2 |
-| `shed-plate-bottom-back` (6473b5fa) | Storage Shed | Storage Shed treated bottom plate — back | treated-lumber 2x4 | 2x4 × 95 1/8" | 1 | crosscut | 1 / 0 | lbin-inv-inv_6_xe7t-1 |
-| `shed-plate-bottom-sides` (6473b5fa) | Storage Shed | Storage Shed treated bottom plate — sides | treated-lumber 2x4 | 2x4 × 88 1/8" | 2 | crosscut | 0 / 2 | lbin-buy-treated-lumber-2x4-96-1, lbin-buy-treated-lumber-2x4-96-2 |
-| `shed-plate-bottom-front-l` (6473b5fa) | Storage Shed | Storage Shed treated bottom plate — front left of door | treated-lumber 2x4 | 2x4 × 28 5/8" | 1 | crosscut | 0 / 1 | lbin-buy-lumber-2x4-96-9 |
-| `shed-plate-bottom-front-r` (6473b5fa) | Storage Shed | Storage Shed treated bottom plate — front right of door | treated-lumber 2x4 | 2x4 × 28 5/8" | 1 | crosscut | 0 / 1 | lbin-buy-lumber-2x4-96-10 |
-| `shed-plate-top-fb` (6473b5fa) | Storage Shed | Storage Shed double top plate — front/back | lumber 2x4 | 2x4 × 95 1/8" | 4 | crosscut | 4 / 0 | lbin-inv-inv_6_xe7t-2, lbin-inv-inv_6_xe7t-3, lbin-inv-inv_6_xe7t-4, lbin-inv-inv_6_xe7t-5 |
-| `shed-plate-top-sides` (6473b5fa) | Storage Shed | Storage Shed double top plate — sides | lumber 2x4 | 2x4 × 88 1/8" | 4 | crosscut | 0 / 4 | lbin-buy-lumber-2x4-96-3, lbin-buy-lumber-2x4-96-4, lbin-buy-lumber-2x4-96-5, lbin-buy-lumber-2x4-96-6 |
-| `shed-studs-full` (6473b5fa) | Storage Shed | Storage Shed full-height wall studs & kings (2x4) | lumber 2x4 | 2x4 × 91 1/2" | 25 | crosscut | 23 / 2 | lbin-inv-inv_8_831c-1, lbin-inv-inv_8_831c-2, lbin-inv-inv_9_rerg-1, lbin-inv-inv_9_rerg-2, lbin-inv-inv_9_rerg-3, lbin-inv-inv_9_rerg-4, lbin-inv-inv_a_hax9-1, lbin-inv-inv_a_hax9-2, lbin-inv-inv_b_fbm1-1, lbin-inv-inv_c_tui6-1, lbin-inv-inv_c_tui6-2, lbin-inv-inv_d_las5-1, lbin-inv-inv_d_las5-2, lbin-inv-inv_d_las5-3, lbin-inv-inv_d_las5-4, lbin-inv-inv_d_las5-5, lbin-inv-inv_d_las5-6, lbin-inv-inv_e_dkwh-1, lbin-inv-inv_e_dkwh-2, lbin-inv-inv_e_dkwh-3, lbin-inv-inv_e_dkwh-4, lbin-inv-inv_f_1grs-1, lbin-inv-inv_f_1grs-2, lbin-buy-lumber-2x4-96-1, lbin-buy-lumber-2x4-96-2 |
-| `shed-studs-jacks` (6473b5fa) | Storage Shed | Storage Shed door jack studs (2x4) | lumber 2x4 | 2x4 × 78 1/2" | 2 | crosscut | 0 / 2 | lbin-buy-lumber-2x4-96-7, lbin-buy-lumber-2x4-96-8 |
-| `shed-studs-cripples` (6473b5fa) | Storage Shed | Storage Shed cripple studs above door header (2x4) | lumber 2x4 | 2x4 × 7 1/2" | 3 | crosscut | 3 / 0 | lbin-inv-inv_7_b76r-1 |
-| `shed-door-header` (6473b5fa) | Storage Shed | Storage Shed door header — double 2x6 | lumber 2x6 | 2x6 × 41" | 2 | crosscut | 0 / 2 | lbin-buy-lumber-1x4-96-3, lbin-buy-lumber-2x6-96-1 |
-| `shed-sheath-front-0` (6473b5fa) | Storage Shed | Storage Shed front wall sheathing 47.875 x 95.875 | osb 0.4375" | 47 7/8" × 95 7/8" | 2 | opening-cutout | 1 / 1 | bin-inv-inv_5_btgo-1, bin-buy-sheet-osb-7-16-1 |
-| `shed-sheath-back-1` (6473b5fa) | Storage Shed | Storage Shed back wall sheathing 47.875 x 95.875 | osb 0.4375" | 47 7/8" × 95 7/8" | 2 | none | 0 / 2 | bin-buy-sheet-osb-7-16-2, bin-buy-sheet-osb-7-16-3 |
-| `shed-sheath-left-2` (6473b5fa) | Storage Shed | Storage Shed left wall sheathing 47.875 x 95.875 | osb 0.4375" | 47 7/8" × 95 7/8" | 2 | none | 0 / 2 | bin-buy-sheet-osb-7-16-4, bin-buy-sheet-osb-7-16-5 |
-| `shed-sheath-right-3` (6473b5fa) | Storage Shed | Storage Shed right wall sheathing 47.875 x 95.875 | osb 0.4375" | 47 7/8" × 95 7/8" | 2 | none | 0 / 2 | bin-buy-sheet-osb-7-16-6, bin-buy-sheet-osb-7-16-7 |
-| `shed-gable-blank-0` (6473b5fa) | Storage Shed | Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) | osb 0.4375" | 47 7/8" × 11 7/8" | 4 | crosscut, diagonal | 0 / 4 | bin-buy-sheet-osb-7-16-8, bin-buy-sheet-osb-7-16-9 |
-| `shed-roof-panels` (6473b5fa) | Storage Shed | Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) | osb 0.4375" | 61 7/8" × 47 7/8" | 4 | crosscut | 0 / 4 | bin-buy-sheet-osb-7-16-8, bin-buy-sheet-osb-7-16-9, bin-buy-sheet-osb-7-16-10, bin-buy-sheet-osb-7-16-11 |
-| `shed-rafters` (6473b5fa) | Storage Shed | Storage Shed roof rafters (2x4) | lumber 2x4 | 2x4 × 61 7/8" | 14 | crosscut | 0 / 14 | lbin-buy-lumber-2x4-96-9, lbin-buy-lumber-2x4-96-10, lbin-buy-lumber-2x4-96-11, lbin-buy-lumber-2x4-96-12, lbin-buy-lumber-2x4-96-13, lbin-buy-lumber-2x4-96-14, lbin-buy-lumber-2x4-96-15, lbin-buy-lumber-2x4-96-16, lbin-buy-lumber-2x4-96-17, lbin-buy-lumber-2x4-96-18, lbin-buy-lumber-2x4-96-19, lbin-buy-lumber-2x4-96-20, lbin-buy-lumber-2x4-96-21, lbin-buy-lumber-2x4-96-22 |
-| `shed-ridge` (6473b5fa) | Storage Shed | Storage Shed ridge board (2x4) | lumber 2x4 | 2x4 × 94 1/2" | 1 | crosscut | 1 / 0 | lbin-inv-inv_6_xe7t-6 |
-| `shed-door-jambs` (6473b5fa) | Storage Shed | Storage Shed door side trim / jamb boards (1x4) | lumber 1x4 | 1x4 × 80" | 2 | crosscut | 0 / 2 | lbin-buy-lumber-1x4-96-1, lbin-buy-lumber-1x4-96-2 |
-| `shed-door-head-trim` (6473b5fa) | Storage Shed | Storage Shed door head trim (1x4) | lumber 1x4 | 1x4 × 43 1/2" | 1 | crosscut | 0 / 1 | lbin-buy-lumber-1x4-96-3 |
+| `shed-skids` (55f8cd7b) | Storage Shed | Storage Shed 4x4 floor skids | treated-lumber 4x4 | 4x4 × 96" | 3 | crosscut | 0 / 3 | lbin-buy-treated-lumber-4x4-120-1, lbin-buy-treated-lumber-4x4-120-2, lbin-buy-treated-lumber-4x4-120-3 |
+| `shed-joists` (55f8cd7b) | Storage Shed | Storage Shed floor joists (2x6) | lumber 2x6 | 2x6 × 96" | 7 | crosscut | 0 / 7 | lbin-buy-lumber-2x6-120-1, lbin-buy-lumber-2x6-120-2, lbin-buy-lumber-2x6-120-3, lbin-buy-lumber-2x6-120-4, lbin-buy-lumber-2x6-120-5, lbin-buy-lumber-2x6-120-6, lbin-buy-lumber-2x6-120-7 |
+| `shed-deck-48.0000x96.0000` (55f8cd7b) | Storage Shed | Storage Shed floor deck panel 48 x 96 | plywood 0.75" | 48" × 96" | 2 | none | 2 / 0 | bin-inv-inv_1_oaz0-1, bin-inv-inv_1_oaz0-2 |
+| `shed-plate-bottom-back` (55f8cd7b) | Storage Shed | Storage Shed treated bottom plate — back | treated-lumber 2x4 | 2x4 × 95 1/8" | 1 | crosscut | 0 / 1 | lbin-buy-treated-lumber-2x4-96-1 |
+| `shed-plate-bottom-sides` (55f8cd7b) | Storage Shed | Storage Shed treated bottom plate — sides | treated-lumber 2x4 | 2x4 × 88 1/8" | 2 | crosscut | 0 / 2 | lbin-buy-treated-lumber-2x4-96-2, lbin-buy-treated-lumber-2x4-96-3 |
+| `shed-plate-bottom-front-l` (55f8cd7b) | Storage Shed | Storage Shed treated bottom plate — front left of door | treated-lumber 2x4 | 2x4 × 28 5/8" | 1 | crosscut | 0 / 1 | lbin-buy-treated-lumber-2x4-96-4 |
+| `shed-plate-bottom-front-r` (55f8cd7b) | Storage Shed | Storage Shed treated bottom plate — front right of door | treated-lumber 2x4 | 2x4 × 28 5/8" | 1 | crosscut | 0 / 1 | lbin-buy-treated-lumber-2x4-96-4 |
+| `shed-plate-top-fb` (55f8cd7b) | Storage Shed | Storage Shed double top plate — front/back | lumber 2x4 | 2x4 × 95 1/8" | 4 | crosscut | 4 / 0 | lbin-inv-inv_6_hx4p-1, lbin-inv-inv_6_hx4p-2, lbin-inv-inv_6_hx4p-3, lbin-inv-inv_6_hx4p-4 |
+| `shed-plate-top-sides` (55f8cd7b) | Storage Shed | Storage Shed double top plate — sides | lumber 2x4 | 2x4 × 88 1/8" | 4 | crosscut | 0 / 4 | lbin-buy-lumber-2x4-96-23, lbin-buy-lumber-2x4-96-24, lbin-buy-lumber-2x4-96-25, lbin-buy-lumber-2x4-96-26 |
+| `shed-studs-full` (55f8cd7b) | Storage Shed | Storage Shed full-height wall studs & kings (2x4) | lumber 2x4 | 2x4 × 91 1/2" | 25 | crosscut | 3 / 22 | lbin-inv-inv_6_hx4p-6, lbin-inv-inv_7_m3j9-1, lbin-inv-inv_7_m3j9-2, lbin-buy-lumber-2x4-96-1, lbin-buy-lumber-2x4-96-2, lbin-buy-lumber-2x4-96-3, lbin-buy-lumber-2x4-96-4, lbin-buy-lumber-2x4-96-5, lbin-buy-lumber-2x4-96-6, lbin-buy-lumber-2x4-96-7, lbin-buy-lumber-2x4-96-8, lbin-buy-lumber-2x4-96-9, lbin-buy-lumber-2x4-96-10, lbin-buy-lumber-2x4-96-11, lbin-buy-lumber-2x4-96-12, lbin-buy-lumber-2x4-96-13, lbin-buy-lumber-2x4-96-14, lbin-buy-lumber-2x4-96-15, lbin-buy-lumber-2x4-96-16, lbin-buy-lumber-2x4-96-17, lbin-buy-lumber-2x4-96-18, lbin-buy-lumber-2x4-96-19, lbin-buy-lumber-2x4-96-20, lbin-buy-lumber-2x4-96-21, lbin-buy-lumber-2x4-96-22 |
+| `shed-studs-jacks` (55f8cd7b) | Storage Shed | Storage Shed door jack studs (2x4) | lumber 2x4 | 2x4 × 78 1/2" | 2 | crosscut | 0 / 2 | lbin-buy-lumber-2x4-96-27, lbin-buy-lumber-2x4-96-28 |
+| `shed-studs-cripples` (55f8cd7b) | Storage Shed | Storage Shed cripple studs above door header (2x4) | lumber 2x4 | 2x4 × 7 1/2" | 3 | crosscut | 3 / 0 | lbin-inv-inv_7_m3j9-1 |
+| `shed-door-header` (55f8cd7b) | Storage Shed | Storage Shed door header — double 2x6 | lumber 2x6 | 2x6 × 41" | 2 | crosscut | 2 / 0 | lbin-inv-inv_8_bi7w-1 |
+| `shed-sheath-front-0` (55f8cd7b) | Storage Shed | Storage Shed front wall sheathing 47.875 x 95.875 | osb 0.4375" | 47 7/8" × 95 7/8" | 2 | opening-cutout | 1 / 1 | bin-inv-inv_5_5n7r-1, bin-buy-sheet-osb-7-16-1 |
+| `shed-sheath-back-1` (55f8cd7b) | Storage Shed | Storage Shed back wall sheathing 47.875 x 95.875 | osb 0.4375" | 47 7/8" × 95 7/8" | 2 | none | 0 / 2 | bin-buy-sheet-osb-7-16-2, bin-buy-sheet-osb-7-16-3 |
+| `shed-sheath-left-2` (55f8cd7b) | Storage Shed | Storage Shed left wall sheathing 47.875 x 95.875 | osb 0.4375" | 47 7/8" × 95 7/8" | 2 | none | 0 / 2 | bin-buy-sheet-osb-7-16-4, bin-buy-sheet-osb-7-16-5 |
+| `shed-sheath-right-3` (55f8cd7b) | Storage Shed | Storage Shed right wall sheathing 47.875 x 95.875 | osb 0.4375" | 47 7/8" × 95 7/8" | 2 | none | 0 / 2 | bin-buy-sheet-osb-7-16-6, bin-buy-sheet-osb-7-16-7 |
+| `shed-gable-blank-0` (55f8cd7b) | Storage Shed | Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) | osb 0.4375" | 47 7/8" × 11 7/8" | 4 | crosscut, diagonal | 0 / 4 | bin-buy-sheet-osb-7-16-8, bin-buy-sheet-osb-7-16-9 |
+| `shed-roof-panels` (55f8cd7b) | Storage Shed | Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) | osb 0.4375" | 61 7/8" × 47 7/8" | 4 | crosscut | 0 / 4 | bin-buy-sheet-osb-7-16-8, bin-buy-sheet-osb-7-16-9, bin-buy-sheet-osb-7-16-10, bin-buy-sheet-osb-7-16-11 |
+| `shed-rafters` (55f8cd7b) | Storage Shed | Storage Shed roof rafters (2x4) | lumber 2x4 | 2x4 × 61 7/8" | 14 | crosscut | 0 / 14 | lbin-buy-lumber-2x4-96-29, lbin-buy-lumber-2x4-96-30, lbin-buy-lumber-2x4-96-31, lbin-buy-lumber-2x4-96-32, lbin-buy-lumber-2x4-96-33, lbin-buy-lumber-2x4-96-34, lbin-buy-lumber-2x4-96-35, lbin-buy-lumber-2x4-96-36, lbin-buy-lumber-2x4-96-37, lbin-buy-lumber-2x4-96-38, lbin-buy-lumber-2x4-96-39, lbin-buy-lumber-2x4-96-40, lbin-buy-lumber-2x4-96-41, lbin-buy-lumber-2x4-96-42 |
+| `shed-ridge` (55f8cd7b) | Storage Shed | Storage Shed ridge board (2x4) | lumber 2x4 | 2x4 × 94 1/2" | 1 | crosscut | 1 / 0 | lbin-inv-inv_6_hx4p-5 |
+| `shed-door-jambs` (55f8cd7b) | Storage Shed | Storage Shed door side trim / jamb boards (1x2) | lumber 1x2 | 1x2 × 80" | 2 | crosscut | 0 / 2 | lbin-buy-lumber-1x2-96-1, lbin-buy-lumber-1x2-96-2 |
+| `shed-door-head-trim` (55f8cd7b) | Storage Shed | Storage Shed door head trim (1x2) | lumber 1x2 | 1x2 × 39" | 1 | crosscut | 0 / 1 | lbin-buy-lumber-1x2-96-3 |
 
 ### Stock / sheet allocation summary
 
 - **Stock: 3/4 in plywood, 4 x 8 (Rack A) #1** [inventory] — 48.000 × 96.000 in; used 4608.00 of 4608.00 sq in (100.0%); cut order: #1 Storage Shed floor deck panel 48 x 96 [48.000×96.000]
 - **Stock: 3/4 in plywood, 4 x 8 (Rack A) #2** [inventory] — 48.000 × 96.000 in; used 4608.00 of 4608.00 sq in (100.0%); cut order: #1 Storage Shed floor deck panel 48 x 96 [48.000×96.000]
-- **Stock: 1/2 in plywood, 4 x 8 (Rack A) #1** [inventory] — 48.000 × 96.000 in; used 0.00 of 4608.00 sq in (0.0%); cut order: 
-- **Stock: 1/4 in plywood, 4 x 8 (Rack A) #1** [inventory] — 48.000 × 96.000 in; used 0.00 of 4608.00 sq in (0.0%); cut order: 
-- **Stock: 3/4 in exterior plywood, 4 x 8 (Rack A) #1** [inventory] — 48.000 × 96.000 in; used 0.00 of 4608.00 sq in (0.0%); cut order: 
 - **Stock: 7/16 in OSB sheathing, 4 x 8 (Rack B) #1** [inventory] — 47.875 × 95.875 in; used 4590.02 of 4590.02 sq in (100.0%); cut order: #1 Storage Shed front wall sheathing 47.875 x 95.875 [47.875×95.875]
 - **Purchase: 7/16 in x 4 ft x 8 ft OSB sheathing #1** [purchase] — 47.875 × 95.875 in; used 4590.02 of 4590.02 sq in (100.0%); cut order: #1 Storage Shed front wall sheathing 47.875 x 95.875 [47.875×95.875]
 - **Purchase: 7/16 in x 4 ft x 8 ft OSB sheathing #2** [purchase] — 47.875 × 95.875 in; used 4590.02 of 4590.02 sq in (100.0%); cut order: #1 Storage Shed back wall sheathing 47.875 x 95.875 [47.875×95.875]
@@ -284,38 +281,18 @@ _None._
 - **Purchase: 7/16 in x 4 ft x 8 ft OSB sheathing #9** [purchase] — 47.875 × 95.875 in; used 4099.43 of 4590.02 sq in (89.3%); cut order: #1 Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) [47.875×61.847]; #2 Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) [47.875×11.891]; #3 Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) [47.875×11.891]
 - **Purchase: 7/16 in x 4 ft x 8 ft OSB sheathing #10** [purchase] — 47.875 × 95.875 in; used 2960.91 of 4590.02 sq in (64.5%); cut order: #1 Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) [47.875×61.847]
 - **Purchase: 7/16 in x 4 ft x 8 ft OSB sheathing #11** [purchase] — 47.875 × 95.875 in; used 2960.91 of 4590.02 sq in (64.5%); cut order: #1 Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) [47.875×61.847]
-- **Stock: Lumber 2x4 x 8 ft (Rack C) #1** [inventory] — 3.500 × 96.000 in; used 95.13 of 96.00 in (99.1%); leftover length 0.500 in; cut order: #1 Storage Shed treated bottom plate — back 95.125 in
+- **Stock: Lumber 2x4 x 8 ft (Rack C) #1** [inventory] — 3.500 × 96.000 in; used 95.13 of 96.00 in (99.1%); leftover length 0.500 in; cut order: #1 Storage Shed double top plate — front/back 95.125 in
 - **Stock: Lumber 2x4 x 8 ft (Rack C) #2** [inventory] — 3.500 × 96.000 in; used 95.13 of 96.00 in (99.1%); leftover length 0.500 in; cut order: #1 Storage Shed double top plate — front/back 95.125 in
 - **Stock: Lumber 2x4 x 8 ft (Rack C) #3** [inventory] — 3.500 × 96.000 in; used 95.13 of 96.00 in (99.1%); leftover length 0.500 in; cut order: #1 Storage Shed double top plate — front/back 95.125 in
 - **Stock: Lumber 2x4 x 8 ft (Rack C) #4** [inventory] — 3.500 × 96.000 in; used 95.13 of 96.00 in (99.1%); leftover length 0.500 in; cut order: #1 Storage Shed double top plate — front/back 95.125 in
-- **Stock: Lumber 2x4 x 8 ft (Rack C) #5** [inventory] — 3.500 × 96.000 in; used 95.13 of 96.00 in (99.1%); leftover length 0.500 in; cut order: #1 Storage Shed double top plate — front/back 95.125 in
-- **Stock: Lumber 2x4 x 8 ft (Rack C) #6** [inventory] — 3.500 × 96.000 in; used 94.50 of 96.00 in (98.4%); leftover length 1.125 in; cut order: #1 Storage Shed ridge board (2x4) 94.500 in
-- **Stock: Lumber 2x4 x 10 ft (Rack C) #1** [inventory] — 3.500 × 120.000 in; used 118.50 of 120.00 in (98.8%); leftover length 0.000 in; cut order: #1 Storage Shed 4x4 floor skids 96.000 in; #2 Storage Shed cripple studs above door header (2x4) 7.500 in; #3 Storage Shed cripple studs above door header (2x4) 7.500 in; #4 Storage Shed cripple studs above door header (2x4) 7.500 in
-- **Stock: Lumber 2x4 x 10 ft (Rack C) #2** [inventory] — 3.500 × 120.000 in; used 96.00 of 120.00 in (80.0%); leftover length 23.625 in; cut order: #1 Storage Shed 4x4 floor skids 96.000 in
-- **Stock: Lumber 2x6 x 8 ft (Rack C) #1** [inventory] — 5.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Lumber 2x6 x 8 ft (Rack C) #2** [inventory] — 5.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Lumber 2x2 x 8 ft (Rack C) #1** [inventory] — 1.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Lumber 2x2 x 8 ft (Rack C) #2** [inventory] — 1.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Lumber 2x2 x 8 ft (Rack C) #3** [inventory] — 1.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Lumber 2x2 x 8 ft (Rack C) #4** [inventory] — 1.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Lumber 1x4 x 8 ft (Rack C) #1** [inventory] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Lumber 1x4 x 8 ft (Rack C) #2** [inventory] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Lumber 1x6 x 8 ft (Rack C) #1** [inventory] — 5.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Treated 4x4 x 8 ft (Outdoor rack) #1** [inventory] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Treated 4x4 x 8 ft (Outdoor rack) #2** [inventory] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Cedar 1x6 x 8 ft (Rack D) #1** [inventory] — 5.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Cedar 1x6 x 8 ft (Rack D) #2** [inventory] — 5.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Cedar 1x6 x 8 ft (Rack D) #3** [inventory] — 5.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Cedar 1x6 x 8 ft (Rack D) #4** [inventory] — 5.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Cedar 1x6 x 8 ft (Rack D) #5** [inventory] — 5.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Cedar 1x6 x 8 ft (Rack D) #6** [inventory] — 5.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Cedar 1x4 x 8 ft (Rack D) #1** [inventory] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Cedar 1x4 x 8 ft (Rack D) #2** [inventory] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Cedar 1x4 x 8 ft (Rack D) #3** [inventory] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Cedar 1x4 x 8 ft (Rack D) #4** [inventory] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Cedar 2x2 x 8 ft (Rack D) #1** [inventory] — 1.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Stock: Cedar 2x2 x 8 ft (Rack D) #2** [inventory] — 1.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Stock: Lumber 2x4 x 8 ft (Rack C) #5** [inventory] — 3.500 × 96.000 in; used 94.50 of 96.00 in (98.4%); leftover length 1.125 in; cut order: #1 Storage Shed ridge board (2x4) 94.500 in
+- **Stock: Lumber 2x4 x 8 ft (Rack C) #6** [inventory] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Stock: Lumber 2x4 x 10 ft (Rack C) #1** [inventory] — 3.500 × 120.000 in; used 114.00 of 120.00 in (95.0%); leftover length 4.500 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in; #2 Storage Shed cripple studs above door header (2x4) 7.500 in; #3 Storage Shed cripple studs above door header (2x4) 7.500 in; #4 Storage Shed cripple studs above door header (2x4) 7.500 in
+- **Stock: Lumber 2x4 x 10 ft (Rack C) #2** [inventory] — 3.500 × 120.000 in; used 91.50 of 120.00 in (76.3%); leftover length 28.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Stock: Lumber 2x6 x 8 ft (Rack C) #1** [inventory] — 5.500 × 96.000 in; used 82.00 of 96.00 in (85.4%); leftover length 13.250 in; cut order: #1 Storage Shed door header — double 2x6 41.000 in; #2 Storage Shed door header — double 2x6 41.000 in
 - **Purchase: 4x4 x 10 ft ground-contact pressure-treated #1** [purchase] — 3.500 × 120.000 in; used 96.00 of 120.00 in (80.0%); leftover length 23.625 in; cut order: #1 Storage Shed 4x4 floor skids 96.000 in
+- **Purchase: 4x4 x 10 ft ground-contact pressure-treated #2** [purchase] — 3.500 × 120.000 in; used 96.00 of 120.00 in (80.0%); leftover length 23.625 in; cut order: #1 Storage Shed 4x4 floor skids 96.000 in
+- **Purchase: 4x4 x 10 ft ground-contact pressure-treated #3** [purchase] — 3.500 × 120.000 in; used 96.00 of 120.00 in (80.0%); leftover length 23.625 in; cut order: #1 Storage Shed 4x4 floor skids 96.000 in
 - **Purchase: 2x6 x 10 ft lumber #1** [purchase] — 5.500 × 120.000 in; used 96.00 of 120.00 in (80.0%); leftover length 23.625 in; cut order: #1 Storage Shed floor joists (2x6) 96.000 in
 - **Purchase: 2x6 x 10 ft lumber #2** [purchase] — 5.500 × 120.000 in; used 96.00 of 120.00 in (80.0%); leftover length 23.625 in; cut order: #1 Storage Shed floor joists (2x6) 96.000 in
 - **Purchase: 2x6 x 10 ft lumber #3** [purchase] — 5.500 × 120.000 in; used 96.00 of 120.00 in (80.0%); leftover length 23.625 in; cut order: #1 Storage Shed floor joists (2x6) 96.000 in
@@ -323,62 +300,83 @@ _None._
 - **Purchase: 2x6 x 10 ft lumber #5** [purchase] — 5.500 × 120.000 in; used 96.00 of 120.00 in (80.0%); leftover length 23.625 in; cut order: #1 Storage Shed floor joists (2x6) 96.000 in
 - **Purchase: 2x6 x 10 ft lumber #6** [purchase] — 5.500 × 120.000 in; used 96.00 of 120.00 in (80.0%); leftover length 23.625 in; cut order: #1 Storage Shed floor joists (2x6) 96.000 in
 - **Purchase: 2x6 x 10 ft lumber #7** [purchase] — 5.500 × 120.000 in; used 96.00 of 120.00 in (80.0%); leftover length 23.625 in; cut order: #1 Storage Shed floor joists (2x6) 96.000 in
+- **Purchase: 2x4 x 8 ft ground-contact pressure-treated #1** [purchase] — 3.500 × 96.000 in; used 95.13 of 96.00 in (99.1%); leftover length 0.500 in; cut order: #1 Storage Shed treated bottom plate — back 95.125 in
 - **Purchase: 2x4 x 8 ft lumber #1** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
 - **Purchase: 2x4 x 8 ft lumber #2** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
-- **Purchase: 2x4 x 8 ft ground-contact pressure-treated #1** [purchase] — 3.500 × 96.000 in; used 88.13 of 96.00 in (91.8%); leftover length 7.500 in; cut order: #1 Storage Shed treated bottom plate — sides 88.125 in
+- **Purchase: 2x4 x 8 ft lumber #3** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #4** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #5** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #6** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #7** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #8** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #9** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #10** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #11** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #12** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #13** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #14** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #15** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #16** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #17** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #18** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #19** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #20** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #21** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
+- **Purchase: 2x4 x 8 ft lumber #22** [purchase] — 3.500 × 96.000 in; used 91.50 of 96.00 in (95.3%); leftover length 4.125 in; cut order: #1 Storage Shed full-height wall studs & kings (2x4) 91.500 in
 - **Purchase: 2x4 x 8 ft ground-contact pressure-treated #2** [purchase] — 3.500 × 96.000 in; used 88.13 of 96.00 in (91.8%); leftover length 7.500 in; cut order: #1 Storage Shed treated bottom plate — sides 88.125 in
-- **Purchase: 2x4 x 8 ft lumber #3** [purchase] — 3.500 × 96.000 in; used 88.13 of 96.00 in (91.8%); leftover length 7.500 in; cut order: #1 Storage Shed double top plate — sides 88.125 in
-- **Purchase: 2x4 x 8 ft lumber #4** [purchase] — 3.500 × 96.000 in; used 88.13 of 96.00 in (91.8%); leftover length 7.500 in; cut order: #1 Storage Shed double top plate — sides 88.125 in
-- **Purchase: 2x4 x 8 ft lumber #5** [purchase] — 3.500 × 96.000 in; used 88.13 of 96.00 in (91.8%); leftover length 7.500 in; cut order: #1 Storage Shed double top plate — sides 88.125 in
-- **Purchase: 2x4 x 8 ft lumber #6** [purchase] — 3.500 × 96.000 in; used 88.13 of 96.00 in (91.8%); leftover length 7.500 in; cut order: #1 Storage Shed double top plate — sides 88.125 in
-- **Purchase: 1x4 x 8 ft lumber #1** [purchase] — 3.500 × 96.000 in; used 80.00 of 96.00 in (83.3%); leftover length 15.625 in; cut order: #1 Storage Shed door side trim / jamb boards (1x4) 80.000 in
-- **Purchase: 1x4 x 8 ft lumber #2** [purchase] — 3.500 × 96.000 in; used 80.00 of 96.00 in (83.3%); leftover length 15.625 in; cut order: #1 Storage Shed door side trim / jamb boards (1x4) 80.000 in
-- **Purchase: 2x4 x 8 ft lumber #7** [purchase] — 3.500 × 96.000 in; used 78.50 of 96.00 in (81.8%); leftover length 17.125 in; cut order: #1 Storage Shed door jack studs (2x4) 78.500 in
-- **Purchase: 2x4 x 8 ft lumber #8** [purchase] — 3.500 × 96.000 in; used 78.50 of 96.00 in (81.8%); leftover length 17.125 in; cut order: #1 Storage Shed door jack studs (2x4) 78.500 in
-- **Purchase: 2x4 x 8 ft lumber #9** [purchase] — 3.500 × 96.000 in; used 90.41 of 96.00 in (94.2%); leftover length 4.841 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in; #2 Storage Shed treated bottom plate — front left of door 28.563 in
-- **Purchase: 2x4 x 8 ft lumber #10** [purchase] — 3.500 × 96.000 in; used 90.41 of 96.00 in (94.2%); leftover length 4.841 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in; #2 Storage Shed treated bottom plate — front right of door 28.563 in
-- **Purchase: 2x4 x 8 ft lumber #11** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
-- **Purchase: 2x4 x 8 ft lumber #12** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
-- **Purchase: 2x4 x 8 ft lumber #13** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
-- **Purchase: 2x4 x 8 ft lumber #14** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
-- **Purchase: 2x4 x 8 ft lumber #15** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
-- **Purchase: 2x4 x 8 ft lumber #16** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
-- **Purchase: 2x4 x 8 ft lumber #17** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
-- **Purchase: 2x4 x 8 ft lumber #18** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
-- **Purchase: 2x4 x 8 ft lumber #19** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
-- **Purchase: 2x4 x 8 ft lumber #20** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
-- **Purchase: 2x4 x 8 ft lumber #21** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
-- **Purchase: 2x4 x 8 ft lumber #22** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
-- **Purchase: 1x4 x 8 ft lumber #3** [purchase] — 3.500 × 96.000 in; used 84.50 of 96.00 in (88.0%); leftover length 10.750 in; cut order: #1 Storage Shed door head trim (1x4) 43.500 in; #2 Storage Shed door header — double 2x6 41.000 in
-- **Purchase: 2x6 x 8 ft lumber #1** [purchase] — 5.500 × 96.000 in; used 41.00 of 96.00 in (42.7%); leftover length 54.625 in; cut order: #1 Storage Shed door header — double 2x6 41.000 in
+- **Purchase: 2x4 x 8 ft ground-contact pressure-treated #3** [purchase] — 3.500 × 96.000 in; used 88.13 of 96.00 in (91.8%); leftover length 7.500 in; cut order: #1 Storage Shed treated bottom plate — sides 88.125 in
+- **Purchase: 2x4 x 8 ft lumber #23** [purchase] — 3.500 × 96.000 in; used 88.13 of 96.00 in (91.8%); leftover length 7.500 in; cut order: #1 Storage Shed double top plate — sides 88.125 in
+- **Purchase: 2x4 x 8 ft lumber #24** [purchase] — 3.500 × 96.000 in; used 88.13 of 96.00 in (91.8%); leftover length 7.500 in; cut order: #1 Storage Shed double top plate — sides 88.125 in
+- **Purchase: 2x4 x 8 ft lumber #25** [purchase] — 3.500 × 96.000 in; used 88.13 of 96.00 in (91.8%); leftover length 7.500 in; cut order: #1 Storage Shed double top plate — sides 88.125 in
+- **Purchase: 2x4 x 8 ft lumber #26** [purchase] — 3.500 × 96.000 in; used 88.13 of 96.00 in (91.8%); leftover length 7.500 in; cut order: #1 Storage Shed double top plate — sides 88.125 in
+- **Purchase: 1x2 x 8 ft lumber #1** [purchase] — 1.500 × 96.000 in; used 80.00 of 96.00 in (83.3%); leftover length 15.625 in; cut order: #1 Storage Shed door side trim / jamb boards (1x2) 80.000 in
+- **Purchase: 1x2 x 8 ft lumber #2** [purchase] — 1.500 × 96.000 in; used 80.00 of 96.00 in (83.3%); leftover length 15.625 in; cut order: #1 Storage Shed door side trim / jamb boards (1x2) 80.000 in
+- **Purchase: 2x4 x 8 ft lumber #27** [purchase] — 3.500 × 96.000 in; used 78.50 of 96.00 in (81.8%); leftover length 17.125 in; cut order: #1 Storage Shed door jack studs (2x4) 78.500 in
+- **Purchase: 2x4 x 8 ft lumber #28** [purchase] — 3.500 × 96.000 in; used 78.50 of 96.00 in (81.8%); leftover length 17.125 in; cut order: #1 Storage Shed door jack studs (2x4) 78.500 in
+- **Purchase: 2x4 x 8 ft lumber #29** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
+- **Purchase: 2x4 x 8 ft lumber #30** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
+- **Purchase: 2x4 x 8 ft lumber #31** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
+- **Purchase: 2x4 x 8 ft lumber #32** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
+- **Purchase: 2x4 x 8 ft lumber #33** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
+- **Purchase: 2x4 x 8 ft lumber #34** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
+- **Purchase: 2x4 x 8 ft lumber #35** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
+- **Purchase: 2x4 x 8 ft lumber #36** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
+- **Purchase: 2x4 x 8 ft lumber #37** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
+- **Purchase: 2x4 x 8 ft lumber #38** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
+- **Purchase: 2x4 x 8 ft lumber #39** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
+- **Purchase: 2x4 x 8 ft lumber #40** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
+- **Purchase: 2x4 x 8 ft lumber #41** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
+- **Purchase: 2x4 x 8 ft lumber #42** [purchase] — 3.500 × 96.000 in; used 61.85 of 96.00 in (64.4%); leftover length 33.778 in; cut order: #1 Storage Shed roof rafters (2x4) 61.847 in
+- **Purchase: 1x2 x 8 ft lumber #3** [purchase] — 1.500 × 96.000 in; used 39.00 of 96.00 in (40.6%); leftover length 56.625 in; cut order: #1 Storage Shed door head trim (1x2) 39.000 in
+- **Purchase: 2x4 x 8 ft ground-contact pressure-treated #4** [purchase] — 3.500 × 96.000 in; used 57.13 of 96.00 in (59.5%); leftover length 38.125 in; cut order: #1 Storage Shed treated bottom plate — front left of door 28.563 in; #2 Storage Shed treated bottom plate — front right of door 28.563 in
 
 ### Material sourcing ledger (every cut part and hardware line resolves to stock, owned, or purchase)
 
 | Part / module | Description | Qty | Stock | Purchase | Purchase item / stock regions |
 |---|---|---:|---:|---:|---|
-| Storage Shed | Storage Shed 4x4 floor skids | 3 | 2 | 1 | treated-lumber-4x4-120; lbin-inv-inv_7_b76r-1, lbin-inv-inv_7_b76r-2 (+1) |
+| Storage Shed | Storage Shed 4x4 floor skids | 3 | 0 | 3 | treated-lumber-4x4-120; lbin-buy-treated-lumber-4x4-120-1, lbin-buy-treated-lumber-4x4-120-2 (+1) |
 | Storage Shed | Storage Shed floor joists (2x6) | 7 | 0 | 7 | lumber-2x6-120; lbin-buy-lumber-2x6-120-1, lbin-buy-lumber-2x6-120-2 (+5) |
-| Storage Shed | Storage Shed floor deck panel 48 x 96 | 2 | 2 | 0 | sheet-plywood-3-4; bin-inv-inv_1_v061-1, bin-inv-inv_1_v061-2 |
-| Storage Shed | Storage Shed treated bottom plate — back | 1 | 1 | 0 | treated-lumber-2x4-96; lbin-inv-inv_6_xe7t-1 |
-| Storage Shed | Storage Shed treated bottom plate — sides | 2 | 0 | 2 | treated-lumber-2x4-96; lbin-buy-treated-lumber-2x4-96-1, lbin-buy-treated-lumber-2x4-96-2 |
-| Storage Shed | Storage Shed treated bottom plate — front left of door | 1 | 0 | 1 | treated-lumber-2x4-96; lbin-buy-lumber-2x4-96-9 |
-| Storage Shed | Storage Shed treated bottom plate — front right of door | 1 | 0 | 1 | treated-lumber-2x4-96; lbin-buy-lumber-2x4-96-10 |
-| Storage Shed | Storage Shed double top plate — front/back | 4 | 4 | 0 | lumber-2x4-96; lbin-inv-inv_6_xe7t-2, lbin-inv-inv_6_xe7t-3 (+2) |
-| Storage Shed | Storage Shed double top plate — sides | 4 | 0 | 4 | lumber-2x4-96; lbin-buy-lumber-2x4-96-3, lbin-buy-lumber-2x4-96-4 (+2) |
-| Storage Shed | Storage Shed full-height wall studs & kings (2x4) | 25 | 23 | 2 | lumber-2x4-96; lbin-inv-inv_8_831c-1, lbin-inv-inv_8_831c-2 (+23) |
-| Storage Shed | Storage Shed door jack studs (2x4) | 2 | 0 | 2 | lumber-2x4-96; lbin-buy-lumber-2x4-96-7, lbin-buy-lumber-2x4-96-8 |
-| Storage Shed | Storage Shed cripple studs above door header (2x4) | 3 | 3 | 0 | lumber-2x4-96; lbin-inv-inv_7_b76r-1 |
-| Storage Shed | Storage Shed door header — double 2x6 | 2 | 0 | 2 | lumber-2x6-96; lbin-buy-lumber-1x4-96-3, lbin-buy-lumber-2x6-96-1 |
-| Storage Shed | Storage Shed front wall sheathing 47.875 x 95.875 | 2 | 1 | 1 | sheet-osb-7-16; bin-inv-inv_5_btgo-1, bin-buy-sheet-osb-7-16-1 |
+| Storage Shed | Storage Shed floor deck panel 48 x 96 | 2 | 2 | 0 | sheet-plywood-3-4; bin-inv-inv_1_oaz0-1, bin-inv-inv_1_oaz0-2 |
+| Storage Shed | Storage Shed treated bottom plate — back | 1 | 0 | 1 | treated-lumber-2x4-96; lbin-buy-treated-lumber-2x4-96-1 |
+| Storage Shed | Storage Shed treated bottom plate — sides | 2 | 0 | 2 | treated-lumber-2x4-96; lbin-buy-treated-lumber-2x4-96-2, lbin-buy-treated-lumber-2x4-96-3 |
+| Storage Shed | Storage Shed treated bottom plate — front left of door | 1 | 0 | 1 | treated-lumber-2x4-96; lbin-buy-treated-lumber-2x4-96-4 |
+| Storage Shed | Storage Shed treated bottom plate — front right of door | 1 | 0 | 1 | treated-lumber-2x4-96; lbin-buy-treated-lumber-2x4-96-4 |
+| Storage Shed | Storage Shed double top plate — front/back | 4 | 4 | 0 | lumber-2x4-96; lbin-inv-inv_6_hx4p-1, lbin-inv-inv_6_hx4p-2 (+2) |
+| Storage Shed | Storage Shed double top plate — sides | 4 | 0 | 4 | lumber-2x4-96; lbin-buy-lumber-2x4-96-23, lbin-buy-lumber-2x4-96-24 (+2) |
+| Storage Shed | Storage Shed full-height wall studs & kings (2x4) | 25 | 3 | 22 | lumber-2x4-96; lbin-inv-inv_6_hx4p-6, lbin-inv-inv_7_m3j9-1 (+23) |
+| Storage Shed | Storage Shed door jack studs (2x4) | 2 | 0 | 2 | lumber-2x4-96; lbin-buy-lumber-2x4-96-27, lbin-buy-lumber-2x4-96-28 |
+| Storage Shed | Storage Shed cripple studs above door header (2x4) | 3 | 3 | 0 | lumber-2x4-96; lbin-inv-inv_7_m3j9-1 |
+| Storage Shed | Storage Shed door header — double 2x6 | 2 | 2 | 0 | lumber-2x6-96; lbin-inv-inv_8_bi7w-1 |
+| Storage Shed | Storage Shed front wall sheathing 47.875 x 95.875 | 2 | 1 | 1 | sheet-osb-7-16; bin-inv-inv_5_5n7r-1, bin-buy-sheet-osb-7-16-1 |
 | Storage Shed | Storage Shed back wall sheathing 47.875 x 95.875 | 2 | 0 | 2 | sheet-osb-7-16; bin-buy-sheet-osb-7-16-2, bin-buy-sheet-osb-7-16-3 |
 | Storage Shed | Storage Shed left wall sheathing 47.875 x 95.875 | 2 | 0 | 2 | sheet-osb-7-16; bin-buy-sheet-osb-7-16-4, bin-buy-sheet-osb-7-16-5 |
 | Storage Shed | Storage Shed right wall sheathing 47.875 x 95.875 | 2 | 0 | 2 | sheet-osb-7-16; bin-buy-sheet-osb-7-16-6, bin-buy-sheet-osb-7-16-7 |
 | Storage Shed | Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) | 4 | 0 | 4 | sheet-osb-7-16; bin-buy-sheet-osb-7-16-8, bin-buy-sheet-osb-7-16-9 |
 | Storage Shed | Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) | 4 | 0 | 4 | sheet-osb-7-16; bin-buy-sheet-osb-7-16-8, bin-buy-sheet-osb-7-16-9 (+2) |
-| Storage Shed | Storage Shed roof rafters (2x4) | 14 | 0 | 14 | lumber-2x4-96; lbin-buy-lumber-2x4-96-9, lbin-buy-lumber-2x4-96-10 (+12) |
-| Storage Shed | Storage Shed ridge board (2x4) | 1 | 1 | 0 | lumber-2x4-96; lbin-inv-inv_6_xe7t-6 |
-| Storage Shed | Storage Shed door side trim / jamb boards (1x4) | 2 | 0 | 2 | lumber-1x4-96; lbin-buy-lumber-1x4-96-1, lbin-buy-lumber-1x4-96-2 |
-| Storage Shed | Storage Shed door head trim (1x4) | 1 | 0 | 1 | lumber-1x4-96; lbin-buy-lumber-1x4-96-3 |
+| Storage Shed | Storage Shed roof rafters (2x4) | 14 | 0 | 14 | lumber-2x4-96; lbin-buy-lumber-2x4-96-29, lbin-buy-lumber-2x4-96-30 (+12) |
+| Storage Shed | Storage Shed ridge board (2x4) | 1 | 1 | 0 | lumber-2x4-96; lbin-inv-inv_6_hx4p-5 |
+| Storage Shed | Storage Shed door side trim / jamb boards (1x2) | 2 | 0 | 2 | lumber-1x2-96; lbin-buy-lumber-1x2-96-1, lbin-buy-lumber-1x2-96-2 |
+| Storage Shed | Storage Shed door head trim (1x2) | 1 | 0 | 1 | lumber-1x2-96; lbin-buy-lumber-1x2-96-3 |
 
 | Hardware / item requirement | Needed | From stock | Owned qty applied | Still to buy | Unit | Supplies |
 |---|---:|---:|---:|---:|---|---|
@@ -386,17 +384,66 @@ _None._
 | Roofing underlayment / felt, 1 roll (approx. 400 sq ft cover) | 1 | 0 | 0 | 1 | roll | Roofing underlayment for Storage Shed (Storage Shed) |
 | Drip edge, 10 ft stick | 4 | 0 | 0 | 4 | each | Drip edge for Storage Shed (439 in) (Storage Shed) |
 | Exterior paintable sealant, 10 oz tube | 2 | 0 | 0 | 2 | tube | Exterior sealant for Storage Shed (Storage Shed) |
+| Interior wood glue, 16 oz | 1 | 1 | 0 | 0 | bottle | Exterior-rated wood glue / adhesive for Storage Shed wall plates and trim (confi |
 | 8d ring-shank sheathing nails, 1 lb (sample estimate, approx. 90 nails) | 12 | 0 | 0 | 12 | box | Sheathing nails (8d ring-shank, 1 lb ≈ 90): 1068 planned fasteners for wall/gabl |
 | Roofing nails, 1 lb (sample estimate, approx. 150 nails) | 3 | 0 | 0 | 3 | box | Roofing nails (1 lb ≈ 150): 357 planned nails = 3 bundle(s) × ~27 shingles/bundl |
 | Exterior coated construction screws, 5 lb box (1-5/8 in and 2-1/2 in as listed) | 1 | 1 | 0 | 0 | box | Exterior coated construction screws, 5 lb box (≈350 screws planning): 72 planned |
 | Structural / ledger screws, 50 ct (length per connection) | 1 | 0 | 0 | 1 | box | Structural / ledger screws, 50 ct (planning): 42 screws = 21 floor-joist × skid  |
 | 16d common framing nails, 1 lb (sample estimate, approx. 50 nails) | 3 | 0 | 0 | 3 | box | 16d common framing nails, 1 lb (≈50 nails planning): 140 planned nails for wall  |
-| 10d common nails, 1 lb (sample estimate, approx. 65 nails) | 1 | 0 | 0 | 1 | box | 10d common nails, 1 lb (≈65 nails planning): 42 planned nails for 14 rafter ends |
+| 10d common nails, 1 lb (sample estimate, approx. 65 nails) | 1 | 0 | 0 | 1 | box | 10d common nails, 1 lb (≈65 nails planning, PROVISIONAL): 56 planned nails for 1 |
 | 36 x 80 in exterior shed door (slab or prehung — confirm handing and jamb) | 1 | 0 | 0 | 1 | each | 36 x 80 in exterior shed door for Storage Shed (Storage Shed) |
 | Exterior utility hinge pair | 1 | 0 | 0 | 1 | pair | Exterior door hinges for Storage Shed (Storage Shed) |
 | Zinc hasp latch | 1 | 0 | 0 | 1 | each | Door hasp/latch for Storage Shed (Storage Shed) |
 | Utility handle, 4 in | 1 | 0 | 0 | 1 | each | Door pull for Storage Shed (Storage Shed) |
 | 4 in x 50 ft self-adhesive flashing tape | 1 | 0 | 0 | 1 | roll | Flashing tape / sill protection allowance for Storage Shed (Storage Shed) |
+
+### Rejected / skipped stock — compatibility is checked BEFORE best-fit optimization
+
+Cheap or tempting stock is deliberately rejected when material, actual section/thickness, length, grade, treatment, exposure or strength axis is incompatible. A larger profile is never silently ripped/planed; that requires an explicit resaw transformation with tool, kerf and remnant plan.
+
+| Skipped stock copy | Kind | Reason | Affected cut units |
+|---|---|---|---|
+| Stock: 1/2 in plywood, 4 x 8 (Rack A) #1 (inv_2_tfh8#1) | sheet | thickness 0.5 in differs from required 0.75 in | 2 unit(s) |
+| Stock: 1/4 in plywood, 4 x 8 (Rack A) #1 (inv_3_4wod#1) | sheet | thickness 0.25 in differs from required 0.75 in | 2 unit(s) |
+| Stock: 3/4 in exterior plywood, 4 x 8 (Rack A) #1 (inv_4_vnim#1) | sheet | sheet material mismatch: required plywood, candidate is plywood-ext | 2 unit(s) |
+| Stock: 7/16 in OSB sheathing, 4 x 8 (Rack B) #1 (inv_5_5n7r#1) | sheet | sheet material mismatch: required plywood, candidate is osb; thickness 0.438 in differs from required 0.75 in; part 48 x 96 in does not fit 47.875 x 95.875 in stock with grain-locked orientation (rotation not allowed) | 2 unit(s) |
+| Stock: 3/4 in plywood, 4 x 8 (Rack A) #1 (inv_1_oaz0#1) | sheet | sheet material mismatch: required osb, candidate is plywood; thickness 0.75 in differs from required 0.438 in | 16 unit(s) |
+| Stock: 3/4 in plywood, 4 x 8 (Rack A) #2 (inv_1_oaz0#2) | sheet | sheet material mismatch: required osb, candidate is plywood; thickness 0.75 in differs from required 0.438 in | 16 unit(s) |
+| Stock: 1/2 in plywood, 4 x 8 (Rack A) #1 (inv_2_tfh8#1) | sheet | sheet material mismatch: required osb, candidate is plywood; thickness 0.5 in differs from required 0.438 in | 16 unit(s) |
+| Stock: 1/4 in plywood, 4 x 8 (Rack A) #1 (inv_3_4wod#1) | sheet | sheet material mismatch: required osb, candidate is plywood; thickness 0.25 in differs from required 0.438 in | 16 unit(s) |
+| Stock: 3/4 in exterior plywood, 4 x 8 (Rack A) #1 (inv_4_vnim#1) | sheet | sheet material mismatch: required osb, candidate is plywood-ext; thickness 0.75 in differs from required 0.438 in | 16 unit(s) |
+| Stock: Lumber 2x4 x 8 ft (Rack C) #1 (inv_6_hx4p#1) | linear | material mismatch: required treated-lumber, candidate is lumber; cross-section 1.5 x 3.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Lumber 2x4 x 8 ft (Rack C) #2 (inv_6_hx4p#2) | linear | material mismatch: required treated-lumber, candidate is lumber; cross-section 1.5 x 3.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Lumber 2x4 x 8 ft (Rack C) #3 (inv_6_hx4p#3) | linear | material mismatch: required treated-lumber, candidate is lumber; cross-section 1.5 x 3.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Lumber 2x4 x 8 ft (Rack C) #4 (inv_6_hx4p#4) | linear | material mismatch: required treated-lumber, candidate is lumber; cross-section 1.5 x 3.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Lumber 2x4 x 8 ft (Rack C) #5 (inv_6_hx4p#5) | linear | material mismatch: required treated-lumber, candidate is lumber; cross-section 1.5 x 3.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Lumber 2x4 x 8 ft (Rack C) #6 (inv_6_hx4p#6) | linear | material mismatch: required treated-lumber, candidate is lumber; cross-section 1.5 x 3.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Lumber 2x4 x 10 ft (Rack C) #1 (inv_7_m3j9#1) | linear | material mismatch: required treated-lumber, candidate is lumber; cross-section 1.5 x 3.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Lumber 2x4 x 10 ft (Rack C) #2 (inv_7_m3j9#2) | linear | material mismatch: required treated-lumber, candidate is lumber; cross-section 1.5 x 3.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Lumber 2x6 x 8 ft (Rack C) #1 (inv_8_bi7w#1) | linear | material mismatch: required treated-lumber, candidate is lumber; cross-section 1.5 x 5.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Lumber 2x6 x 8 ft (Rack C) #2 (inv_8_bi7w#2) | linear | material mismatch: required treated-lumber, candidate is lumber; cross-section 1.5 x 5.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Lumber 2x2 x 8 ft (Rack C) #1 (inv_9_v8bj#1) | linear | material mismatch: required treated-lumber, candidate is lumber; cross-section 1.5 x 1.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Lumber 2x2 x 8 ft (Rack C) #2 (inv_9_v8bj#2) | linear | material mismatch: required treated-lumber, candidate is lumber; cross-section 1.5 x 1.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Lumber 2x2 x 8 ft (Rack C) #3 (inv_9_v8bj#3) | linear | material mismatch: required treated-lumber, candidate is lumber; cross-section 1.5 x 1.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Lumber 2x2 x 8 ft (Rack C) #4 (inv_9_v8bj#4) | linear | material mismatch: required treated-lumber, candidate is lumber; cross-section 1.5 x 1.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Lumber 1x4 x 8 ft (Rack C) #1 (inv_a_wnuj#1) | linear | material mismatch: required treated-lumber, candidate is lumber; cross-section 0.75 x 3.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Lumber 1x4 x 8 ft (Rack C) #2 (inv_a_wnuj#2) | linear | material mismatch: required treated-lumber, candidate is lumber; cross-section 0.75 x 3.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Lumber 1x6 x 8 ft (Rack C) #1 (inv_b_oapj#1) | linear | material mismatch: required treated-lumber, candidate is lumber; cross-section 0.75 x 5.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Cedar 1x6 x 8 ft (Rack D) #1 (inv_d_hmts#1) | linear | material mismatch: required treated-lumber, candidate is cedar; cross-section 0.75 x 5.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Cedar 1x6 x 8 ft (Rack D) #2 (inv_d_hmts#2) | linear | material mismatch: required treated-lumber, candidate is cedar; cross-section 0.75 x 5.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Cedar 1x6 x 8 ft (Rack D) #3 (inv_d_hmts#3) | linear | material mismatch: required treated-lumber, candidate is cedar; cross-section 0.75 x 5.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Cedar 1x6 x 8 ft (Rack D) #4 (inv_d_hmts#4) | linear | material mismatch: required treated-lumber, candidate is cedar; cross-section 0.75 x 5.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Cedar 1x6 x 8 ft (Rack D) #5 (inv_d_hmts#5) | linear | material mismatch: required treated-lumber, candidate is cedar; cross-section 0.75 x 5.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Cedar 1x6 x 8 ft (Rack D) #6 (inv_d_hmts#6) | linear | material mismatch: required treated-lumber, candidate is cedar; cross-section 0.75 x 5.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Cedar 1x4 x 8 ft (Rack D) #1 (inv_e_v152#1) | linear | material mismatch: required treated-lumber, candidate is cedar; cross-section 0.75 x 3.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Cedar 1x4 x 8 ft (Rack D) #2 (inv_e_v152#2) | linear | material mismatch: required treated-lumber, candidate is cedar; cross-section 0.75 x 3.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Cedar 1x4 x 8 ft (Rack D) #3 (inv_e_v152#3) | linear | material mismatch: required treated-lumber, candidate is cedar; cross-section 0.75 x 3.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Cedar 1x4 x 8 ft (Rack D) #4 (inv_e_v152#4) | linear | material mismatch: required treated-lumber, candidate is cedar; cross-section 0.75 x 3.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Cedar 2x2 x 8 ft (Rack D) #1 (inv_f_nzg4#1) | linear | material mismatch: required treated-lumber, candidate is cedar; cross-section 1.5 x 1.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Cedar 2x2 x 8 ft (Rack D) #2 (inv_f_nzg4#2) | linear | material mismatch: required treated-lumber, candidate is cedar; cross-section 1.5 x 1.5 in is smaller than required 3.5 x 3.5 in | 3 unit(s) |
+| Stock: Lumber 2x4 x 8 ft (Rack C) #1 (inv_6_hx4p#1) | linear | cross-section 1.5 x 3.5 in is smaller than required 1.5 x 5.5 in | 9 unit(s) |
+| Stock: Lumber 2x4 x 8 ft (Rack C) #2 (inv_6_hx4p#2) | linear | cross-section 1.5 x 3.5 in is smaller than required 1.5 x 5.5 in | 9 unit(s) |
+| … 289 more rejected stock/part combinations | | See analysis.json allocationRejections | |
 
 _Stock-covered parts that need no purchase (for example floor deck panels cut from shop plywood) are listed above and in the cut list. A single purchase line for 1 board/package can cover multiple units after shop stock is consumed (for example 3 skids = 2 from stock + 1 bought); read the Stock and Purchase columns together before assuming an omission._
 
@@ -449,7 +496,7 @@ Store preference: **Lowe's — set your local store**. Supplier catalog entries 
 
 - [ ] **10d common nails, 1 lb (sample estimate, approx. 65 nails)** — buy **1 × 1 lb box** (pack qty 1; 1 box), needed 1 box; unit price $8.98 (estimate), extended **$8.98**.
   - Supplier: Lowe's - sample estimate · Product # not confirmed · Availability: **unknown** (not live-checked)
-  - Supplies: 10d common nails, 1 lb (≈65 nails planning): 42 planned nails for 14 rafter ends at plates/ridge (2 per end). Toe-nailing is a gravity planning allowance only; uplift connectors (e.g., listed ties/hangers) and local high-wind requirements are UNRESOLVED. (Storage Shed) ×1
+  - Supplies: 10d common nails, 1 lb (≈65 nails planning, PROVISIONAL): 56 planned nails for 14 rafters × 2 ends = 28 rafter ends at plates/ridge (2 per end). This is a synthetic two-per-end allowance, NOT a manufacturer or code nailing schedule. Uplift connectors (e.g., listed ties/hangers) and local high-wind requirements are UNRESOLVED. (Storage Shed) ×1
   - Used by modules: Storage Shed
   - Notes: Sample planning estimate for sheathing/deck blocking where a connector schedule does not govern. Confirm sheathing manufacturer nailing, edge/field spacing and code requirements.
   - Checklist: [ ] owned [ ] packed (persisted in project progress)
@@ -496,24 +543,24 @@ Store preference: **Lowe's — set your local store**. Supplier catalog entries 
 
 ### Lumber & Building Materials
 
-- [ ] **1x4 x 8 ft lumber** — buy **2 × board** (pack qty 1; 2 boards), needed 2 boards; unit price $8.20 (estimate), extended **$16.40**.
+- [ ] **1x2 x 8 ft lumber** — buy **3 × board** (pack qty 1; 3 boards), needed 3 boards; unit price $6.00 (estimate), extended **$18.00**.
   - Supplier: Lowe's — sample estimate · Product # not confirmed · Availability: **unknown** (not live-checked)
-  - Link: https://www.lowes.com/search?searchTerm=1x4x8%20lumber
-  - Supplies: Storage Shed door side trim / jamb boards (1x4) ×2
+  - Link: https://www.lowes.com/search?searchTerm=1x2x8%20lumber
+  - Supplies: Storage Shed door side trim / jamb boards (1x2) ×2; Storage Shed door head trim (1x2) ×1
   - Used by modules: Storage Shed
   - Notes: Sample catalog estimate (not live stock)
   - Checklist: [ ] owned [ ] packed (persisted in project progress)
 - [ ] **2x4 x 8 ft ground-contact pressure-treated** — buy **4 × board** (pack qty 1; 4 boards), needed 4 boards; unit price $5.95 (estimate), extended **$23.80**.
   - Supplier: Lowe's — sample estimate · Product # not confirmed · Availability: **unknown** (not live-checked)
   - Link: https://www.lowes.com/search?searchTerm=2x4x8%20pressure%20treated%20lumber
-  - Supplies: Storage Shed treated bottom plate — sides ×2; Storage Shed roof rafters (2x4) ×2; Storage Shed treated bottom plate — front left of door ×1; Storage Shed treated bottom plate — front right of door ×1
+  - Supplies: Storage Shed treated bottom plate — back ×1; Storage Shed treated bottom plate — sides ×2; Storage Shed treated bottom plate — front left of door ×1; Storage Shed treated bottom plate — front right of door ×1
   - Used by modules: Storage Shed
   - Notes: Sample catalog estimate (not live stock)
   - Checklist: [ ] owned [ ] packed (persisted in project progress)
-- [ ] **2x4 x 8 ft lumber** — buy **20 × board** (pack qty 1; 20 boards), needed 20 boards; unit price $4.25 (estimate), extended **$85.00**.
+- [ ] **2x4 x 8 ft lumber** — buy **42 × board** (pack qty 1; 42 boards), needed 42 boards; unit price $4.25 (estimate), extended **$178.50**.
   - Supplier: Lowe's — sample estimate · Product # not confirmed · Availability: **unknown** (not live-checked)
   - Link: https://www.lowes.com/search?searchTerm=2x4x8%20lumber
-  - Supplies: Storage Shed full-height wall studs & kings (2x4) ×2; Storage Shed double top plate — sides ×4; Storage Shed door jack studs (2x4) ×2; Storage Shed roof rafters (2x4) ×12
+  - Supplies: Storage Shed full-height wall studs & kings (2x4) ×22; Storage Shed double top plate — sides ×4; Storage Shed door jack studs (2x4) ×2; Storage Shed roof rafters (2x4) ×14
   - Used by modules: Storage Shed
   - Notes: Sample catalog estimate (not live stock)
   - Checklist: [ ] owned [ ] packed (persisted in project progress)
@@ -524,17 +571,10 @@ Store preference: **Lowe's — set your local store**. Supplier catalog entries 
   - Used by modules: Storage Shed
   - Notes: Sample catalog estimate (not live stock)
   - Checklist: [ ] owned [ ] packed (persisted in project progress)
-- [ ] **2x6 x 8 ft lumber** — buy **2 × board** (pack qty 1; 2 boards), needed 2 boards; unit price $7.50 (estimate), extended **$15.00**.
-  - Supplier: Lowe's — sample estimate · Product # not confirmed · Availability: **unknown** (not live-checked)
-  - Link: https://www.lowes.com/search?searchTerm=2x6x8%20lumber
-  - Supplies: Storage Shed door head trim (1x4) ×1; Storage Shed door header — double 2x6 ×2
-  - Used by modules: Storage Shed
-  - Notes: Sample catalog estimate (not live stock)
-  - Checklist: [ ] owned [ ] packed (persisted in project progress)
-- [ ] **4x4 x 10 ft ground-contact pressure-treated** — buy **1 × board** (pack qty 1; 1 board), needed 1 board; unit price $25.49 (estimate), extended **$25.49**.
+- [ ] **4x4 x 10 ft ground-contact pressure-treated** — buy **3 × board** (pack qty 1; 3 boards), needed 3 boards; unit price $25.49 (estimate), extended **$76.47**.
   - Supplier: Lowe's — sample estimate · Product # not confirmed · Availability: **unknown** (not live-checked)
   - Link: https://www.lowes.com/search?searchTerm=4x4x10%20pressure%20treated%20lumber
-  - Supplies: Storage Shed 4x4 floor skids ×1
+  - Supplies: Storage Shed 4x4 floor skids ×3
   - Used by modules: Storage Shed
   - Notes: Sample catalog estimate (not live stock)
   - Checklist: [ ] owned [ ] packed (persisted in project progress)
@@ -580,38 +620,29 @@ Store preference: **Lowe's — set your local store**. Supplier catalog entries 
 
 ### Cost summary
 
-- Exact purchase subtotal (priced lines): **$1,138.78**
-- Contingency (10% of subtotal): $113.88
+- Exact purchase subtotal (priced lines): **$1,269.86**
+- Contingency (10% of subtotal): $126.99
 - Estimated sales tax (0% placeholder): $0.00
-- **Estimated store checkout (cash): $1,252.66**
-- Budget: $1,800.00; remaining: **$547.34**
-- Value of shop stock consumed at replacement cost: $654.58 (not cash outlay)
-- Buying everything new instead would cost about $1,626.94; **cash saved by using inventory: $374.29**
-- Inventory coverage: sheet yield 76.9%, linear yield 86.0%; sheet regions 17, linear regions 67.
+- **Estimated store checkout (cash): $1,396.85**
+- Budget: $1,800.00; remaining: **$403.15**
+- Value of shop stock consumed at replacement cost: $227.46 (not cash outlay)
+- Buying everything new instead would cost about $1,642.10; **cash saved by using inventory: $245.26**
+- Inventory coverage: sheet yield 93.4%, linear yield 84.1%; sheet regions 14, linear regions 68.
 
 ### Pre-departure summary
 
-- Unresolved prices: 0 line(s). Estimated (not live verified) prices: 21 line(s).
-- Stock freshness: live availability not queried; 21 line(s) need store confirmation. Product identity without a price is labeled separately (see catalog entries verified 2026-12-27).
+- Unresolved prices: 0 line(s). Estimated (not live verified) prices: 20 line(s).
+- Stock freshness: live availability not queried; 20 line(s) need store confirmation. Product identity without a price is labeled separately (see catalog entries verified 2026-12-27).
 - Transport: 4 x 8 ft sheet goods require a full-size truck/trailer or delivery — plan tie-downs and weather protection. Longest lumber item is 10 ft (120 in) — confirm vehicle length/rack and flag any overhang. Heavy/bulky items: Architectural shingles, 1 bundle (approx. 33.3 sq ft cover) ×3; 36 x 80 in exterior shed door (slab or prehung — confirm handing and jamb) ×1; 7/16 in x 4 ft x 8 ft OSB sheathing ×11 — bring help or arrange delivery; check vehicle payload.
 - Extra-trip risks: substitute out-of-stock sheet/board products only after rerunning the cut check; verify actual sheet dimensions and thickness before cutting; confirm door handing/rough opening if a shed door is purchased.
 
 ### Inventory used (deducted only when you explicitly apply usage)
 
 - Exterior construction screws, 5 lb — used 1 box of 1 (0 left); value $39.98; supplies: Exterior coated construction screws, 5 lb box (≈350 screws planning): 72 planned deck-to-joist fasteners (2 deck piece(s); perimeter lines @6 in, interior joist lines @12 in o.c.). Confirm screw length so it does not protrude, coating compatible with treated lumber/connectors, and local code. ×1
-- Cedar 1x4 x 8 ft — used 4 boards of 4 (0 left); value $56.00; supplies: Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1
-- Cedar 1x6 x 8 ft — used 6 boards of 6 (0 left); value $126.00; supplies: Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1
-- Cedar 2x2 x 8 ft — used 2 boards of 2 (0 left); value $19.00; supplies: Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1
-- Lumber 1x4 x 8 ft — used 2 boards of 2 (0 left); value $16.40; supplies: Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1
-- Lumber 1x6 x 8 ft — used 1 board of 1 (0 left); value $12.50; supplies: Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1
-- Lumber 2x2 x 8 ft — used 4 boards of 4 (0 left); value $13.80; supplies: Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1
-- Lumber 2x4 x 10 ft — used 2 boards of 2 (0 left); value $13.00; supplies: Storage Shed 4x4 floor skids (Storage Shed) ×1; Storage Shed cripple studs above door header (2x4) (Storage Shed) ×1; Storage Shed cripple studs above door header (2x4) (Storage Shed) ×1; Storage Shed cripple studs above door header (2x4) (Storage Shed) ×1; Storage Shed 4x4 floor skids (Storage Shed) ×1
-- Lumber 2x4 x 8 ft — used 6 boards of 6 (0 left); value $25.50; supplies: Storage Shed treated bottom plate — back (Storage Shed) ×1; Storage Shed double top plate — front/back (Storage Shed) ×1; Storage Shed double top plate — front/back (Storage Shed) ×1; Storage Shed double top plate — front/back (Storage Shed) ×1; Storage Shed double top plate — front/back (Storage Shed) ×1; Storage Shed ridge board (2x4) (Storage Shed) ×1
-- Lumber 2x6 x 8 ft — used 2 boards of 2 (0 left); value $15.00; supplies: Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1
-- Treated 4x4 x 8 ft — used 2 boards of 2 (0 left); value $35.90; supplies: Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1
-- 1/2 in plywood, 4 x 8 — used 1 sheet of 1 (1 left); value $46.00; supplies: 
-- 1/4 in plywood, 4 x 8 — used 1 sheet of 1 (1 left); value $28.00; supplies: 
-- 3/4 in exterior plywood, 4 x 8 — used 1 sheet of 1 (1 left); value $72.00; supplies: 
+- Interior wood glue, 16 oz — used 1 bottle of 1 (0 left); value $5.98; supplies: Exterior-rated wood glue / adhesive for Storage Shed wall plates and trim (confirm exterior rating) ×1
+- Lumber 2x4 x 10 ft — used 2 boards of 2 (0 left); value $13.00; supplies: Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed cripple studs above door header (2x4) (Storage Shed) ×1; Storage Shed cripple studs above door header (2x4) (Storage Shed) ×1; Storage Shed cripple studs above door header (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1
+- Lumber 2x4 x 8 ft — used 6 boards of 6 (0 left); value $25.50; supplies: Storage Shed double top plate — front/back (Storage Shed) ×1; Storage Shed double top plate — front/back (Storage Shed) ×1; Storage Shed double top plate — front/back (Storage Shed) ×1; Storage Shed double top plate — front/back (Storage Shed) ×1; Storage Shed ridge board (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1
+- Lumber 2x6 x 8 ft — used 1 board of 2 (1 left); value $7.50; supplies: Storage Shed door header — double 2x6 (Storage Shed) ×1; Storage Shed door header — double 2x6 (Storage Shed) ×1
 - 3/4 in plywood, 4 x 8 — used 2 sheets of 2 (0 left); value $116.00; supplies: Storage Shed floor deck panel 48 x 96 (Storage Shed) ×1; Storage Shed floor deck panel 48 x 96 (Storage Shed) ×1
 - 7/16 in OSB sheathing, 4 x 8 — used 1 sheet of 1 (0 left); value $19.50; supplies: Storage Shed front wall sheathing 47.875 x 95.875 (Storage Shed) ×1
 
@@ -631,7 +662,7 @@ Snap chalk lines on the deck for the 95.125 x 95.125 in frame. Assemble four wal
 - **Module:** Storage Shed
 - **Parts:** `shed-plate-bottom-back`, `shed-plate-bottom-sides`, `shed-plate-bottom-front-l`, `shed-plate-bottom-front-r`, `shed-plate-top-fb`, `shed-plate-top-sides`, `shed-studs-full`, `shed-studs-jacks`, `shed-studs-cripples`, `shed-door-header`
 - **Tools:** circular-saw, drill-driver, hammer, square, level, tape-measure, chalk line, ladder, sawhorses
-- **Hardware / consumables:** structural-screws-50, exterior-screws-5lb, wood-glue-16oz
+- **Hardware / consumables:** structural-screws-50, exterior-screws-5lb, wood-glue-16oz, framing-nails-16d-1lb
 - **Depends on steps:** shed-floor
 - **Check measurement:** Frame outside 95.125 x 95.125 in; walls plumb within 1/8 in; top plates level within 1/4 in across diagonals; rough opening width 38.00 in x height 80.00 in.
 - **Temporary support:** Brace each wall with at least two diagonal braces before releasing it.
@@ -642,7 +673,7 @@ Fasten 0.4375 in OSB sheathing with the long edge vertical (if wall height ≤ 9
 - **Module:** Storage Shed
 - **Parts:** `shed-sheath-front-0`, `shed-sheath-back-1`, `shed-sheath-left-2`, `shed-sheath-right-3`
 - **Tools:** circular-saw, drill-driver, tape-measure, square, level, jigsaw, ladder, clamps
-- **Hardware / consumables:** exterior-screws-5lb, structural-screws-50
+- **Hardware / consumables:** exterior-screws-5lb, structural-screws-50, sheathing-nails-8d-1lb
 - **Depends on steps:** shed-walls
 - **Check measurement:** Sheathing seams fall on framing (studs/plates/blocking), 1/8 in panel gaps, no unsupported panel edges, door opening aligned with rough framing.
 - **Review / hold point:** do not cover or load until checked (qualified reviewer where required).
@@ -653,7 +684,7 @@ Cut two 95.125 in wide x 11.891 in tall gable triangles from the listed OSB blan
 - **Module:** Storage Shed
 - **Parts:** `shed-gable-blank-0`
 - **Tools:** circular-saw, jigsaw, drill-driver, tape-measure, square, level
-- **Hardware / consumables:** exterior-screws-5lb
+- **Hardware / consumables:** exterior-screws-5lb, sheathing-nails-8d-1lb
 - **Depends on steps:** shed-walls
 - **Check measurement:** Gable peak centered at ridge (x = 0), ridge height 117.641 in above floor top; both gables match.
 
@@ -662,7 +693,7 @@ Cut 14 rafters at 61.847 in along the top edge (or measure in place) and notch/s
 - **Module:** Storage Shed
 - **Parts:** `shed-roof-panels`, `shed-rafters`, `shed-ridge`
 - **Tools:** circular-saw, drill-driver, hammer, tape-measure, square, level, ladder, chalk line, sawhorses, caulk-gun
-- **Hardware / consumables:** structural-screws-50, exterior-screws-5lb, architectural-shingles-bundle, roofing-underlayment-roll, drip-edge-10ft, exterior-caulk-tube
+- **Hardware / consumables:** structural-screws-50, exterior-screws-5lb, architectural-shingles-bundle, roofing-underlayment-roll, drip-edge-10ft, exterior-caulk-tube, framing-nails-10d-1lb, sheathing-nails-8d-1lb, roofing-nails-1lb
 - **Depends on steps:** shed-sheathing, shed-gables
 - **Check measurement:** Ridge centered over footprint; slope length 61.847 in; sheathing extends 12.0 in past wall line at eave; rake overhang 0.00 in each gable; roof area approx. 82.5 sq ft.
 - **Temporary support:** Support the ridge board with props before placing rafters.
@@ -670,7 +701,7 @@ Cut 14 rafters at 61.847 in along the top edge (or measure in place) and notch/s
 - **Caution:** Roofing is not weather-tight until underlayment, drip edge, flashing, and shingles are installed per manufacturer. Ridge vent/ventilation, ice barrier (where required), and eave/rake details must be confirmed for the site.
 
 ### 6. Install shed door, trim and flashing 
-Check the rough opening is plumb, square, and 38.00 x 80.00 in. Set the purchased 36 x 80 in door (catalog item is 36 x 80) with the specified handing; shim hinges, leaving even reveals, and fasten the jamb through shims into framing. Flash the head and jambs, fit the 1x4 trim, and install the pull, hasp and exterior latch. Confirm the door swings 95 deg outward without binding.
+Check the rough opening is plumb, square, and 38.00 x 80.00 in. Set the purchased 36 x 80 in door (catalog item is 36 x 80) with the specified handing; shim hinges, leaving even reveals, and fasten the jamb through shims into framing. Flash the head and jambs, fit the 1x2 trim (actual 0.75 x 1.5 in) around the opening without intruding on the clear width, and install the pull, hasp and exterior latch. Confirm the door swings 95 deg outward without binding.
 - **Module:** Storage Shed
 - **Parts:** `shed-door-jambs`, `shed-door-head-trim`
 - **Tools:** drill-driver, level, square, tape-measure, caulk-gun, jigsaw

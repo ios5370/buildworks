@@ -69,3 +69,21 @@ Run date: 2026-12-27 (local Windows machine). Workspace: `C:\Users\Owner\Desktop
 **Unresolved/unsupported after this campaign (full list in `REMAINING-WORK.md` and `docs/round-2/rule-coverage.md`):** live paid AI round trip (no key), live retailer stock/pricing, jurisdiction/site load inputs, manufacturer-specific Blum/TANDEM/side-mount hinge/slide kinematics and drilling sheets, tool-body access, window framing/flashing engine, deck DCA6 engine, CMU/ICF takeoff, plan/kit import, provisional drag ghost/snap/align, full mobile workspace, certified guillotine sequence/auto offcut inventory, oblique 3D section planes. CMU palette presets are reference objects only — not a structural or takeoff engine.
 
 **Suitability after addendum:** Viewing/inspection suitable (3D, plan/elevations, caps, click-to-trace, BOM view, mechanism poses with scope labels). Shopping suitable as a DRAFT packet after price/stock/unknown confirmation; connection prices are observed listing snapshots, not checkout quotes. Engineering review draft only within stated scopes; no sealed engineering, wind/seismic/uplift/connection design for a whole building, or product-specific hardware verification. Construction: not approved/not construction-ready.
+
+
+---
+
+## Round 3 addendum qualification (2026-12-27)
+
+**Scope delivered (tested/partial matrix in `docs/round-3/rule-coverage.md`):** fine black outlines on every modeled solid + darker 2D/section/BOM strokes; pre-optimization stock compatibility gate with explicit resaw; corrected inventory copy consumption/quantities and no phantom bins; shed skid sourcing (0 stock/3 buy vs old misallocated 2/1), rafter arithmetic 56 provisional nails, door trim/drawer bottom/deck-box battens geometry and orphan hardware fixes; manifests in every export and separately runnable CLI auditor (`scripts/audit-fabrication.ts`) with tamper matrix; individual unit↔solid traceability (P017-1/P017-2 separate layers and reverse-select zoom); master true-scale Floor Layout (one SVG + SVG/PNG/PDF downloads, staging check, search/filter/minimap/3D split, stock/piece selection); visual-only layer tree (system/assembly/material/location, tri-state, opacity/isolate/lock/zoom/named views/shortcuts); water/thermals/containment engine (layer stacks, parallel-path U/R, dew-point/drying screening, seeded defects and repairs, physical removal vs hiding, continuous insulation preview, planter mode comparison and clog/leak/deck-box blocks); task-mode UI, collapsible chrome, in-flow toast, computed buildup detail default, phone overlay nav; resolved seeded workshop example.
+
+**Actual counts (final tree):**
+- `npm test`: **70/70** across 6 files (`tests/round3.test.ts` 12 tests).
+- `npm run acceptance`: **21/21**; bundle 17 files + ZIP.
+- Browser on clean isolated data: `smoke-ui.mjs` **53/53**, `smoke-round22.mjs` **41/41**, `smoke-round3.mjs` **49/49**; zero console/page errors.
+- Independent audit CLI: all 11 seeded projects PASS; live resolved workshop packet PASS (91 demand units, 91 cuts, 82 stock copies: 13 shop-stock + 69 purchased, 22 hardware lines, 66 purchased packs, 0 errors, 0 warnings).
+- Live migration: 10 → 11 projects, shed rev 11 preserved, one example added once; private-copy restore verified; live active workshop rev 2.
+
+**Defects found and fixed beyond the starting findings:** sheet copy blocked after first placement, per-cut inventory quantity decrement, unused preallocated bins billed/in BOM, incompatible purchase-bin reuse and unchecked first purchase, workbench drawer bottom mismatch, deck-box lid batten geometry, orphan hardware in planter/deckbox/shelving/workbench/shed/extra items, and all of these were caught/reconciled by the auditor.
+
+**Suitability after Round 3:** viewing/inspection and draft shopping remain suitable with pricing/stock/unknown confirmations. Engineering review remains draft only within stated screening scopes; water/thermal results are not simulations, rated assemblies or sealed engineering. Construction remains not approved. Manufacturer hardware/tool access, window framing/flashing, deck DCA 6, CMU/ICF walls, in-app audit navigation/corrected revision, executable guillotine cut sequence/auto remnant inventory, live provider and live retail stock remain unresolved/unsupported as listed in `REMAINING-WORK.md`.

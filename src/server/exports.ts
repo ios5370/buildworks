@@ -4,6 +4,8 @@ import JSZip from 'jszip';
 import type { Analysis, Project } from '../engine/types';
 import { buildObj, buildPrintHtml, buildProjectJson, buildReportMarkdown, cutListCsv, cutMapCsv, shoppingChecklistMarkdown, shoppingCsv } from '../engine/reports';
 import { renderCutMapsSvg, renderDrawingsHtml, renderPlanSvg } from '../engine/drawings';
+import { buildFabricationManifest } from '../engine/fabricationManifest';
+import { buildFloorLayout, renderFloorLayoutSvg } from '../engine/floorLayout';
 import { buildPortableChecklistHtml, shoppingFingerprint } from '../engine/portableChecklist';
 import type { PhysicalEvent, PhysicalLedger } from '../engine/physical';
 
@@ -46,6 +48,8 @@ export async function createExportBundle(project: Project, analysis: Analysis, e
     'drawings.html': renderDrawingsHtml(project, analysis),
     'cut-maps.svg': renderCutMapsSvg(project, analysis),
     'plan.svg': renderPlanSvg(project, analysis, { width: 1200 }),
+    'floor-layout.svg': renderFloorLayoutSvg(buildFloorLayout(project, analysis)),
+    'fabrication-manifest.json': JSON.stringify(buildFabricationManifest(project, analysis), null, 2),
     'print.html': buildPrintHtml(project, analysis),
     'physical-journal.json': JSON.stringify({ format: 'buildworks-physical-journal', exportedAt: new Date().toISOString(), projectId: project.id, revisionNumber: project.revisionNumber, journal: physical?.journal ?? [], ledger: physical?.ledger ?? null }, null, 2),
     'README.txt': [
@@ -65,8 +69,13 @@ export async function createExportBundle(project: Project, analysis: Analysis, e
       '  drawings.html           dimensioned plan, four elevations and cut maps with scale bars',
       '  print.html              drawing set with Print / Save PDF button',
       '  cut-maps.svg / plan.svg vector assets',
+      '  floor-layout.svg        ONE true-scale master floor drawing of all assigned materials (unscaled package strip marked)',
+      '  fabrication-manifest.json typed supply/demand/cut/geometry/hardware manifest for the independent fabrication auditor',
       '  model.obj               lightweight 3D geometry (box approximation, inches, Y-up)',
       '  physical-journal.json   append-only physical events, short-cut/offcut/installed record and ledger (independent of design undo)',
+      '',
+      'Independent fabrication audit (runs on this folder without the live database):',
+      '  npx tsx scripts/audit-fabrication.ts "<this folder>"',
       '',
       'Caveats: prices are sample estimates unless the catalog marks them verified; live store stock is not queried.',
       'The key-free local parser is not an AI model. See report.md for limitations, sources and unresolved review items.',

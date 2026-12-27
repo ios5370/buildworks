@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-27T22:26:22.840Z",
+  "ranAt": "2026-12-27T23:48:55.691Z",
   "base": "http://127.0.0.1:8799",
   "passed": 53,
   "failed": 0,
@@ -12,7 +12,7 @@
     {
       "name": "workbench project opens with zero errors and passing checks",
       "ok": true,
-      "detail": "0 errors\n1 warning\n9 pass\n$258.20 checkout · 6 lines"
+      "detail": "0 errors\n1 warning\n9 pass\n$113.00 checkout · 4 lines"
     },
     {
       "name": "clicking a board in 3D opens the selection inspector",
@@ -22,7 +22,7 @@
     {
       "name": "selection inspector shows dimensions, weight, source stock and installing step",
       "ok": true,
-      "detail": "Lower shelf | Modular Workbench | World size (W × H × D) | 67 1/2\" × 3/4\" × 22\" | Centre (x, y, z) | 84.00, 1.88, 108.75 in | Layer / role | shelf | Estimated weight | 22.6 lb | Ma"
+      "detail": "Bay 1 (drawers) right side | Modular Workbench | World size (W × H × D) | 3/4\" × 31 1/4\" × 21 3/4\" | Centre (x, y, z) | 66.63, 17.88, 108.63 in | Layer / role | structure | Est"
     },
     {
       "name": "horizontal cutaway slider moves the slice plane",
@@ -52,7 +52,7 @@
     {
       "name": "purchases tab shows department-grouped shopping lines",
       "ok": true,
-      "detail": "6 lines"
+      "detail": "4 lines"
     },
     {
       "name": "marking a package owned persists across recompute",
@@ -67,7 +67,7 @@
     {
       "name": "stock plan renders cutting maps with sheet and board regions",
       "ok": true,
-      "detail": "41 regions"
+      "detail": "11 regions"
     },
     {
       "name": "clicking a stock region lists all parts cut from it",
@@ -92,7 +92,7 @@
     {
       "name": "garage with inserted workbench assembly recomputes with no errors",
       "ok": true,
-      "detail": "0 errors 1 warning 9 pass $258.20 checkout · 6 lines"
+      "detail": "0 errors 1 warning 9 pass $113.00 checkout · 4 lines"
     },
     {
       "name": "adding an existing object from quick-add triggers object-driven checks",
@@ -102,7 +102,7 @@
     {
       "name": "removing the existing object restores the planter",
       "ok": true,
-      "detail": "0 errors\n0 warnings\n3 pass\n$58.19 checkout · 2 lines"
+      "detail": "0 errors\n1 warning\n3 pass\n$68.07 checkout · 3 lines"
     },
     {
       "name": "shed solver tab shows bounded candidate search and rankings",
@@ -112,7 +112,7 @@
     {
       "name": "first prompt runs through the honest local parser and reports feasible compromises",
       "ok": true,
-      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 04:25 PM | local-parser |  | I treated this as a new detached storage-shed scenario in Tennessee and preserved t"
+      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 05:47 PM | local-parser |  | I treated this as a new detached storage-shed scenario in Tennessee and preserved t"
     },
     {
       "name": "prompt marks local jurisdiction, availability and engineering review unresolved/draft",
@@ -122,7 +122,7 @@
     {
       "name": "follow-up resize recomputes, keeps no-rip and shows only what changed",
       "ok": true,
-      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 04:25 PM | local-parser |  | Retained the hard no-rip rule. |  | Resized the shed depth by +24 in (2 ft). The no-rip"
+      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 05:47 PM | local-parser |  | Retained the hard no-rip rule. |  | Resized the shed depth by +24 in (2 ft). The no-rip"
     },
     {
       "name": "8x10 under hard no-rip is specifically flagged as infeasible on the canvas",
@@ -132,7 +132,7 @@
     {
       "name": "ban-every-sheet-cut follow-up returns hard infeasibility with quantified relaxation",
       "ok": true,
-      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 04:25 PM | local-parser |  | Set the sheet-cut policy to HARD ZERO: every cut of a 4×8 sheet is now banned, including crosscuts, gab"
+      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 05:48 PM | local-parser |  | Set the sheet-cut policy to HARD ZERO: every cut of a 4×8 sheet is now banned, including crosscuts, gab"
     },
     {
       "name": "shed solver UI shows INFEASIBLE and a relaxation card",
@@ -142,7 +142,7 @@
     {
       "name": "accepting the labeled relaxation and applying the best candidate returns a feasible zero-rip design",
       "ok": true,
-      "detail": "0 errors 8 warnings 10 pass $1,252.66 checkout · 21 lines"
+      "detail": "0 errors 8 warnings 10 pass $1,396.85 checkout · 20 lines"
     },
     {
       "name": "accepted relaxation is explicitly recorded",
@@ -157,27 +157,27 @@
     {
       "name": "garage workbench prompt parses into labeled fixture and discovers tote conflict",
       "ok": true,
-      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 04:25 PM | local-parser |  | I heard a rolling garage workbench brief. I created/filled the garage fixture project with clearly labeled synthe"
+      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 05:48 PM | local-parser |  | I heard a rolling garage workbench brief. I created/filled the garage fixture project with clearly labeled synthe"
     },
     {
       "name": "garage fixture keeps 36 in preference and shows real tote-fit error",
       "ok": true,
-      "detail": "1 error 2 warnings 7 pass $251.33 checkout · 6 lines"
+      "detail": "1 error 2 warnings 7 pass $169.93 checkout · 4 lines"
     },
     {
       "name": "owned taller casters + leave height alone still reports exactly what stops fitting",
       "ok": true,
-      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 04:25 PM | local-parser |  | Switched to the 4.5 in casters already owned (fixture: mounting height 4.5 in, 350 lb each, already in inventory "
+      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 05:48 PM | local-parser |  | Switched to the 4.5 in casters already owned (fixture: mounting height 4.5 in, 350 lb each, already in inventory "
     },
     {
       "name": "raising height to 43 resolves the tote conflict with zero errors and 6 tote pull-out motions",
       "ok": true,
-      "detail": "0 errors 3 warnings 8 pass $315.13 checkout · 6 lines"
+      "detail": "0 errors 3 warnings 8 pass $169.93 checkout · 4 lines"
     },
     {
       "name": "move drawer to other end recomputes bay layout TD → DT",
       "ok": true,
-      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 04:25 PM | local-parser |  | Moved the drawer bank to the other end: bay layout TD → DT (left/right are viewed f"
+      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 05:48 PM | local-parser |  | Moved the drawer bank to the other end: bay layout TD → DT (left/right are viewed f"
     },
     {
       "name": "two copies exist with distinct ids, flipped orientation and independent params",
@@ -192,7 +192,7 @@
     {
       "name": "store two straight cuts makes the 8×10 layout feasible with explicit fee and no field rips",
       "ok": true,
-      "detail": "0 errors 9 warnings 10 pass $1,714.65 checkout · 24 lines"
+      "detail": "0 errors 10 warnings 9 pass $1,839.55 checkout · 25 lines"
     },
     {
       "name": "store cut fees appear as an itemized shopping line",
@@ -202,12 +202,12 @@
     {
       "name": "No store cuts restores the original no-rip violation (option preserved)",
       "ok": true,
-      "detail": "1 error 8 warnings 10 pass $1,703.65 checkout · 23 lines"
+      "detail": "1 error 9 warnings 9 pass $1,828.55 checkout · 24 lines"
     },
     {
       "name": "best 8×8 accepted candidate restored to zero errors after store-cut comparison",
       "ok": true,
-      "detail": "0 errors 8 warnings 10 pass $1,252.66 checkout · 21 lines"
+      "detail": "0 errors 8 warnings 10 pass $1,396.85 checkout · 20 lines"
     },
     {
       "name": "inventory page lists sheet goods, lumber and hardware",
@@ -232,7 +232,7 @@
     {
       "name": "freeze shopping revision creates a named frozen snapshot and link",
       "ok": true,
-      "detail": "Frozen shopping revision r10 (21 lines, fingerprint bw1-39325409). Saved HTML+JSON under data/shopping-revisions."
+      "detail": "Frozen shopping revision r10 (20 lines, fingerprint bw1-c0d5dff8). Saved HTML+JSON under data/shopping-revisions."
     },
     {
       "name": "portable checklist is self-contained, phone-readable and has tick/export controls",

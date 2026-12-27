@@ -26,7 +26,7 @@ Store: Lowe's — set your local store · DRAFT — confirm prices and stock bef
 ## Hardware
 
 - [ ] 1 × 10d common nails, 1 lb (sample estimate, approx. 65 nails) — sample est. $8.98 each → $8.98 · product # TBC
-  - For: 10d common nails, 1 lb (≈65 nails planning): 42 planned nails for 14 rafter ends at plates/ridge (2 per end). Toe-nailing is a gravity planning allowance only; uplift connectors (e.g., listed ties/hangers) and local high-wind requirements are UNRESOLVED. (Storage Shed) ×1
+  - For: 10d common nails, 1 lb (≈65 nails planning, PROVISIONAL): 56 planned nails for 14 rafters × 2 ends = 28 rafter ends at plates/ridge (2 per end). This is a synthetic two-per-end allowance, NOT a manufacturer or code nailing schedule. Uplift connectors (e.g., listed ties/hangers) and local high-wind requirements are UNRESOLVED. (Storage Shed) ×1
   - Status: to buy, not packed, availability unknown
 - [ ] 3 × 16d common framing nails, 1 lb (sample estimate, approx. 50 nails) — sample est. $8.98 each → $26.94 · product # TBC
   - For: 16d common framing nails, 1 lb (≈50 nails planning): 140 planned nails for wall framing (60 stud/king/jack ends + 72 plate laps/corners/perimeter + 8 header). Planning allowance — confirm local nailing and engineer/connector requirements before framing. (Storage Shed) ×3
@@ -49,23 +49,20 @@ Store: Lowe's — set your local store · DRAFT — confirm prices and stock bef
 
 ## Lumber & Building Materials
 
-- [ ] 2 × 1x4 x 8 ft lumber — sample est. $8.20 each → $16.40 · product # TBC · https://www.lowes.com/search?searchTerm=1x4x8%20lumber
-  - For: Storage Shed door side trim / jamb boards (1x4) ×2
+- [ ] 3 × 1x2 x 8 ft lumber — sample est. $6.00 each → $18.00 · product # TBC · https://www.lowes.com/search?searchTerm=1x2x8%20lumber
+  - For: Storage Shed door side trim / jamb boards (1x2) ×2; Storage Shed door head trim (1x2) ×1
   - Status: to buy, not packed, availability unknown
 - [ ] 4 × 2x4 x 8 ft ground-contact pressure-treated — sample est. $5.95 each → $23.80 · product # TBC · https://www.lowes.com/search?searchTerm=2x4x8%20pressure%20treated%20lumber
-  - For: Storage Shed treated bottom plate — sides ×2; Storage Shed roof rafters (2x4) ×2; Storage Shed treated bottom plate — front left of door ×1; Storage Shed treated bottom plate — front right of door ×1
+  - For: Storage Shed treated bottom plate — back ×1; Storage Shed treated bottom plate — sides ×2; Storage Shed treated bottom plate — front left of door ×1; Storage Shed treated bottom plate — front right of door ×1
   - Status: to buy, not packed, availability unknown
-- [ ] 20 × 2x4 x 8 ft lumber — sample est. $4.25 each → $85.00 · product # TBC · https://www.lowes.com/search?searchTerm=2x4x8%20lumber
-  - For: Storage Shed full-height wall studs & kings (2x4) ×2; Storage Shed double top plate — sides ×4; Storage Shed door jack studs (2x4) ×2; Storage Shed roof rafters (2x4) ×12
+- [ ] 42 × 2x4 x 8 ft lumber — sample est. $4.25 each → $178.50 · product # TBC · https://www.lowes.com/search?searchTerm=2x4x8%20lumber
+  - For: Storage Shed full-height wall studs & kings (2x4) ×22; Storage Shed double top plate — sides ×4; Storage Shed door jack studs (2x4) ×2; Storage Shed roof rafters (2x4) ×14
   - Status: to buy, not packed, availability unknown
 - [ ] 7 × 2x6 x 10 ft lumber — sample est. $10.65 each → $74.55 · product # TBC · https://www.lowes.com/search?searchTerm=2x6x10%20lumber
   - For: Storage Shed floor joists (2x6) ×7
   - Status: to buy, not packed, availability unknown
-- [ ] 2 × 2x6 x 8 ft lumber — sample est. $7.50 each → $15.00 · product # TBC · https://www.lowes.com/search?searchTerm=2x6x8%20lumber
-  - For: Storage Shed door head trim (1x4) ×1; Storage Shed door header — double 2x6 ×2
-  - Status: to buy, not packed, availability unknown
-- [ ] 1 × 4x4 x 10 ft ground-contact pressure-treated — sample est. $25.49 each → $25.49 · product # TBC · https://www.lowes.com/search?searchTerm=4x4x10%20pressure%20treated%20lumber
-  - For: Storage Shed 4x4 floor skids ×1
+- [ ] 3 × 4x4 x 10 ft ground-contact pressure-treated — sample est. $25.49 each → $76.47 · product # TBC · https://www.lowes.com/search?searchTerm=4x4x10%20pressure%20treated%20lumber
+  - For: Storage Shed 4x4 floor skids ×3
   - Status: to buy, not packed, availability unknown
 - [ ] 11 × 7/16 in x 4 ft x 8 ft OSB sheathing — sample est. $19.50 each → $214.50 · product # TBC · https://www.lowes.com/search?searchTerm=7%2F16%204x8%20OSB%20sheathing
   - For: Storage Shed front wall sheathing 47.875 x 95.875 ×1; Storage Shed back wall sheathing 47.875 x 95.875 ×2; Storage Shed left wall sheathing 47.875 x 95.875 ×2; Storage Shed right wall sheathing 47.875 x 95.875 ×2; Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) ×4; Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) ×4
@@ -85,9 +82,9 @@ Store: Lowe's — set your local store · DRAFT — confirm prices and stock bef
 
 ## Totals
 
-- Priced subtotal: $1,138.78 (unknown-price lines excluded and flagged)
-- Contingency: $113.88 · Tax placeholder: $0.00
-- Estimated checkout: $1,252.66 · Budget remaining: $547.34
+- Priced subtotal: $1,269.86 (unknown-price lines excluded and flagged)
+- Contingency: $126.99 · Tax placeholder: $0.00
+- Estimated checkout: $1,396.85 · Budget remaining: $403.15
 
 ## Do not forget
 

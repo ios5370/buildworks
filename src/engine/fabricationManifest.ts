@@ -1,0 +1,358 @@
+/**
+ * Machine-readable fabrication manifest exported with every packet.
+ *
+ * The manifest is deliberately explicit: physical supply copies, demand cut units, cut
+ * geometry/allowances, unit→solid links, hardware and independent-obligation accessories.
+ * The separately runnable fabrication auditor reads this manifest + project.json + shopping.csv
+ * WITHOUT the live database or allocation helpers and reconstructs supply/demand itself.
+ */
+import type { Analysis, Project, SheetStockSpec, Solid } from './types';
+import { buildPartUnitMappings, unitIdFor } from './unitMapping';
+import { linearStockCompatibility, sheetStockCompatibility } from './stockCompatibility';
+
+export const FABRICATION_MANIFEST_FORMAT = 'buildworks-fabrication-manifest';
+
+export interface ManifestStock {
+  stockId: string;
+  binId: string;
+  source: 'inventory' | 'purchase';
+  kind: 'sheet' | 'linear';
+  name: string;
+  material: string;
+  thicknessIn: number;
+  nominal?: string;
+  widthIn: number;
+  lengthIn: number;
+  usableWidthIn: number;
+  usableLengthIn: number;
+  grade?: string;
+  treatment?: string;
+  exposure?: string;
+  species?: string;
+  lot?: string;
+  parentStockId?: string;
+  offcut?: boolean;
+  copyIndex?: number;
+  purchaseKey?: string;
+  initialQty: 1;
+  usedQty: 1;
+  leftoverLengthIn?: number;
+  yieldPct: number;
+  resaw?: { tool: string; kerfIn: number; sourceSectionIn: [number, number]; targetSectionIn: [number, number]; note: string };
+}
+
+export interface ManifestDemandUnit {
+  unitId: string;
+  partId: string;
+  labelCode: string;
+  qtyIndex: number;
+  description: string;
+  componentName: string;
+  stock: {
+    kind: 'sheet' | 'linear';
+    material: string;
+    thickness?: number;
+    nominal?: string;
+    width: number;
+    length: number;
+    grade?: string;
+    treatment?: string;
+    exposure?: string;
+    species?: string;
+    strengthAxis?: string;
+  };
+  purchaseKey: string;
+  cutOps: string[];
+  qty: number;
+  canRotate?: boolean;
+  note?: string;
+  /** Expected solid id when the mapping is deterministic; null when ambiguous/unplaced. */
+  expectedSolidId: string | null;
+  relatedSolidIds: string[];
+  linkMethod: string;
+}
+
+export interface ManifestCut {
+  cutId: string;
+  unitId: string;
+  partId: string;
+  labelCode: string;
+  localLabel: string;
+  stockId: string;
+  binId: string;
+  source: 'inventory' | 'purchase';
+  kind: 'sheet' | 'linear';
+  cutOrder: number;
+  cutOps: string[];
+  /** Sheet placement in stock coordinates (factory corner x,y), oriented w/h. */
+  xIn?: number;
+  yIn?: number;
+  widthIn: number;
+  heightIn: number;
+  rotated?: boolean;
+  /** Linear cut: finished length and start position along the stock after end trim. */
+  lengthIn?: number;
+  positionAlongIn?: number;
+  trimIn: number;
+  kerfIn: number;
+  exactFactoryFit?: boolean;
+  dimensions: { widthIn: number; lengthIn: number; thicknessIn?: number };
+}
+
+export interface ManifestGeometry {
+  solidId: string;
+  name: string;
+  role: string;
+  shape: string;
+  center: [number, number, number];
+  size: [number, number, number];
+  rotX: number;
+  rotY: number;
+  rotZ: number;
+  partIds: string[];
+  visualOnly: boolean;
+  axisAligned: boolean;
+}
+
+export interface ManifestHardware {
+  itemKey: string;
+  name: string;
+  qtyNeeded: number;
+  stockUsed: number;
+  ownedApplied?: number;
+  buyQty: number;
+  packQty: number;
+  packsToBuy: number;
+  unitsBought: number;
+  unitPrice: number | null;
+  extended: number | null;
+  suppliedParts: string[];
+  moduleNames: string[];
+}
+
+export interface FabricationManifest {
+  format: typeof FABRICATION_MANIFEST_FORMAT;
+  version: 1;
+  generatedAt: string;
+  units: { length: 'inch'; mass: 'lb'; angle: 'deg'; area: 'sq-in'; volume: 'cu-in' };
+  project: { id: string; name: string; revisionNumber: number; category: string; blueprintId: string; locked: boolean };
+  preferences: { kerfIn: number; trimAllowanceIn: number };
+  revisionFingerprint: string;
+  summary: {
+    demandUnits: number;
+    cuts: number;
+    stockCopies: number;
+    purchaseStockCopies: number;
+    inventoryStockCopies: number;
+    hardwareLines: number;
+    purchaseLines: number;
+    steps: number;
+    solids: number;
+    accessories: number;
+  };
+  stocks: ManifestStock[];
+  demands: ManifestDemandUnit[];
+  cuts: ManifestCut[];
+  geometry: ManifestGeometry[];
+  hardware: ManifestHardware[];
+  /** Steps with hardware and part dependencies; used to catch orphan hardware and missing obligations. */
+  steps: Array<{ stepId: string; title: string; dependsOn: string[]; partIds: string[]; hardware: string[]; partUnitIds: string[] }>;
+  /** Accessories that are independent obligations (waterproofing etc.). Removing them from the manifest is an audit error. */
+  accessories: Array<{ key: string; qty: number; required: boolean; reason: string; source: 'derived-item-regex' | 'envelope-obligation' }>;
+  /** Independent findings already known at export time. Auditor reports them; it never repairs them. */
+  knownLimits: string[];
+  unmakeable: Array<{ partId: string; description: string; reason: string }>;
+}
+
+export function stableStringify(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+  const obj = value as Record<string, unknown>;
+  return '{' + Object.keys(obj).sort().filter((k) => obj[k] !== undefined).map((k) => JSON.stringify(k) + ':' + stableStringify(obj[k])).join(',') + '}';
+}
+
+/** Pure deterministic FNV-1a x2 fingerprint (no node crypto, works in browser and CLI). */
+export function fingerprintText(text: string): string {
+  let h1 = 0x811c9dc5, h2 = 0x811c9dc5 ^ 0x9e3779b9;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 ^= c; h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= c + (i & 0xff); h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+}
+
+export function fingerprintProject(project: Project): string {
+  return fingerprintText(stableStringify(project));
+}
+
+function rotIsAxisAligned(deg: number): boolean {
+  const m = Math.abs(deg) % 90;
+  return m < 1e-6 || Math.abs(m - 90) < 1e-6;
+}
+
+function geometryFromSolid(s: Solid): ManifestGeometry {
+  return {
+    solidId: s.id, name: s.name, role: s.role, shape: s.shape,
+    center: [s.center[0], s.center[1], s.center[2]],
+    size: [s.size[0], s.size[1], s.size[2]],
+    rotX: s.rotX, rotY: s.rotY, rotZ: s.rotZ,
+    partIds: [...s.partIds],
+    visualOnly: s.visualOnly,
+    axisAligned: rotIsAxisAligned(s.rotX) && rotIsAxisAligned(s.rotY) && rotIsAxisAligned(s.rotZ),
+  };
+}
+
+export function buildFabricationManifest(project: Project, analysis: Analysis): FabricationManifest {
+  const kerf = Math.max(0, project.preferences.kerfIn ?? 0.125);
+  const trim = Math.max(0, project.preferences.trimAllowanceIn ?? 0);
+  const labels: Record<string, string> = {};
+  const sortedParts = [...analysis.scene.parts].sort((a, b) => a.componentName.localeCompare(b.componentName) || a.description.localeCompare(b.description) || a.id.localeCompare(b.id));
+  sortedParts.forEach((p, i) => { labels[p.id] = `P${String(i + 1).padStart(3, '0')}`; });
+  const mappings = buildPartUnitMappings(analysis);
+  const partById = new Map(analysis.scene.parts.map((p) => [p.id, p]));
+
+  const stocks: ManifestStock[] = [];
+  for (const bin of [...analysis.inventory.sheetBins, ...analysis.inventory.linearBins]) {
+    if (bin.kind === 'sheet' && bin.placements.length === 0) continue;
+    if (bin.kind === 'linear' && bin.cuts.length === 0) continue;
+    stocks.push({
+      stockId: bin.stockId ?? bin.id, binId: bin.id, source: bin.source, kind: bin.kind,
+      name: bin.label.replace(/^(Stock|Purchase): /, ''),
+      material: bin.material, thicknessIn: bin.thickness ?? 0, nominal: bin.nominal,
+      widthIn: bin.width, lengthIn: bin.length, usableWidthIn: bin.actualWidth ?? bin.width, usableLengthIn: bin.actualLength ?? bin.length,
+      grade: bin.grade, treatment: bin.treatment, exposure: bin.exposure, species: bin.species,
+      lot: bin.lot, parentStockId: bin.parentStockId, offcut: bin.offcut, copyIndex: bin.copyIndex,
+      purchaseKey: bin.purchaseKey, initialQty: 1, usedQty: 1,
+      leftoverLengthIn: bin.leftoverLength, yieldPct: bin.yieldPct, resaw: bin.resaw,
+    });
+  }
+  const stockByBin = new Map(stocks.map((s) => [s.binId, s]));
+
+  const demands: ManifestDemandUnit[] = [];
+  for (const part of sortedParts) {
+    const qty = Math.max(0, Math.round(part.qty));
+    const m = mappings[part.id];
+    for (let k = 1; k <= qty; k++) {
+      const unitId = unitIdFor(part.id, k);
+      const solid = m?.method === 'deterministic-order' ? m.unitToSolid[unitId]?.[0] ?? null : null;
+      demands.push({
+        unitId, partId: part.id, labelCode: labels[part.id] ?? 'P???', qtyIndex: k,
+        description: part.description, componentName: part.componentName,
+        stock: {
+          kind: part.stock.kind, material: part.stock.material,
+          thickness: part.stock.kind === 'sheet' ? part.stock.thickness : part.stock.thickness,
+          nominal: part.stock.kind === 'linear' ? part.stock.nominal : undefined,
+          width: part.stock.width, length: part.stock.length,
+          grade: part.stock.grade, treatment: part.stock.treatment, exposure: part.stock.exposure, species: part.stock.species, strengthAxis: part.stock.strengthAxis,
+        },
+        purchaseKey: part.purchaseKey, cutOps: part.cutOps?.length ? [...part.cutOps] : part.stock.kind === 'sheet' ? ['none'] : ['crosscut'],
+        qty, canRotate: part.canRotate, note: part.note,
+        expectedSolidId: solid, relatedSolidIds: m?.relatedSolidIds ?? [], linkMethod: m?.method ?? 'unknown',
+      });
+    }
+  }
+
+  const cuts: ManifestCut[] = [];
+  for (const bin of analysis.inventory.sheetBins) {
+    const stock = stockByBin.get(bin.id);
+    if (!stock) continue;
+    let order = 0;
+    for (const p of bin.placements) {
+      order += 1;
+      const part = partById.get(p.partId);
+      cuts.push({
+        cutId: `${p.itemId}@${bin.stockId ?? bin.id}`, unitId: p.itemId, partId: p.partId, labelCode: labels[p.partId] ?? 'P???', localLabel: `${labels[p.partId] ?? 'P???'}-${p.itemId.split('#').pop()}`,
+        stockId: stock.stockId, binId: bin.id, source: bin.source, kind: 'sheet', cutOrder: order,
+        cutOps: part ? (part.cutOps?.length ? [...part.cutOps] : ['none']) : [...p.cutOps],
+        xIn: p.x, yIn: p.y, widthIn: p.w, heightIn: p.h, rotated: p.rotated,
+        trimIn: trim, kerfIn: kerf,
+        dimensions: { widthIn: part?.stock.kind === 'sheet' ? part.stock.width : Math.min(p.w, p.h), lengthIn: part?.stock.kind === 'sheet' ? part.stock.length : Math.max(p.w, p.h), thicknessIn: part?.stock.thickness },
+      });
+    }
+  }
+  for (const bin of analysis.inventory.linearBins) {
+    const stock = stockByBin.get(bin.id);
+    if (!stock) continue;
+    let order = 0, pos = 0;
+    for (const c of bin.cuts) {
+      order += 1;
+      const part = partById.get(c.partId);
+      const exact = order === 1 && trim <= 1e-9 && Math.abs(c.length - stock.lengthIn) <= 1e-4;
+      const consumed = exact ? c.length : c.length + trim + kerf;
+      cuts.push({
+        cutId: `${c.itemId}@${stock.stockId}`, unitId: c.itemId, partId: c.partId, labelCode: labels[c.partId] ?? 'P???', localLabel: `${labels[c.partId] ?? 'P???'}-${c.itemId.split('#').pop()}`,
+        stockId: stock.stockId, binId: bin.id, source: bin.source, kind: 'linear', cutOrder: order,
+        cutOps: part?.cutOps?.length ? [...part.cutOps] : ['crosscut'],
+        lengthIn: c.length, positionAlongIn: pos + (exact ? 0 : trim), widthIn: stock.widthIn, heightIn: c.length,
+        trimIn: trim, kerfIn: kerf, exactFactoryFit: exact,
+        dimensions: { widthIn: part?.stock.width ?? stock.widthIn, lengthIn: c.length, thicknessIn: part?.stock.thickness ?? stock.thicknessIn },
+      });
+      pos += consumed;
+    }
+  }
+
+  const hardware: ManifestHardware[] = analysis.inventory.purchases.filter((p) => p.kind === 'item').map((p) => ({
+    itemKey: p.requestedKey, name: p.name, qtyNeeded: p.qtyNeeded, stockUsed: p.stockUsed, ownedApplied: p.ownedApplied,
+    buyQty: Math.max(0, p.shortfall), packQty: p.packQty, packsToBuy: p.packsToBuy, unitsBought: p.unitsBought, unitPrice: p.unitPrice, extended: p.extended,
+    suppliedParts: p.suppliedParts.map((s) => s.label), moduleNames: [...p.moduleNames],
+  }));
+  // Item requirements that are fully covered by shop stock or owned quantities do not appear in purchases; include them as zero-buy hardware lines.
+  const hwMap = new Map(hardware.map((h) => [h.itemKey, h]));
+  for (const r of analysis.inventory.itemRequirements) {
+    if (hwMap.has(r.itemKey)) continue;
+    hwMap.set(r.itemKey, {
+      itemKey: r.itemKey, name: r.name, qtyNeeded: r.qtyNeeded, stockUsed: r.stockUsed, ownedApplied: r.ownedApplied, buyQty: r.buyQty,
+      packQty: 1, packsToBuy: 0, unitsBought: 0, unitPrice: null, extended: 0, suppliedParts: [...r.suppliedParts], moduleNames: [...r.moduleNames],
+    });
+  }
+  const hardwareAll = Array.from(hwMap.values());
+
+  const steps = analysis.scene.steps.map((st) => ({
+    stepId: st.id, title: st.title, dependsOn: [...(st.dependsOn ?? [])], partIds: [...st.partIds], hardware: [...(st.hardware ?? [])],
+    partUnitIds: st.partIds.flatMap((pid) => { const qty = Math.round(partById.get(pid)?.qty ?? 0); return Array.from({ length: qty }, (_, i) => unitIdFor(pid, i + 1)); }),
+  }));
+
+  const accessoryRegex = /drip-edge|underlayment|caulk|flashing|membrane|tape|sealant|drain|wrb|weather/i;
+  const accessories: FabricationManifest['accessories'] = [];
+  for (const h of hardwareAll) {
+    if (!accessoryRegex.test(h.itemKey)) continue;
+    accessories.push({ key: h.itemKey, qty: h.qtyNeeded, required: true, reason: `Required accessory class detected from item key "${h.itemKey}" (water management / envelope continuity).`, source: 'derived-item-regex' });
+  }
+  // Additional explicit obligations from the envelope/water engine (if present on analysis).
+  const envOblig = (analysis as Analysis & { envelope?: { accessories?: Array<{ key: string; qty: number; reason: string }> } }).envelope?.accessories ?? [];
+  for (const o of envOblig) {
+    if (!accessories.some((a) => a.key === o.key)) accessories.push({ key: o.key, qty: o.qty, required: true, reason: o.reason, source: 'envelope-obligation' });
+  }
+
+  const geometry = analysis.scene.solids.map(geometryFromSolid);
+  const purchaseStockCopies = stocks.filter((s) => s.source === 'purchase').length;
+  const inventoryStockCopies = stocks.filter((s) => s.source === 'inventory').length;
+  return {
+    format: FABRICATION_MANIFEST_FORMAT, version: 1, generatedAt: new Date().toISOString(),
+    units: { length: 'inch', mass: 'lb', angle: 'deg', area: 'sq-in', volume: 'cu-in' },
+    project: { id: project.id, name: project.name, revisionNumber: project.revisionNumber, category: project.category, blueprintId: project.blueprintId, locked: project.locked },
+    preferences: { kerfIn: kerf, trimAllowanceIn: trim },
+    revisionFingerprint: fingerprintProject(project),
+    summary: {
+      demandUnits: demands.length, cuts: cuts.length, stockCopies: stocks.length, purchaseStockCopies, inventoryStockCopies,
+      hardwareLines: hardwareAll.length, purchaseLines: hardwareAll.filter((h) => h.packsToBuy > 0).length, steps: steps.length, solids: geometry.length, accessories: accessories.length,
+    },
+    stocks, demands, cuts, geometry, hardware: hardwareAll, steps, accessories,
+    knownLimits: [
+      'Planning model only — not sealed engineering or a construction approval.',
+      'Cut sequence in BOM/floor layout is allocator placement order; guillotine/saw-support feasibility must be verified separately.',
+      'Hardware quantities are retail pack quantities derived from itemRequirements; connection schedules remain scope-limited.',
+      'Prices/stock are estimates or dated listing snapshots unless explicitly verified; no live store availability.',
+    ],
+    unmakeable: analysis.inventory.unmakeable.map((u) => ({ ...u })),
+  };
+}
+
+/** Convenience helper used by tests and the UI: small human summary of the manifest. */
+export function manifestSummaryText(m: FabricationManifest): string {
+  return `${m.summary.demandUnits} cut units · ${m.summary.cuts} cuts · ${m.summary.inventoryStockCopies} shop-stock + ${m.summary.purchaseStockCopies} purchased stock copies · ${m.summary.purchaseLines} purchase lines · ${m.summary.hardwareLines} hardware lines · fingerprint ${m.revisionFingerprint}`;
+}
+
+export { linearStockCompatibility, sheetStockCompatibility };
+export type { SheetStockSpec };

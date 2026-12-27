@@ -16,6 +16,7 @@ import type {
   StockUsageLine,
 } from './types';
 import { sheetCutOps } from './validators';
+import { linearStockCompatibility, sheetStockCompatibility } from './stockCompatibility';
 
 const EPS = 1e-6;
 
@@ -63,6 +64,7 @@ interface Rect {
 
 interface InternalSheetBin extends CutBin {
   free: Rect[];
+  used?: boolean;
 }
 
 function rectsIntersect(a: Rect, b: Rect): boolean {
@@ -118,6 +120,15 @@ function makeSheetBinFromInventory(item: InventorySheetItem, copyIndex: number):
     id: `bin-inv-${item.id}-${copyIndex}`,
     source: 'inventory',
     inventoryId: item.id,
+    stockId: `${item.id}#${copyIndex}`,
+    lot: item.itemKey,
+    copyIndex,
+    parentStockId: item.parentStockId ?? item.id,
+    offcut: item.offcut,
+    grade: item.grade,
+    treatment: item.treatment,
+    species: item.species,
+    exposure: item.exposure,
     label: `Stock: ${item.name}${item.location ? ` (${item.location})` : ''} #${copyIndex}`,
     kind: 'sheet',
     material: item.material,
@@ -132,6 +143,7 @@ function makeSheetBinFromInventory(item: InventorySheetItem, copyIndex: number):
     free: [{ x: 0, y: 0, w: width, h: length }],
     actualWidth: item.actualWidth,
     actualLength: item.actualLength,
+    used: false,
   };
 }
 
@@ -144,10 +156,17 @@ function makeSheetBinFromPurchase(cat: PurchaseCatalogItem, requestedKey: string
     id: `bin-buy-${cat.itemKey}-${idx}`,
     source: 'purchase',
     purchaseKey: cat.itemKey,
+    stockId: `purchase:${cat.itemKey}#${idx}`,
+    lot: cat.productNumber ?? cat.itemKey,
+    copyIndex: idx,
+    grade: cat.grade,
+    treatment: cat.treatment,
+    species: cat.species,
+    exposure: cat.exposure,
     label: `Purchase: ${cat.name} #${idx}`,
     kind: 'sheet',
     material: String(cat.material ?? fallback.material),
-    thickness: cat.thickness ?? fallback.thickness,
+    thickness: cat.actualThickness ?? cat.thickness ?? fallback.thickness,
     width,
     length,
     placements: [],
@@ -158,6 +177,7 @@ function makeSheetBinFromPurchase(cat: PurchaseCatalogItem, requestedKey: string
     free: [{ x: 0, y: 0, w: width, h: length }],
     actualWidth: w,
     actualLength: l,
+    used: false,
   };
 }
 
@@ -169,6 +189,7 @@ interface InternalLinearBin extends CutBin {
   remaining: number;
   initial: number;
   purchaseRequestedKey?: string;
+  used?: boolean;
 }
 
 function makeLinearBinFromInventory(item: InventoryLinearItem, idx: number): InternalLinearBin {
@@ -176,6 +197,15 @@ function makeLinearBinFromInventory(item: InventoryLinearItem, idx: number): Int
     id: `lbin-inv-${item.id}-${idx}`,
     source: 'inventory',
     inventoryId: item.id,
+    stockId: `${item.id}#${idx}`,
+    lot: item.itemKey,
+    copyIndex: idx,
+    parentStockId: item.parentStockId ?? item.id,
+    offcut: item.offcut,
+    grade: item.grade,
+    treatment: item.treatment,
+    species: item.species,
+    exposure: item.exposure,
     label: `Stock: ${item.name}${item.location ? ` (${item.location})` : ''} #${idx}`,
     kind: 'linear',
     material: item.material,
@@ -191,22 +221,31 @@ function makeLinearBinFromInventory(item: InventoryLinearItem, idx: number): Int
     remaining: item.length,
     initial: item.length,
     leftoverLength: item.length,
+    used: false,
   };
 }
 
 function makeLinearBinFromPurchase(cat: PurchaseCatalogItem, requestedKey: string, idx: number, fallback: { material: string; nominal: string; width: number; thickness: number }): InternalLinearBin {
-  const length = cat.length ?? Number(requestedKey.split('-').pop()) ?? 96;
+  const parsed = Number(requestedKey.split('-').pop());
+  const length = cat.actualLength ?? cat.length ?? (Number.isFinite(parsed) && parsed > 0 ? parsed : 96);
   return {
     id: `lbin-buy-${cat.itemKey}-${idx}`,
     source: 'purchase',
     purchaseKey: cat.itemKey,
     purchaseRequestedKey: requestedKey,
+    stockId: `purchase:${cat.itemKey}#${idx}`,
+    lot: cat.productNumber ?? cat.itemKey,
+    copyIndex: idx,
+    grade: cat.grade,
+    treatment: cat.treatment,
+    species: cat.species,
+    exposure: cat.exposure,
     label: `Purchase: ${cat.name} #${idx}`,
     kind: 'linear',
     material: String(cat.material ?? fallback.material),
     nominal: String(cat.nominal ?? fallback.nominal),
     width: cat.width ?? fallback.width,
-    thickness: cat.thickness ?? fallback.thickness,
+    thickness: cat.actualThickness ?? cat.thickness ?? fallback.thickness,
     length,
     placements: [],
     cuts: [],
@@ -216,6 +255,7 @@ function makeLinearBinFromPurchase(cat: PurchaseCatalogItem, requestedKey: strin
     remaining: length,
     initial: length,
     leftoverLength: length,
+    used: false,
   };
 }
 
@@ -236,6 +276,7 @@ interface CoreResult {
   purchases: PurchaseLine[];
   stockUsage: StockUsageLine[];
   inventoryRemaining: Record<string, number>;
+  allocationRejections: NonNullable<InventoryPlan['allocationRejections']>;
   unmakeable: Array<{ partId: string; description: string; reason: string }>;
   itemRequirements: InventoryPlan['itemRequirements'];
   counts: { partsCount: number; cutCount: number };
@@ -253,6 +294,17 @@ function allocateCore(scene: Scene, project: Project, inventory: InventoryItem[]
   const sheetUnits = unitParts.filter((u) => u.part.stock.kind === 'sheet');
   const linearUnits = unitParts.filter((u) => u.part.stock.kind === 'linear');
   const unmakeable: CoreResult['unmakeable'] = [];
+  const rejectionMap = new Map<string, NonNullable<InventoryPlan['allocationRejections']>[number]>();
+  const noteRejection = (stockId: string, name: string, kind: 'sheet' | 'linear' | 'purchase-bin', reason: string, partId: string) => {
+    const key = `${stockId}|${reason}`;
+    const ex = rejectionMap.get(key);
+    if (ex) { if (!ex.partIds.includes(partId)) ex.partIds.push(partId); }
+    else rejectionMap.set(key, { stockId, name, kind, reason, partIds: [partId] });
+  };
+  // Compatibility depends only on the part definition and the fixed stock copy, not on the
+  // cut-unit ordinal: cache it so repeated units (e.g. 40 studs) do not recompute the same gate.
+  const sheetCompatCache = new Map<string, ReturnType<typeof sheetStockCompatibility>>();
+  const linearCompatCache = new Map<string, ReturnType<typeof linearStockCompatibility>>();
 
   // ---------- Sheet packing ----------
   const sheetBins: InternalSheetBin[] = [];
@@ -280,9 +332,24 @@ function allocateCore(scene: Scene, project: Project, inventory: InventoryItem[]
     // Try existing bins: score penalty for purchase bins so inventory is always used first.
     let chosen: { bin: InternalSheetBin; fit: ReturnType<typeof tryFitInBin> } | null = null;
     for (const bin of sheetBins) {
-      if (bin.source === 'inventory' && invRemaining[bin.inventoryId!] <= 0) continue;
-      // A sheet of a different material or thickness can never supply this part.
-      if (bin.material !== st.material || Math.abs((bin.thickness ?? 0) - st.thickness) > 0.01) continue;
+      // Compatibility is checked before any optimization/scoring. An inventory copy is never
+      // "used up" by its first placement: one physical sheet can supply several parts until its
+      // free geometry is exhausted.
+      const ckey = `${unit.part.id}|${bin.id}|${canRotate ? 'r' : 'f'}`;
+      let compat = sheetCompatCache.get(ckey);
+      if (!compat) {
+        compat = sheetStockCompatibility(
+          { ...st },
+          { material: bin.material, thickness: bin.thickness ?? 0, binWidth: bin.width, binLength: bin.length, grade: bin.grade, treatment: bin.treatment, exposure: bin.exposure, species: bin.species },
+          canRotate,
+        );
+        sheetCompatCache.set(ckey, compat);
+      }
+      if (!compat.ok) {
+        if (bin.source === 'inventory') noteRejection(bin.stockId ?? bin.id, bin.label, 'sheet', compat.reasons.join('; '), unit.itemId);
+        else noteRejection(bin.stockId ?? bin.id, bin.label, 'purchase-bin', compat.reasons.join('; '), unit.itemId);
+        continue;
+      }
       const fit = tryFitInBin(bin, st.width, st.length, canRotate, kerf);
       if (!fit) continue;
       const adjustedScore = fit.score + (bin.source === 'purchase' ? 1e7 : 0);
@@ -299,9 +366,16 @@ function allocateCore(scene: Scene, project: Project, inventory: InventoryItem[]
       }
       const idx = (recordedPurchaseKeys.get(`${unit.part.purchaseKey}::${cat.itemKey}`) ?? 0) + 1;
       newBin = makeSheetBinFromPurchase(cat, unit.part.purchaseKey, idx, { material: st.material, thickness: st.thickness });
-      const fit = tryFitInBin(newBin, st.width, st.length, canRotate, kerf);
+      // Even a first purchase must match the requested section/thickness/rating and fit.
+      const supplied = sheetStockCompatibility(
+        { ...st },
+        { material: newBin.material, thickness: newBin.thickness ?? 0, binWidth: newBin.width, binLength: newBin.length, grade: newBin.grade, treatment: newBin.treatment, exposure: newBin.exposure, species: newBin.species },
+        canRotate,
+      );
+      const fit = supplied.ok ? tryFitInBin(newBin, st.width, st.length, canRotate, kerf) : null;
       if (!fit) {
-        unmakeable.push({ partId: unit.part.id, description: `${unit.part.description} (${unit.part.componentName})`, reason: `Part ${st.width.toFixed(3)} x ${st.length.toFixed(3)} in cannot fit on a ${newBin.width.toFixed(3)} x ${newBin.length.toFixed(3)} in sheet (${cat.name})${canRotate ? '' : ' with grain-locked orientation'}.` });
+        const why = supplied.ok ? `Part ${st.width.toFixed(3)} x ${st.length.toFixed(3)} in cannot fit on a ${newBin.width.toFixed(3)} x ${newBin.length.toFixed(3)} in sheet (${cat.name})${canRotate ? '' : ' with grain-locked orientation'}.` : `Purchase item "${cat.name}" is not compatible with the requested part: ${supplied.reasons.join('; ')}.`;
+        unmakeable.push({ partId: unit.part.id, description: `${unit.part.description} (${unit.part.componentName})`, reason: why });
         continue;
       }
       sheetBins.push(newBin);
@@ -327,7 +401,12 @@ function allocateCore(scene: Scene, project: Project, inventory: InventoryItem[]
     };
     bin.placements.push(placement);
     bin.usedArea += st.width * st.length;
-    if (bin.source === 'inventory') invRemaining[bin.inventoryId!] = Math.max(0, invRemaining[bin.inventoryId!] - 1);
+    // Consume exactly one physical sheet copy when this bin is first opened; further parts cut
+    // from the same sheet do not consume (or block) another copy.
+    if (bin.source === 'inventory' && !bin.used) {
+      bin.used = true;
+      invRemaining[bin.inventoryId!] = Math.max(0, (invRemaining[bin.inventoryId!] ?? 0) - 1);
+    }
     sheetUnitSource.set(unit.itemId, { bin });
   }
   for (const b of sheetBins) b.yieldPct = b.totalArea > 0 ? (b.usedArea / b.totalArea) * 100 : 0;
@@ -350,15 +429,36 @@ function allocateCore(scene: Scene, project: Project, inventory: InventoryItem[]
   for (const unit of sortedLinear) {
     const st = unit.part.stock;
     if (st.kind !== 'linear') continue;
-    let chosen: { bin: InternalLinearBin; cost: number; leftover: number } | null = null;
+    let chosen: { bin: InternalLinearBin; cost: number; leftover: number; transform?: NonNullable<InternalLinearBin['resaw']> } | null = null;
     for (const bin of linearBins) {
+      // Compatibility before best-fit scoring. A purchase bin left open by an earlier part is
+      // checked here too, so it can never silently supply a different section/material/grade.
+      const ckey = `${unit.part.id}|${bin.id}`;
+      let compat = linearCompatCache.get(ckey);
+      if (!compat) {
+        compat = linearStockCompatibility(
+          { material: st.material, thickness: st.thickness, width: st.width, length: st.length, grade: st.grade, treatment: st.treatment, exposure: st.exposure, species: st.species },
+          { material: bin.material, thickness: bin.thickness ?? 0, width: bin.width, length: bin.length, grade: bin.grade, treatment: bin.treatment, exposure: bin.exposure, species: bin.species },
+          unit.part.allowResaw,
+        );
+        linearCompatCache.set(ckey, compat);
+      }
+      if (!compat.ok) {
+        noteRejection(bin.stockId ?? bin.id, bin.label, bin.source === 'inventory' ? 'linear' : 'purchase-bin', compat.reasons.join('; '), unit.itemId);
+        continue;
+      }
+      // If this bin already carries a resaw transform for another part, only accept an identical requirement.
+      if (bin.resaw && (!compat.transform || bin.resaw.targetSectionIn[0] !== compat.transform.targetSectionIn.thickness || bin.resaw.targetSectionIn[1] !== compat.transform.targetSectionIn.width)) continue;
       const cost = linearCutCost(st.length, bin.remaining, bin.initial, trim, kerf);
       if (cost > bin.remaining + EPS) continue;
       const leftover = bin.remaining - cost;
       const penalty = bin.source === 'purchase' ? 1e7 : 0;
       const score = penalty + leftover; // best fit: smallest remaining after cut, inventory strongly preferred
       const chosenScore = chosen ? (chosen.bin.source === 'purchase' ? 1e7 : 0) + chosen.leftover : Infinity;
-      if (!chosen || score < chosenScore - EPS) chosen = { bin, cost, leftover };
+      if (!chosen || score < chosenScore - EPS) {
+        const t = compat.transform;
+        chosen = { bin, cost, leftover, transform: t ? { tool: t.tool, kerfIn: t.kerfIn, sourceSectionIn: [t.sourceSectionIn.thickness, t.sourceSectionIn.width], targetSectionIn: [t.targetSectionIn.thickness, t.targetSectionIn.width], note: t.note } : undefined };
+      }
     }
     if (!chosen) {
       const cat = resolver.get(unit.part.purchaseKey);
@@ -368,21 +468,39 @@ function allocateCore(scene: Scene, project: Project, inventory: InventoryItem[]
       }
       const idx = (linearPurchaseCounts.get(`${unit.part.purchaseKey}::${cat.itemKey}`) ?? 0) + 1;
       const newBin = makeLinearBinFromPurchase(cat, unit.part.purchaseKey, idx, { material: st.material, nominal: st.nominal, width: st.width, thickness: st.thickness });
-      const cost = linearCutCost(st.length, newBin.remaining, newBin.initial, trim, kerf);
-      if (cost > newBin.remaining + EPS) {
-        unmakeable.push({ partId: unit.part.id, description: `${unit.part.description} (${unit.part.componentName})`, reason: `Required length ${st.length.toFixed(3)} in (+ trim/kerf) exceeds purchased board length ${newBin.initial.toFixed(2)} in (${cat.name}).` });
+      // Verify the actual supplied section, grade, treatment and length even on a first purchase.
+      const supplied = linearStockCompatibility(
+        { material: st.material, thickness: st.thickness, width: st.width, length: st.length, grade: st.grade, treatment: st.treatment, exposure: st.exposure, species: st.species },
+        { material: newBin.material, thickness: newBin.thickness ?? 0, width: newBin.width, length: newBin.length, grade: newBin.grade, treatment: newBin.treatment, exposure: newBin.exposure, species: newBin.species },
+        unit.part.allowResaw,
+      );
+      const cost = supplied.ok ? linearCutCost(st.length, newBin.remaining, newBin.initial, trim, kerf) : Infinity;
+      if (!supplied.ok || cost > newBin.remaining + EPS) {
+        const why = !supplied.ok
+          ? `Purchase item "${cat.name}" is not compatible with the requested part: ${supplied.reasons.join('; ')}.`
+          : `Required length ${st.length.toFixed(3)} in (+ trim/kerf) exceeds purchased board length ${newBin.initial.toFixed(2)} in (${cat.name}).`;
+        unmakeable.push({ partId: unit.part.id, description: `${unit.part.description} (${unit.part.componentName})`, reason: why });
         continue;
       }
+      const t = supplied.transform;
+      if (t) newBin.resaw = { tool: t.tool, kerfIn: t.kerfIn, sourceSectionIn: [t.sourceSectionIn.thickness, t.sourceSectionIn.width], targetSectionIn: [t.targetSectionIn.thickness, t.targetSectionIn.width], note: t.note };
       linearBins.push(newBin);
       linearPurchaseCounts.set(`${unit.part.purchaseKey}::${cat.itemKey}`, idx);
-      chosen = { bin: newBin, cost, leftover: newBin.remaining - cost };
+      chosen = { bin: newBin, cost, leftover: newBin.remaining - cost, transform: newBin.resaw };
     }
     const bin = chosen.bin;
+    if (chosen.transform && !bin.resaw) bin.resaw = chosen.transform;
     bin.remaining -= chosen.cost;
     const cut: LinearCut = { itemId: unit.itemId, partId: unit.part.id, label: unit.part.description, componentName: unit.part.componentName, length: st.length };
     bin.cuts.push(cut);
     bin.usedArea += st.length;
-    if (bin.source === 'inventory') invRemaining[bin.inventoryId!] = Math.max(0, invRemaining[bin.inventoryId!] - 1);
+    // One physical board is consumed when its first cut is placed; later cuts from the same
+    // board reuse that same copy. Unused inventory boards stay in inventory and never appear
+    // as phantom bins in the BOM/floor layout.
+    if (bin.source === 'inventory' && !bin.used) {
+      bin.used = true;
+      invRemaining[bin.inventoryId!] = Math.max(0, (invRemaining[bin.inventoryId!] ?? 0) - 1);
+    }
     linearUnitSource.set(unit.itemId, { bin });
   }
   for (const b of linearBins) {
@@ -489,6 +607,7 @@ function allocateCore(scene: Scene, project: Project, inventory: InventoryItem[]
   };
 
   for (const bin of sheetBins) {
+    if (bin.placements.length === 0) continue; // do not bill/use preallocated stock that supplied nothing
     if (bin.source === 'purchase') {
       // find the requested key for this bin by matching purchaseKey and recorded key via bin label map; store requestedKey on bin id relation
       const requestedKey = [...sheetUnitSource.values()].find((s) => s.bin === bin)?.bin.purchaseKey ?? bin.purchaseKey!;
@@ -521,6 +640,7 @@ function allocateCore(scene: Scene, project: Project, inventory: InventoryItem[]
     }
   }
   for (const bin of linearBins) {
+    if (bin.cuts.length === 0) continue; // do not bill/use preallocated stock that supplied nothing
     if (bin.source === 'purchase') {
       let reqKey = bin.purchaseRequestedKey ?? bin.purchaseKey!;
       for (const u of linearUnits) {
@@ -642,13 +762,16 @@ function allocateCore(scene: Scene, project: Project, inventory: InventoryItem[]
     cutCount: allBins.reduce((s, b) => s + (b.placements.length + b.cuts.length), 0),
   };
 
+  const usedSheetBins = sheetBins.filter((b) => b.placements.length > 0);
+  const usedLinearBins = linearBins.filter((b) => b.cuts.length > 0);
   return {
-    sheetBins: sheetBins.map(({ free, ...rest }) => ({ ...rest, placements: [...rest.placements].sort((a, b) => a.y - b.y || a.x - b.x) })),
-    linearBins: linearBins.map(({ remaining, initial, purchaseRequestedKey, ...rest }) => ({ ...rest, cuts: [...rest.cuts] })),
+    sheetBins: usedSheetBins.map(({ free, used, ...rest }) => ({ ...rest, placements: [...rest.placements].sort((a, b) => a.y - b.y || a.x - b.x) })),
+    linearBins: usedLinearBins.map(({ remaining, initial, purchaseRequestedKey, used, ...rest }) => ({ ...rest, cuts: [...rest.cuts] })),
     cutList,
     purchases,
     stockUsage,
     inventoryRemaining: invRemFull,
+    allocationRejections: Array.from(rejectionMap.values()),
     unmakeable,
     itemRequirements,
     counts,
@@ -685,6 +808,7 @@ export function optimizeInventory(scene: Scene, project: Project, inventory: Inv
     purchases: actual.purchases,
     stockUsage: actual.stockUsage,
     inventoryRemaining: actual.inventoryRemaining,
+    allocationRejections: actual.allocationRejections,
     unmakeable: mergeUnmakeable(actual.unmakeable, baseline.unmakeable),
     itemRequirements: actual.itemRequirements,
     totals: {

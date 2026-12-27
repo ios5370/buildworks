@@ -39,6 +39,10 @@ const BAY_WEIGHTS: Record<string, number> = { O: 2.0, C: 1.18, D: 1.05, B: 1.05 
 
 export function buildWorkbench(params: Record<string, unknown>, ctx: GenContext): BuildResult {
   const b = new Builder(ctx);
+  // Glue and pocket-hole screws named by the frame, top and drawer-front steps are real demand
+  // lines (covered once from shop stock by default; previously steps referenced hardware that had no demand).
+  b.addItem({ itemKey: 'wood-glue-16oz', qty: 1, description: `Wood glue for ${ctx.componentName} frame, worktop lamination and drawer assembly`, moduleId: ctx.componentId });
+  b.addItem({ itemKey: 'pocket-hole-screws-100', qty: 1, description: `Pocket-hole screws (100 ct) for ${ctx.componentName} frame, aprons and drawer fronts`, moduleId: ctx.componentId });
   const W = b.num(params, 'width', 72, 36, 240);
   const D = b.num(params, 'depth', 24, 18, 48);
   const H = b.num(params, 'height', 36.5, 26, 48);
@@ -270,6 +274,7 @@ export function buildWorkbench(params: Record<string, unknown>, ctx: GenContext)
   let replPart: string | undefined;
   const topHardware = ['wood-glue-16oz', 'pocket-hole-screws-100'];
   if (replaceableTop) {
+    b.addItem({ itemKey: 'exterior-screws-5lb', qty: 1, description: `Exterior coated screws (5 lb box planning allowance) for countersunk fastening of the replaceable hardboard wear top (${ctx.componentName})`, moduleId: ctx.componentId });
     replPart = b.sheetPart(`${ctx.componentName} replaceable hardboard top`, 'hardboard', 0.125, W, D, 1, {
       id: p('replaceable-top'),
       installStepId: p('replace-top'),

@@ -454,7 +454,9 @@ export function addBayInsert(b: Builder, o: BayInsertOptions): BayInsertResult {
       id: p('drawer-end'),
       installStepId: p('drawers'),
     });
-    const boxBottomPart = b.sheetPart(`${o.label} drawer bottom`, 'plywood', 0.25, boxOuterW - 0.75, boxDepth - 0.5, n, {
+    // Drawer bottom matches the modelled solid exactly: it fits between the two 1/2 in box sides
+    // (width = boxOuterW - 2 x boxT) and runs to 0.25 in of the box back (length = boxDepth - 0.25).
+    const boxBottomPart = b.sheetPart(`${o.label} drawer bottom`, 'plywood', 0.25, boxOuterW - 2 * boxT, boxDepth - 0.25, n, {
       id: p('drawer-bottom'),
       installStepId: p('drawers'),
     });

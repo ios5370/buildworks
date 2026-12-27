@@ -12,7 +12,19 @@ Double-click **`BuildWorks.cmd`** in `C:\Users\Owner\Desktop\BuildWorks` (or the
 - **`Repair BuildWorks.cmd`** runs `npm ci`, rebuilds, reruns the automated tests, and restarts.
 - Logs: `logs/server.out.log`, `logs/server.err.log`. Data: `data/buildworks.json` (+ `.backup.json`).
 
-The final inspection instance is meant to be left running at **http://127.0.0.1:8787** with the Tennessee shed scenario (accepted best candidate, rev 6 in the recorded qualification run) and the one-trip shopping checklist accessible in **Results → Purchases**.
+The final inspection instance is left running at **http://127.0.0.1:8787** on **Intermittently heated workshop shed - water, air & insulation, rev 2** (0 errors, 14 warnings, 10 passes) with its Floor Layout and linked 3D split visible; the accepted Tennessee shed remains preserved at rev 11.
+
+## Round 3 quick tour — start here
+
+Open **Intermittently heated workshop shed — water, air & insulation**. It opens on the **Floor Layout** with the **linked 3D view** side by side and the inspector collapsed.
+
+- **Floor Layout:** one true-scale picture of every assigned material—sheets, boards, trim, doors, individual cut pieces (`P###-n`) and a clearly marked NOT-TO-SCALE strip for packages/hardware. Use **Fit all**, wheel zoom at cursor, drag pan, minimap, search (“drip edge”, “P017-1”) and filter chips. Click a cut piece to select its exact unit, stock copy, operation and linked solid; click a stock outline to select all pieces from that copy. Enter your real garage/driveway width/depth to see the multi-batch warning. Download the same scene as **SVG / PNG / PDF**; the full export bundle also contains `floor-layout.svg` and `fabrication-manifest.json`.
+- **Linked 3D / outlines:** every modeled solid has a fine black outline so butt joints are legible. Toggle **3D** in the Floor toolbar for side-by-side; use **Inspect & layers** to hide/peel roof finish, dim, isolate, lock, zoom, or restore named views. Hiding never changes costs/checks; hidden roof finish still appears in **Validation**.
+- **Water & Heat:** open the tab to see seeded defects (reverse lap, blocked drain, missing corner insulation, discontinuous air barrier, closed vent path), parallel-path wall/roof/floor R/U, dew-point screening, routes/exits and missing inputs. Untick **missing corner insulation** to repair only that defect and watch wall whole R rise; click **Preview 2 in wall foam** to preview thicker EPS, added basket line and jamb/flashing/roof-edge adjustments, then **Discard preview**.
+- **Planter / deck box:** open **Cedar slat planter box → Water & Heat → Planter → free-draining**, then **Water-retaining reservoir** (and self-watering) to compare reservoir, wet load, overflow, liner/overflow items; tick clogged overflow/leak near wood. Open **Outdoor storage bench → Water & Heat → Deck box → rain-shedding**, then try retained water to see it blocked.
+- **Buildup example:** open **Doorway floor buildup — what-if finishes**; it now opens on the computed dimensioned section instead of an empty room. **View 3D room** is one click away.
+- **Independent audit:** `npm run audit:fabrication -- exports/<export-folder>` reads only the exported packet and prints PASS/FAIL with affected part/unit/stock details. Published example: `docs/round-3/examples/`.
+- **Honest limits:** water/thermal are screening only (not fluid/hygrothermal simulation, code approval or sealed engineering); site grade/discharge, product data and local code stay unknown; live AI/retailer stock still unverified; manufacturer hardware/deck/window/CMU engines remain unsupported. See `docs/round-3/rule-coverage.md`.
 
 ## Round 2.2 quick tour
 
