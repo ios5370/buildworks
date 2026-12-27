@@ -1,0 +1,1181 @@
+/**
+ * BuildWorks domain model.
+ *
+ * Units convention (the single authoritative model):
+ *   length  -> inches (exact floating point, never rounded before fit checks)
+ *   mass    -> pounds (lb)
+ *   force   -> lbf
+ *   angles  -> degrees for authored values, radians for math helpers
+ *   money   -> USD
+ *
+ * Nominal lumber sizes are separated from actual (surfaced) dimensions in the catalog.
+ * Panels track nominal and actual width/length so undersized panels are caught.
+ */
+
+export type ID = string;
+export type Vec3 = [number, number, number]; // [x, y, z]
+export type Severity = 'error' | 'warning' | 'info' | 'pass';
+export type IssueCategory =
+  | 'geometry'
+  | 'clearance'
+  | 'structural'
+  | 'ergonomic'
+  | 'safety'
+  | 'inventory'
+  | 'shopping'
+  | 'code'
+  | 'tools'
+  | 'constraint'
+  | 'assembly';
+
+// ---------------------------------------------------------------------------
+// Project
+// ---------------------------------------------------------------------------
+
+export interface Placement {
+  x: number; // centre x from room left/back-left origin
+  y: number; // base elevation above floor
+  z: number; // centre z from room back-left origin (z increases toward back wall)
+  rotY: number; // degrees, positive rotates local +X toward world -Z (Three.js convention)
+}
+
+export interface AssemblySnapshot {
+  sourceProjectId: string;
+  sourceProjectName: string;
+  sourceCategory: string;
+  nodes: DesignNode[];
+  notes?: string;
+}
+
+export interface DesignNode {
+  id: ID;
+  kind: 'component' | 'assembly';
+  /** component type id, or the library item id for assembly nodes */
+  type: string;
+  name: string;
+  placement: Placement;
+  params: Record<string, unknown>;
+  /** self-contained reusable assembly snapshot (assemblies only) */
+  assembly?: AssemblySnapshot;
+}
+
+export interface Space {
+  width: number;
+  depth: number;
+  height: number;
+  label?: string;
+}
+
+export interface Ergonomics {
+  userHeightIn: number;
+  primaryTask: 'precision' | 'general' | 'heavy' | 'seated' | 'gardening';
+  workZoneDepthIn: number;
+  dominantHand: 'left' | 'right';
+}
+
+export interface Loads {
+  topLoadLb: number;
+  shelfLoadLb: number;
+  drawerLoadLb: number;
+  storageLoadLb: number;
+  enclosureEquipmentLb: number;
+  wallLoadLb: number;
+  roofLiveLoadPsf: number;
+  floorLiveLoadPsf: number;
+  maxBearingPsf: number;
+}
+
+export interface Preferences {
+  currency: 'USD';
+  budget: number;
+  kerfIn: number;
+  trimAllowanceIn: number;
+  useInventory: boolean;
+  contingencyPct: number;
+  taxRatePct: number;
+  store: string;
+  units: 'imperial' | 'metric';
+  /** substitutions: requested catalog itemKey -> chosen alternative catalog itemKey */
+  substitutes: Record<string, string>;
+}
+
+export interface ClearanceSpec {
+  front: number;
+  back: number;
+  left: number;
+  right: number;
+  top: number;
+}
+
+export interface ExistingObject {
+  id: ID;
+  name: string;
+  category: string;
+  productUrl?: string;
+  width: number;
+  depth: number;
+  height: number;
+  x: number;
+  z: number;
+  y: number;
+  rotY: number;
+  clearance: ClearanceSpec;
+  notes?: string;
+  color?: string;
+}
+
+export interface SiteInfo {
+  state: string;
+  municipality: string;
+  county: string;
+  jurisdictionResolved: boolean;
+  notes?: string;
+}
+
+/** A constraint is explicit, preserved across revisions, and editable. */
+export interface ConstraintItem {
+  id: ID;
+  kind: 'hard' | 'preference';
+  key: string;
+  label: string;
+  value: unknown;
+  unit?: string;
+  source: 'user' | 'prompt' | 'scenario' | 'system';
+  note?: string;
+}
+
+export interface AssumptionItem {
+  id: ID;
+  key: string;
+  label: string;
+  value: string;
+  reason: string;
+}
+
+export interface UnknownItem {
+  id: ID;
+  key: string;
+  label: string;
+  whyItMatters: string;
+  resolution: string;
+  resolved?: boolean;
+}
+
+export interface ToolProfile {
+  owned: string[]; // tool ids from TOOL_CATALOG
+  notes?: string;
+}
+
+export interface ShedDesignConstraints {
+  /** hard: reject candidates needing any sheet rip */
+  noRips: boolean;
+  /** 'allow' | 'prefer-zero' | 'hard-zero' */
+  sheetCutPolicy: 'allow' | 'prefer-zero' | 'hard-zero';
+  /** hard: reject if any cut needs table saw / track saw not owned */
+  requireOwnedTools: boolean;
+  minFloorAreaSqFt: number;
+  maxFloorAreaSqFt: number;
+  minDoorWidthIn: number;
+  minDoorHeightIn: number;
+  maxWidthIn: number;
+  maxDepthIn: number;
+  maxHeightIn: number;
+  roofStyles: Array<'gable' | 'shed'>;
+  wallHeightsIn: number[];
+  footprints: Array<{ width: number; depth: number }>;
+  allowSupplierCuts: boolean;
+  /** maximum number of rip parts that may be explicitly outsourced to the store panel saw */
+  maxSupplierCuts: number;
+  /** optional: explicitly accept a relaxation of a constraint (recorded) */
+  acceptedRelaxations: string[];
+}
+
+export interface ShoppingProgress {
+  owned?: boolean;
+  packed?: boolean;
+  substituted?: boolean;
+  unavailable?: boolean;
+  note?: string;
+}
+
+export interface ProjectProgress {
+  completedSteps: ID[];
+  shopping: Record<string, ShoppingProgress>;
+}
+
+export interface TransportConfig {
+  doorwayWidthIn: number;
+  doorwayHeightIn: number;
+  maxLiftLb?: number;
+  notes?: string;
+}
+
+export interface Project {
+  id: ID;
+  schemaVersion: 2;
+  name: string;
+  description: string;
+  category: string;
+  blueprintId: string;
+  createdAt: string;
+  updatedAt: string;
+  revisionNumber: number;
+  locked: boolean;
+  forkedFrom?: { projectId: ID; revisionNumber: number };
+  space: Space;
+  ergonomics: Ergonomics;
+  loads: Loads;
+  preferences: Preferences;
+  design: { nodes: DesignNode[] };
+  existingObjects: ExistingObject[];
+  site: SiteInfo;
+  tools: ToolProfile;
+  transport?: TransportConfig;
+  shed: ShedDesignConstraints;
+  constraints: ConstraintItem[];
+  assumptions: AssumptionItem[];
+  unknowns: UnknownItem[];
+  notes: string;
+  progress: ProjectProgress;
+  /** Non-fatal provenance of the most recent conversational or CLI revision. */
+  lastChangeSummary?: string[];
+}
+
+// ---------------------------------------------------------------------------
+// Catalog & inventory
+// ---------------------------------------------------------------------------
+
+export type SheetMaterial =
+  | 'plywood'
+  | 'plywood-ext'
+  | 'osb'
+  | 'mdf'
+  | 'melamine'
+  | 'hardboard';
+
+export type LinearMaterial = 'lumber' | 'treated-lumber' | 'cedar';
+
+export interface SheetStockSpec {
+  kind: 'sheet';
+  material: SheetMaterial;
+  /** nominal thickness in inches, e.g. 0.75 for 3/4 */
+  thickness: number;
+  /** nominal width/length in inches */
+  nominalWidth: number;
+  nominalLength: number;
+  /** actual measured dimensions (may be undersized, e.g. 47.875 x 95.875) */
+  actualWidth: number;
+  actualLength: number;
+}
+
+export interface LinearStockSpec {
+  kind: 'linear';
+  material: LinearMaterial;
+  /** nominal trade size, e.g. "2x4" */
+  nominal: string;
+  /** actual cross section after surfacing */
+  thickness: number; // smaller cross-section dimension
+  width: number; // larger cross-section dimension
+  length: number;
+}
+
+export interface InventorySheetItem extends SheetStockSpec {
+  id: ID;
+  kind: 'sheet';
+  name: string;
+  itemKey: string;
+  qty: number;
+  unitCost: number;
+  location?: string;
+  notes?: string;
+  offcut?: boolean;
+}
+
+export interface InventoryLinearItem extends LinearStockSpec {
+  id: ID;
+  kind: 'linear';
+  name: string;
+  itemKey: string;
+  qty: number;
+  unitCost: number;
+  location?: string;
+  notes?: string;
+  offcut?: boolean;
+}
+
+export interface InventoryItemRecord {
+  id: ID;
+  kind: 'item';
+  name: string;
+  itemKey: string;
+  qty: number;
+  unit: string;
+  unitCost: number;
+  location?: string;
+  notes?: string;
+}
+
+export type InventoryItem = InventorySheetItem | InventoryLinearItem | InventoryItemRecord;
+
+export interface PurchaseCatalogItem {
+  itemKey: string;
+  kind: 'sheet' | 'linear' | 'item';
+  name: string;
+  department: string;
+  supplier: string;
+  retailer?: string;
+  store?: string;
+  productNumber?: string;
+  sourceUrl?: string;
+  price: number | null;
+  priceConfidence: 'verified' | 'estimate' | 'unknown';
+  priceVerifiedAt?: string | null;
+  availability: 'in-stock' | 'limited' | 'unknown' | 'unavailable';
+  availabilityCheckedAt?: string | null;
+  /** package count: number of sellable units per package */
+  packQty: number;
+  packLabel?: string;
+  unit: string;
+  /** sheet / linear specs */
+  material?: SheetMaterial | LinearMaterial;
+  thickness?: number;
+  nominal?: string;
+  width?: number;
+  length?: number;
+  actualWidth?: number;
+  actualLength?: number;
+  nominalWidth?: number;
+  nominalLength?: number;
+  /** hardware / coverage metadata */
+  coverageSqFt?: number;
+  weightLb?: number;
+  capacityLb?: number;
+  casterHeightIn?: number;
+  wheelDiameterIn?: number;
+  substitutionGroup?: string;
+  grade?: string;
+  treatment?: string;
+  exposure?: string;
+  notes?: string;
+  source?: 'sample' | 'imported' | 'edited';
+  variantOf?: string;
+}
+
+export interface ToolCatalogItem {
+  id: string;
+  name: string;
+  capability: string;
+  typicalUse: string;
+  ownedByDefault?: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Component generator output (local coordinates, centred X/Z at footprint centre)
+// ---------------------------------------------------------------------------
+
+export interface LocalSolid {
+  id: string;
+  name: string;
+  role:
+    | 'structure'
+    | 'top'
+    | 'frame'
+    | 'panel'
+    | 'sheathing'
+    | 'stud'
+    | 'plate'
+    | 'joist'
+    | 'skid'
+    | 'rafter'
+    | 'roof'
+    | 'gable'
+    | 'floor'
+    | 'front'
+    | 'side'
+    | 'back'
+    | 'shelf'
+    | 'drawer'
+    | 'door'
+    | 'lid'
+    | 'caster'
+    | 'bin'
+    | 'soil'
+    | 'gravel'
+    | 'vent'
+    | 'cleat'
+    | 'countertop'
+    | 'trim'
+    | 'decor';
+  shape: 'box' | 'cylinder' | 'gable';
+  center: Vec3;
+  size: Vec3; // [widthX, heightY, depthZ]
+  rotX?: number;
+  rotY?: number;
+  rotZ?: number;
+  color?: string;
+  materialId?: string;
+  densityLbIn3?: number;
+  weightLb?: number;
+  opacity?: number;
+  /** local part ids represented by this solid */
+  partIds?: string[];
+  /** visual-only solids are rendered but excluded from collision and bounds checks */
+  visualOnly?: boolean;
+  /** excluded from solid collision (permitted contact / internal interface) */
+  permitContact?: boolean;
+}
+
+export interface LocalBox {
+  center: Vec3;
+  size: Vec3;
+}
+
+export interface LocalMotion {
+  id: string;
+  kind: 'drawer' | 'door' | 'lid' | 'container' | 'caster' | 'access' | 'slide';
+  name: string;
+  description: string;
+  travelIn?: number;
+  angleDeg?: number;
+  /** local AABBs for the full swept / required clearance volume */
+  envelopes: LocalBox[];
+}
+
+export type CutClass =
+  | 'none'
+  | 'crosscut'
+  | 'rip'
+  | 'diagonal'
+  | 'notch'
+  | 'hole'
+  | 'opening-cutout';
+
+export interface LocalPart {
+  id: string;
+  description: string;
+  qty: number;
+  stock:
+    | {
+        kind: 'sheet';
+        material: SheetMaterial;
+        thickness: number;
+        width: number;
+        length: number;
+      }
+    | {
+        kind: 'linear';
+        material: LinearMaterial;
+        nominal: string;
+        thickness: number;
+        width: number;
+        length: number;
+      };
+  purchaseKey: string;
+  canRotate?: boolean;
+  grain?: 'length' | 'width' | 'none';
+  /** declared cutting operations needed to make this part from its stock item */
+  cutOps?: CutClass[];
+  /** optional notes such as triangle cut from rectangular blank */
+  note?: string;
+  /** installation step this part belongs to */
+  installStepId?: string;
+  /** hard to cut (e.g. needs table saw) */
+  requiresTools?: string[];
+  /** solid geometry ids this part shows up in (local visual ids) */
+  solidIds?: string[];
+  /** part spans an opening from this panel; linked cutout op */
+  sourcedFromPanel?: boolean;
+}
+
+export interface LocalItemReq {
+  id: string;
+  itemKey: string;
+  qty: number;
+  description: string;
+  moduleId?: string;
+  /** 'each' | 'pair' | 'set' | 'bag' | 'bundle' | 'roll' | 'box' | 'tube' */
+  purpose?: string;
+}
+
+export interface LocalCheck {
+  code: string;
+  severity: Severity;
+  category: IssueCategory;
+  title: string;
+  message: string;
+  data?: Record<string, string | number | boolean | null>;
+}
+
+// ---------------------------------------------------------------------------
+// Engineering / validation models emitted by generators
+// ---------------------------------------------------------------------------
+
+export interface WorkSurfaceModel {
+  kind: 'work-surface';
+  id: string;
+  name: string;
+  spanIn: number; // support span
+  depthIn: number; // section width perpendicular to span
+  thicknessIn: number;
+  material: 'plywood' | 'mdf' | 'osb' | 'lumber' | 'cedar';
+  loadLb: number;
+  pointLoad: boolean;
+  limitDivisor: number;
+  warningDivisor?: number;
+  ergonomic?: boolean;
+  heightIn?: number;
+  depthInReach?: number;
+  kneeProvided?: boolean;
+  kneeWidthIn?: number;
+  kneeHeightIn?: number;
+  label?: string;
+}
+
+export interface ShelfModel {
+  kind: 'shelf';
+  id: string;
+  name: string;
+  spanIn: number;
+  depthIn: number;
+  thicknessIn: number;
+  material: 'plywood' | 'mdf' | 'osb' | 'lumber' | 'cedar';
+  loadLb: number;
+  limitDivisor: number;
+}
+
+export interface CasterModel {
+  kind: 'casters';
+  id: string;
+  name: string;
+  casterKey: string; // catalog itemKey requested
+  count: number;
+  selfWeightLb: number;
+  liveLoadLb: number;
+  dynamicFactor: number;
+}
+
+export interface DrawerModel {
+  kind: 'drawer-slides';
+  id: string;
+  name: string;
+  slideKey: string;
+  count: number;
+  loadLb: number;
+  safetyFactor: number;
+}
+
+export interface RoofRafterModel {
+  kind: 'roof-rafters';
+  id: string;
+  name: string;
+  horizontalSpanIn: number;
+  pitchRisePerRun: number;
+  spacingIn: number;
+  nominal: string;
+  liveLoadPsf: number;
+  deadLoadPsf: number;
+  limitDivisor: number;
+}
+
+export interface FloorJoistModel {
+  kind: 'floor-joists';
+  id: string;
+  name: string;
+  spanIn: number;
+  spacingIn: number;
+  nominal: string;
+  liveLoadPsf: number;
+  deadLoadPsf: number;
+  limitDivisor: number;
+}
+
+export interface BearingModel {
+  kind: 'bearing';
+  id: string;
+  name: string;
+  weightLb: number;
+  footprintSqFt: number;
+  /** optional explicit limit, otherwise project.loads.maxBearingPsf */
+  limitPsf?: number;
+  note?: string;
+}
+
+export interface WallMountModel {
+  kind: 'wall-mount';
+  id: string;
+  name: string;
+  weightLb: number;
+  fastenerCount: number;
+  capacityEachLb: number;
+  anchored: boolean;
+  safetyFactor: number;
+  note?: string;
+}
+
+export interface AntiTipModel {
+  kind: 'antitip';
+  id: string;
+  name: string;
+  required: boolean;
+  anchored: boolean;
+  heightIn: number;
+  depthIn: number;
+}
+
+export interface DoorAccessModel {
+  kind: 'door-access';
+  id: string;
+  name: string;
+  clearWidthIn: number;
+  clearHeightIn: number;
+  minWidthIn: number;
+  minHeightIn: number;
+}
+
+export interface PanelCoverageModel {
+  kind: 'panel-coverage';
+  id: string;
+  name: string;
+  layer: 'floor' | 'wall' | 'roof' | 'gable';
+  requiredWidthIn: number;
+  requiredHeightIn: number;
+  panelWidthIn: number;
+  panelLengthIn: number;
+  panelCount: number;
+  /** width of a final ripped filler strip, if one is used (edge coverage allowance) */
+  fillerWidthIn?: number;
+  seamGapIn: number;
+  cornerOverlapIn: number;
+  /** 'horizontal' | 'vertical' | 'mixed' */
+  orientation: 'horizontal' | 'vertical' | 'mixed';
+  backedEdges: boolean;
+}
+
+export interface TransportModel {
+  kind: 'transport';
+  id: string;
+  name: string;
+  widthIn: number;
+  depthIn: number;
+  heightIn: number;
+  doorwayWidthIn: number;
+  doorwayHeightIn: number;
+  note?: string;
+}
+
+export interface InfoModel {
+  kind: 'info';
+  id: string;
+  code: string;
+  severity: Severity;
+  category: IssueCategory;
+  title: string;
+  message: string;
+  data?: Record<string, string | number | boolean | null>;
+}
+
+export type Model =
+  | WorkSurfaceModel
+  | ShelfModel
+  | CasterModel
+  | DrawerModel
+  | RoofRafterModel
+  | FloorJoistModel
+  | BearingModel
+  | WallMountModel
+  | AntiTipModel
+  | DoorAccessModel
+  | PanelCoverageModel
+  | TransportModel
+  | InfoModel;
+
+export interface BuildStep {
+  id: string;
+  title: string;
+  instruction: string;
+  tools: string[];
+  hardware: string[];
+  partIds: string[]; // local part ids
+  checkMeasurement?: string;
+  dependsOn?: string[];
+  reviewPoint?: boolean;
+  temporarySupport?: string;
+  caution?: string;
+}
+
+export interface BuildResult {
+  solids: LocalSolid[];
+  motions: LocalMotion[];
+  parts: LocalPart[];
+  items: LocalItemReq[];
+  models: Model[];
+  steps: BuildStep[];
+  checks: LocalCheck[];
+  /** overall footprint hint in local coordinates (centred on origin), including motion if desired */
+  meta?: Record<string, unknown>;
+}
+
+// ---------------------------------------------------------------------------
+// Evaluated scene
+// ---------------------------------------------------------------------------
+
+export interface Solid {
+  id: string;
+  componentId: string;
+  componentName: string;
+  rootNodeId: string;
+  name: string;
+  role: LocalSolid['role'];
+  shape: LocalSolid['shape'];
+  center: Vec3;
+  size: Vec3;
+  rotX: number;
+  rotY: number;
+  rotZ: number;
+  color: string;
+  materialId?: string;
+  opacity: number;
+  weightLb: number;
+  partIds: string[]; // full part ids
+  visualOnly: boolean;
+  permitContact: boolean;
+  layer?: string;
+}
+
+export interface Motion {
+  id: string;
+  componentId: string;
+  componentName: string;
+  rootNodeId: string;
+  kind: LocalMotion['kind'];
+  name: string;
+  fullName: string;
+  description: string;
+  travelIn?: number;
+  angleDeg?: number;
+  envelopes: Array<{ center: Vec3; size: Vec3; rotY: number }>;
+}
+
+export interface PartReq extends Omit<LocalPart, 'id' | 'installStepId'> {
+  id: string; // `${componentId}:${localId}`
+  localId: string;
+  componentId: string;
+  componentName: string;
+  rootNodeId: string;
+  installStepId?: string; // full step id
+}
+
+export interface ItemReq extends LocalItemReq {
+  id: string;
+  componentId: string;
+  componentName: string;
+  rootNodeId: string;
+}
+
+export interface StepReq extends BuildStep {
+  id: string;
+  localId: string;
+  componentId: string;
+  componentName: string;
+  rootNodeId: string;
+  partIds: string[];
+  hardwareItemKeys: string[];
+}
+
+type EvaluateModel<T> = T extends Model ? T & { componentId: string; componentName: string; rootNodeId: string; fullId: string } : never;
+export type EvaluatedModel = EvaluateModel<Model>;
+
+export interface NodeSummary {
+  rootNodeId: string;
+  componentId: string;
+  componentName: string;
+  type: string;
+  kind: 'component' | 'assembly';
+  isAssemblyChild: boolean;
+  bounds: { min: Vec3; max: Vec3 };
+  weightLb: number;
+  solidCount: number;
+  motionCount: number;
+}
+
+export interface Scene {
+  solids: Solid[];
+  motions: Motion[];
+  parts: PartReq[];
+  items: ItemReq[];
+  steps: StepReq[];
+  models: EvaluatedModel[];
+  nodeSummaries: NodeSummary[];
+  generatorChecks: Array<LocalCheck & { componentId: string; componentName: string; rootNodeId: string }>;
+  existingSolids: Solid[];
+  bounds: { min: Vec3; max: Vec3 } | null;
+  errors: Array<{ nodeId?: string; message: string }>;
+}
+
+// ---------------------------------------------------------------------------
+// Validation, stock allocation, analysis
+// ---------------------------------------------------------------------------
+
+export interface ValidationIssue {
+  id: string;
+  code: string;
+  severity: Severity;
+  category: IssueCategory;
+  title: string;
+  message: string;
+  nodeId?: string;
+  componentId?: string;
+  rootNodeId?: string;
+  motionId?: string;
+  objectId?: string;
+  ruleId?: string;
+  data?: Record<string, string | number | boolean | null>;
+}
+
+export type StatusState = 'pass' | 'warn' | 'fail' | 'unresolved' | 'na';
+
+export interface StatusItem {
+  id:
+    | 'geometry'
+    | 'stock'
+    | 'shopping'
+    | 'availability'
+    | 'structural'
+    | 'code'
+    | 'tools';
+  label: string;
+  state: StatusState;
+  summary: string;
+  details: string[];
+}
+
+export interface SheetPlacement {
+  itemId: string; // expanded cut unit id, e.g. `${partId}#1`
+  partId: string;
+  label: string;
+  componentName: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  rotated: boolean;
+  cutOps: CutClass[];
+}
+
+export interface LinearCut {
+  itemId: string;
+  partId: string;
+  label: string;
+  componentName: string;
+  length: number;
+}
+
+export interface CutBin {
+  id: string;
+  source: 'inventory' | 'purchase';
+  inventoryId?: string;
+  purchaseKey?: string;
+  label: string;
+  kind: 'sheet' | 'linear';
+  material: string;
+  thickness?: number;
+  nominal?: string;
+  width: number;
+  length: number;
+  placements: SheetPlacement[];
+  cuts: LinearCut[];
+  usedArea: number;
+  totalArea: number;
+  yieldPct: number;
+  leftoverLength?: number;
+  leftoverRemarks?: string;
+  actualWidth?: number;
+  actualLength?: number;
+}
+
+export interface CutListRow {
+  partId: string;
+  componentName: string;
+  description: string;
+  kind: 'sheet' | 'linear';
+  material: string;
+  thickness?: number;
+  nominal?: string;
+  width: number;
+  length: number;
+  qty: number;
+  cutOps: CutClass[];
+  purchaseKey: string;
+  fromStock: number;
+  fromPurchase: number;
+  bins: string[];
+  note?: string;
+}
+
+export interface PurchaseLine {
+  itemKey: string;
+  requestedKey: string;
+  catalogKey: string;
+  name: string;
+  kind: 'sheet' | 'linear' | 'item';
+  department: string;
+  supplier: string;
+  sourceUrl?: string;
+  productNumber?: string;
+  store?: string;
+  packQty: number;
+  packLabel?: string;
+  unit: string;
+  qtyNeeded: number;
+  stockUsed: number;
+  shortfall: number;
+  packsToBuy: number;
+  unitsBought: number;
+  unitPrice: number | null;
+  extended: number | null;
+  priceConfidence: string;
+  priceVerifiedAt?: string | null;
+  availability: string;
+  availabilityCheckedAt?: string | null;
+  substitution?: { requestedKey: string; catalogKey: string; requestedName: string };
+  suppliedParts: Array<{ partId: string; label: string; qty: number }>;
+  moduleNames: string[];
+  notes?: string[];
+}
+
+export interface StockUsageLine {
+  inventoryId: string;
+  name: string;
+  kind: 'sheet' | 'linear' | 'item';
+  unit: string;
+  usedQty: number;
+  beforeQty: number;
+  afterQty: number;
+  unitValue: number;
+  valueUsed: number;
+  usedBy: Array<{ partId?: string; itemKey?: string; label: string; qty: number }>;
+}
+
+export interface InventoryPlan {
+  sheetBins: CutBin[];
+  linearBins: CutBin[];
+  cutList: CutListRow[];
+  purchases: PurchaseLine[];
+  stockUsage: StockUsageLine[];
+  inventoryRemaining: Record<string, number>;
+  unmakeable: Array<{ partId: string; description: string; reason: string }>;
+  itemRequirements: Array<{
+    itemKey: string;
+    name: string;
+    qtyNeeded: number;
+    stockUsed: number;
+    buyQty: number;
+    unit: string;
+    moduleNames: string[];
+    suppliedParts: string[];
+  }>;
+  totals: {
+    purchaseSubtotal: number;
+    stockValueUsed: number;
+    materialsSubtotal: number;
+    contingency: number;
+    tax: number;
+    grandTotal: number;
+    allNewCost: number;
+    cashSavings: number;
+    budget: number;
+    budgetRemaining: number;
+    sheetYieldPct: number;
+    linearYieldPct: number;
+    partsCount: number;
+    cutCount: number;
+  };
+}
+
+export interface CutExceptionCounts {
+  fullPanelIntact: number;
+  fullPanelWithCutout: number;
+  crosscutSheet: number;
+  ripSheet: number;
+  diagonalSheet: number;
+  notchSheet: number;
+  holeSheet: number;
+  linearCuts: number;
+  totalFieldSheetCuts: number;
+  partsRequiringRip: string[];
+  partsRequiringSheetCut: string[];
+  partsRequiringOutsource: string[];
+  byPart: Array<{
+    partId: string;
+    label: string;
+    qty: number;
+    cutOps: CutClass[];
+    requiresRip: boolean;
+    requiresSheetCut: boolean;
+  }>;
+}
+
+export interface ShedCandidateSummary {
+  id: string;
+  label: string;
+  widthIn: number;
+  depthIn: number;
+  wallHeightIn: number;
+  roofStyle: 'gable' | 'shed';
+  pitch: number;
+  floorAreaSqFt: number;
+  source: 'framed' | 'slab';
+  feasible: boolean;
+  hardViolations: string[];
+  softViolations: string[];
+  score: { fieldCuts: number; purchaseCost: number; usableAreaSqFt: number; sheetSheets: number; sheetRips: number; outsourcedCuts?: number };
+  cutExceptions: CutExceptionCounts;
+  notes: string[];
+  params: Record<string, unknown>;
+  floorSystem?: string;
+  roofSystem?: string;
+  ranked?: number;
+}
+
+export interface ShedSearchResult {
+  constraints: ShedDesignConstraints;
+  status: 'feasible' | 'infeasible' | 'partial';
+  message: string;
+  bounds: { footprints: number; wallHeights: number; roofStyles: number; maxCandidates: number };
+  evaluated: number;
+  rejected: Array<{ label: string; reasons: string[] }>;
+  candidates: ShedCandidateSummary[];
+  feasibleRankings: {
+    fewestFieldCuts?: string;
+    lowestPurchaseCost?: string;
+    greatestUsableArea?: string;
+  };
+  relaxations: Array<{ change: string; description: string; wouldAllow: string[]; quantified: string }>;
+  searchMode: 'enumerated' | 'bounded-pruned';
+  optimalityClaim: string;
+}
+
+export interface DiffSummary {
+  fromRevision?: number;
+  toRevision: number;
+  geometry: string[];
+  cost: string[];
+  cuts: string[];
+  tools: string[];
+  checks: string[];
+  constraints: string[];
+}
+
+export interface Analysis {
+  projectId: string;
+  revisionNumber: number;
+  generatedAt: string;
+  scene: Scene;
+  issues: ValidationIssue[];
+  counts: { errors: number; warnings: number; passes: number; infos: number };
+  statuses: StatusItem[];
+  inventory: InventoryPlan;
+  cutExceptions: CutExceptionCounts;
+  shed?: ShedSearchResult;
+  toolReport: {
+    owned: string[];
+    required: Array<{ toolId: string; reason: string; count: number; owned: boolean; optional?: boolean }>;
+    missing: string[];
+    outsourcedCuts: string[];
+  };
+  totals: {
+    estimatedWeightLb: number;
+    floorAreaSqFt: number;
+    moduleCount: number;
+    partCount: number;
+    sheetCount: number;
+    purchaseSubtotal: number;
+    grandTotal: number;
+    budget: number;
+    budgetRemaining: number;
+    allNewCost: number;
+    cashSavings: number;
+  };
+  deliverables: {
+    canView: boolean;
+    canShop: boolean;
+    engineeringReview: 'not-ready' | 'draft-for-review' | 'reviewed';
+    canConstruct: boolean;
+    headline: string;
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Library
+// ---------------------------------------------------------------------------
+
+export interface LibraryItem {
+  id: ID;
+  name: string;
+  description: string;
+  category: string;
+  tags: string[];
+  sourceProjectId?: string;
+  sourceProjectName?: string;
+  nodes: DesignNode[];
+  dims: { width: number; depth: number; height: number };
+  weightLb: number;
+  createdAt: string;
+}
+
+// ---------------------------------------------------------------------------
+// Workspace state (server persistence)
+// ---------------------------------------------------------------------------
+
+export interface Revision {
+  id: ID;
+  projectId: ID;
+  revisionNumber: number;
+  createdAt: string;
+  label: string;
+  snapshot: Project; // project without history embedded
+  summary: string[];
+  analysisSummary?: {
+    errors: number;
+    warnings: number;
+    purchaseSubtotal: number;
+    grandTotal: number;
+    sheetCuts: number;
+    sheetRips: number;
+  };
+}
+
+export interface ProviderConfig {
+  provider: 'deepseek' | 'openai-compatible';
+  baseUrl: string;
+  model: string;
+  maxOutputTokens: number;
+  temperature: number;
+  enabled: boolean;
+}
+
+export interface ChatMessage {
+  id: ID;
+  projectId?: ID;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  createdAt: string;
+  mode?: 'local-parser' | 'provider';
+  toolTrace?: Array<{ tool: string; ok: boolean; summary: string }>;
+  error?: boolean;
+}
+
+export interface WorkspaceState {
+  schemaVersion: 1;
+  projects: Project[];
+  inventory: InventoryItem[];
+  library: LibraryItem[];
+  catalog: PurchaseCatalogItem[];
+  revisions: Revision[];
+  /** undone revisions available for redo (workspace-level stack) */
+  redo?: Array<{ projectId: ID; revision: Revision }>;
+  chat: ChatMessage[];
+  provider: ProviderConfig;
+  activeProjectId?: string;
+  updatedAt: string;
+}

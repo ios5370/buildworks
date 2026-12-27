@@ -1,0 +1,284 @@
+import type { LocalBox, Solid, Vec3 } from './types';
+import { degToRad } from './units';
+
+export interface Transform {
+  dx: number;
+  dy: number;
+  dz: number;
+  rotY: number; // degrees
+}
+
+export const IDENTITY_XF: Transform = { dx: 0, dy: 0, dz: 0, rotY: 0 };
+
+/** Rotate a point about Y using the Three.js convention. */
+export function rotateY(p: Vec3, deg: number, out: Vec3 = [0, 0, 0]): Vec3 {
+  const a = degToRad(deg);
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  out[0] = p[0] * c + p[2] * s;
+  out[1] = p[1];
+  out[2] = -p[0] * s + p[2] * c;
+  return out;
+}
+
+/** Three.js Euler order YXZ: R = Ry * Rx * Rz (local Z roll first, then X, then Y yaw). */
+export function rotateYXZ(p: Vec3, rotX: number, rotY: number, rotZ: number): Vec3 {
+  const ax = degToRad(rotX);
+  const ay = degToRad(rotY);
+  const az = degToRad(rotZ);
+  let [x, y, z] = p;
+  // Z
+  if (az !== 0) {
+    const c = Math.cos(az);
+    const s = Math.sin(az);
+    const nx = x * c - y * s;
+    const ny = x * s + y * c;
+    x = nx;
+    y = ny;
+  }
+  // X
+  if (ax !== 0) {
+    const c = Math.cos(ax);
+    const s = Math.sin(ax);
+    const ny = y * c - z * s;
+    const nz = y * s + z * c;
+    y = ny;
+    z = nz;
+  }
+  // Y
+  if (ay !== 0) {
+    const c = Math.cos(ay);
+    const s = Math.sin(ay);
+    const nx = x * c + z * s;
+    const nz = -x * s + z * c;
+    x = nx;
+    z = nz;
+  }
+  return [x, y, z];
+}
+
+export function applyTransform(xf: Transform, p: Vec3): Vec3 {
+  const r = rotateY(p, xf.rotY);
+  return [r[0] + xf.dx, r[1] + xf.dy, r[2] + xf.dz];
+}
+
+export function composeTransform(parent: Transform, child: { x: number; y: number; z: number; rotY: number }): Transform {
+  const r = rotateY([child.x, child.y, child.z], parent.rotY);
+  return {
+    dx: r[0] + parent.dx,
+    dy: r[1] + parent.dy,
+    dz: r[2] + parent.dz,
+    rotY: parent.rotY + child.rotY,
+  };
+}
+
+export function transformLocalBox(xf: Transform, box: LocalBox): { center: Vec3; size: Vec3; rotY: number } {
+  const c = applyTransform(xf, box.center);
+  return { center: c, size: [...box.size] as Vec3, rotY: xf.rotY };
+}
+
+export interface AABB {
+  min: Vec3;
+  max: Vec3;
+}
+
+const CORNER_SIGNS: Array<[number, number, number]> = [
+  [-1, -1, -1],
+  [1, -1, -1],
+  [-1, 1, -1],
+  [1, 1, -1],
+  [-1, -1, 1],
+  [1, -1, 1],
+  [-1, 1, 1],
+  [1, 1, 1],
+];
+
+export function solidCorners(s: {
+  center: Vec3;
+  size: Vec3;
+  rotX?: number;
+  rotY?: number;
+  rotZ?: number;
+}): Vec3[] {
+  const [cx, cy, cz] = s.center;
+  const [hx, hy, hz] = [s.size[0] / 2, s.size[1] / 2, s.size[2] / 2];
+  const rotX = s.rotX ?? 0;
+  const rotY = s.rotY ?? 0;
+  const rotZ = s.rotZ ?? 0;
+  return CORNER_SIGNS.map(([sx, sy, sz]) => {
+    const r = rotX === 0 && rotZ === 0 ? rotateY([sx * hx, sy * hy, sz * hz], rotY) : rotateYXZ([sx * hx, sy * hy, sz * hz], rotX, rotY, rotZ);
+    return [cx + r[0], cy + r[1], cz + r[2]] as Vec3;
+  });
+}
+
+export function solidAABB(s: {
+  center: Vec3;
+  size: Vec3;
+  rotX?: number;
+  rotY?: number;
+  rotZ?: number;
+}): AABB {
+  if (!s.rotX && !s.rotZ) {
+    // Fast exact path for yaw-only boxes.
+    const a = degToRad(s.rotY ?? 0);
+    const c = Math.abs(Math.cos(a));
+    const sn = Math.abs(Math.sin(a));
+    const hx = s.size[0] / 2;
+    const hy = s.size[1] / 2;
+    const hz = s.size[2] / 2;
+    const ex = hx * c + hz * sn;
+    const ez = hx * sn + hz * c;
+    return {
+      min: [s.center[0] - ex, s.center[1] - hy, s.center[2] - ez],
+      max: [s.center[0] + ex, s.center[1] + hy, s.center[2] + ez],
+    };
+  }
+  const pts = solidCorners(s);
+  const min: Vec3 = [Infinity, Infinity, Infinity];
+  const max: Vec3 = [-Infinity, -Infinity, -Infinity];
+  for (const p of pts) {
+    for (let i = 0; i < 3; i++) {
+      if (p[i] < min[i]) min[i] = p[i];
+      if (p[i] > max[i]) max[i] = p[i];
+    }
+  }
+  return { min, max };
+}
+
+export function mergeAABBs(boxes: AABB[]): AABB | null {
+  if (!boxes.length) return null;
+  const min: Vec3 = [Infinity, Infinity, Infinity];
+  const max: Vec3 = [-Infinity, -Infinity, -Infinity];
+  for (const b of boxes) {
+    for (let i = 0; i < 3; i++) {
+      min[i] = Math.min(min[i], b.min[i]);
+      max[i] = Math.max(max[i], b.max[i]);
+    }
+  }
+  return { min, max };
+}
+
+export function aabbOverlap(a: AABB, b: AABB, eps = 1e-6): { overlaps: boolean; depth: number } {
+  let depth = Infinity;
+  for (let i = 0; i < 3; i++) {
+    const o = Math.min(a.max[i], b.max[i]) - Math.max(a.min[i], b.min[i]);
+    if (o <= eps) return { overlaps: false, depth: 0 };
+    depth = Math.min(depth, o);
+  }
+  return { overlaps: true, depth };
+}
+
+export interface OBBInput {
+  center: Vec3;
+  size: Vec3;
+  rotX?: number;
+  rotY?: number;
+  rotZ?: number;
+}
+
+/**
+ * Overlap test with penetration depth.
+ * Yaw-only boxes use exact 2D separating-axis test plus Y interval.
+ * Boxes with pitch/roll (roof slabs) fall back to conservative world AABBs.
+ */
+export function obbOverlap(a: OBBInput, b: OBBInput, eps = 0.02): { overlaps: boolean; depth: number } {
+  const aax = solidAABB(a);
+  const bax = solidAABB(b);
+  const quick = aabbOverlap(aax, bax, eps);
+  if (!quick.overlaps) return { overlaps: false, depth: 0 };
+  const aFlat = !a.rotX && !a.rotZ;
+  const bFlat = !b.rotX && !b.rotZ;
+  if (!aFlat || !bFlat) return quick;
+
+  // Y interval
+  const ay0 = a.center[1] - a.size[1] / 2;
+  const ay1 = a.center[1] + a.size[1] / 2;
+  const by0 = b.center[1] - b.size[1] / 2;
+  const by1 = b.center[1] + b.size[1] / 2;
+  const dy = Math.min(ay1, by1) - Math.max(ay0, by0);
+  if (dy <= eps) return { overlaps: false, depth: 0 };
+
+  const aa = degToRad(a.rotY ?? 0);
+  const ba = degToRad(b.rotY ?? 0);
+  const axes: Array<[number, number]> = [
+    [Math.cos(aa), -Math.sin(aa)],
+    [Math.sin(aa), Math.cos(aa)],
+    [Math.cos(ba), -Math.sin(ba)],
+    [Math.sin(ba), Math.cos(ba)],
+  ];
+  const dx = b.center[0] - a.center[0];
+  const dz = b.center[2] - a.center[2];
+  const ahx = a.size[0] / 2;
+  const ahz = a.size[2] / 2;
+  const bhx = b.size[0] / 2;
+  const bhz = b.size[2] / 2;
+  let minOverlap = Infinity;
+  for (const [ux, uz] of axes) {
+    const ra = Math.abs(ahx * (axes[0][0] * ux + axes[0][1] * uz)) + Math.abs(ahz * (axes[1][0] * ux + axes[1][1] * uz));
+    const rb = Math.abs(bhx * (axes[2][0] * ux + axes[2][1] * uz)) + Math.abs(bhz * (axes[3][0] * ux + axes[3][1] * uz));
+    const dist = Math.abs(dx * ux + dz * uz);
+    const overlap = ra + rb - dist;
+    if (overlap <= eps) return { overlaps: false, depth: 0 };
+    if (overlap < minOverlap) minOverlap = overlap;
+  }
+  return { overlaps: true, depth: Math.min(dy, minOverlap) };
+}
+
+export function boxCorners2D(center: Vec3, size: Vec3, rotY: number, y: number): Array<[number, number]> {
+  const a = degToRad(rotY);
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const hx = size[0] / 2;
+  const hz = size[2] / 2;
+  return [
+    [-hx, -hz],
+    [hx, -hz],
+    [hx, hz],
+    [-hx, hz],
+  ].map(([lx, lz]) => [center[0] + lx * c + lz * s, y + (-lx * s + lz * c)] as [number, number]);
+}
+
+/** Does a solid (yaw only) fit inside the room? Returns the worst overshoot in inches. */
+export function boundsOvershoot(
+  box: OBBInput,
+  space: { width: number; depth: number; height: number },
+  eps = 0.05,
+): { inside: boolean; overshoot: number; sides: string[] } {
+  const a = solidAABB(box);
+  const sides: string[] = [];
+  let over = 0;
+  const add = (amount: number, side: string) => {
+    if (amount > eps) {
+      sides.push(side);
+      over = Math.max(over, amount);
+    }
+  };
+  add(-a.min[0], 'left wall');
+  add(a.max[0] - space.width, 'right wall');
+  add(-a.min[2], 'front edge');
+  add(a.max[2] - space.depth, 'back wall');
+  add(-a.min[1], 'floor');
+  add(a.max[1] - space.height, 'ceiling');
+  return { inside: sides.length === 0, overshoot: over, sides };
+}
+
+export function pointDistance2D(a: [number, number], b: [number, number]): number {
+  return Math.hypot(a[0] - b[0], a[1] - b[1]);
+}
+
+/** Ray-casting point-in-polygon, used by the SVG plan view hit testing. */
+export function pointInPolygon(pt: [number, number], poly: Array<[number, number]>): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    const intersect = yi > pt[1] !== yj > pt[1] && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi + 1e-12) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+/** True if two planar rectangles overlap when one is axis-aligned in room space. */
+export function solidPlanPolygon(s: Solid): Array<[number, number]> {
+  return boxCorners2D(s.center, s.size, s.rotY, s.center[2]).map(([x, z]) => [x, z] as [number, number]);
+}

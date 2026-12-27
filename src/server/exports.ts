@@ -1,0 +1,78 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import JSZip from 'jszip';
+import type { Analysis, Project } from '../engine/types';
+import { buildObj, buildPrintHtml, buildProjectJson, buildReportMarkdown, cutListCsv, cutMapCsv, shoppingChecklistMarkdown, shoppingCsv } from '../engine/reports';
+import { renderCutMapsSvg, renderDrawingsHtml, renderPlanSvg } from '../engine/drawings';
+import { buildPortableChecklistHtml, shoppingFingerprint } from '../engine/portableChecklist';
+
+export interface ExportBundleResult {
+  folder: string;
+  zip: string;
+  path: string;
+  files: string[];
+  sizeBytes: number;
+  revisionNumber: number;
+  generatedAt: string;
+}
+
+export function safeExportName(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'project';
+}
+
+export function exportStamp(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+
+/** Write a complete revision-stamped export folder and ZIP using one consistent analysis. */
+export async function createExportBundle(project: Project, analysis: Analysis, exportsDir: string, opts: { folderName?: string } = {}): Promise<ExportBundleResult> {
+  fs.mkdirSync(exportsDir, { recursive: true });
+  const folder = opts.folderName ?? `${safeExportName(project.name)}-r${project.revisionNumber}-${exportStamp()}`;
+  const dir = path.join(exportsDir, folder);
+  fs.mkdirSync(dir, { recursive: true });
+  const files: Record<string, string> = {
+    'project.json': buildProjectJson(project, analysis),
+    'analysis.json': JSON.stringify(analysis, null, 2),
+    'report.md': buildReportMarkdown(project, analysis),
+    'shopping-checklist.md': shoppingChecklistMarkdown(project, analysis),
+    'shopping-checklist.html': buildPortableChecklistHtml(project, analysis, { frozen: true, frozenAt: new Date().toISOString(), fingerprint: shoppingFingerprint(project, analysis) }),
+    'cutlist.csv': '\uFEFF' + cutListCsv(analysis),
+    'shopping.csv': '\uFEFF' + shoppingCsv(project, analysis),
+    'cut-map.csv': '\uFEFF' + cutMapCsv(analysis),
+    'model.obj': buildObj(project, analysis),
+    'drawings.html': renderDrawingsHtml(project, analysis),
+    'cut-maps.svg': renderCutMapsSvg(project, analysis),
+    'plan.svg': renderPlanSvg(project, analysis, { width: 1200 }),
+    'print.html': buildPrintHtml(project, analysis),
+    'README.txt': [
+      `BuildWorks export — ${project.name} — revision ${project.revisionNumber}`,
+      `Generated: ${new Date().toISOString()}`,
+      'Status: DRAFT — not construction-ready. Local jurisdiction/site review and qualified engineering review remain unresolved.',
+      '',
+      'Contents:',
+      '  project.json            editable, versioned project + analysis digest',
+      '  analysis.json           full computed analysis (geometry, checks, stock plan)',
+      '  report.md               complete draft report (assumptions, checks, solver, sources)',
+      '  shopping-checklist.md   printable one-trip checklist grouped by department',
+      '  shopping-checklist.html portable offline phone/print checklist with tick export for reconciliation',
+      '  cutlist.csv             all parts with source stock, cut ops and stock/buy split',
+      '  shopping.csv            itemized editable shopping lines with links and check states',
+      '  cut-map.csv             every cut unit placed on a stock sheet/board with coordinates',
+      '  drawings.html           dimensioned plan, four elevations and cut maps with scale bars',
+      '  print.html              drawing set with Print / Save PDF button',
+      '  cut-maps.svg / plan.svg vector assets',
+      '  model.obj               lightweight 3D geometry (box approximation, inches, Y-up)',
+      '',
+      'Caveats: prices are sample estimates unless the catalog marks them verified; live store stock is not queried.',
+      'The key-free local parser is not an AI model. See report.md for limitations, sources and unresolved review items.',
+    ].join('\r\n'),
+  };
+  for (const [name, content] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), content, 'utf8');
+  const zip = new JSZip();
+  for (const [name, content] of Object.entries(files)) zip.file(`${folder}/${name}`, content);
+  const zipBuf = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+  const zipName = `${folder}.zip`;
+  fs.writeFileSync(path.join(exportsDir, zipName), zipBuf);
+  return { folder, zip: zipName, path: dir, files: Object.keys(files), sizeBytes: zipBuf.length, revisionNumber: project.revisionNumber, generatedAt: new Date().toISOString() };
+}

@@ -1,0 +1,676 @@
+import express, { type NextFunction, type Request, type Response } from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import net from 'node:net';
+import { spawn } from 'node:child_process';
+import type { Analysis, LibraryItem, Project, PurchaseCatalogItem } from '../engine/types';
+import { analyzeProject } from '../engine/analyze';
+import { applyOperations, OperationError, type Operation } from '../engine/operations';
+import { createProjectFromBlueprint } from '../engine/templates';
+import { createLibrarySnapshot } from '../engine/library';
+import { buildPrintHtml, buildReportMarkdown, cutListCsv, cutMapCsv, shoppingChecklistMarkdown, shoppingCsv, buildObj } from '../engine/reports';
+import { renderCutMapsSvg, renderDrawingsHtml, renderPlanSvg } from '../engine/drawings';
+import { diffStates } from '../engine/diff';
+import { createExportBundle } from './exports';
+import { buildPortableChecklistHtml, shoppingFingerprint } from '../engine/portableChecklist';
+import { Store } from './store';
+import { handleChatMessage } from './chat';
+import { providerStatus, testProviderConnection } from './provider';
+
+const APP_VERSION = '1.0.0';
+
+function safeName(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'project';
+}
+
+function stamp(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+
+export function createApp(store: Store) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '8mb' }));
+
+  // Loopback/origin protections: only same-origin browser requests from this loopback app are accepted for mutations.
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+      try {
+        const u = new URL(origin);
+        const host = req.headers.host ?? '';
+        if (!['127.0.0.1', 'localhost', '[::1]', '::1'].includes(u.hostname) || u.host !== host) {
+          res.status(403).json({ error: 'Cross-origin mutation rejected.' });
+          return;
+        }
+      } catch {
+        res.status(403).json({ error: 'Invalid Origin header.' });
+        return;
+      }
+    }
+    next();
+  });
+
+  const inventory = () => store.state.inventory;
+  const catalog = () => store.state.catalog;
+  const analyze = (p: Project): Analysis => analyzeProject(p, inventory(), catalog());
+  const getProjectOr404 = (req: Request, res: Response): Project | undefined => {
+    const p = store.getProject(String(req.params.id));
+    if (!p) {
+      res.status(404).json({ error: 'Project not found.' });
+      return undefined;
+    }
+    return p;
+  };
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, app: 'BuildWorks', version: APP_VERSION, time: new Date().toISOString(), activeProjectId: store.state.activeProjectId, dataFile: store.dataFile });
+  });
+
+  app.get('/api/state', (_req, res) => {
+    res.json({ ...store.state, provider: providerStatus(store.state.provider) });
+  });
+
+  app.get('/api/provider/status', (_req, res) => res.json(providerStatus(store.state.provider)));
+  app.put('/api/provider', (req, res, next) => {
+    try {
+      const body = req.body ?? {};
+      const patch: Record<string, unknown> = {};
+      for (const k of ['provider', 'baseUrl', 'model', 'maxOutputTokens', 'temperature', 'enabled'] as const) {
+        if (k in body) patch[k] = body[k];
+      }
+      if (patch.provider && !['deepseek', 'openai-compatible'].includes(String(patch.provider))) throw new Error('Provider must be "deepseek" or "openai-compatible".');
+      if (patch.baseUrl !== undefined && typeof patch.baseUrl !== 'string') throw new Error('Base URL must be text.');
+      if (patch.model !== undefined && (typeof patch.model !== 'string' || !patch.model.trim())) throw new Error('Model must be non-empty text.');
+      store.setProvider(patch as never);
+      res.json(providerStatus(store.state.provider));
+    } catch (e) {
+      next(e);
+    }
+  });
+  app.post('/api/provider/test', async (_req, res) => {
+    res.json(await testProviderConnection(store.state.provider));
+  });
+
+  app.post('/api/projects', (req, res, next) => {
+    try {
+      const { blueprintId, name, category } = req.body ?? {};
+      if (!blueprintId) throw new Error('blueprintId is required.');
+      const project = createProjectFromBlueprint({ blueprintId: String(blueprintId), name: typeof name === 'string' ? name : undefined, category: typeof category === 'string' ? category : undefined });
+      const stored = store.addNewProject(project, 'Created from blueprint');
+      res.status(201).json({ project: stored, analysis: analyze(stored) });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.put('/api/projects/:id', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      if (p.locked) throw new Error('Project is locked. Unlock it before saving edits.');
+      const nextProject = { ...p, ...(req.body?.project ?? {}), locked: false };
+      const analysis = analyze(nextProject);
+      const committed = store.commitProject(nextProject, { expectedBaseRevision: p.revisionNumber, label: 'Direct save', summary: ['Saved project edits'], analysis });
+      res.json({ project: committed.project, revision: committed.revision, analysis: { ...analysis, revisionNumber: committed.project.revisionNumber } });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.post('/api/projects/:id/activate', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      store.setActiveProject(p.id);
+      res.json({ ok: true, activeProjectId: p.id });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.delete('/api/projects/:id', (req, res, next) => {
+    try {
+      store.deleteProject(String(req.params.id));
+      res.json({ ok: true });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.post('/api/projects/:id/operations', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const ops = req.body?.operations as Operation[];
+      if (!Array.isArray(ops)) throw new Error('operations must be an array.');
+      const baseRev = req.body?.baseRevision !== undefined ? Number(req.body.baseRevision) : p.revisionNumber;
+      const applied = applyOperations(p, ops, { library: store.state.library, catalog: catalog(), inventory: inventory() });
+      const nextAnalysis = analyze(applied.project);
+      const prevAnalysis = analyze(p);
+      const committed = store.commitProject({ ...applied.project, lastChangeSummary: applied.changes }, { expectedBaseRevision: baseRev, label: req.body?.label || 'Structured edit', summary: applied.changes, analysis: nextAnalysis });
+      const finalAnalysis = analyze(committed.project);
+      const diff = diffStates({ project: p, analysis: prevAnalysis }, { project: committed.project, analysis: finalAnalysis });
+      res.json({ project: committed.project, revision: committed.revision, analysis: finalAnalysis, changes: applied.changes, added: applied.added, diff });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.post('/api/projects/:id/undo', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const before = { project: p, analysis: analyze(p) };
+      const result = store.undo(p.id);
+      if (!result.project) {
+        res.status(400).json({ error: result.message });
+        return;
+      }
+      const analysis = analyze(result.project);
+      res.json({ project: result.project, analysis, message: result.message, diff: diffStates(before, { project: result.project, analysis }) });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.post('/api/projects/:id/redo', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const before = { project: p, analysis: analyze(p) };
+      const result = store.redo(p.id);
+      if (!result.project) {
+        res.status(400).json({ error: result.message });
+        return;
+      }
+      const analysis = analyze(result.project);
+      res.json({ project: result.project, analysis, message: result.message, diff: diffStates(before, { project: result.project, analysis }) });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.get('/api/projects/:id/revisions', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const revs = store.listRevisions(p.id).map((r) => ({ id: r.id, revisionNumber: r.revisionNumber, createdAt: r.createdAt, label: r.label, summary: r.summary, analysisSummary: r.analysisSummary, isCurrent: r.revisionNumber === p.revisionNumber }));
+      res.json({ revisions: revs, redo: (store.state.redo ?? []).filter((x) => x.projectId === p.id).map((x) => ({ revisionNumber: x.revision.revisionNumber, label: x.revision.label })) });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.post('/api/projects/:id/revisions/:rev/restore', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const before = { project: p, analysis: analyze(p) };
+      const target = store.listRevisions(p.id).find((r) => r.id === req.params.rev);
+      if (!target) throw new Error('Revision not found.');
+      // Restoring previews validation then commits the new revision.
+      const restoredAnalysis = analyze(target.snapshot);
+      const restored = store.restoreRevision(p.id, String(req.params.rev), { analysis: restoredAnalysis });
+      const analysis = analyze(restored.project);
+      res.json({ project: restored.project, revision: restored.revision, analysis, diff: diffStates(before, { project: restored.project, analysis }) });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.post('/api/projects/:id/fork', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const revId = req.body?.revisionId ? String(req.body.revisionId) : undefined;
+      const target = revId ? store.listRevisions(p.id).find((r) => r.id === revId || String(r.revisionNumber) === revId) : store.listRevisions(p.id).find((r) => r.revisionNumber === p.revisionNumber);
+      if (revId && !target) throw new Error('Revision not found.');
+      const base = target?.snapshot ?? p;
+      const analysis = analyze(base);
+      const fork = store.forkProject(p.id, { name: req.body?.name, revisionId: revId, analysis });
+      const forkAnalysis = analyze(fork.project);
+      res.status(201).json({ project: fork.project, revision: fork.revision, analysis: forkAnalysis, message: `Forked "${p.name}" into "${fork.project.name}".` });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.get('/api/projects/:id/analysis', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      res.json(analyze(p));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.post('/api/projects/:id/chat', async (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const message = String(req.body?.message ?? '');
+      const result = await handleChatMessage(store, p.id, message);
+      res.json(result);
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.post('/api/chat', async (req, res, next) => {
+    try {
+      const result = await handleChatMessage(store, req.body?.projectId ? String(req.body.projectId) : undefined, String(req.body?.message ?? ''));
+      res.json(result);
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.delete('/api/projects/:id/chat', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      store.clearChat(p.id);
+      res.json({ ok: true });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  // Library
+  app.post('/api/projects/:id/library', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const nodeIds = Array.isArray(req.body?.nodeIds) ? req.body.nodeIds.map(String) : [];
+      const name = String(req.body?.name ?? '').trim();
+      if (!nodeIds.length) throw new Error('Select at least one top-level module/assembly to save.');
+      if (!name) throw new Error('Assembly name is required.');
+      const analysis = analyze(p);
+      const snapshot = createLibrarySnapshot(p, analysis, { name, description: req.body?.description ? String(req.body.description) : undefined, tags: Array.isArray(req.body?.tags) ? req.body.tags.map(String) : undefined, nodeIds });
+      const stored = store.addLibrary(snapshot);
+      res.status(201).json({ item: stored, message: `Saved reusable assembly "${stored.name}" (${stored.dims.width.toFixed(1)} x ${stored.dims.depth.toFixed(1)} x ${stored.dims.height.toFixed(1)} in, ${stored.weightLb.toFixed(1)} lb).` });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.delete('/api/library/:id', (req, res, next) => {
+    try {
+      store.deleteLibrary(String(req.params.id));
+      res.json({ ok: true });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  // Inventory and catalog
+  app.put('/api/inventory', (req, res, next) => {
+    try {
+      const inv = req.body?.inventory;
+      if (!Array.isArray(inv)) throw new Error('inventory must be an array.');
+      const saved = store.setInventory(inv);
+      res.json({ inventory: saved });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.post('/api/projects/:id/apply-inventory', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const analysis = analyze(p);
+      if (analysis.counts.errors > 0) throw new Error('Resolve red validation errors before deducting stock from inventory.');
+      if (analysis.inventory.unmakeable.length) throw new Error('Cannot deduct inventory while parts are unmakeable.');
+      const updated = inventory().map((it) => ({ ...it, qty: Math.max(0, analysis.inventory.inventoryRemaining[it.id] ?? it.qty) }));
+      store.setInventory(updated);
+      res.json({ inventory: store.state.inventory, analysis: analyze(p), message: 'Deducted sheets/boards and hardware used by this revision from shop inventory. Cut-offs are not added back automatically; add usable offcuts as new stock rows if you want them counted.' });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.post('/api/catalog', (req, res, next) => {
+    try {
+      const item = req.body?.item as PurchaseCatalogItem;
+      if (!item || typeof item !== 'object' || !item.itemKey) throw new Error('Catalog item is required.');
+      const saved = store.upsertCatalog({
+        ...item,
+        price: item.price === null || item.price === undefined || !Number.isFinite(Number(item.price)) ? null : Number(item.price),
+        priceConfidence: item.priceConfidence ?? (item.price === null || item.price === undefined ? 'unknown' : 'estimate'),
+        availability: item.availability ?? 'unknown',
+        supplier: item.supplier || 'Manual entry',
+        department: item.department || 'Other',
+        unit: item.unit || (item.kind === 'sheet' ? 'sheet' : item.kind === 'linear' ? 'board' : 'each'),
+        packQty: Math.max(1, Number(item.packQty) || 1),
+        kind: item.kind || 'item',
+        name: item.name || item.itemKey,
+      });
+      res.json({ item: saved });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.post('/api/catalog/import', (req, res, next) => {
+    try {
+      const items = req.body?.items as PurchaseCatalogItem[];
+      if (!Array.isArray(items) || !items.length) throw new Error('No catalog rows supplied.');
+      let n = 0;
+      for (const it of items.slice(0, 500)) {
+        if (!it?.itemKey) continue;
+        store.upsertCatalog({ ...it, kind: it.kind || 'item', name: it.name || it.itemKey });
+        n++;
+      }
+      res.json({ imported: n, catalog: store.state.catalog });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.delete('/api/catalog/:itemKey', (req, res, next) => {
+    try {
+      store.deleteCatalog(String(req.params.itemKey));
+      res.json({ ok: true });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  // Exports / reports (all generated from the current persisted project and a fresh analysis)
+  const revAnalysis = (req: Request, res: Response): { p: Project; a: Analysis } | undefined => {
+    const p = getProjectOr404(req, res);
+    if (!p) return undefined;
+    return { p, a: analyze(p) };
+  };
+
+  app.get('/api/projects/:id/report.md', (req, res, next) => {
+    try {
+      const r = revAnalysis(req, res);
+      if (!r) return;
+      res.type('text/markdown; charset=utf-8').setHeader('Content-Disposition', `inline; filename="${safeName(r.p.name)}-r${r.p.revisionNumber}-report.md"`);
+      res.send(buildReportMarkdown(r.p, r.a));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.get('/api/projects/:id/checklist.md', (req, res, next) => {
+    try {
+      const r = revAnalysis(req, res);
+      if (!r) return;
+      res.type('text/markdown; charset=utf-8').send(shoppingChecklistMarkdown(r.p, r.a));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.get('/api/projects/:id/cutlist.csv', (req, res, next) => {
+    try {
+      const r = revAnalysis(req, res);
+      if (!r) return;
+      res.type('text/csv; charset=utf-8').setHeader('Content-Disposition', `attachment; filename="${safeName(r.p.name)}-r${r.p.revisionNumber}-cutlist.csv"`);
+      res.send('\uFEFF' + cutListCsv(r.a));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.get('/api/projects/:id/shopping.csv', (req, res, next) => {
+    try {
+      const r = revAnalysis(req, res);
+      if (!r) return;
+      res.type('text/csv; charset=utf-8').setHeader('Content-Disposition', `attachment; filename="${safeName(r.p.name)}-r${r.p.revisionNumber}-shopping.csv"`);
+      res.send('\uFEFF' + shoppingCsv(r.p, r.a));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.get('/api/projects/:id/cutmap.csv', (req, res, next) => {
+    try {
+      const r = revAnalysis(req, res);
+      if (!r) return;
+      res.type('text/csv; charset=utf-8').setHeader('Content-Disposition', `attachment; filename="${safeName(r.p.name)}-r${r.p.revisionNumber}-cutmap.csv"`);
+      res.send('\uFEFF' + cutMapCsv(r.a));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.get('/api/projects/:id/drawings', (req, res, next) => {
+    try {
+      const r = revAnalysis(req, res);
+      if (!r) return;
+      res.type('text/html; charset=utf-8').send(renderDrawingsHtml(r.p, r.a));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.get('/api/projects/:id/print', (req, res, next) => {
+    try {
+      const r = revAnalysis(req, res);
+      if (!r) return;
+      const drawings = buildPrintHtml(r.p, r.a);
+      // Wrap drawings with an auto-print helper while keeping the drawing set styling intact.
+      const printBtn = `<div style="position:fixed;right:18px;top:14px;z-index:9;font-family:Segoe UI,Arial,sans-serif"><button onclick="window.print()" style="background:#18222f;color:#fff;border:0;border-radius:6px;padding:9px 14px;font-weight:700;cursor:pointer">Print / Save PDF</button></div>`;
+      const withPrint = drawings.replace('</body>', `${printBtn}</body>`);
+      res.type('text/html; charset=utf-8').send(withPrint);
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.get('/api/projects/:id/plan.svg', (req, res, next) => {
+    try {
+      const r = revAnalysis(req, res);
+      if (!r) return;
+      res.type('image/svg+xml; charset=utf-8').send(renderPlanSvg(r.p, r.a, { width: 1200 }));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.get('/api/projects/:id/cutmaps.svg', (req, res, next) => {
+    try {
+      const r = revAnalysis(req, res);
+      if (!r) return;
+      res.type('image/svg+xml; charset=utf-8').send(renderCutMapsSvg(r.p, r.a));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.get('/api/projects/:id/checklist-portable', (req, res, next) => {
+    try {
+      const r = revAnalysis(req, res);
+      if (!r) return;
+      res.type('text/html; charset=utf-8').send(buildPortableChecklistHtml(r.p, r.a));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.post('/api/projects/:id/shopping/freeze', (req, res, next) => {
+    try {
+      const r = revAnalysis(req, res);
+      if (!r) return;
+      const { p, a } = r;
+      const dir = path.join(store.dataDir, 'shopping-revisions');
+      fs.mkdirSync(dir, { recursive: true });
+      const fingerprint = shoppingFingerprint(p, a);
+      const base = `shopping-${safeName(p.name)}-r${p.revisionNumber}-${stamp()}`;
+      const frozenAt = new Date().toISOString();
+      const snapshot = {
+        format: 'buildworks-frozen-shopping-revision', frozenAt, fingerprint, projectId: p.id, projectName: p.name, revisionNumber: p.revisionNumber,
+        store: p.preferences.store, lines: a.inventory.purchases, totals: a.inventory.totals, stockUsage: a.inventory.stockUsage,
+        progress: p.progress.shopping, toolsMissing: a.toolReport.required.filter((x) => !x.owned), constraints: p.constraints, unknowns: p.unknowns.map((u) => ({ label: u.label, resolved: !!u.resolved })),
+      };
+      fs.writeFileSync(path.join(dir, `${base}.json`), JSON.stringify(snapshot, null, 2), 'utf8');
+      fs.writeFileSync(path.join(dir, `${base}.html`), buildPortableChecklistHtml(p, a, { frozen: true, frozenAt, fingerprint }), 'utf8');
+      res.json({ folder: 'shopping-revisions', base, fingerprint, revisionNumber: p.revisionNumber, frozenAt, path: dir, jsonFile: `${base}.json`, htmlFile: `${base}.html`, lines: a.inventory.purchases.length, totals: a.inventory.totals });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.get('/api/shopping-revisions/:file', (req, res, next) => {
+    try {
+      const file = String(req.params.file).replace(/[\\/]/g, '_');
+      if (!/^shopping-[a-z0-9-]+\.(json|html)$/.test(file)) throw new Error('Invalid frozen checklist filename.');
+      const full = path.resolve(store.dataDir, 'shopping-revisions', file);
+      if (!full.startsWith(path.resolve(store.dataDir, 'shopping-revisions') + path.sep) || !fs.existsSync(full)) throw new Error('Frozen checklist not found.');
+      if (file.endsWith('.html')) res.type('text/html; charset=utf-8').send(fs.readFileSync(full, 'utf8'));
+      else res.type('application/json; charset=utf-8').send(fs.readFileSync(full, 'utf8'));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.post('/api/projects/:id/export', async (req, res, next) => {
+    try {
+      const r = revAnalysis(req, res);
+      if (!r) return;
+      const bundle = await createExportBundle(r.p, r.a, store.exportsDir);
+      res.json(bundle);
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.get('/api/exports', (_req, res, next) => {
+    try {
+      const entries = fs.readdirSync(store.exportsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => {
+        const full = path.join(store.exportsDir, e.name);
+        const stat = fs.statSync(full);
+        const zipName = `${e.name}.zip`;
+        const zipPath = path.join(store.exportsDir, zipName);
+        return { folder: e.name, createdAt: stat.mtime.toISOString(), zip: fs.existsSync(zipPath) ? zipName : null, zipBytes: fs.existsSync(zipPath) ? fs.statSync(zipPath).size : 0, files: fs.readdirSync(full) };
+      }).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      res.json({ exportsDir: store.exportsDir, exports: entries });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  const safeExportDir = (folder: string): string => {
+    const clean = folder.replace(/[\\/]/g, '_');
+    const dir = path.resolve(store.exportsDir, clean);
+    if (!dir.startsWith(path.resolve(store.exportsDir) + path.sep)) throw new Error('Invalid export folder.');
+    return dir;
+  };
+
+  app.post('/api/exports/:folder/open', (req, res, next) => {
+    try {
+      const dir = safeExportDir(String(req.params.folder));
+      if (!fs.existsSync(dir)) throw new Error('Export folder not found.');
+      if (process.platform === 'win32') {
+        const child = spawn('explorer.exe', [dir], { detached: true, stdio: 'ignore' });
+        child.unref();
+      } else if (process.platform === 'darwin') {
+        const child = spawn('open', [dir], { detached: true, stdio: 'ignore' });
+        child.unref();
+      } else {
+        const child = spawn('xdg-open', [dir], { detached: true, stdio: 'ignore' });
+        child.unref();
+      }
+      res.json({ ok: true, path: dir });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.get('/api/exports/:file', (req, res, next) => {
+    try {
+      const file = String(req.params.file).replace(/[\\/]/g, '_');
+      if (!file.endsWith('.zip')) throw new Error('Only .zip downloads are served here.');
+      const full = path.resolve(store.exportsDir, file);
+      if (!full.startsWith(path.resolve(store.exportsDir) + path.sep) || !fs.existsSync(full)) throw new Error('Export not found.');
+      res.download(full, file);
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  // Agent instructions for external coding agents
+  app.get('/api/agent/instructions', (_req, res) => {
+    const candidates = [path.join(process.cwd(), 'AGENT_INSTRUCTIONS.md'), path.join(process.cwd(), 'docs', 'AGENT_INSTRUCTIONS.md')];
+    const found = candidates.find((f) => fs.existsSync(f));
+    const text = found ? fs.readFileSync(found, 'utf8') : 'Agent instructions file not found. Use `npm run bw -- --help` and GET /api/state.';
+    res.type('text/markdown; charset=utf-8').send(text);
+  });
+
+  // Static frontend (production build). In dev, Vite serves the frontend and proxies /api.
+  const webDir = path.join(process.cwd(), 'dist', 'web');
+  if (fs.existsSync(path.join(webDir, 'index.html'))) {
+    app.use(express.static(webDir, { index: false, maxAge: 0 }));
+    app.get(/^(?!\/api\/).*/, (_req, res) => res.sendFile(path.join(webDir, 'index.html')));
+  } else {
+    app.get('/', (_req, res) => res.type('text/plain').send('BuildWorks API is running. Frontend build not found at dist/web — run "npm run build" or "npm run dev".'));
+  }
+
+  // Error handler
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    const status = err instanceof OperationError ? 400 : err instanceof SyntaxError ? 400 : 500;
+    const message = err instanceof Error ? err.message : String(err);
+    if (status >= 500) console.error('[api error]', message);
+    res.status(status).json({ error: message, ...(err instanceof OperationError ? { operationIndex: err.index, operation: err.operation } : {}) });
+  });
+
+  return app;
+}
+
+function findPort(port: number): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.once('error', () => {
+      srv.close();
+      resolve(findPort(port + 1));
+    });
+    srv.once('listening', () => srv.close(() => resolve(port)));
+    srv.listen(port, '127.0.0.1');
+  });
+}
+
+export async function startServer() {
+  const rootDir = process.env.BUILDWORKS_ROOT || process.cwd();
+  const store = new Store(rootDir);
+  const app = createApp(store);
+  const basePort = Number(process.env.PORT || 8787);
+  const port = await findPort(basePort);
+  const server = app.listen(port, '127.0.0.1', () => {
+    const url = `http://127.0.0.1:${port}`;
+    console.log(`[BuildWorks] running at ${url}`);
+    console.log(`[BuildWorks] data: ${store.dataFile}`);
+    console.log(`[BuildWorks] exports: ${store.exportsDir}`);
+    try {
+      fs.mkdirSync(path.join(rootDir, 'data'), { recursive: true });
+      fs.writeFileSync(path.join(rootDir, 'data', 'server-url.txt'), url, 'utf8');
+    } catch {
+      /* ignore */
+    }
+  });
+  server.on('error', (err) => {
+    console.error('[BuildWorks] server error:', err);
+  });
+  const shutdown = (signal: string) => {
+    console.log(`[BuildWorks] ${signal} received — shutting down gracefully.`);
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 2500).unref();
+  };
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  return { server, store, port, url: `http://127.0.0.1:${port}` };
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]).endsWith(path.join('src', 'server', 'index.ts'));
+if (isMain) {
+  startServer().catch((err) => {
+    console.error('[BuildWorks] failed to start:', err);
+    process.exit(1);
+  });
+}

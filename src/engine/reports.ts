@@ -1,0 +1,398 @@
+import type { Analysis, Project, PurchaseLine, ValidationIssue } from './types';
+import { formatFtIn, formatInchesSmart, formatMoney, formatWeight } from './units';
+import { OFFICIAL_SOURCES, SCENARIO_BOUNDS_NOTE } from './knowledge';
+import { categoryName } from './templates';
+import { renderCutMapsSvg, renderDrawingsHtml, renderPlanSvg } from './drawings';
+
+const esc = (s: string) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function csvCell(v: unknown): string {
+  const s = v === null || v === undefined ? '' : Array.isArray(v) ? v.join('; ') : String(v);
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function moneyOrUnknown(v: number | null | undefined): string {
+  return v === null || v === undefined ? 'UNKNOWN' : formatMoney(v);
+}
+
+function statusLine(project: Project, analysis: Analysis): string[] {
+  const d = analysis.deliverables;
+  return [
+    `**Viewing / interactive inspection:** ${d.canView ? 'ready — 3D model, plan, elevations and cut maps generated from the same revision.' : 'not ready — no geometry.'}`,
+    `**Drafted store trip / shopping:** ${d.canShop ? 'ready as a DRAFT one-trip list; unresolved store stock and estimate-vs-verified pricing are flagged line by line.' : 'not ready — resolve red errors and missing prices first.'}`,
+    `**Engineering review:** ${d.engineeringReview === 'draft-for-review' ? 'DRAFT ONLY for a qualified reviewer — implemented gravity checks pass/fail are shown separately; wind uplift, connections, site loads and sealed review are not done.' : 'not ready for review — resolve red errors.'}`,
+    `**Construction:** NOT approved. Local jurisdiction/site review, exterior envelope details and (where applicable) qualified engineering sign-off remain required.`,
+    `**Headline:** ${d.headline}`,
+  ];
+}
+
+function issuesMarkdown(issues: ValidationIssue[]): string[] {
+  const out: string[] = [];
+  const groups: Array<[string, ValidationIssue['severity'][]]> = [['Errors', ['error']], ['Warnings', ['warning']], ['Informational', ['info']], ['Passing checks', ['pass']]];
+  for (const [title, sevs] of groups) {
+    const list = issues.filter((i) => sevs.includes(i.severity));
+    out.push(`### ${title} (${list.length})`, '');
+    if (!list.length) {
+      out.push('_None._', '');
+      continue;
+    }
+    for (const i of list) {
+      const tag = i.severity === 'pass' ? 'PASS' : i.severity === 'warning' ? 'WARN' : i.severity === 'error' ? 'ERROR' : 'INFO';
+      out.push(`- **${tag} · ${i.category} · \`${i.code}\` — ${i.title}**  `);
+      out.push(`  ${i.message}`);
+    }
+    out.push('');
+  }
+  return out;
+}
+
+function shedSearchMarkdown(project: Project, analysis: Analysis): string[] {
+  const s = analysis.shed;
+  if (!s) return [];
+  const out: string[] = [];
+  out.push('## Shed candidate search (bounded enumeration)', '');
+  out.push(`- **Solver status:** ${s.status.toUpperCase()} — ${s.message}`);
+  out.push(`- **Search mode:** ${s.searchMode}; **optimality claim:** ${s.optimalityClaim}`);
+  out.push(`- **Search bounds:** ${s.bounds.footprints} footprints × ${s.bounds.wallHeights} wall heights × ${s.bounds.roofStyles} roof styles × 2 floor systems (framed / slab), capped at ${s.bounds.maxCandidates}; **evaluated:** ${s.evaluated}; feasible: **${s.candidates.length}**; rejected: **${s.rejected.length}** (reasons listed below).`);
+  const c = s.constraints;
+  out.push(`- **Hard rules:** no sheet rips = ${c.noRips ? 'ON' : 'off'}; sheet-cut policy = \`${c.sheetCutPolicy}\`; only-owned-tools = ${c.requireOwnedTools ? 'ON' : 'off'}; usable floor area ${c.minFloorAreaSqFt}–${c.maxFloorAreaSqFt} sq ft; door ≥ ${c.minDoorWidthIn} in wide; max footprint ${c.maxWidthIn} × ${c.maxDepthIn} in.`);
+  if (c.acceptedRelaxations?.length) out.push(`- **Explicitly accepted relaxations:** ${c.acceptedRelaxations.join('; ')}`);
+  out.push('');
+  if (s.candidates.length) {
+    out.push('### Feasible candidates (ranked by fewest field sheet cuts, then cost, then area)', '');
+    out.push('| Rank | Candidate | Area sq ft | Field-cut sheet parts | Sheet rips | Checkout est. | Sheets | Notes |', '|---:|---|---:|---:|---:|---:|---:|---|');
+    for (const cand of s.candidates.slice(0, 20)) {
+      out.push(`| ${cand.ranked ?? ''} | ${cand.label} | ${cand.score.usableAreaSqFt} | ${cand.score.fieldCuts} | ${cand.score.sheetRips} | ${formatMoney(cand.score.purchaseCost)} | ${cand.score.sheetSheets} | ${cand.softViolations.join(' ') || cand.notes[0] || ''} |`);
+    }
+    out.push('');
+    const name = (id?: string) => s.candidates.find((x) => x.id === id)?.label ?? '—';
+    out.push('**Distinct objective winners (fewer than three if candidates coincide):**', '');
+    out.push(`- Fewest field sheet cuts: ${name(s.feasibleRankings.fewestFieldCuts)}`);
+    out.push(`- Lowest estimated checkout: ${name(s.feasibleRankings.lowestPurchaseCost)}`);
+    out.push(`- Greatest usable floor area within limits: ${name(s.feasibleRankings.greatestUsableArea)}`, '');
+  } else {
+    out.push('_No feasible candidate under the active hard rules._', '');
+  }
+  if (s.relaxations.length) {
+    out.push('### Smallest known relaxations / compromises (not applied automatically)', '');
+    for (const r of s.relaxations) {
+      out.push(`- **${r.change}** — ${r.description}  `);
+      out.push(`  - Quantified: ${r.quantified}`);
+      out.push(`  - Would allow: ${r.wouldAllow.join(', ') || '—'}`);
+    }
+    out.push('');
+  }
+  if (s.rejected.length) {
+    out.push('### Rejected candidates and reasons (first ' + Math.min(s.rejected.length, 40) + ' of ' + s.rejected.length + ')', '');
+    for (const r of s.rejected.slice(0, 40)) out.push(`- **${r.label}** — ${r.reasons.join(' | ')}`);
+    out.push('');
+  }
+  return out;
+}
+
+function cutListMarkdown(analysis: Analysis): string[] {
+  const out: string[] = [];
+  out.push('## Cut list (source parts for every manufactured piece)', '');
+  out.push('| Part ID | Module | Description | Stock | Size (in) | Qty | Cut operations | From stock / buy | Stock IDs |', '|---|---|---|---|---|---:|---|---|---|');
+  for (const r of analysis.inventory.cutList) {
+    const size = r.kind === 'sheet' ? `${formatInchesSmart(r.width, 8)} × ${formatInchesSmart(r.length, 8)}` : `${r.nominal} × ${formatInchesSmart(r.length, 8)}`;
+    out.push(`| \`${r.partId.split(':').slice(-1)[0]}\` (${r.partId.split(':')[0].slice(-8)}) | ${r.componentName} | ${r.description} | ${r.kind === 'sheet' ? `${r.material} ${r.thickness}"` : `${r.material} ${r.nominal}`} | ${size} | ${r.qty} | ${r.cutOps.join(', ')} | ${r.fromStock} / ${r.fromPurchase} | ${r.bins.join(', ')} |`);
+  }
+  out.push('');
+  return out;
+}
+
+function purchasingMarkdown(project: Project, analysis: Analysis): string[] {
+  const plan = analysis.inventory;
+  const out: string[] = [];
+  out.push('## One-trip shopping list (draft)', '');
+  out.push(`Store preference: **${esc(project.preferences.store)}**. Supplier catalog entries default to Lowe's sample estimates. Contingency ${project.preferences.contingencyPct}% and tax ${project.preferences.taxRatePct}% are shown separately. **No live stock availability is claimed.**`, '');
+  if (!plan.purchases.length) {
+    out.push('**No purchases required** — current shop inventory covers every allocated part, hardware item and consumable. Verify quantities physically before starting.', '');
+  } else {
+    const byDept = new Map<string, PurchaseLine[]>();
+    for (const p of plan.purchases) {
+      const arr = byDept.get(p.department) ?? [];
+      arr.push(p);
+      byDept.set(p.department, arr);
+    }
+    for (const [dept, lines] of byDept) {
+      out.push(`### ${dept}`, '');
+      for (const p of lines) {
+        const prog = project.progress.shopping[p.requestedKey] ?? project.progress.shopping[p.catalogKey] ?? {};
+        const boxes = `${prog.owned ? '[x] owned' : '[ ] owned'} ${prog.packed ? '[x] packed' : '[ ] packed'}${prog.unavailable ? ' **[!] store unavailable**' : ''}${prog.substituted ? ' **[substituted]**' : ''}`;
+        const extended = p.extended === null ? 'PRICE UNKNOWN' : formatMoney(p.extended);
+        out.push(`- [ ] **${p.name}** — buy **${p.packsToBuy} × ${p.packLabel ?? p.unit}** (pack qty ${p.packQty}; ${p.unitsBought} ${p.unit}${p.unitsBought === 1 ? '' : 's'}), needed ${p.qtyNeeded} ${p.unit}${p.qtyNeeded === 1 ? '' : 's'}${p.stockUsed > 0 ? `, ${p.stockUsed} from stock` : ''}; unit price ${moneyOrUnknown(p.unitPrice)} (${p.priceConfidence}), extended **${extended}**.`);
+        out.push(`  - Supplier: ${esc(p.supplier)}${p.productNumber ? ` · Product # ${esc(p.productNumber)}` : ' · Product # not confirmed'} · Availability: **${p.availability}**${p.availabilityCheckedAt ? ` (checked ${p.availabilityCheckedAt})` : ' (not live-checked)'}`);
+        if (p.sourceUrl) out.push(`  - Link: ${p.sourceUrl}`);
+        out.push(`  - Supplies: ${p.suppliedParts.map((s) => `${s.label} ×${s.qty}`).join('; ')}`);
+        if (p.moduleNames.length) out.push(`  - Used by modules: ${p.moduleNames.join(', ')}`);
+        if (p.substitution) out.push(`  - **Substitution active:** requested \`${p.substitution.requestedKey}\` → supplied \`${p.substitution.catalogKey}\`. Fit/capacity/cost/cut checks rerun.`);
+        if (p.notes?.length) out.push(`  - Notes: ${p.notes.join(' ')}`);
+        out.push(`  - Checklist: ${boxes} (persisted in project progress)`);
+      }
+      out.push('');
+    }
+  }
+  // Tools to acquire
+  const missing = analysis.toolReport.required.filter((r) => !r.owned);
+  out.push('### Tools already owned (not purchased)', '');
+  out.push(analysis.toolReport.owned.length ? analysis.toolReport.owned.map((t) => `\`${t}\``).join(', ') : '_None listed._', '');
+  if (missing.length) {
+    out.push('### Tools to borrow / rent / acquire (or outsource the related work)', '');
+    for (const m of missing) out.push(`- **${m.toolId}** — ${m.reason} (${m.count} step/cut reference${m.count === 1 ? '' : 's'})`);
+    out.push('');
+  }
+  if (analysis.toolReport.outsourcedCuts.length) {
+    out.push('### Cuts requiring outsourcing with current tools', '');
+    for (const c of analysis.toolReport.outsourcedCuts) out.push(`- ${c}`);
+    out.push('');
+  }
+  // Totals
+  const t = plan.totals;
+  out.push('### Cost summary', '');
+  out.push(`- Exact purchase subtotal (priced lines): **${formatMoney(t.purchaseSubtotal)}**${plan.purchases.some((p) => p.unitPrice === null) ? ' — excludes lines with unknown prices, which must be completed before relying on this total' : ''}`);
+  out.push(`- Contingency (${project.preferences.contingencyPct}% of subtotal): ${formatMoney(t.contingency)}`);
+  out.push(`- Estimated sales tax (${project.preferences.taxRatePct}% placeholder): ${formatMoney(t.tax)}`);
+  out.push(`- **Estimated store checkout (cash): ${formatMoney(t.grandTotal)}**`);
+  out.push(`- Budget: ${formatMoney(t.budget)}; remaining: **${formatMoney(t.budgetRemaining)}**`);
+  out.push(`- Value of shop stock consumed at replacement cost: ${formatMoney(t.stockValueUsed)} (not cash outlay)`);
+  out.push(`- Buying everything new instead would cost about ${formatMoney(t.allNewCost)}; **cash saved by using inventory: ${formatMoney(t.cashSavings)}**`);
+  out.push(`- Inventory coverage: sheet yield ${t.sheetYieldPct.toFixed(1)}%, linear yield ${t.linearYieldPct.toFixed(1)}%; sheet regions ${plan.sheetBins.length}, linear regions ${plan.linearBins.length}.`, '');
+  // Pre-departure
+  const longest = Math.max(0, ...plan.purchases.filter((p) => p.kind === 'linear').map((p) => Number(p.requestedKey.split('-').pop()) || 0));
+  const transport: string[] = [];
+  if (plan.purchases.some((p) => p.kind === 'sheet')) transport.push('4 x 8 ft sheet goods require a full-size truck/trailer or delivery — plan tie-downs and weather protection.');
+  if (longest > 96) transport.push(`Longest lumber item is ${longest / 12} ft (${longest} in) — confirm vehicle length/rack and flag any overhang.`);
+  const loadWeight = plan.purchases.reduce((sum, p) => sum + (p.unitPrice !== null ? 0 : 0), 0); // pricing not weight; explicit weight estimate below
+  void loadWeight;
+  const heavy = plan.purchases.filter((p) => /shingle|concrete|sheet|plywood|OSB|door/i.test(p.name)).map((p) => `${p.name} ×${p.packsToBuy}`);
+  if (heavy.length) transport.push(`Heavy/bulky items: ${heavy.slice(0, 5).join('; ')} — bring help or arrange delivery; check vehicle payload.`);
+  out.push('### Pre-departure summary', '');
+  out.push(`- Unresolved prices: ${plan.purchases.filter((p) => p.unitPrice === null).length} line(s). Estimated (not live verified) prices: ${plan.purchases.filter((p) => p.priceConfidence !== 'verified').length} line(s).`);
+  out.push(`- Stock freshness: live availability not queried; ${plan.purchases.filter((p) => p.availability === 'unknown' || !p.availabilityCheckedAt).length} line(s) need store confirmation. Product identity without a price is labeled separately (see catalog entries verified 2026-12-27).`);
+  out.push(`- Transport: ${transport.length ? transport.join(' ') : 'No special transport issue identified from the purchase lines.'}`);
+  out.push(`- Extra-trip risks: substitute out-of-stock sheet/board products only after rerunning the cut check; verify actual sheet dimensions and thickness before cutting; confirm door handing/rough opening if a shed door is purchased.`, '');
+  out.push('### Inventory used (deducted only when you explicitly apply usage)', '');
+  if (!plan.stockUsage.length) out.push('_No shop inventory consumed._');
+  for (const u of plan.stockUsage) out.push(`- ${u.name} — used ${u.usedQty} ${u.unit}${u.usedQty === 1 ? '' : 's'} of ${u.beforeQty} (${u.afterQty} left); value ${formatMoney(u.valueUsed)}; supplies: ${u.usedBy.map((x) => `${x.label} ×${x.qty}`).join('; ')}`);
+  out.push('');
+  return out;
+}
+
+function stepsMarkdown(project: Project, analysis: Analysis): string[] {
+  const out: string[] = ['## Illustrated build sequence (instructional draft — verify against approved plans and manufacturer instructions)', ''];
+  const done = new Set(project.progress.completedSteps);
+  let n = 0;
+  for (const s of analysis.scene.steps) {
+    n++;
+    out.push(`### ${n}. ${s.title} ${done.has(s.id) ? '✅ (marked complete)' : ''}`);
+    out.push(`${s.instruction}`);
+    out.push(`- **Module:** ${s.componentName}`);
+    if (s.partIds.length) out.push(`- **Parts:** ${s.partIds.map((p) => `\`${p.split(':').slice(-1)[0]}\``).join(', ')}`);
+    if (s.tools.length) out.push(`- **Tools:** ${s.tools.join(', ')}`);
+    if (s.hardware.length) out.push(`- **Hardware / consumables:** ${s.hardware.join(', ')}`);
+    if (s.dependsOn?.length) out.push(`- **Depends on steps:** ${s.dependsOn.map((d) => d.split(':').slice(-1)[0]).join(', ')}`);
+    if (s.checkMeasurement) out.push(`- **Check measurement:** ${s.checkMeasurement}`);
+    if (s.temporarySupport) out.push(`- **Temporary support:** ${s.temporarySupport}`);
+    if (s.reviewPoint) out.push('- **Review / hold point:** do not cover or load until checked (qualified reviewer where required).');
+    if (s.caution) out.push(`- **Caution:** ${s.caution}`);
+    out.push('');
+  }
+  return out;
+}
+
+export function buildReportMarkdown(project: Project, analysis: Analysis): string {
+  const out: string[] = [];
+  out.push(`# BuildWorks report — ${project.name}`, '');
+  out.push(`**Revision ${project.revisionNumber} · ${categoryName(project.category)} · generated ${new Date(analysis.generatedAt).toLocaleString()} · DRAFT — NOT FOR CONSTRUCTION**`, '');
+  out.push(`> ${analysis.deliverables.headline}`, '');
+  out.push('## What this package is suitable for', '', ...statusLine(project, analysis), '');
+  out.push('## Independent project statuses', '', '| Status | State | Summary | Details |', '|---|---|---|---|');
+  for (const st of analysis.statuses) out.push(`| ${st.label} | **${st.state.toUpperCase()}** | ${st.summary} | ${st.details.join(' ')} |`);
+  out.push('');
+  out.push('## Inputs, constraints and unresolved information', '');
+  out.push(`- **Space:** ${formatFtIn(project.space.width)} × ${formatFtIn(project.space.depth)} × ${formatFtIn(project.space.height)} high (${project.space.width} × ${project.space.depth} × ${project.space.height} in).`);
+  out.push(`- **Ergonomics:** user height ${project.ergonomics.userHeightIn} in; task ${project.ergonomics.primaryTask}; work-zone depth ${project.ergonomics.workZoneDepthIn} in; dominant hand ${project.ergonomics.dominantHand}.`);
+  out.push(`- **Intended loads:** work surface ${project.loads.topLoadLb} lb; shelf ${project.loads.shelfLoadLb} lb; drawer ${project.loads.drawerLoadLb} lb; stored contents ${project.loads.storageLoadLb} lb; equipment ${project.loads.enclosureEquipmentLb} lb; wall hanging ${project.loads.wallLoadLb} lb; roof live ${project.loads.roofLiveLoadPsf} psf; floor live ${project.loads.floorLiveLoadPsf} psf; support bearing ${project.loads.maxBearingPsf} psf.`);
+  out.push(`- **Tools marked owned:** ${project.tools.owned.join(', ') || 'none'}.`);
+  out.push(`- **Site:** ${project.site.municipality || '(city/town unresolved)'}, ${project.site.county || '(county unresolved)'}, ${project.site.state}; jurisdiction resolved = ${project.site.jurisdictionResolved}.`, '');
+  out.push('### Explicit constraints (preserved until edited)', '');
+  if (!project.constraints.length) out.push('_No explicit constraint chips recorded._');
+  for (const c of project.constraints) out.push(`- **${c.kind.toUpperCase()}** · ${c.label} = \`${typeof c.value === 'object' ? JSON.stringify(c.value) : String(c.value)}\`${c.unit ? ' ' + c.unit : ''} (source: ${c.source})${c.note ? ` — ${c.note}` : ''}`);
+  out.push('', '### Assumptions', '');
+  for (const a of project.assumptions) out.push(`- **${a.label}:** ${a.value} — _${a.reason}_`);
+  out.push('', '### Unknowns / unresolved decisions', '');
+  for (const u of project.unknowns) out.push(`- ${u.resolved ? '**[RESOLVED]**' : '**[OPEN]**'} **${u.label}** — ${u.whyItMatters} Resolution needed: ${u.resolution}`);
+  out.push('');
+
+  out.push('## Geometry, space and weights', '');
+  out.push(`- Top-level modules/nodes: ${analysis.scene.nodeSummaries.length}; evaluated solids: ${analysis.scene.solids.length}; moving/access envelopes: ${analysis.scene.motions.length}; estimated modeled weight: ${formatWeight(analysis.totals.estimatedWeightLb)}; usable footprint (shed or modules): ${analysis.totals.floorAreaSqFt} sq ft.`);
+  out.push(`- Evaluated overall extents: ${analysis.scene.bounds ? `x ${analysis.scene.bounds.min[0].toFixed(2)}–${analysis.scene.bounds.max[0].toFixed(2)}, y ${analysis.scene.bounds.min[1].toFixed(2)}–${analysis.scene.bounds.max[1].toFixed(2)}, z ${analysis.scene.bounds.min[2].toFixed(2)}–${analysis.scene.bounds.max[2].toFixed(2)} in` : '—'}.`);
+  for (const ns of analysis.scene.nodeSummaries) out.push(`- **${ns.componentName}** (${ns.kind === 'assembly' ? `reusable assembly, ${ns.solidCount} solids` : ns.type}): footprint ${formatFtIn(ns.bounds.max[0] - ns.bounds.min[0])} × ${formatFtIn(ns.bounds.max[2] - ns.bounds.min[2])} × ${formatFtIn(ns.bounds.max[1] - ns.bounds.min[1])} high; weight ${formatWeight(ns.weightLb)}.`);
+  if (project.existingObjects.length) {
+    out.push('', '### Existing objects designed around', '');
+    for (const o of project.existingObjects) out.push(`- **${o.name}** (${o.category}) — ${o.width} W × ${o.depth} D × ${o.height} H in at x=${o.x}, z=${o.z}, elevation ${o.y}, rotation ${o.rotY}°; required clearance F${o.clearance.front}/B${o.clearance.back}/L${o.clearance.left}/R${o.clearance.right}/T${o.clearance.top} in${o.productUrl ? `; product: ${o.productUrl}` : ''}${o.notes ? `; note: ${o.notes}` : ''}`);
+  }
+  out.push('');
+  out.push(...shedSearchMarkdown(project, analysis));
+
+  out.push('## Validation findings', '');
+  out.push(`Counts: **${analysis.counts.errors} errors**, **${analysis.counts.warnings} warnings**, ${analysis.counts.passes} passing, ${analysis.counts.infos} informational.`, '');
+  out.push(...issuesMarkdown(analysis.issues));
+
+  out.push('## Cutting exceptions and tool capability', '');
+  const ce = analysis.cutExceptions;
+  out.push(`- Full factory panels left intact: **${ce.fullPanelIntact}** panel part(s).`);
+  out.push(`- Full factory panels needing only opening cutout(s): **${ce.fullPanelWithCutout}** part(s) (counted as sheet cuts).`);
+  out.push(`- Sheet pieces requiring a crosscut only: ${ce.crosscutSheet}; requiring a longitudinal rip: **${ce.ripSheet}**; diagonal cuts: ${ce.diagonalSheet}; notch cuts: ${ce.notchSheet}; hole cuts: ${ce.holeSheet}.`);
+  out.push(`- Total sheet part units requiring any field sheet cut: **${ce.totalFieldSheetCuts}**; linear board cut units: ${ce.linearCuts}.`);
+  if (ce.partsRequiringRip.length) out.push(`- Parts requiring a rip: ${ce.partsRequiringRip.join('; ')}`);
+  if (ce.byPart.filter((p) => p.requiresSheetCut).length) {
+    out.push('', '| Sheet part requiring field cuts | Qty | Operations | Rip? |', '|---|---:|---|---|');
+    for (const p of ce.byPart.filter((x) => x.requiresSheetCut)) out.push(`| ${p.label} | ${p.qty} | ${p.cutOps.join(', ')} | ${p.requiresRip ? 'YES' : 'no'} |`);
+  }
+  out.push('');
+  out.push('### Tool requirements', '');
+  for (const t of analysis.toolReport.required) out.push(`- ${t.owned ? '✅ owned' : '❌ not owned'} **${t.toolId}** — ${t.reason} (${t.count} reference${t.count === 1 ? '' : 's'})`);
+  if (analysis.toolReport.outsourcedCuts.length) out.push(`- Outsourced cuts needed: ${analysis.toolReport.outsourcedCuts.join('; ')}`);
+  out.push('');
+
+  out.push(...cutListMarkdown(analysis));
+  out.push('### Stock / sheet allocation summary', '');
+  for (const b of [...analysis.inventory.sheetBins, ...analysis.inventory.linearBins]) {
+    out.push(`- **${b.label}** [${b.source}] — ${b.width.toFixed(3)} × ${b.length.toFixed(3)} in; used ${b.usedArea.toFixed(2)} of ${b.totalArea.toFixed(2)} ${b.kind === 'sheet' ? 'sq in' : 'in'} (${b.yieldPct.toFixed(1)}%)${b.leftoverLength !== undefined ? `; leftover length ${b.leftoverLength.toFixed(3)} in` : ''}; cut order: ${b.kind === 'sheet' ? b.placements.map((p, i) => `#${i + 1} ${p.label} [${p.w.toFixed(3)}×${p.h.toFixed(3)}]`).join('; ') : b.cuts.map((c, i) => `#${i + 1} ${c.label} ${c.length.toFixed(3)} in`).join('; ')}`);
+  }
+  out.push('');
+  out.push(...purchasingMarkdown(project, analysis));
+  out.push(...stepsMarkdown(project, analysis));
+
+  out.push('## Regulatory and source notes', '');
+  out.push('These sources were consulted for context and are not a legal opinion, permit determination, or quotation from the adopted code:', '');
+  for (const s of OFFICIAL_SOURCES) out.push(`- **${s.title}** — ${s.publisher}. Retrieved ${s.retrieved}. <${s.url}>  \n  Used for: ${s.usedFor}  \n  Limits: ${s.limits}`);
+  out.push('', SCENARIO_BOUNDS_NOTE, '');
+  out.push('## What a local official or qualified engineer still needs to confirm', '');
+  const confirm = [
+    'City/town and county having jurisdiction, applicable code edition/amendments, permit exemption and inspection requirements.',
+    'Zoning setbacks, height/area limits, HOA covenants and intended use (occupied vs. storage; utility/generator operation is not covered).',
+    'Site-specific wind, snow, seismic, exposure, soil bearing, drainage and frost depth; continuous load path, connectors, uplift/bracing and anchorage.',
+    'Exterior weather barrier, flashing, siding/trim, roof covering/ventilation/ice barrier details, and final door/window product performance.',
+    'Product substitutions with actual dimensions, thickness, span rating and load rating; capacity, fit, cost and cut allocation must be rerun after any change.',
+    'For structures beyond prescriptive scope, sealed structural engineering and local plan review. This application does not stamp, certify or approve any design.',
+  ];
+  confirm.forEach((c, i) => out.push(`${i + 1}. ${c}`));
+  out.push('');
+  out.push('## Limitations and unchecked items', '');
+  out.push('- Planning checks use conservative idealized beam deflection/bending, four-caster load sharing, slide class and wall-fastener capacity approximations. They do not replace connection design, lateral analysis, wind uplift, seismic, fatigue or fire review.');
+  out.push('- The shed solver supports gable roofs only in this build; single-slope roofs, decks, ICF structures and houses are not implemented (roadmap items).');
+  out.push('- Wall sheathing/siding corner and trim coverage tolerances (0.875 in scenario allowance) must be verified for final cladding/trim; OSB actual size is modeled as 47-7/8 × 95-7/8 in for spacing.');
+  out.push('- Live retailer pricing and store stock are not available through this application; sample prices are estimates and verified product identities carry no captured price unless you enter one.');
+  out.push('- Always follow tool manuals, material manufacturer instructions, local codes and safe work practices. Review hold points with a qualified person before covering or loading.');
+  out.push('', `_End of report — rev ${project.revisionNumber} — BuildWorks_`, '');
+  return out.join('\n');
+}
+
+export function shoppingChecklistMarkdown(project: Project, analysis: Analysis): string {
+  const lines: string[] = [];
+  lines.push(`# One-trip store checklist — ${project.name} (rev ${project.revisionNumber})`, '', `Store: ${project.preferences.store} · DRAFT — confirm prices and stock before travel.`, '');
+  const byDept = new Map<string, PurchaseLine[]>();
+  for (const p of analysis.inventory.purchases) {
+    const arr = byDept.get(p.department) ?? [];
+    arr.push(p);
+    byDept.set(p.department, arr);
+  }
+  if (!byDept.size) lines.push('**Nothing to buy — shop inventory covers the design.**', '');
+  for (const [dept, list] of byDept) {
+    lines.push(`## ${dept}`, '');
+    for (const p of list) {
+      const prog = project.progress.shopping[p.requestedKey] ?? {};
+      lines.push(`- [ ] ${p.packsToBuy} × ${p.name} — ${p.priceConfidence === 'verified' ? moneyOrUnknown(p.unitPrice) : `sample est. ${moneyOrUnknown(p.unitPrice)}`} each → ${moneyOrUnknown(p.extended)}${p.productNumber ? ` · #${p.productNumber}` : ' · product # TBC'}${p.sourceUrl ? ` · ${p.sourceUrl}` : ''}`);
+      lines.push(`  - For: ${p.suppliedParts.map((s) => `${s.label} ×${s.qty}`).join('; ')}`);
+      lines.push(`  - Status: ${prog.owned ? 'owned' : 'to buy'}, ${prog.packed ? 'packed' : 'not packed'}, ${prog.unavailable ? 'store unavailable' : `availability ${p.availability}`}${prog.substituted ? ', substituted' : ''}`);
+    }
+    lines.push('');
+  }
+  lines.push('## Totals', '');
+  const t = analysis.inventory.totals;
+  lines.push(`- Priced subtotal: ${formatMoney(t.purchaseSubtotal)} (unknown-price lines excluded and flagged)`, `- Contingency: ${formatMoney(t.contingency)} · Tax placeholder: ${formatMoney(t.tax)}`, `- Estimated checkout: ${formatMoney(t.grandTotal)} · Budget remaining: ${formatMoney(t.budgetRemaining)}`, '');
+  lines.push('## Do not forget', '', '- Confirm live prices/stock at your store; sample estimates are not live quotes.', '- Heavy/bulky items: sheet goods, shingles, concrete, door. Bring help, straps and weather protection or arrange delivery.', '- Verify actual sheet/board dimensions and thickness before cutting. Do not substitute sheet goods without rerunning the cut check.', '');
+  return lines.join('\n');
+}
+
+export function cutListCsv(analysis: Analysis): string {
+  const header = ['part_id', 'module', 'description', 'stock_kind', 'material', 'thickness_in', 'nominal', 'width_in', 'length_in', 'qty', 'cut_ops', 'from_stock', 'from_purchase', 'purchase_key', 'stock_region_ids', 'notes'];
+  const rows = analysis.inventory.cutList.map((r) => [r.partId, r.componentName, r.description, r.kind, r.material, r.thickness ?? '', r.nominal ?? '', r.width, r.length, r.qty, r.cutOps.join('+'), r.fromStock, r.fromPurchase, r.purchaseKey, r.bins.join('|'), r.note ?? '']);
+  return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
+}
+
+export function shoppingCsv(project: Project, analysis: Analysis): string {
+  const header = ['department', 'item_key', 'requested_key', 'name', 'supplier', 'product_number', 'source_url', 'price_each', 'price_confidence', 'qty_needed', 'stock_used', 'shortfall', 'pack_qty', 'packs_to_buy', 'units_bought', 'extended', 'availability', 'availability_checked', 'owned', 'packed', 'unavailable', 'substituted', 'modules', 'supplies_parts', 'notes'];
+  const rows = analysis.inventory.purchases.map((p) => {
+    const prog = project.progress.shopping[p.requestedKey] ?? {};
+    return [p.department, p.catalogKey, p.requestedKey, p.name, p.supplier, p.productNumber ?? '', p.sourceUrl ?? '', p.unitPrice ?? '', p.priceConfidence, p.qtyNeeded, p.stockUsed, p.shortfall, p.packQty, p.packsToBuy, p.unitsBought, p.extended ?? '', p.availability, p.availabilityCheckedAt ?? '', !!prog.owned, !!prog.packed, !!prog.unavailable, !!prog.substituted || !!p.substitution, p.moduleNames.join('; '), p.suppliedParts.map((s) => `${s.label} x${s.qty}`).join('; '), (p.notes ?? []).join(' ')];
+  });
+  return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
+}
+
+export function cutMapCsv(analysis: Analysis): string {
+  const header = ['stock_region_id', 'source', 'stock_label', 'stock_kind', 'stock_width_in', 'stock_length_in', 'material', 'order', 'cut_unit_id', 'part_id', 'description', 'module', 'x_in', 'y_in', 'width_in', 'height_in', 'rotated', 'length_in', 'cut_ops'];
+  const rows: unknown[][] = [];
+  for (const b of analysis.inventory.sheetBins) b.placements.forEach((p, i) => rows.push([b.id, b.source, b.label, 'sheet', b.width, b.length, b.material, i + 1, p.itemId, p.partId, p.label, p.componentName, p.x, p.y, p.w, p.h, p.rotated, '', p.cutOps.join('+')]));
+  for (const b of analysis.inventory.linearBins) b.cuts.forEach((c, i) => rows.push([b.id, b.source, b.label, 'linear', '', b.length, b.material, i + 1, c.itemId, c.partId, c.label, c.componentName, '', '', '', '', '', c.length, '']));
+  return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
+}
+
+export function buildProjectJson(project: Project, analysis: Analysis): string {
+  return JSON.stringify(
+    {
+      format: 'buildworks-project-export',
+      schemaVersion: 2,
+      exportedAt: new Date().toISOString(),
+      project,
+      analysisDigest: {
+        revisionNumber: analysis.revisionNumber,
+        generatedAt: analysis.generatedAt,
+        counts: analysis.counts,
+        statuses: analysis.statuses,
+        deliverables: analysis.deliverables,
+        totals: analysis.totals,
+        cutExceptions: analysis.cutExceptions,
+        toolReport: { ...analysis.toolReport, required: analysis.toolReport.required.filter((r) => !r.owned) },
+        shed: analysis.shed ? { ...analysis.shed, candidates: analysis.shed.candidates.slice(0, 12), rejected: analysis.shed.rejected.slice(0, 20) } : undefined,
+        issues: analysis.issues,
+      },
+    },
+    null,
+    2,
+  );
+}
+
+/** Lightweight Wavefront OBJ export (boxes only; roof slabs use their rotated bounding boxes). */
+export function buildObj(project: Project, analysis: Analysis): string {
+  const lines: string[] = ['# BuildWorks OBJ export', `# project: ${project.name}`, `# revision: ${project.revisionNumber}`, '# units: inches; y-up; box approximations for rotated slabs and gables', 'o buildworks'];
+  let vi = 1;
+  const addBox = (cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, rotY = 0, rotZ = 0) => {
+    const a = (rotY * Math.PI) / 180, b = (rotZ * Math.PI) / 180;
+    const pts: string[] = [];
+    for (const ix of [-1, 1]) for (const iy of [-1, 1]) for (const iz of [-1, 1]) {
+      let x = (ix * sx) / 2, y = (iy * sy) / 2, z = (iz * sz) / 2;
+      const x1 = x * Math.cos(b) - y * Math.sin(b), y1 = x * Math.sin(b) + y * Math.cos(b);
+      const x2 = x1 * Math.cos(a) + z * Math.sin(a), z2 = -x1 * Math.sin(a) + z * Math.cos(a);
+      pts.push(`v ${(cx + x2).toFixed(3)} ${(cy + y1).toFixed(3)} ${(cz + z2).toFixed(3)}`);
+    }
+    lines.push(...pts);
+    const faces = [[1, 2, 4, 3], [5, 7, 8, 6], [1, 5, 6, 2], [3, 4, 8, 7], [1, 3, 7, 5], [2, 6, 8, 4]];
+    for (const f of faces) lines.push(`f ${f.map((n) => n + vi - 1).join(' ')}`);
+    vi += 8;
+  };
+  for (const s of analysis.scene.solids) if (!s.visualOnly) addBox(s.center[0], s.center[1], s.center[2], s.size[0], s.size[1], s.size[2], s.rotY, s.rotZ);
+  for (const s of analysis.scene.existingSolids) addBox(s.center[0], s.center[1], s.center[2], s.size[0], s.size[1], s.size[2], s.rotY);
+  return lines.join('\n');
+}
+
+export function buildPrintHtml(project: Project, analysis: Analysis): string {
+  const drawings = renderDrawingsHtml(project, analysis);
+  return drawings;
+}
+
+export { renderCutMapsSvg, renderDrawingsHtml, renderPlanSvg, esc };

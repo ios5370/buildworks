@@ -1,0 +1,99 @@
+# BuildWorks
+
+**Construction planning workbench — object-driven design, inventory-aware cutting/shopping, moving-clearance checks, interactive 3D, and an agent interface.**
+
+BuildWorks is a local-first web application (TypeScript + React + Three.js + Node/Express) for designing furniture, workbenches, workshop infrastructure, cabinetry, shelving, storage systems, planters, deck boxes/storage benches, equipment enclosures and a detached storage shed. Every family uses the **same typed project model, component engine, clearance/collision rules, load checks, stock allocator, catalog and report pipeline**.
+
+> **Status: DRAFT planning tool.** Prices are sample estimates unless explicitly marked verified; live store stock is never claimed. Local jurisdiction/site review and qualified engineering review remain unresolved. BuildWorks does not stamp, approve or certify any design for construction.
+
+## Run it
+
+Double-click **`BuildWorks.cmd`** (or the Desktop shortcut **BuildWorks**, or **`Start BuildWorks.cmd`** from Explorer) in this folder. It installs pinned dependencies if needed, builds if needed, starts one supervised loopback-only server, waits for its health check, and opens your browser. Running it again reopens the existing instance instead of starting a duplicate. Use **`Stop BuildWorks.cmd`** to stop the server (projects are saved) and **`Repair BuildWorks.cmd`** to reinstall, rebuild, run tests and restart.
+
+Requirements: Windows 10/11, Node.js 20+ (tested on Node 26.13.1), npm, a modern browser with WebGL. See **`START-HERE.md`** for a guided tour, provider setup, examples and recovery.
+
+## Revision 2 additions (recurring garage + shed journeys)
+
+- **Garage rolling workbench journey:** declarative blueprint `garage.rolling-totes` + local-parser prompt flow. A replaceable 1/8 in hardboard wear top over the 1.5 in structural top, clamp-overhang check, owned 4.5 in casters (fixture, $0), one drawer, and a modular tote bay (`T` bay symbols in `bayLayout`; 3 across × 2 high 24×18×15 in lidded totes, 3 in hand-grip pull-out clearance). At the requested ~36 in height the totes do **not** fit (25.375 in clear vs 31.25 in required); the generator reports measured vs required and never shrinks totes. Works at 42–43 in. “Leave the top height alone, use the taller casters I already own, and show what stops fitting.”, “Move the drawer to the other end.”, “Put two copies into my garage, flip one, and let me change just the left one.” + “set the left one height to 42” work in chat. Doorway transport is a separate check; turning space remains unknown.
+- **Explicit store straight-cut tradeoff:** `allowSupplierCuts` + `maxSupplierCuts`; outsourced rip parts are listed explicitly, add itemized `supplier-panel-cut` fee lines ($5/cut planning assumption, missing link flagged), keep no-rip hard for field cuts, and allow the 8×10 framed shed to become feasible (2 side-wall rip parts outsourced, $10 fee) while the original 8×8 no-outsourcing option remains top-ranked. “No store cuts” reverts.
+- **Portable/frozen shopping checklist & reconciliation:** self-contained offline HTML (no external scripts/CSS, localStorage ticks, ticks JSON export), Freeze shopping revision writes immutable HTML+JSON with revision/fingerprint under `data/shopping-revisions/`, and Purchases → Reconcile ticks JSON applies offline ticks as a new revision without changing design or inventory.
+- **Issue focus in 3D:** Validation issue cards with a component offer Focus in 3D (selects the part’s solid, isolates that layer, shows the measured/required/consequence text).
+- **Additional tests:** `tests/v2.test.ts` covers the garage journey, store cuts, portable/freeze HTTP, 23/32 vs 3/4 thickness range, pack-size/availability substitution, stale revision rejection and corrupt-file backup recovery. Total suite: 34 tests.
+
+## What is in the application
+
+- **Primary acceptance projects:** modular workbench with integrated storage; cedar planter; outdoor deck box/storage bench; bounded-search detached shed for a Tennessee scenario. Additional starters: glue-up table, shelving unit, base/wall cabinets, removable-bin rack, French-cleat tool wall, equipment enclosure, garage layout, empty garage and residential room.
+- **Object-driven design:** add existing objects with product links, measured dimensions, position/elevation/rotation, notes and front/back/left/right/top required clearances. Modules are checked against the objects and their keep-clear zones.
+- **Inventory-aware optimization:** shared shop inventory (sheet goods with actual dimensions, dimensional lumber, hardware/supplies) is allocated before buying. Sheet packing uses MaxRects with kerf, actual sheet sizes and orientation/grain constraints; linear cutting uses first-fit-decreasing with kerf, trim allowance and exact-length factory-end handling. Purchases are derived only from engine part/hardware requirements — never from a separate hand-written bill of materials.
+- **Moving-component clearance checks:** drawers, hinged doors, lids (hinged back or lift-off), removable bins/containers, casters (swivel envelope and load rating) and required access/work zones are modeled as swept/required envelopes and checked against room boundaries, other modules and existing objects.
+- **Reusable assemblies:** any top-level module/group can be saved as a self-contained library snapshot and inserted into another design (e.g. workbench → garage/residential room/inside a shed). Inserted assemblies keep their parts, steps, motions and loads in the target project's checks, cut list and shopping.
+- **Structural/ergonomic planning checks:** worktop/shelf/rafter/joist deflection & bending stress; caster, drawer-slide, wall-mount and bearing capacities; tip-over restraint; ergonomic work-height range, reach and seated knee clearance; door clear opening; wall/roof sheathing coverage with actual panel sizing (OSB modeled at 47-7/8 × 95-7/8 in).
+- **Shed solver:** bounded enumeration over footprints, wall heights, gable roof and framed/slab floor options. Hard rules (`no sheet rips`, `hard zero sheet cuts`, only-owned-tools, area bounds) reject candidates before ranking. Reports feasible rankings by fewest field sheet cuts, lowest estimated checkout and greatest usable floor area, rejected reasons, and quantified relaxations (nothing relaxed silently). Search bounds are a clearly labeled scenario assumption; optimality is not claimed over continuous sizes.
+- **Conversation with honest modes:** a key-free **limited local keyword parser** (no network, no fake model replies) for the shed prompt, resizing, no-rip/sheet-cut rules, loads, dimensions, casters, bay layouts, budget and undo/redo; and a configurable **live OpenAI-compatible provider** path (DeepSeek default) using typed server-side tools. Keys are read from environment variables only, never shown in the browser or logged. Provider errors are explicit — no silent fallback masquerading as AI.
+- **One-trip shopping & checklist:** department-grouped store checklist with pack rounding, stock usage, owned/packed/unavailable flags, substitutions that rerun fit/capacity/cost/cut checks, separate tools-owned list, sample-estimate vs verified-product labels, source links, transport and pre-departure warnings.
+- **Reports & exports:** Markdown report, printable shopping checklist, CSV cut list, shopping list and cut map, dimensioned plan, four elevations, cutting maps with scale bars, lightweight OBJ, editable project JSON, self-contained revision-stamped bundle folder + ZIP. Open-folder and Print/Save PDF actions.
+- **3D inspection:** orbit/pan/zoom/fit/presets, click a board to inspect dimensions/step/purchased-or-stock source/sibling cuts, horizontal & vertical cutaways, transparent layers, clearance overlay, isolate-same-layer, plan view, buy-trace from shopping lines to parts.
+- **Revisions & safety rails:** immutable revision snapshots, undo/redo, restore-as-new, fork, locks, optimistic base-revision checks for operations, revision diff (geometry/cost/cuts/tools/checks/constraints), atomic typed operations, loopback binding + same-origin mutation check, corrupt-data backup recovery, readable JSON data file with backups.
+
+## Architecture at a glance
+
+```
+src/engine/            Pure deterministic TypeScript engine (shared by UI, server, CLI, tests)
+  types.ts             Versioned domain model, units convention (inches/lb/deg/USD)
+  units.ts             Exact unit conversion, fraction parsing/formatting, slope
+  geometry.ts          Yaw/XYZ transforms, AABBs, OBB SAT collisions, bounds checks
+  catalog.ts           Materials, sheet/linear specs, sample purchase catalog, tools, presets
+  components/          General component generators + shared bay-insert primitive
+  evaluate.ts          Component/assembly tree → world solids, parts, motions, models, steps
+  clearances.ts        Static collisions, space bounds, existing-object zones, motion envelopes
+  validators.ts        Structural, ergonomic, safety, door, panel-coverage checks; cut exceptions
+  inventory.ts         Sheet MaxRects / linear FFD stock allocation, purchases, independent audit
+  shedSearch.ts        Bounded candidate enumeration, hard-rule filtering, ranking, relaxations
+  operations.ts        Typed validated operations (single write path for UI/CLI/provider)
+  templates.ts         Declarative blueprints + categories
+  library.ts           Reusable assembly snapshot/instantiate
+  analyzeCore.ts/analyze.ts  Orchestration, independent statuses, deliverables
+  localParser.ts       Limited key-free instruction parser
+  diff.ts              Revision comparator
+  reports.ts/drawings.ts  Markdown/CSV/HTML/SVG/OBJ outputs
+  knowledge.ts         Consulted official/retail sources and limits
+src/server/            Express API, file-backed Store, provider client, chat orchestration, exports
+src/web/               React UI, Three.js viewport, inspector, results dock, conversation, pages
+src/cli/               Terminal/agent interface over the same operations
+tests/                 Vitest engine + acceptance + API/security tests
+scripts/               Launcher/setup PowerShell, UI smoke, acceptance evidence run
+docs/                  Screenshots, evidence, integrations, qualification
+```
+
+**Adding a project family** normally means adding declarative category/blueprint knowledge in `templates.ts`, component generator(s) in `components/` (using the shared kit/parts/motion/model primitives), and—only if new physics/coverage rules are needed—new validation rules. There is no per-category UI, store, allocator, clearance engine or hardcoded designer.
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `npm start` | Run the loopback server at `http://127.0.0.1:8787` (auto-selects next free port if occupied) |
+| `npm run build` | Type-check and build the frontend into `dist/web` |
+| `npm test` | Run all Vitest engine, acceptance, API/security and revision-2 journey tests (34 tests) |
+| `npm run acceptance` | Run tests and emit a fresh acceptance evidence report + example export bundle |
+| `node scripts/smoke-ui.mjs` (or `npm run smoke`) | Browser UI qualification via Playwright-core (uses local Chromium; see script for env overrides; 53 checks on clean seeded data) |
+| `npm run bw -- <command>` | Local CLI/agent interface — run `npm run bw -- help` |
+| `npm run setup` | Repair/setup PowerShell script (npm ci, build, tests, start) |
+
+## Data, projects and backups
+
+- Editable workspace state: `data/buildworks.json` (versioned, human-readable JSON) with `data/buildworks.backup.json` automatically kept before each save. A corrupt file is preserved as `buildworks.json.corrupt-<timestamp>`, then the backup is tried before reseeding.
+- Exports: `exports/<safe-project-name>-r<rev>-<timestamp>/` plus a `.zip`. Exported `project.json` round-trips the project and analysis digest.
+- No secrets are stored in the project. Provider keys are environment variables only (`DEEPSEEK_API_KEY`, `BUILDWORKS_API_KEY` or `OPENAI_API_KEY`).
+
+## Important limitations (read `REMAINING-WORK.md` and the report limitations)
+
+- **Not construction-ready.** Implemented checks cover selected gravity-planning load paths with conservative idealized assumptions. Wind uplift, continuous load path/connectors, site-specific snow/wind/seismic/soil/drainage/frost, full exterior envelope, and sealed engineering review are not implemented/approved.
+- **Shed solver:** gable roofs only; slabs are conceptual. Single-slope roofs, decks, ICF structures and houses are roadmap items, not implemented.
+- **Live retailer data:** no live Lowe's stock/price lookup is used. Sample prices are estimates; catalog entries with verified product identity explicitly carry unknown price/availability until you update them.
+- **Sheet cutting maps** show non-overlapping, kerf-aware placements in placement order. Verify each cut can be made from a factory edge before removing offcuts; the map is not a certified guillotine cut sequence. Cut-off inventory is not added back automatically.
+- **Live AI path** was implemented and error-path tested, but no live paid model call was made in the final test run because no API key was configured. The key-free local parser is the tested default path.
+- **Reusable assemblies** are snapshots embedded on insertion; updating a library item does not auto-update previously inserted snapshots.
+
+## License
+
+MIT — see `LICENSE`. Third-party libraries retain their own licenses (see `docs/INTEGRATIONS.md`).

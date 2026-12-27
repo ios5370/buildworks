@@ -1,0 +1,29 @@
+# Implementation checklist
+
+- [x] Resolve actual Desktop (`[Environment]::GetFolderPath('DesktopDirectory')` = `C:\Users\Owner\Desktop`), create `BuildWorks` without touching unrelated folders.
+- [x] Inspect environment (Windows x64, Node 26.13.1, npm 11.20, Git 2.56, Python 3.12, Chromium/Chrome, gh 2.106 signed in as ios5370).
+- [x] Project-local pinned dependencies (`package-lock.json`), no system-wide changes, no secrets in project.
+- [x] `AGENTS.md`, `STATUS.md`, checklist, `REMAINING-WORK.md`, `START-HERE.md`, README, integration notes.
+- [x] Timeboxed external tool survey recorded in `docs/INTEGRATIONS.md`; no specialist engine adopted after review.
+- [x] Engine: units, geometry/collisions, catalog/materials, component registry, shared bay insert, 9 component families.
+- [x] Shared semantic/engine model with parts, stock IDs, cut ops, clearances, steps, models and checks.
+- [x] Existing-object library with product links, measured dims, placement, clearances, quick-add presets.
+- [x] Inventory allocator (sheets MaxRects kerf/actual size; linear FFD kerf/trim; factory-end fixture) + independent audit.
+- [x] Cut classification (full intact / crosscut / rip / diagonal / notch / hole / opening cutout) and exceptions.
+- [x] Structural/ergonomic/safety/coverage validators.
+- [x] Shed bounded candidate search, hard-rule rejection, rankings, relaxations, explicit acceptance.
+- [x] Reusable assembly snapshots + insertion into larger designs.
+- [x] Typed operations/revisions/undo/redo/restore/fork/lock/diff.
+- [x] Conversation with key-free local parser + configurable provider tool path; no fake AI.
+- [x] One-trip shopping checklist, substitutions, owned/packed/unavailable, tools, pre-departure summary, apply inventory.
+- [x] Catalog edit/add/import CSV, inventory page, library page, exports page.
+- [x] Interactive Three.js viewport, plan view, cutaways, x-ray, isolate, selection inspector, cut maps, assembly steps.
+- [x] Reports/exports (MD, CSV, SVG, HTML print/drawings, OBJ, JSON, ZIP) + open folder.
+- [x] CLI/agent interface + agent instructions + HTTP agent instructions.
+- [x] Launchers (`Start`, `Stop`, `Repair`) with single-instance detection, health wait, logs, port handling.
+- [x] Unit/integration tests (fixtures 1–3, robustness/error injection, acceptance flows, API/security).
+- [x] Browser UI smoke with screenshots and console-error check.
+- [x] Real verified product lookup at least for identities/dimensions; estimates labeled; OSB actual size modeled.
+- [x] Tennessee official sources recorded with links/retrieval date/limits; local jurisdiction left unresolved.
+- [x] GitHub repository `buildworks` created and populated (public), pushed with full source/docs/evidence.
+- [x] Final clean UI flow, lifecycle test, CLI test, acceptance evidence, leave app running with shopping checklist accessible.

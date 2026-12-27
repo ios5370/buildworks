@@ -1,0 +1,565 @@
+import type {
+  AssumptionItem,
+  ConstraintItem,
+  DesignNode,
+  ExistingObject,
+  InventoryItem,
+  LibraryItem,
+  Placement,
+  Project,
+  PurchaseCatalogItem,
+  ShoppingProgress,
+  ShedDesignConstraints,
+  UnknownItem,
+} from './types';
+import { COMPONENTS, defaultsFor, getComponent, resolvedParams } from './components';
+import { newId } from './evaluate';
+import { EXISTING_OBJECT_PRESETS, existingObjectFromPreset, DEFAULT_TOOL_IDS, TOOL_CATALOG } from './catalog';
+import { instantiateLibraryItem } from './library';
+import { shedRoofDepthFor } from './shedSearch';
+
+export type Operation =
+  | { op: 'rename'; name: string }
+  | { op: 'setNotes'; notes: string }
+  | { op: 'setSpace'; patch: Partial<Project['space']> }
+  | { op: 'setErgonomics'; patch: Partial<Project['ergonomics']> }
+  | { op: 'setLoads'; patch: Partial<Project['loads']> }
+  | { op: 'setPreferences'; patch: Partial<Project['preferences']> }
+  | { op: 'setSite'; patch: Partial<Project['site']> }
+  | { op: 'setTools'; owned?: string[]; notes?: string }
+  | { op: 'setShedConstraints'; patch: Partial<ShedDesignConstraints> }
+  | { op: 'setTransport'; patch: Partial<NonNullable<Project['transport']>> }
+  | { op: 'setLocked'; locked: boolean }
+  | { op: 'setNodeParam'; nodeId: string; key: string; value: unknown }
+  | { op: 'setParamsForType'; type: string; patch: Record<string, unknown> }
+  | { op: 'setNodePlacement'; nodeId: string; patch: Partial<Placement> }
+  | { op: 'renameNode'; nodeId: string; name: string }
+  | { op: 'addComponent'; type: string; name?: string; params?: Record<string, unknown>; placement?: Partial<Placement> }
+  | { op: 'removeNode'; nodeId: string }
+  | { op: 'duplicateNode'; nodeId: string; dx?: number; dz?: number; dy?: number; rotYDeg?: number; name?: string }
+  | { op: 'insertAssemblyById'; libraryItemId: string; x?: number; z?: number; y?: number; rotY?: number; name?: string }
+  | { op: 'insertAssembly'; libraryItem: LibraryItem; x?: number; z?: number; y?: number; rotY?: number; name?: string }
+  | { op: 'addExistingObject'; preset?: string; object?: Partial<ExistingObject>; x?: number; z?: number }
+  | { op: 'updateExistingObject'; objectId: string; patch: Partial<ExistingObject> }
+  | { op: 'removeExistingObject'; objectId: string }
+  | { op: 'addConstraint'; constraint: Omit<ConstraintItem, 'id'> }
+  | { op: 'updateConstraint'; id: string; patch: Partial<ConstraintItem> }
+  | { op: 'removeConstraint'; id: string }
+  | { op: 'updateAssumption'; id: string; patch: Partial<AssumptionItem> }
+  | { op: 'updateUnknown'; id: string; patch: Partial<UnknownItem> }
+  | { op: 'removeUnknown'; id: string }
+  | { op: 'setStepComplete'; stepId: string; complete: boolean }
+  | { op: 'setShoppingState'; itemKey: string; patch: ShoppingProgress }
+  | { op: 'substituteCatalogItem'; requestedKey: string; substituteKey: string | null }
+  | { op: 'applyShedCandidate'; params: Record<string, unknown>; name?: string }
+  | { op: 'adjustShedSize'; deltaWidth?: number; deltaDepth?: number; deltaWallHeight?: number }
+  | { op: 'acceptRelaxation'; key: 'sheet-cut-policy' | 'no-rips' | 'owned-tools' | 'min-area'; value?: number | string; label: string }
+  | { op: 'setConstraintByKey'; key: string; value: unknown };
+
+export interface OperationContext {
+  library?: LibraryItem[];
+  catalog?: PurchaseCatalogItem[];
+  inventory?: InventoryItem[];
+}
+
+export interface OperationResult {
+  project: Project;
+  added?: { nodeId?: string; objectId?: string; libraryItemId?: string };
+  changes: string[];
+}
+
+export class OperationError extends Error {
+  constructor(message: string, public index: number, public operation: string) {
+    super(message);
+    this.name = 'OperationError';
+  }
+}
+
+function num(v: unknown, label: string, opts: { min?: number; max?: number; allowZero?: boolean } = {}): number {
+  const n = typeof v === 'number' ? v : Number(v);
+  if (!Number.isFinite(n)) throw new Error(`${label} must be a finite number.`);
+  const min = opts.min ?? (opts.allowZero ? 0 : -Infinity);
+  if (n < min - 1e-9) throw new Error(`${label} must be at least ${min}.`);
+  if (opts.max !== undefined && n > opts.max + 1e-9) throw new Error(`${label} must be at most ${opts.max}.`);
+  return n;
+}
+
+function positiveSpacePatch(patch: Partial<Project['space']>, cur: Project['space']) {
+  const next = { ...cur, ...patch };
+  next.width = num(next.width, 'Space width', { min: 6, max: 2000 });
+  next.depth = num(next.depth, 'Space depth', { min: 6, max: 2000 });
+  next.height = num(next.height, 'Space height', { min: 6, max: 1000 });
+  return next;
+}
+
+function findNode(project: Project, nodeId: string): DesignNode {
+  const n = project.design.nodes.find((x) => x.id === nodeId);
+  if (!n) throw new Error(`Design node "${nodeId}" not found.`);
+  return n;
+}
+
+function recomputeShedPlacement(project: Project, node: DesignNode) {
+  if (node.type === 'shed.gable') {
+    const p = resolvedParams(node);
+    const depth = Number(p.depth ?? 96);
+    const roofDepth = shedRoofDepthFor(depth);
+    node.placement.x = project.space.width / 2;
+    node.placement.z = Math.max(roofDepth / 2 + 0.05, project.space.depth - roofDepth / 2 - 0.05);
+    if (node.placement.z + roofDepth / 2 > project.space.depth + 0.5) node.placement.z = project.space.depth - roofDepth / 2;
+  }
+}
+
+/** Apply validated typed operations atomically to a deep clone of the project. */
+export function applyOperations(projectInput: Project, ops: Operation[], ctx: OperationContext = {}): OperationResult {
+  const project: Project = structuredClone(projectInput);
+  const changes: string[] = [];
+  let added: OperationResult['added'];
+  if (project.locked && ops.some((o) => o.op !== 'setLocked')) {
+    throw new OperationError('Project is locked. Unlock it before making changes.', 0, ops.find((o) => o.op !== 'setLocked')?.op ?? 'locked');
+  }
+
+  ops.forEach((operation, index) => {
+    try {
+      switch (operation.op) {
+        case 'rename':
+          if (!operation.name?.trim()) throw new Error('Project name cannot be empty.');
+          project.name = operation.name.trim();
+          changes.push(`Renamed project to "${project.name}"`);
+          break;
+        case 'setNotes':
+          project.notes = String(operation.notes ?? '');
+          changes.push('Updated project notes');
+          break;
+        case 'setSpace': {
+          const before = project.space;
+          project.space = positiveSpacePatch(operation.patch, project.space);
+          for (const n of project.design.nodes) if (n.type === 'shed.gable') recomputeShedPlacement(project, n);
+          changes.push(`Space ${before.width}x${before.depth}x${before.height} → ${project.space.width}x${project.space.depth}x${project.space.height} in`);
+          break;
+        }
+        case 'setErgonomics': {
+          const e = { ...project.ergonomics, ...operation.patch };
+          e.userHeightIn = num(e.userHeightIn, 'User height', { min: 40, max: 90 });
+          e.workZoneDepthIn = num(e.workZoneDepthIn, 'Work zone depth', { min: 0, max: 120 });
+          if (!['precision', 'general', 'heavy', 'seated', 'gardening'].includes(e.primaryTask)) throw new Error('Invalid ergonomic task.');
+          project.ergonomics = e;
+          changes.push(`Ergonomics: user ${e.userHeightIn} in, task ${e.primaryTask}, work zone ${e.workZoneDepthIn} in`);
+          break;
+        }
+        case 'setLoads': {
+          const l = { ...project.loads, ...operation.patch };
+          for (const k of Object.keys(l) as Array<keyof Project['loads']>) l[k] = num(l[k], `Load "${k}"`, { allowZero: true, max: 100000 });
+          project.loads = l;
+          const changed = Object.keys(operation.patch).join(', ');
+          changes.push(`Updated loads: ${changed}`);
+          break;
+        }
+        case 'setPreferences': {
+          const p = { ...project.preferences, ...operation.patch };
+          p.budget = num(p.budget, 'Budget', { allowZero: true, max: 1e7 });
+          p.kerfIn = num(p.kerfIn, 'Kerf', { allowZero: true, max: 1 });
+          p.trimAllowanceIn = num(p.trimAllowanceIn, 'Trim allowance', { allowZero: true, max: 4 });
+          p.contingencyPct = num(p.contingencyPct, 'Contingency %', { allowZero: true, max: 100 });
+          p.taxRatePct = num(p.taxRatePct, 'Tax rate %', { allowZero: true, max: 30 });
+          project.preferences = p;
+          changes.push(`Preferences updated: ${Object.keys(operation.patch).join(', ')}`);
+          break;
+        }
+        case 'setSite': {
+          project.site = { ...project.site, ...operation.patch };
+          const resolved = !!(project.site.municipality.trim() && project.site.county.trim());
+          if (operation.patch.jurisdictionResolved === undefined) project.site.jurisdictionResolved = resolved;
+          changes.push(`Site: ${project.site.municipality || '(city unknown)'}, ${project.site.county || '(county unknown)'}, ${project.site.state}`);
+          break;
+        }
+        case 'setTools': {
+          if (operation.owned) {
+            const valid = new Set(TOOL_CATALOG.map((t) => t.id));
+            const bad = operation.owned.filter((t) => !valid.has(t));
+            if (bad.length) throw new Error(`Unknown tool id(s): ${bad.join(', ')}`);
+            project.tools = { ...project.tools, owned: Array.from(new Set(operation.owned)) };
+          } else if (operation.owned === undefined && operation.notes === undefined) {
+            project.tools = { ...project.tools, owned: [...DEFAULT_TOOL_IDS] };
+          }
+          if (operation.notes !== undefined) project.tools.notes = operation.notes;
+          changes.push(`Tools owned: ${project.tools.owned.join(', ') || 'none'}`);
+          break;
+        }
+        case 'setShedConstraints': {
+          const sc = { ...project.shed, ...operation.patch };
+          sc.minFloorAreaSqFt = num(sc.minFloorAreaSqFt, 'Minimum floor area', { allowZero: true, max: 5000 });
+          sc.maxFloorAreaSqFt = num(sc.maxFloorAreaSqFt, 'Maximum floor area', { min: sc.minFloorAreaSqFt, max: 100000 });
+          sc.minDoorWidthIn = num(sc.minDoorWidthIn, 'Minimum door width', { min: 12, max: 96 });
+          sc.maxSupplierCuts = num(sc.maxSupplierCuts ?? 0, 'Max supplier cuts', { allowZero: true, max: 20 });
+          if (!sc.allowSupplierCuts) sc.maxSupplierCuts = Math.min(sc.maxSupplierCuts, 20);
+          sc.maxWidthIn = num(sc.maxWidthIn, 'Max width', { min: 48, max: 600 });
+          sc.maxDepthIn = num(sc.maxDepthIn, 'Max depth', { min: 48, max: 600 });
+          if (sc.wallHeightsIn.length === 0) throw new Error('At least one wall height must be in the search set.');
+          project.shed = sc;
+          changes.push(`Design constraints updated: ${Object.keys(operation.patch).join(', ')}`);
+          break;
+        }
+        case 'setTransport': {
+          const cur = project.transport ?? { doorwayWidthIn: 36, doorwayHeightIn: 80, maxLiftLb: 50, notes: '' };
+          const tr = { ...cur, ...operation.patch };
+          tr.doorwayWidthIn = num(tr.doorwayWidthIn, 'Doorway width', { min: 12, max: 240 });
+          tr.doorwayHeightIn = num(tr.doorwayHeightIn, 'Doorway height', { min: 24, max: 240 });
+          if (tr.maxLiftLb !== undefined) tr.maxLiftLb = num(tr.maxLiftLb, 'Max lift', { allowZero: true, max: 1000 });
+          project.transport = tr;
+          changes.push(`Transport opening: ${tr.doorwayWidthIn} W x ${tr.doorwayHeightIn} H in`);
+          break;
+        }
+        case 'setLocked':
+          project.locked = !!operation.locked;
+          changes.push(project.locked ? 'Locked project' : 'Unlocked project');
+          break;
+        case 'setNodeParam': {
+          const n = findNode(project, operation.nodeId);
+          const def = getComponent(n.type);
+          if (!def) throw new Error(`Unknown component type "${n.type}".`);
+          const field = def.fields.find((f) => f.key === operation.key);
+          if (!field) throw new Error(`Unknown parameter "${operation.key}" for ${def.label}.`);
+          let value = operation.value;
+          if (field.type === 'number') {
+            value = num(value, field.label, { min: field.min, max: field.max });
+          } else if (field.type === 'boolean') {
+            value = !!value;
+          } else if (field.type === 'select') {
+            if (!field.options?.some((o) => o.value === String(value))) throw new Error(`Invalid option for ${field.label}.`);
+            value = String(value);
+          } else if (field.type === 'text') {
+            value = String(value ?? '');
+          }
+          n.params = { ...defaultsFor(n.type), ...n.params, [operation.key]: value };
+          if (n.type === 'shed.gable' && ['width', 'depth', 'floorSystem', 'roofStyle'].includes(operation.key)) recomputeShedPlacement(project, n);
+          changes.push(`${n.name}: ${field.label} → ${typeof value === 'boolean' ? (value ? 'on' : 'off') : value}${field.unit ? ' ' + field.unit : ''}`);
+          break;
+        }
+        case 'setParamsForType': {
+          const def = getComponent(operation.type);
+          if (!def) throw new Error(`Unknown component type "${operation.type}".`);
+          const n = project.design.nodes.find((x) => x.kind === 'component' && x.type === operation.type);
+          if (!n) throw new Error(`No component of type "${operation.type}" is present in this project.`);
+          const nextParams: Record<string, unknown> = { ...defaultsFor(n.type), ...n.params };
+          for (const [key, raw] of Object.entries(operation.patch)) {
+            const field = def.fields.find((f) => f.key === key);
+            if (!field) throw new Error(`Unknown parameter "${key}" for ${def.label}.`);
+            let value = raw;
+            if (field.type === 'number') value = num(value, field.label, { min: field.min, max: field.max });
+            else if (field.type === 'boolean') value = !!value;
+            else if (field.type === 'select') {
+              if (!field.options?.some((o) => o.value === String(value))) throw new Error(`Invalid option for ${field.label}.`);
+              value = String(value);
+            } else if (field.type === 'text') value = String(value ?? '');
+            nextParams[key] = value;
+          }
+          n.params = nextParams;
+          if (n.type === 'shed.gable' && Object.keys(operation.patch).some((k) => ['width', 'depth', 'floorSystem', 'roofStyle'].includes(k))) recomputeShedPlacement(project, n);
+          changes.push(`${n.name}: updated ${Object.keys(operation.patch).join(', ')}`);
+          break;
+        }
+        case 'setNodePlacement': {
+          const n = findNode(project, operation.nodeId);
+          const before = { ...n.placement };
+          const pl = { ...n.placement, ...operation.patch };
+          pl.x = num(pl.x, 'Placement X');
+          pl.y = num(pl.y, 'Placement Y');
+          pl.z = num(pl.z, 'Placement Z');
+          pl.rotY = num(pl.rotY, 'Rotation', { allowZero: true });
+          n.placement = pl;
+          changes.push(`Moved "${n.name}" from (${before.x.toFixed(2)}, ${before.z.toFixed(2)}) to (${pl.x.toFixed(2)}, ${pl.z.toFixed(2)})${pl.rotY !== before.rotY ? `, rotated ${pl.rotY}°` : ''}`);
+          break;
+        }
+        case 'renameNode': {
+          const n = findNode(project, operation.nodeId);
+          if (!operation.name?.trim()) throw new Error('Component name cannot be empty.');
+          const old = n.name;
+          n.name = operation.name.trim();
+          changes.push(`Renamed "${old}" to "${n.name}"`);
+          break;
+        }
+        case 'addComponent': {
+          const def = getComponent(operation.type);
+          if (!def) throw new Error(`Unknown component type "${operation.type}".`);
+          if (operation.type === 'shed.gable' && project.design.nodes.some((n) => n.type === 'shed.gable')) throw new Error('Only one shed structure per project is supported.');
+          const nodeId = newId('n');
+          const count = project.design.nodes.length;
+          const placement: Placement = {
+            x: operation.placement?.x ?? project.space.width / 2,
+            y: operation.placement?.y ?? def.defaultPlacement?.y ?? 0,
+            z: operation.placement?.z ?? Math.min(project.space.depth - 24, project.space.depth / 2 + (count % 3) * 8),
+            rotY: operation.placement?.rotY ?? 0,
+          };
+          const n: DesignNode = {
+            id: nodeId,
+            kind: 'component',
+            type: operation.type,
+            name: operation.name?.trim() || def.label,
+            placement,
+            params: { ...defaultsFor(operation.type), ...(operation.params ?? {}) },
+          };
+          if (operation.type === 'shed.gable') recomputeShedPlacement(project, n);
+          project.design.nodes.push(n);
+          added = { nodeId };
+          changes.push(`Added ${def.label} "${n.name}" at (${placement.x.toFixed(1)}, ${placement.z.toFixed(1)})`);
+          break;
+        }
+        case 'removeNode': {
+          const n = findNode(project, operation.nodeId);
+          const remaining = project.design.nodes.filter((x) => x.id !== operation.nodeId);
+          if (remaining.length === 0 && (operation as { allowEmpty?: boolean }).allowEmpty === false) throw new Error('At least one node must remain.');
+          project.design.nodes = remaining;
+          project.progress.completedSteps = project.progress.completedSteps.filter((s) => !s.startsWith(`${operation.nodeId}:`));
+          changes.push(`Removed "${n.name}"`);
+          break;
+        }
+        case 'duplicateNode': {
+          const n = findNode(project, operation.nodeId);
+          if (n.type === 'shed.gable') throw new Error('Only one shed structure per project is supported.');
+          const clone: DesignNode = { ...structuredClone(n), id: newId('n'), name: operation.name?.trim() || `${n.name} copy`, placement: { ...n.placement, x: n.placement.x + (operation.dx ?? 12), z: n.placement.z + (operation.dz ?? 0), y: n.placement.y + (operation.dy ?? 0), rotY: n.placement.rotY + (operation.rotYDeg ?? 0) } };
+          if (clone.kind === 'assembly') {
+            clone.id = newId('n');
+            // Re-clone library-like snapshot ids so collisions are not falsely reported as duplicate design ids.
+            clone.assembly = clone.assembly ? { ...clone.assembly, nodes: cloneAssemblyNodes(clone.assembly.nodes) } : undefined;
+          }
+          project.design.nodes.push(clone);
+          added = { nodeId: clone.id };
+          changes.push(`Duplicated "${n.name}"`);
+          break;
+        }
+        case 'insertAssemblyById':
+        case 'insertAssembly': {
+          const lib = operation.op === 'insertAssemblyById' ? ctx.library?.find((l) => l.id === operation.libraryItemId) : operation.libraryItem;
+          if (!lib) throw new Error('Reusable assembly not found in library.');
+          if (project.locked) throw new Error('Project is locked.');
+          const x = operation.x ?? project.space.width / 2;
+          const z = operation.z ?? Math.max(lib.dims.depth / 2 + 8, project.space.depth / 2);
+          const node = instantiateLibraryItem(lib, { x, z, y: operation.y, rotY: operation.rotY }, operation.name);
+          project.design.nodes.push(node);
+          added = { nodeId: node.id, libraryItemId: lib.id };
+          changes.push(`Inserted reusable assembly "${lib.name}" (${lib.dims.width} x ${lib.dims.depth} x ${lib.dims.height} in) at (${x.toFixed(1)}, ${z.toFixed(1)})`);
+          break;
+        }
+        case 'addExistingObject': {
+          let obj: ExistingObject;
+          const preset = operation.preset ? EXISTING_OBJECT_PRESETS.find((p) => p.key === operation.preset) : undefined;
+          if (preset) {
+            obj = existingObjectFromPreset(preset, operation.x ?? project.space.width / 2, operation.z ?? project.space.depth / 2, project.existingObjects.length);
+            if (operation.object) obj = { ...obj, ...operation.object, clearance: { ...obj.clearance, ...(operation.object.clearance ?? {}) } };
+          } else if (operation.object) {
+            const o = operation.object;
+            obj = {
+              id: newId('obj'),
+              name: o.name?.trim() || 'Existing object',
+              category: o.category || 'Other',
+              productUrl: o.productUrl,
+              width: num(o.width ?? 24, 'Object width', { min: 0.5, max: 600 }),
+              depth: num(o.depth ?? 24, 'Object depth', { min: 0.5, max: 600 }),
+              height: num(o.height ?? 36, 'Object height', { min: 0.5, max: 400 }),
+              x: num(o.x ?? operation.x ?? project.space.width / 2, 'Object X'),
+              z: num(o.z ?? operation.z ?? project.space.depth / 2, 'Object Z'),
+              y: num(o.y ?? 0, 'Object elevation', { allowZero: true }),
+              rotY: num(o.rotY ?? 0, 'Object rotation', { allowZero: true }),
+              clearance: {
+                front: num(o.clearance?.front ?? 0, 'Front clearance', { allowZero: true }),
+                back: num(o.clearance?.back ?? 0, 'Back clearance', { allowZero: true }),
+                left: num(o.clearance?.left ?? 0, 'Left clearance', { allowZero: true }),
+                right: num(o.clearance?.right ?? 0, 'Right clearance', { allowZero: true }),
+                top: num(o.clearance?.top ?? 0, 'Top clearance', { allowZero: true }),
+              },
+              notes: o.notes,
+              color: o.color,
+            };
+          } else {
+            throw new Error('Provide a preset key or existing-object fields.');
+          }
+          if (operation.x !== undefined) obj.x = operation.x;
+          if (operation.z !== undefined) obj.z = operation.z;
+          project.existingObjects.push(obj);
+          added = { objectId: obj.id };
+          changes.push(`Added existing object "${obj.name}" (${obj.width} x ${obj.depth} x ${obj.height} in)`);
+          break;
+        }
+        case 'updateExistingObject': {
+          const o = project.existingObjects.find((x) => x.id === operation.objectId);
+          if (!o) throw new Error('Existing object not found.');
+          const p = operation.patch;
+          const next = { ...o, ...p, clearance: { ...o.clearance, ...(p.clearance ?? {}) } };
+          next.width = num(next.width, 'Object width', { min: 0.5, max: 600 });
+          next.depth = num(next.depth, 'Object depth', { min: 0.5, max: 600 });
+          next.height = num(next.height, 'Object height', { min: 0.5, max: 400 });
+          next.x = num(next.x, 'Object X');
+          next.z = num(next.z, 'Object Z');
+          next.y = num(next.y, 'Object elevation', { allowZero: true });
+          next.rotY = num(next.rotY, 'Object rotation', { allowZero: true });
+          for (const k of ['front', 'back', 'left', 'right', 'top'] as const) next.clearance[k] = num(next.clearance[k], `Clearance ${k}`, { allowZero: true });
+          Object.assign(o, next);
+          changes.push(`Updated existing object "${o.name}"`);
+          break;
+        }
+        case 'removeExistingObject': {
+          const o = project.existingObjects.find((x) => x.id === operation.objectId);
+          if (!o) throw new Error('Existing object not found.');
+          project.existingObjects = project.existingObjects.filter((x) => x.id !== operation.objectId);
+          changes.push(`Removed existing object "${o.name}"`);
+          break;
+        }
+        case 'addConstraint': {
+          if (!operation.constraint.label?.trim() || !operation.constraint.key?.trim()) throw new Error('Constraint needs a key and label.');
+          const c: ConstraintItem = { ...operation.constraint, id: newId('c') };
+          project.constraints.push(c);
+          changes.push(`Added ${c.kind} constraint: ${c.label}`);
+          break;
+        }
+        case 'updateConstraint': {
+          const c = project.constraints.find((x) => x.id === operation.id);
+          if (!c) throw new Error('Constraint not found.');
+          Object.assign(c, operation.patch);
+          changes.push(`Updated ${c.kind} constraint: ${c.label}`);
+          break;
+        }
+        case 'removeConstraint': {
+          const c = project.constraints.find((x) => x.id === operation.id);
+          if (!c) throw new Error('Constraint not found.');
+          project.constraints = project.constraints.filter((x) => x.id !== operation.id);
+          changes.push(`Removed constraint: ${c.label}`);
+          break;
+        }
+        case 'updateAssumption': {
+          const a = project.assumptions.find((x) => x.id === operation.id);
+          if (!a) throw new Error('Assumption not found.');
+          Object.assign(a, operation.patch);
+          changes.push(`Edited assumption: ${a.label}`);
+          break;
+        }
+        case 'updateUnknown': {
+          const u = project.unknowns.find((x) => x.id === operation.id);
+          if (!u) throw new Error('Unknown item not found.');
+          Object.assign(u, operation.patch);
+          changes.push(`${operation.patch.resolved ? 'Resolved' : 'Updated'} unknown: ${u.label}`);
+          break;
+        }
+        case 'removeUnknown': {
+          project.unknowns = project.unknowns.filter((x) => x.id !== operation.id);
+          changes.push('Removed unresolved item');
+          break;
+        }
+        case 'setStepComplete': {
+          const has = project.progress.completedSteps.includes(operation.stepId);
+          if (operation.complete && !has) project.progress.completedSteps.push(operation.stepId);
+          if (!operation.complete) project.progress.completedSteps = project.progress.completedSteps.filter((s) => s !== operation.stepId);
+          changes.push(`${operation.complete ? 'Completed' : 'Reopened'} build step`);
+          break;
+        }
+        case 'setShoppingState': {
+          const cur = project.progress.shopping[operation.itemKey] ?? {};
+          project.progress.shopping = { ...project.progress.shopping, [operation.itemKey]: { ...cur, ...operation.patch } };
+          changes.push(`Shopping line updated (${Object.keys(operation.patch).join(', ')})`);
+          break;
+        }
+        case 'substituteCatalogItem': {
+          const subs = { ...(project.preferences.substitutes ?? {}) };
+          if (operation.substituteKey) subs[operation.requestedKey] = operation.substituteKey;
+          else delete subs[operation.requestedKey];
+          project.preferences = { ...project.preferences, substitutes: subs };
+          changes.push(operation.substituteKey ? `Substituted "${operation.substituteKey}" for "${operation.requestedKey}" — rechecking fit, capacity, cost and cuts` : `Removed substitution for "${operation.requestedKey}"`);
+          break;
+        }
+        case 'applyShedCandidate': {
+          const shed = project.design.nodes.find((n) => n.type === 'shed.gable');
+          if (!shed) throw new Error('No shed structure found in project.');
+          shed.params = { ...defaultsFor('shed.gable'), ...operation.params };
+          if (operation.name) shed.name = operation.name;
+          recomputeShedPlacement(project, shed);
+          changes.push(`Applied shed candidate: ${shed.params.width} x ${shed.params.depth} in, ${shed.params.wallHeight} in walls, ${shed.params.floorSystem} floor`);
+          break;
+        }
+        case 'adjustShedSize': {
+          const shed = project.design.nodes.find((n) => n.type === 'shed.gable');
+          if (!shed) throw new Error('No shed structure found in project.');
+          const cur = resolvedParams(shed);
+          const newW = num(Number(cur.width ?? 96) + (operation.deltaWidth ?? 0), 'Shed width', { min: 72, max: 192 });
+          const newD = num(Number(cur.depth ?? 96) + (operation.deltaDepth ?? 0), 'Shed depth', { min: 72, max: 192 });
+          const newH = num(Number(cur.wallHeight ?? 96) + (operation.deltaWallHeight ?? 0), 'Wall height', { min: 72, max: 120 });
+          shed.params = { ...cur, width: newW, depth: newD, wallHeight: newH };
+          recomputeShedPlacement(project, shed);
+          changes.push(`Resized shed: width ${cur.width} → ${newW} in, depth ${cur.depth} → ${newD} in${newH !== cur.wallHeight ? `, wall height ${cur.wallHeight} → ${newH} in` : ''}`);
+          break;
+        }
+        case 'acceptRelaxation': {
+          const sc = { ...project.shed };
+          const tags = new Set(sc.acceptedRelaxations ?? []);
+          if (operation.key === 'sheet-cut-policy') {
+            if (operation.value === 'allow') sc.sheetCutPolicy = 'allow';
+            else if (operation.value === 'prefer-zero') sc.sheetCutPolicy = 'prefer-zero';
+            else throw new Error('Invalid sheet-cut policy relaxation value.');
+            tags.add('Accepted: relax zero-sheet-cut rule but keep no-rip');
+          } else if (operation.key === 'no-rips') {
+            sc.noRips = false;
+            sc.requireOwnedTools = false;
+            tags.add('Accepted: allow sheet rips');
+          } else if (operation.key === 'owned-tools') {
+            sc.requireOwnedTools = false;
+            const all = new Set([...project.tools.owned, ...TOOL_CATALOG.map((t) => t.id)]);
+            project.tools = { ...project.tools, owned: Array.from(all) };
+            tags.add('Accepted: borrow/rent/acquire missing tools');
+          } else if (operation.key === 'min-area') {
+            sc.minFloorAreaSqFt = num(operation.value, 'New minimum floor area', { allowZero: true, max: sc.maxFloorAreaSqFt });
+            tags.add(`Accepted: lower minimum floor area to ${sc.minFloorAreaSqFt} sq ft`);
+          }
+          sc.acceptedRelaxations = Array.from(tags);
+          project.shed = sc;
+          changes.push(`Accepted labeled relaxation — ${operation.label}`);
+          for (const c of project.constraints) {
+            if (operation.key === 'sheet-cut-policy' && c.key === 'sheetCutPolicy') c.value = sc.sheetCutPolicy;
+            if (operation.key === 'no-rips' && c.key === 'noRips') c.value = sc.noRips;
+            if (operation.key === 'min-area' && c.key === 'minFloorAreaSqFt') c.value = sc.minFloorAreaSqFt;
+            if (operation.key === 'owned-tools' && c.key === 'requireOwnedTools') c.value = sc.requireOwnedTools;
+          }
+          break;
+        }
+        case 'setConstraintByKey': {
+          const key = operation.key;
+          const val = operation.value;
+          if (key === 'noRips') {
+            project.shed = { ...project.shed, noRips: !!val };
+            changes.push(`Constraint "never rip sheet goods" → ${val ? 'ON (hard)' : 'OFF'}`);
+          } else if (key === 'sheetCutPolicy') {
+            const allowed = ['allow', 'prefer-zero', 'hard-zero'];
+            if (!allowed.includes(String(val))) throw new Error('Invalid sheet-cut policy.');
+            project.shed = { ...project.shed, sheetCutPolicy: val as ShedDesignConstraints['sheetCutPolicy'] };
+            changes.push(`Sheet-cut policy → ${String(val)}`);
+          } else if (key === 'requireOwnedTools') {
+            project.shed = { ...project.shed, requireOwnedTools: !!val };
+            changes.push(`Hard "only owned tools" rule → ${val ? 'ON' : 'OFF'}`);
+          } else if (key === 'sheetCutPolicyAllow') {
+            project.shed = { ...project.shed, sheetCutPolicy: 'allow' };
+            changes.push('Sheet-cut policy → allow (explicit)');
+          } else {
+            throw new Error(`Unsupported constraint key "${key}".`);
+          }
+          for (const c of project.constraints) if (c.key === key) c.value = project.shed[key as keyof ShedDesignConstraints] ?? val;
+          break;
+        }
+        default:
+          throw new Error(`Unsupported operation "${(operation as { op: string }).op}".`);
+      }
+    } catch (err) {
+      if (err instanceof OperationError) throw err;
+      throw new OperationError(err instanceof Error ? err.message : String(err), index, operation.op);
+    }
+  });
+  return { project, added, changes };
+}
+
+function cloneAssemblyNodes(nodes: DesignNode[]): DesignNode[] {
+  return nodes.map((n) => ({
+    ...structuredClone(n),
+    id: newId('n'),
+    assembly: n.assembly ? { ...n.assembly, nodes: cloneAssemblyNodes(n.assembly.nodes) } : undefined,
+  }));
+}
+
+export function componentList() {
+  return COMPONENTS.map((c) => ({ type: c.type, label: c.label, family: c.family, description: c.description, icon: c.icon }));
+}

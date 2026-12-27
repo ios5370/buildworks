@@ -1,0 +1,133 @@
+{
+  "ranAt": "2026-12-27T21:14:29.995Z",
+  "testSummary": "34/34 tests passed",
+  "passed": 21,
+  "total": 21,
+  "record": [
+    {
+      "name": "Automated Vitest suite (engine + acceptance + API/security)",
+      "ok": true,
+      "detail": "34/34 tests passed"
+    },
+    {
+      "name": "Primary prompt → shed design + bounded search (local parser, no AI key)",
+      "ok": true,
+      "detail": "rev 2; 61 evaluated; 10 feasible; best: 8 x 8 ft (96 x 96 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters; cuts 10, rips 0, checkout $1039.68"
+    },
+    {
+      "name": "No zero-sheet-cut candidate exists in bounds; compromise is quantified, not silently accepted",
+      "ok": true,
+      "detail": "At least 10 sheet part(s) must be field-cut (minimum 2 opening cutout part(s), 4 diagonal gable cut(s)) — e.g. 8 x 8 ft (96 x 96 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters."
+    },
+    {
+      "name": "Jurisdiction, availability, engineering review and construction readiness are not auto-passed",
+      "ok": true,
+      "detail": "code=unresolved, availability=unresolved, engineering=draft-for-review, construct=false"
+    },
+    {
+      "name": "Follow-up: two feet longer, retain no-rip, show only what changed",
+      "ok": true,
+      "detail": "rev 3; depth 96→120; 2 rip(s) flagged on 8x10"
+    },
+    {
+      "name": "Conversation undo/redo through revisions",
+      "ok": true,
+      "detail": "undo → depth 96, redo → depth 120, rev 3"
+    },
+    {
+      "name": "Follow-up: ban every sheet cut → explicit infeasibility + relaxation (nothing silently relaxed)",
+      "ok": true,
+      "detail": "61 evaluated; 1 quantified relaxation(s): Would make 10 candidate(s) feasible; fewest sheet cuts = 10 sheet part(s) (e.g. 8 x 8 ft (96 x 96 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters)."
+    },
+    {
+      "name": "Explicitly accepted relaxation + best candidate → feasible 8×8, zero rips, zero errors",
+      "ok": true,
+      "detail": "rev 5; 10 field-cut sheet parts (2 full-panel opening cutouts, 4 roof crosscuts, 4 gable diagonals); 8 intact full sheets; 0 rips; checkout $1039.68; sheet yield 76.88%"
+    },
+    {
+      "name": "Inventory-aware procurement: shop stock used before purchases, cash savings reported",
+      "ok": true,
+      "detail": "16 purchase line(s); stock value used $614.60; cash saved $330.31 vs all-new $1369.98"
+    },
+    {
+      "name": "Tools status honestly flags missing non-saw tools without invalidating geometry",
+      "ok": true,
+      "detail": "not marked owned: level, sawhorses, ladder, jigsaw, clamps, caulk-gun"
+    },
+    {
+      "name": "Official TN source context present; local jurisdiction remains unresolved",
+      "ok": true,
+      "detail": "Tennessee, municipality=\"\" county=\"\" jurisdictionResolved=false"
+    },
+    {
+      "name": "Example export bundle written (folder + ZIP + drawing/cut-map/OBJ/CSV/report/portable checklist)",
+      "ok": true,
+      "detail": "14 files; 117.1 KB zip; docs\\examples\\shed-tennessee-accepted"
+    },
+    {
+      "name": "Report contains draft banner, solver bounds/rejections, sources, limitations and unresolved review list",
+      "ok": true,
+      "detail": "126102 chars"
+    },
+    {
+      "name": "CLI: projects --json lists seeded projects",
+      "ok": true,
+      "detail": "8 projects"
+    },
+    {
+      "name": "CLI: create blueprint project",
+      "ok": true,
+      "detail": "CLI Garage"
+    },
+    {
+      "name": "CLI: chat with the same local parser/revision pipeline",
+      "ok": true,
+      "detail": "rev 2; mode local-parser"
+    },
+    {
+      "name": "CLI: validate exits 1 for the infeasible 8×10/no-rip revision but still emits JSON",
+      "ok": true,
+      "detail": "exit 1; errors 1"
+    },
+    {
+      "name": "CLI: apply typed operations (add existing object) creates next revision",
+      "ok": true,
+      "detail": "rev 2; changes: Added existing object \"Water heater (50 gal)\" (22 x 22 x 60 in)"
+    },
+    {
+      "name": "CLI: export bundle + ZIP",
+      "ok": true,
+      "detail": "14 files"
+    },
+    {
+      "name": "CLI: undo moves revision stack",
+      "ok": true,
+      "detail": "Undid revision 2; restored revision 1 (\"Initial blueprint\")."
+    },
+    {
+      "name": "Provider key detection by presence only; live AI not claimed without key",
+      "ok": true,
+      "detail": "no API key in environment → key-free local parser tested; live provider path not exercised"
+    }
+  ],
+  "exampleBundle": {
+    "folder": "shed-tennessee-accepted",
+    "files": [
+      "project.json",
+      "analysis.json",
+      "report.md",
+      "shopping-checklist.md",
+      "shopping-checklist.html",
+      "cutlist.csv",
+      "shopping.csv",
+      "cut-map.csv",
+      "model.obj",
+      "drawings.html",
+      "cut-maps.svg",
+      "plan.svg",
+      "print.html",
+      "README.txt"
+    ],
+    "sizeBytes": 119872
+  }
+}

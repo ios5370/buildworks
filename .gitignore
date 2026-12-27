@@ -1,0 +1,16 @@
+node_modules/
+dist/
+data/
+exports/
+logs/
+*.log
+*.tsbuildinfo
+.env
+.env.*
+.vite/
+coverage/
+.playwright/
+credentials/
+*.zip
+!docs/evidence/*.zip
+!docs/examples/**/*.zip

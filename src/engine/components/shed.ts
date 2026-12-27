@@ -1,0 +1,799 @@
+import type { BuildResult, CutClass } from '../types';
+import { Builder, GenContext, addAccessZone, boxFromExtents, doorSweepEnvelope, defaultSheetOps } from './helpers';
+import type { ParamField } from './fields';
+import { RAFTER_SECTIONS, sheetSpec, nominalSection } from '../catalog';
+import { clamp } from '../units';
+
+export const SHED_FIELDS: ParamField[] = [
+  { key: 'width', label: 'Outer width', type: 'number', unit: 'in', min: 72, max: 192, step: 1, group: 'Footprint & height' },
+  { key: 'depth', label: 'Outer depth', type: 'number', unit: 'in', min: 72, max: 192, step: 1, group: 'Footprint & height' },
+  { key: 'wallHeight', label: 'Wall height (floor to top plate)', type: 'number', unit: 'in', min: 72, max: 120, step: 1, group: 'Footprint & height', help: 'Must fit the door + jack/rough opening + header + top plates. 96 in is typical for an 80 in door.' },
+  { key: 'pitch', label: 'Roof pitch (rise / run)', type: 'number', unit: 'in/ft', min: 1, max: 9, step: 0.5, group: 'Roof', help: 'e.g. 3 means 3 in rise per 12 in run (3:12).' },
+  { key: 'roofStyle', label: 'Roof style', type: 'select', options: [{ value: 'gable', label: 'Gable (ridge front-to-back)' }], group: 'Roof' },
+  { key: 'rafterNominal', label: 'Rafter size', type: 'select', options: [{ value: '2x4', label: '2 x 4' }, { value: '2x6', label: '2 x 6' }, { value: '2x8', label: '2 x 8' }, { value: '2x10', label: '2 x 10' }], group: 'Roof' },
+  { key: 'rafterSpacing', label: 'Rafter spacing', type: 'number', unit: 'in o.c.', min: 12, max: 24, step: 4, group: 'Roof' },
+  { key: 'roofOverhangSide', label: 'Eave overhang (each side)', type: 'number', unit: 'in', min: 0, max: 24, step: 1, group: 'Roof' },
+  { key: 'roofOverhangEnd', label: 'Rake overhang target (front/back)', type: 'number', unit: 'in', min: 0, max: 12, step: 1, group: 'Roof', help: 'Kept at 0 for a flush-gable, no-rip layout. Larger values may force a rip or add a full-width strip overhang.' },
+  { key: 'floorSystem', label: 'Foundation / floor', type: 'select', options: [{ value: 'framed', label: 'Framed wood floor on skids' }, { value: 'slab', label: 'Concrete slab on grade (conceptual)' }], group: 'Floor & framing' },
+  { key: 'joistNominal', label: 'Floor joist size', type: 'select', options: [{ value: '2x6', label: '2 x 6' }, { value: '2x8', label: '2 x 8' }, { value: '2x10', label: '2 x 10' }, { value: '2x12', label: '2 x 12' }], group: 'Floor & framing' },
+  { key: 'joistSpacing', label: 'Floor joist spacing', type: 'number', unit: 'in o.c.', min: 12, max: 24, step: 4, group: 'Floor & framing' },
+  { key: 'studSpacing', label: 'Wall stud spacing', type: 'number', unit: 'in o.c.', min: 12, max: 24, step: 4, group: 'Floor & framing' },
+  { key: 'doorWidth', label: 'Door width', type: 'number', unit: 'in', min: 30, max: 48, step: 1, group: 'Door' },
+  { key: 'doorHeight', label: 'Door height', type: 'number', unit: 'in', min: 72, max: 84, step: 1, group: 'Door' },
+  { key: 'doorOffset', label: 'Door center offset from middle', type: 'number', unit: 'in', min: -60, max: 60, step: 1, group: 'Door' },
+  { key: 'doorHingeSide', label: 'Door hinge side (viewed from outside)', type: 'select', options: [{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }], group: 'Door' },
+  { key: 'doorSwingAngle', label: 'Door opening angle', type: 'number', unit: 'deg', min: 85, max: 110, step: 5, group: 'Door' },
+];
+
+const T_SHEATH = 0.4375;
+const T_DECK = 0.75;
+const GAP = 0.125;
+const PANEL_TOL = 0.875; // corner/trim allowance for actual undersized 4x8 sheathing
+
+interface SplitPiece {
+  w: number;
+  l: number;
+}
+
+/** Guillotine sheet split: strips across width (≤48), segments along length (≤96). */
+export function splitSheetRect(width: number, length: number, maxW = 48, maxL = 96): SplitPiece[] {
+  const widths: number[] = [];
+  let remW = width;
+  while (remW > 1e-6) {
+    const w = Math.min(maxW, remW);
+    widths.push(w);
+    remW -= w;
+  }
+  const lengths: number[] = [];
+  let remL = length;
+  while (remL > 1e-6) {
+    const l = Math.min(maxL, remL);
+    lengths.push(l);
+    remL -= l;
+  }
+  const pieces: SplitPiece[] = [];
+  for (const w of widths) for (const l of lengths) pieces.push({ w, l });
+  return pieces;
+}
+
+export function wallPanelPlan(requiredWidth: number, fullW: number, gap = GAP, tol = PANEL_TOL) {
+  let nFull = 0;
+  for (let n = 1; n <= 6; n++) {
+    const total = n * fullW + (n - 1) * gap;
+    if (total <= requiredWidth + tol + 1e-6) nFull = n;
+  }
+  if (nFull === 0) nFull = 1;
+  let coverage = nFull * fullW + (nFull - 1) * gap;
+  let fillerWidth = 0;
+  if (coverage < requiredWidth - tol) {
+    const remainder = requiredWidth - coverage;
+    fillerWidth = Math.max(0, remainder - gap);
+    coverage += gap + fillerWidth;
+  }
+  return { nFull, fillerWidth, coverage };
+}
+
+function linearPositions(start: number, end: number, spacing: number): number[] {
+  const out: number[] = [start];
+  for (let x = start + spacing; x < end - 1.0; x += spacing) out.push(x);
+  if (end - out[out.length - 1] > 1.0) out.push(end);
+  return out;
+}
+
+export function buildShed(params: Record<string, unknown>, ctx: GenContext): BuildResult {
+  const b = new Builder(ctx);
+  const W = b.num(params, 'width', 96, 72, 192);
+  const D = b.num(params, 'depth', 96, 72, 192);
+  const wallHeight = b.num(params, 'wallHeight', 96, 72, 120);
+  const pitch = clamp(b.num(params, 'pitch', 3, 1, 9), 1, 9) / 12;
+  const roofStyle = b.str(params, 'roofStyle', 'gable', ['gable'] as const);
+  const rafterNominal = b.str(params, 'rafterNominal', '2x6', ['2x4', '2x6', '2x8', '2x10'] as const);
+  const rafterSpacing = b.num(params, 'rafterSpacing', 16, 12, 24);
+  const ovSide = b.num(params, 'roofOverhangSide', 12, 0, 24);
+  const ovEndTarget = b.num(params, 'roofOverhangEnd', 0, 0, 12);
+  const floorSystem = b.str(params, 'floorSystem', 'framed', ['framed', 'slab'] as const);
+  const joistNominal = b.str(params, 'joistNominal', '2x6', ['2x6', '2x8', '2x10', '2x12'] as const);
+  const joistSpacing = b.num(params, 'joistSpacing', 16, 12, 24);
+  const studSpacing = b.num(params, 'studSpacing', 16, 12, 24);
+  const doorWidth = b.num(params, 'doorWidth', 36, 30, 48);
+  const doorHeight = b.num(params, 'doorHeight', 80, 72, 84);
+  const doorOffsetRaw = b.num(params, 'doorOffset', 0, -60, 60);
+  const doorHingeSide = b.str(params, 'doorHingeSide', 'left', ['left', 'right'] as const);
+  const doorAngle = b.num(params, 'doorSwingAngle', 95, 85, 110);
+  const p = (s: string) => `shed-${s}`;
+  const ctxName = ctx.componentName;
+
+  const frameW = W - 2 * T_SHEATH;
+  const frameD = D - 2 * T_SHEATH;
+  const roughHalf = doorWidth / 2 + 1.0;
+  const doorOffset = clamp(doorOffsetRaw, -(frameW / 2 - roughHalf - 8), frameW / 2 - roughHalf - 8);
+  if (Math.abs(doorOffset - doorOffsetRaw) > 0.01) {
+    b.check('shed.door-offset-clamped', 'warning', 'geometry', 'Door offset adjusted', `Door center offset clamped to ${doorOffset.toFixed(2)} in so the rough opening fits inside the front wall.`);
+  }
+  const dX0 = doorOffset - roughHalf;
+  const dX1 = doorOffset + roughHalf;
+  const doorTop = doorHeight; // above finished floor
+
+  // -------------------------------------------------------------------------
+  // Floor system
+  // -------------------------------------------------------------------------
+  let floorTop: number;
+  const floorParts: string[] = [];
+  const floorStepId = p('floor');
+  let skidCount = 0;
+  let skidSpacing = 0;
+  const joistSec = nominalSection(joistNominal);
+  const joistH = joistSec.width;
+  let floorDeckPartIds: string[] = [];
+
+  if (floorSystem === 'framed') {
+    const skidH = 3.5;
+    skidCount = Math.min(6, Math.max(2, Math.ceil(W / 48) + 1));
+    skidSpacing = (W - 3.5) / (skidCount - 1);
+    const skidPart = b.linearPart(`${ctxName} 4x4 floor skids`, 'treated-lumber', '4x4', D, skidCount, { id: p('skids'), installStepId: floorStepId, solidIds: [] });
+    floorParts.push(skidPart);
+    for (let i = 0; i < skidCount; i++) {
+      const x = -W / 2 + 1.75 + i * skidSpacing;
+      b.addSolid({
+        id: p(`s-skid-${i}`),
+        name: `Floor skid ${i + 1}`,
+        role: 'skid',
+        center: [x, skidH / 2, 0],
+        size: [3.5, skidH, D],
+        materialId: 'treated-lumber',
+        partIds: [skidPart],
+      });
+    }
+    const jPos = linearPositions(-D / 2 + 0.75, D / 2 - 0.75, joistSpacing);
+    const joistPart = b.linearPart(`${ctxName} floor joists (${joistNominal})`, 'lumber', joistNominal, W, jPos.length, { id: p('joists'), installStepId: floorStepId });
+    floorParts.push(joistPart);
+    const joistY = skidH + joistH / 2;
+    jPos.forEach((z, i) => {
+      b.addSolid({
+        id: p(`s-joist-${i}`),
+        name: `Floor joist ${i + 1}`,
+        role: 'joist',
+        center: [0, joistY, z],
+        size: [W, joistH, joistSec.thickness],
+        materialId: 'lumber',
+        partIds: [joistPart],
+      });
+    });
+    floorTop = skidH + joistH + T_DECK;
+    // Plywood deck split into strip-based rectangular pieces (≤48 wide, ≤96 long)
+    const pieces = splitSheetRect(W, D, 48, 96);
+    const groups = new Map<string, { w: number; l: number; qty: number }>();
+    for (const pc of pieces) {
+      const key = `${pc.w.toFixed(4)}x${pc.l.toFixed(4)}`;
+      const g = groups.get(key);
+      if (g) g.qty++;
+      else groups.set(key, { w: pc.w, l: pc.l, qty: 1 });
+    }
+    for (const [key, g] of groups) {
+      const ops = defaultSheetOps(g.w, g.l, 'plywood', T_DECK);
+      const pid = b.sheetPart(
+        `${ctxName} floor deck panel ${fmtDim(g.w)} x ${fmtDim(g.l)}`,
+        'plywood',
+        T_DECK,
+        g.w,
+        g.l,
+        g.qty,
+        { id: p(`deck-${key}`), installStepId: floorStepId, cutOps: ops, canRotate: false, note: ops.includes('rip') ? 'Requires a longitudinal rip in the sheet.' : undefined },
+      );
+      floorParts.push(pid);
+      floorDeckPartIds.push(pid);
+    }
+    b.addSolid({
+      id: p('s-deck'),
+      name: 'Floor deck',
+      role: 'floor',
+      center: [0, floorTop - T_DECK / 2, 0],
+      size: [W, T_DECK, D],
+      materialId: 'plywood',
+      partIds: floorDeckPartIds,
+    });
+    b.addStep({
+      id: floorStepId,
+      title: 'Set out and build framed floor',
+      instruction: `Level ${skidCount} 4x4 treated skids on compacted, drained gravel or solid blocking. Cut ${jPos.length} ${joistNominal} joists to ${W.toFixed(3)} in and fasten at ${joistSpacing} in on center, then lay the ${T_DECK} in plywood deck with 1/8 in panel gaps and fasten to every joist. ${groups.size ? `Deck panel pieces are listed in the cut list (check the Cut plan for sheet nesting).` : ''}`,
+      tools: ['circular-saw', 'drill-driver', 'tape-measure', 'level', 'square', 'hammer', 'sawhorses'],
+      hardware: ['exterior-screws-5lb', 'structural-screws-50'],
+      partIds: floorParts,
+      checkMeasurement: `Floor footprint ${W.toFixed(3)} x ${D.toFixed(3)} in; perimeter joists level within 1/8 in; deck top at ${floorTop.toFixed(3)} in above grade datum.`,
+      caution: 'The grade datum (y = 0) is the top of the support surface under skids. Confirm local frost depth, drainage, and skid bearing before building.',
+    });
+    b.addModel({
+      kind: 'floor-joists',
+      id: p('floor-joists-model'),
+      name: 'Floor joists',
+      spanIn: skidSpacing,
+      spacingIn: joistSpacing,
+      nominal: joistNominal,
+      liveLoadPsf: b.project.loads.floorLiveLoadPsf,
+      deadLoadPsf: 10,
+      limitDivisor: 360,
+    });
+  } else {
+    // Concrete slab on grade (conceptual)
+    const slabT = 4;
+    const baseT = 4;
+    floorTop = slabT;
+    const concreteCf = (W * D * slabT) / 1728;
+    const baseCf = (W * D * baseT) / 1728;
+    b.addItem({ itemKey: 'concrete-mix-80lb', qty: Math.ceil(concreteCf / 0.6), description: `Concrete mix for ${ctxName} slab (${concreteCf.toFixed(1)} cu ft)`, moduleId: ctx.componentId });
+    b.addItem({ itemKey: 'paver-base-0.5cf', qty: Math.ceil(baseCf / 0.5), description: `Compacted base for ${ctxName} slab`, moduleId: ctx.componentId });
+    b.addSolid({
+      id: p('s-slab'),
+      name: 'Concrete slab (4 in conceptual)',
+      role: 'floor',
+      center: [0, slabT / 2, 0],
+      size: [W, slabT, D],
+      color: '#9d9d99',
+      weightLb: concreteCf * 145,
+      partIds: [],
+    });
+    b.addStep({
+      id: floorStepId,
+      title: 'Prepare base and place concrete slab (conceptual)',
+      instruction: `Excavate and compact a level ${baseT} in base extending beyond the slab, install forms and any required reinforcement/vapor retarder, and place a nominal ${slabT} in slab with a troweled level top at the datum. Anchor the treated sill/bottom plates to the slab with approved anchors per local code.`,
+      tools: ['tape-measure', 'level', 'square', 'float', 'concrete tools or hired crew', 'hammer drill'],
+      hardware: ['concrete-mix-80lb', 'paver-base-0.5cf', 'structural-screws-50'],
+      partIds: [],
+      checkMeasurement: `Slab ${W.toFixed(2)} x ${D.toFixed(2)} in, level within 1/8 in over 10 ft, top at datum y = 0.`,
+      reviewPoint: true,
+      caution: `Conceptual slab only: ${concreteCf.toFixed(2)} cu ft (about ${(concreteCf / 27).toFixed(2)} cu yd) of concrete. Frost depth, reinforcement, vapor barrier, anchorage, and slab thickness must be confirmed for the actual site. Bag counts assume 0.6 cu ft yield per 80 lb bag.`,
+    });
+    b.check(
+      'shed.slab-assumptions',
+      'warning',
+      'code',
+      'Slab foundation requires local review',
+      'The slab-on-grade option is conceptual. Frost-protected depth, reinforcement, vapor retarder, anchorage, drainage, and inspection requirements must be confirmed with the local building authority. No slab check implies approval.',
+      { slabThicknessIn: slabT, concreteCuFt: +concreteCf.toFixed(2) },
+    );
+  }
+
+  const wallTop = floorTop + wallHeight;
+  const wallBottomTop = floorTop + 1.5;
+  const studTop = wallTop - 3.0;
+  const studH = studTop - wallBottomTop;
+  const rise = (frameW / 2) * pitch;
+  const ridgeY = wallTop + rise;
+
+  if (studTop - (floorTop + doorTop + 5.5) < 0.01) {
+    b.check(
+      'shed.door-header-clash',
+      'error',
+      'geometry',
+      'Door header does not fit under top plates',
+      `Wall height ${wallHeight.toFixed(1)} in cannot fit a ${doorHeight} in door + ${5.5} in double 2x6 header + plates. Increase wall height to at least ${(doorTop + 1.5 + 5.5 + 3.0).toFixed(1)} in (e.g. 96 in).`,
+      { wallHeight, doorHeight, requiredWallHeight: doorTop + 1.5 + 5.5 + 3.0 },
+    );
+  }
+  if (pitch < 2 / 12) {
+    b.check('shed.roof-pitch-low', 'warning', 'code', 'Low roof pitch', `Pitch ${(pitch * 12).toFixed(1)}:12 is below the typical 2:12 minimum for asphalt shingles. Use a roofing system approved for low slopes or increase pitch.`, { pitch: +(pitch * 12).toFixed(2) });
+  }
+
+  // -------------------------------------------------------------------------
+  // Wall framing
+  // -------------------------------------------------------------------------
+  const fbPositions = linearPositions(-frameW / 2 + 0.75, frameW / 2 - 0.75, studSpacing);
+  const inDoorZone = (x: number) => x > dX0 - 3.0 && x < dX1 + 3.0;
+  const frontRegular = fbPositions.filter((x) => !inDoorZone(x));
+  const backRegular = fbPositions;
+  const sidePositionsAll = linearPositions(-frameD / 2 + 0.75, frameD / 2 - 0.75, studSpacing);
+  const sideRegular = sidePositionsAll.filter((z) => Math.abs(z - (-frameD / 2 + 0.75)) > 2.2 && Math.abs(z - (frameD / 2 - 0.75)) > 2.2);
+  const jackH = Math.max(1, doorTop - 1.5);
+  const headerH = 5.5;
+  const headerTop = floorTop + doorTop + headerH;
+  const crippleH = studTop - headerTop;
+  const cripplePositions = crippleH > 1.0 ? fbPositions.filter((x) => x > dX0 + 1.0 && x < dX1 - 1.0) : [];
+  const kingCount = 4;
+  const fullStudCount = frontRegular.length + backRegular.length + 2 * sideRegular.length + kingCount;
+  const headerLen = 2 * roughHalf + 3.0;
+  const sidePlateLen = frameD - 7.0;
+  const frontLeftLen = dX0 - (-frameW / 2);
+  const frontRightLen = frameW / 2 - dX1;
+
+  // Plates
+  const bottomBackPart = b.linearPart(`${ctxName} treated bottom plate — back`, 'treated-lumber', '2x4', frameW, 1, { id: p('plate-bottom-back'), installStepId: p('walls') });
+  const bottomSidesPart = b.linearPart(`${ctxName} treated bottom plate — sides`, 'treated-lumber', '2x4', sidePlateLen, 2, { id: p('plate-bottom-sides'), installStepId: p('walls') });
+  const bottomFrontLParts = frontLeftLen > 0.5 ? [b.linearPart(`${ctxName} treated bottom plate — front left of door`, 'treated-lumber', '2x4', frontLeftLen, 1, { id: p('plate-bottom-front-l'), installStepId: p('walls') })] : [];
+  const bottomFrontRParts = frontRightLen > 0.5 ? [b.linearPart(`${ctxName} treated bottom plate — front right of door`, 'treated-lumber', '2x4', frontRightLen, 1, { id: p('plate-bottom-front-r'), installStepId: p('walls') })] : [];
+  const topFBPart = b.linearPart(`${ctxName} double top plate — front/back`, 'lumber', '2x4', frameW, 4, { id: p('plate-top-fb'), installStepId: p('walls') });
+  const topSidePart = b.linearPart(`${ctxName} double top plate — sides`, 'lumber', '2x4', sidePlateLen, 4, { id: p('plate-top-sides'), installStepId: p('walls') });
+  // Studs
+  const fullStudPart = b.linearPart(`${ctxName} full-height wall studs & kings (2x4)`, 'lumber', '2x4', studH, fullStudCount, { id: p('studs-full'), installStepId: p('walls') });
+  const jackPart = b.linearPart(`${ctxName} door jack studs (2x4)`, 'lumber', '2x4', jackH, 2, { id: p('studs-jacks'), installStepId: p('walls') });
+  const cripplePart = cripplePositions.length ? b.linearPart(`${ctxName} cripple studs above door header (2x4)`, 'lumber', '2x4', crippleH, cripplePositions.length, { id: p('studs-cripples'), installStepId: p('walls') }) : undefined;
+  const headerPart = b.linearPart(`${ctxName} door header — double 2x6`, 'lumber', '2x6', headerLen, 2, { id: p('door-header'), installStepId: p('walls') });
+
+  const wallPartIds = [bottomBackPart, bottomSidesPart, ...bottomFrontLParts, ...bottomFrontRParts, topFBPart, topSidePart, fullStudPart, jackPart, ...(cripplePart ? [cripplePart] : []), headerPart];
+
+  // Step
+  const wallsStep = b.addStep({
+    id: p('walls'),
+    title: 'Frame shed walls',
+    instruction: `Snap chalk lines on the deck for the ${frameW.toFixed(3)} x ${frameD.toFixed(3)} in frame. Assemble four walls flat: treated bottom plates, double top plates, studs at ${studSpacing} in o.c.; frame the ${doorWidth} x ${doorHeight} in door rough opening with king and jack studs and a double 2x6 header. Raise and brace walls plumb, square, and with matching diagonals. Fasten bottom plates to the floor/deck.`,
+    tools: ['circular-saw', 'drill-driver', 'hammer', 'square', 'level', 'tape-measure', 'chalk line', 'ladder', 'sawhorses'],
+    hardware: ['structural-screws-50', 'exterior-screws-5lb', 'wood-glue-16oz'],
+    partIds: wallPartIds,
+    dependsOn: [floorStepId],
+    checkMeasurement: `Frame outside ${frameW.toFixed(3)} x ${frameD.toFixed(3)} in; walls plumb within 1/8 in; top plates level within 1/4 in across diagonals; rough opening width ${(2 * roughHalf).toFixed(2)} in x height ${doorTop.toFixed(2)} in.`,
+    caution: 'Plates must be straight and not cupped. Use approved connectors/anchors at bottom plates; follow local high-wind and uplift requirements.',
+    temporarySupport: 'Brace each wall with at least two diagonal braces before releasing it.',
+  });
+
+  const addLumber = (id: string, name: string, role: BuildResult['solids'][number]['role'], xc: number, yc: number, zc: number, sx: number, sy: number, sz: number, materialId: string, partIds: string[]) => {
+    b.addSolid({ id, name, role, center: [xc, yc, zc], size: [sx, sy, sz], materialId, partIds });
+  };
+
+  const zFrontStud = -frameD / 2 + 1.75;
+  const zBackStud = frameD / 2 - 1.75;
+  const xSideStud = frameW / 2 - 1.75;
+
+  // Bottom plates
+  addLumber(p('s-bp-back'), 'Back bottom plate', 'plate', 0, floorTop + 0.75, zBackStud, frameW, 1.5, 3.5, 'treated-lumber', [bottomBackPart]);
+  addLumber(p('s-bp-front-l'), 'Front bottom plate (left of door)', 'plate', (-frameW / 2 + dX0) / 2, floorTop + 0.75, zFrontStud, Math.max(0.1, frontLeftLen), 1.5, 3.5, 'treated-lumber', bottomFrontLParts);
+  addLumber(p('s-bp-front-r'), 'Front bottom plate (right of door)', 'plate', (dX1 + frameW / 2) / 2, floorTop + 0.75, zFrontStud, Math.max(0.1, frontRightLen), 1.5, 3.5, 'treated-lumber', bottomFrontRParts);
+  addLumber(p('s-bp-left'), 'Left bottom plate', 'plate', -xSideStud, floorTop + 0.75, 0, 3.5, 1.5, sidePlateLen, 'treated-lumber', [bottomSidesPart]);
+  addLumber(p('s-bp-right'), 'Right bottom plate', 'plate', xSideStud, floorTop + 0.75, 0, 3.5, 1.5, sidePlateLen, 'treated-lumber', [bottomSidesPart]);
+  // Top plates (double)
+  for (let layer = 0; layer < 2; layer++) {
+    const yc = wallTop - 3.0 + 0.75 + layer * 1.5;
+    addLumber(p(`s-tp-front-${layer}`), 'Front top plate', 'plate', 0, yc, zFrontStud, frameW, 1.5, 3.5, 'lumber', [topFBPart]);
+    addLumber(p(`s-tp-back-${layer}`), 'Back top plate', 'plate', 0, yc, zBackStud, frameW, 1.5, 3.5, 'lumber', [topFBPart]);
+    addLumber(p(`s-tp-left-${layer}`), 'Left top plate', 'plate', -xSideStud, yc, 0, 3.5, 1.5, sidePlateLen, 'lumber', [topSidePart]);
+    addLumber(p(`s-tp-right-${layer}`), 'Right top plate', 'plate', xSideStud, yc, 0, 3.5, 1.5, sidePlateLen, 'lumber', [topSidePart]);
+  }
+  // Studs (regular)
+  frontRegular.forEach((x, i) => addLumber(p(`s-stud-front-${i}`), 'Front wall stud', 'stud', x, wallBottomTop + studH / 2, zFrontStud, 1.5, studH, 3.5, 'lumber', [fullStudPart]));
+  backRegular.forEach((x, i) => addLumber(p(`s-stud-back-${i}`), 'Back wall stud', 'stud', x, wallBottomTop + studH / 2, zBackStud, 1.5, studH, 3.5, 'lumber', [fullStudPart]));
+  sideRegular.forEach((z, i) => {
+    addLumber(p(`s-stud-left-${i}`), 'Left wall stud', 'stud', -xSideStud, wallBottomTop + studH / 2, z, 3.5, studH, 1.5, 'lumber', [fullStudPart]);
+    addLumber(p(`s-stud-right-${i}`), 'Right wall stud', 'stud', xSideStud, wallBottomTop + studH / 2, z, 3.5, studH, 1.5, 'lumber', [fullStudPart]);
+  });
+  // Door king studs, jacks, header, cripples
+  const kingXs = [dX0 - 2.25, dX1 + 2.25];
+  kingXs.forEach((x, i) => addLumber(p(`s-king-${i}`), 'Door king stud', 'stud', x, wallBottomTop + studH / 2, zFrontStud, 1.5, studH, 3.5, 'lumber', [fullStudPart]));
+  addLumber(p('s-jack-l'), 'Door jack stud left', 'stud', dX0 - 0.75, wallBottomTop + jackH / 2, zFrontStud, 1.5, jackH, 3.5, 'lumber', [jackPart]);
+  addLumber(p('s-jack-r'), 'Door jack stud right', 'stud', dX1 + 0.75, wallBottomTop + jackH / 2, zFrontStud, 1.5, jackH, 3.5, 'lumber', [jackPart]);
+  addLumber(p('s-header-0'), 'Door header ply 1', 'stud', doorOffset, floorTop + doorTop + headerH / 2, zFrontStud - 0.75, headerLen, headerH, 1.5, 'lumber', [headerPart]);
+  addLumber(p('s-header-1'), 'Door header ply 2', 'stud', doorOffset, floorTop + doorTop + headerH / 2, zFrontStud + 0.75, headerLen, headerH, 1.5, 'lumber', [headerPart]);
+  cripplePositions.forEach((x, i) => addLumber(p(`s-cripple-${i}`), 'Cripple stud above header', 'stud', x, headerTop + crippleH / 2, zFrontStud, 1.5, crippleH, 3.5, 'lumber', [cripplePart!]));
+
+  // -------------------------------------------------------------------------
+  // Wall sheathing (panel planning with actual 47-7/8 x 95-7/8 OSB)
+  // -------------------------------------------------------------------------
+  const osb = sheetSpec('osb', T_SHEATH);
+  const fullW = osb.actualWidth;
+  const fullL = osb.actualLength;
+  const wallSheathingPartIds: string[] = [];
+
+  const planWall = (key: string, label: string, requiredWidth: number, requiredHeight: number, wallDoor?: { x0: number; x1: number }) => {
+    const plan = wallPanelPlan(requiredWidth, fullW, GAP, PANEL_TOL);
+    const pieceH = Math.min(requiredHeight, fullL);
+    const groups = new Map<string, { w: number; h: number; ops: CutClass[]; qty: number; cutout: boolean }>();
+    const addGroup = (w: number, cutout: boolean, isFiller: boolean) => {
+      const ops: CutClass[] = [];
+      if (Math.abs(pieceH - fullL) > 0.01) ops.push('crosscut');
+      if (isFiller) ops.push('rip');
+      if (cutout) ops.push('opening-cutout');
+      if (ops.length === 0) ops.push('none');
+      const gk = `${w.toFixed(4)}|${ops.join(',')}`;
+      const g = groups.get(gk);
+      if (g) g.qty++;
+      else groups.set(gk, { w, h: pieceH, ops, qty: 1, cutout });
+    };
+    const xStart = -requiredWidth / 2;
+    for (let i = 0; i < plan.nFull; i++) {
+      const px0 = xStart + i * (fullW + GAP);
+      const px1 = px0 + fullW;
+      const cutout = !!wallDoor && !(px1 <= wallDoor.x0 || px0 >= wallDoor.x1);
+      addGroup(fullW, cutout, false);
+    }
+    if (plan.fillerWidth > 0.01) {
+      const px0 = xStart + plan.nFull * (fullW + GAP);
+      const px1 = px0 + plan.fillerWidth;
+      const cutout = !!wallDoor && !(px1 <= wallDoor.x0 || px0 >= wallDoor.x1);
+      addGroup(plan.fillerWidth, cutout, true);
+    }
+    for (const [, g] of groups) {
+      const noteParts: string[] = [];
+      if (g.cutout) noteParts.push('Cut the door rough opening out of this full-width panel (opening cutout).');
+      if (g.ops.includes('rip')) noteParts.push('Longitudinal rip required to make this narrower filler strip.');
+      const pid = b.sheetPart(`${ctxName} ${label} sheathing ${fmtDim(g.w)} x ${fmtDim(g.h)}`, 'osb', T_SHEATH, g.w, g.h, g.qty, {
+        id: p(`sheath-${key}-${wallSheathingPartIds.length}`),
+        installStepId: p('sheathing'),
+        cutOps: g.ops,
+        note: noteParts.join(' ') || undefined,
+        canRotate: false,
+        requiresTools: g.ops.includes('rip') ? ['table-saw'] : undefined,
+      });
+      wallSheathingPartIds.push(pid);
+    }
+    b.addModel({
+      kind: 'panel-coverage',
+      id: p(`coverage-${key}`),
+      name: `${label} sheathing coverage`,
+      layer: 'wall',
+      requiredWidthIn: requiredWidth,
+      requiredHeightIn: requiredHeight,
+      panelWidthIn: fullW,
+      panelLengthIn: fullL,
+      panelCount: plan.nFull,
+      fillerWidthIn: plan.fillerWidth > 0.01 ? plan.fillerWidth : undefined,
+      seamGapIn: GAP,
+      cornerOverlapIn: PANEL_TOL,
+      orientation: 'vertical',
+      backedEdges: true,
+    });
+    return { plan, pieceH };
+  };
+
+  const frontCovW = W - 2 * T_SHEATH;
+  const planFront = planWall('front', 'front wall', frontCovW, wallHeight, { x0: dX0, x1: dX1 });
+  const planBack = planWall('back', 'back wall', frontCovW, wallHeight);
+  const planLeft = planWall('left', 'left wall', D, wallHeight);
+  const planRight = planWall('right', 'right wall', D, wallHeight);
+
+  // Sheathing visual solids (envelope rectangles, split around the door on the front wall)
+  const ySheathC = floorTop + wallHeight / 2;
+  const frontX0 = -frontCovW / 2;
+  const frontX1 = frontCovW / 2;
+  const frontSheathParts = wallSheathingPartIds.slice(0, 6);
+  // left and right of door
+  if (dX0 > frontX0 + 0.05) {
+    b.addSolid({ id: p('s-sheath-front-l'), name: 'Front wall sheathing (left of door)', role: 'sheathing', center: [(frontX0 + dX0) / 2, ySheathC, -D / 2 + T_SHEATH / 2], size: [dX0 - frontX0, wallHeight, T_SHEATH], materialId: 'osb', partIds: frontSheathParts });
+  }
+  if (frontX1 > dX1 + 0.05) {
+    b.addSolid({ id: p('s-sheath-front-r'), name: 'Front wall sheathing (right of door)', role: 'sheathing', center: [(dX1 + frontX1) / 2, ySheathC, -D / 2 + T_SHEATH / 2], size: [frontX1 - dX1, wallHeight, T_SHEATH], materialId: 'osb', partIds: frontSheathParts });
+  }
+  const headerBandH = Math.max(0, wallHeight - doorTop);
+  if (headerBandH > 0.05) {
+    b.addSolid({ id: p('s-sheath-front-h'), name: 'Front wall sheathing (above door)', role: 'sheathing', center: [doorOffset, floorTop + doorTop + headerBandH / 2, -D / 2 + T_SHEATH / 2], size: [dX1 - dX0, headerBandH, T_SHEATH], materialId: 'osb', partIds: frontSheathParts });
+  }
+  b.addSolid({ id: p('s-sheath-back'), name: 'Back wall sheathing', role: 'sheathing', center: [0, ySheathC, D / 2 - T_SHEATH / 2], size: [frontCovW, wallHeight, T_SHEATH], materialId: 'osb', partIds: wallSheathingPartIds });
+  b.addSolid({ id: p('s-sheath-left'), name: 'Left wall sheathing', role: 'sheathing', center: [-W / 2 + T_SHEATH / 2, ySheathC, 0], size: [T_SHEATH, wallHeight, D], materialId: 'osb', partIds: wallSheathingPartIds });
+  b.addSolid({ id: p('s-sheath-right'), name: 'Right wall sheathing', role: 'sheathing', center: [W / 2 - T_SHEATH / 2, ySheathC, 0], size: [T_SHEATH, wallHeight, D], materialId: 'osb', partIds: wallSheathingPartIds });
+
+  b.addStep({
+    id: p('sheathing'),
+    title: 'Install wall sheathing',
+    instruction: `Fasten ${T_SHEATH * 16}/16 in OSB sheathing with the long edge vertical (if wall height ≤ ${fullL.toFixed(3)} in) or full intact panels on 96 in walls. Keep 1/8 in gaps between panels and at openings; fasten perimeter edges at 6 in o.c. and field edges at 12 in o.c. per the panel manufacturer. Cut the door rough opening only after panels are fastened and checked for square. Actual panel size is ${fullW.toFixed(3)} x ${fullL.toFixed(3)} in (undersized for spacing) — do not assume nominal 48 x 96 coverage.`,
+    tools: ['circular-saw', 'drill-driver', 'tape-measure', 'square', 'level', 'jigsaw', 'ladder', 'clamps'],
+    hardware: ['exterior-screws-5lb', 'structural-screws-50'],
+    partIds: wallSheathingPartIds,
+    dependsOn: [wallsStep],
+    checkMeasurement: 'Sheathing seams fall on framing (studs/plates/blocking), 1/8 in panel gaps, no unsupported panel edges, door opening aligned with rough framing.',
+    reviewPoint: true,
+    caution: 'OSB sheathing is not a finished exterior wall alone. Weather-resistive barrier, flashing, siding/trim, and corner closures are required for a complete weather-tight assembly and are allowances to finish.',
+  });
+
+  // -------------------------------------------------------------------------
+  // Gables
+  // -------------------------------------------------------------------------
+  const gablePlan = wallPanelPlan(frameW, fullW, GAP, PANEL_TOL);
+  const gableParts: string[] = [];
+  const gGroups = new Map<string, { w: number; ops: CutClass[]; qty: number }>();
+  const addGGroup = (w: number, isFiller: boolean) => {
+    const ops: CutClass[] = ['crosscut', 'diagonal'];
+    if (isFiller) ops.unshift('rip');
+    const key = `${w.toFixed(4)}|${ops.join(',')}`;
+    const g = gGroups.get(key);
+    if (g) g.qty += 2;
+    else gGroups.set(key, { w, ops, qty: 2 });
+  };
+  for (let i = 0; i < gablePlan.nFull; i++) addGGroup(fullW, false);
+  if (gablePlan.fillerWidth > 0.01) addGGroup(gablePlan.fillerWidth, true);
+  for (const [key, g] of gGroups) {
+    const pid = b.sheetPart(
+      `${ctxName} gable sheathing blank ${fmtDim(g.w)} x ${fmtDim(rise)} (trim to triangle)`,
+      'osb',
+      T_SHEATH,
+      g.w,
+      rise,
+      g.qty,
+      {
+        id: p(`gable-blank-${gableParts.length}`),
+        installStepId: p('gables'),
+        cutOps: g.ops,
+        note: 'Rectangular blank cut from OSB, then trimmed diagonally to the gable triangle (half of blank area used). Trim offcut may be usable elsewhere.',
+        canRotate: false,
+        requiresTools: g.ops.includes('rip') ? ['table-saw'] : undefined,
+      },
+    );
+    gableParts.push(pid);
+  }
+  b.addModel({
+    kind: 'panel-coverage',
+    id: p('coverage-gable'),
+    name: 'Gable sheathing coverage',
+    layer: 'gable',
+    requiredWidthIn: frameW,
+    requiredHeightIn: rise,
+    panelWidthIn: fullW,
+    panelLengthIn: fullL,
+    panelCount: gablePlan.nFull,
+    fillerWidthIn: gablePlan.fillerWidth > 0.01 ? gablePlan.fillerWidth : undefined,
+    seamGapIn: GAP,
+    cornerOverlapIn: PANEL_TOL,
+    orientation: 'vertical',
+    backedEdges: true,
+  });
+  for (const sz of [-1, 1]) {
+    b.addSolid({
+      id: p(`s-gable-${sz < 0 ? 'front' : 'back'}`),
+      name: sz < 0 ? 'Front gable infill' : 'Back gable infill',
+      role: 'gable',
+      shape: 'gable',
+      center: [0, wallTop + rise / 2, sz * (D / 2 - T_SHEATH / 2)],
+      size: [frameW, rise, T_SHEATH],
+      materialId: 'osb',
+      partIds: gableParts,
+    });
+  }
+  b.addStep({
+    id: p('gables'),
+    title: 'Sheathe gable ends',
+    instruction: `Cut two ${frameW.toFixed(3)} in wide x ${rise.toFixed(3)} in tall gable triangles from the listed OSB blanks, or measure each gable in place and transfer the angle. Fasten to the end studs and top plate with 1/8 in edge setbacks.`,
+    tools: ['circular-saw', 'jigsaw', 'drill-driver', 'tape-measure', 'square', 'level'],
+    hardware: ['exterior-screws-5lb'],
+    partIds: gableParts,
+    dependsOn: [wallsStep],
+    checkMeasurement: `Gable peak centered at ridge (x = 0), ridge height ${(wallTop + rise).toFixed(3)} in above floor top; both gables match.`,
+  });
+
+  // -------------------------------------------------------------------------
+  // Roof framing & sheathing
+  // -------------------------------------------------------------------------
+  const rafterSec = RAFTER_SECTIONS[rafterNominal] ?? RAFTER_SECTIONS['2x6'];
+  const rafterH = rafterSec.width;
+  const angle = Math.atan(pitch);
+  const cosA = Math.cos(angle);
+  const runOut = W / 2 + ovSide;
+  const slopeLen = runOut / cosA;
+  const eaveOuterX = W / 2 + ovSide;
+  // Plane line passes through top plates at |x| = frameW/2, y = wallTop and ridge (0, ridgeY).
+  const roofPlaneY = (xAbs: number) => ridgeY - xAbs * pitch;
+  const xMid = eaveOuterX / 2;
+  const planeYMid = roofPlaneY(xMid);
+
+  // Roof strips run with their full factory width along Z and are crosscut along the slope.
+  const desiredDepth = D + 2 * ovEndTarget;
+  let nStrips = 1;
+  for (let n = 1; n <= 12; n++) {
+    const cov = n * fullW - (n - 1) * GAP;
+    if (cov >= desiredDepth - PANEL_TOL) {
+      nStrips = n;
+      break;
+    }
+  }
+  const stripCoverage = nStrips * fullW - (nStrips - 1) * GAP;
+  const actualRoofDepth = Math.max(desiredDepth, stripCoverage);
+  const actualRakeOverhang = (actualRoofDepth - D) / 2;
+  const stripPositions: number[] = [];
+  for (let i = 0; i < nStrips; i++) {
+    stripPositions.push(-actualRoofDepth / 2 + fullW / 2 + i * (fullW + GAP));
+  }
+  const roofPanelPart = b.sheetPart(
+    `${ctxName} roof sheathing panel ${fmtDim(slopeLen)} (slope) x ${fmtDim(fullW)} (along ridge)`,
+    'osb',
+    T_SHEATH,
+    slopeLen,
+    fullW,
+    2 * nStrips,
+    {
+      id: p('roof-panels'),
+      installStepId: p('roof'),
+      cutOps: slopeLen > fullL + 0.01 ? ['crosscut', 'rip'] : ['crosscut'],
+      canRotate: true,
+      note: `Full-width roof strips (${fullW.toFixed(3)} in) crosscut to ${slopeLen.toFixed(3)} in slope length${actualRakeOverhang > 0.05 ? `; roof sheathing runs ${actualRakeOverhang.toFixed(2)} in past each gable (no rip)` : ''}.`,
+      requiresTools: slopeLen > fullL + 0.01 ? ['table-saw'] : undefined,
+    },
+  );
+  const roofRafterCount = (() => {
+    const positions = linearPositions(-actualRoofDepth / 2 + 0.75, actualRoofDepth / 2 - 0.75, rafterSpacing);
+    return positions.length;
+  })();
+  const rafterPart = b.linearPart(`${ctxName} roof rafters (${rafterNominal})`, 'lumber', rafterNominal, slopeLen, 2 * roofRafterCount, { id: p('rafters'), installStepId: p('roof') });
+  const ridgePart = b.linearPart(`${ctxName} ridge board (${rafterNominal})`, 'lumber', rafterNominal, actualRoofDepth - 1.5, 1, { id: p('ridge'), installStepId: p('roof') });
+
+  // Rafter and sheathing solids
+  const rafterPositions = linearPositions(-actualRoofDepth / 2 + 0.75, actualRoofDepth / 2 - 0.75, rafterSpacing);
+  const rafterOffsetY = (rafterH / 2) / cosA;
+  rafterPositions.forEach((z, i) => {
+    for (const sx of [-1, 1]) {
+      b.addSolid({
+        id: p(`s-rafter-${sx < 0 ? 'l' : 'r'}-${i}`),
+        name: `Roof rafter ${sx < 0 ? 'left' : 'right'} ${i + 1}`,
+        role: 'rafter',
+        center: [sx * xMid, planeYMid + rafterOffsetY, z],
+        size: [slopeLen, rafterH, 1.5],
+        rotZ: sx < 0 ? angle * (180 / Math.PI) : -angle * (180 / Math.PI),
+        materialId: 'lumber',
+        partIds: [rafterPart],
+      });
+    }
+  });
+  b.addSolid({
+    id: p('s-ridge'),
+    name: 'Ridge board',
+    role: 'rafter',
+    center: [0, ridgeY - rafterH / 2 + 0.25, 0],
+    size: [1.5, rafterH, Math.max(12, actualRoofDepth - 1.5)],
+    materialId: 'lumber',
+    partIds: [ridgePart],
+  });
+  const roofAreaSqIn = 2 * slopeLen * actualRoofDepth;
+  const roofArea = roofAreaSqIn / 144;
+  for (const sx of [-1, 1]) {
+    const name = sx < 0 ? 'left' : 'right';
+    b.addSolid({
+      id: p(`s-roof-${name}`),
+      name: `Roof sheathing (${name} slope)`,
+      role: 'roof',
+      center: [sx * xMid, planeYMid + (rafterH + T_SHEATH / 2) / cosA, 0],
+      size: [slopeLen, T_SHEATH, actualRoofDepth],
+      rotZ: sx < 0 ? (angle * 180) / Math.PI : (-angle * 180) / Math.PI,
+      materialId: 'osb',
+      partIds: [roofPanelPart],
+    });
+    // roof covering visual (shingles)
+    b.addSolid({
+      id: p(`s-covering-${name}`),
+      name: `Roof covering (${name} slope, shingle allowance)`,
+      role: 'roof',
+      center: [sx * xMid, planeYMid + (rafterH + T_SHEATH + 0.06) / cosA, 0],
+      size: [slopeLen, 0.12, actualRoofDepth],
+      rotZ: sx < 0 ? (angle * 180) / Math.PI : (-angle * 180) / Math.PI,
+      color: '#626870',
+      weightLb: (roofArea / 2) * 2.6,
+      opacity: 0.96,
+      partIds: [],
+    });
+  }
+
+  // Roofing items
+  const roofAreaWithWaste = roofArea * 1.1;
+  const shingleBundles = Math.ceil(roofAreaWithWaste / 33.3);
+  const feltRolls = Math.ceil(roofAreaWithWaste / 400);
+  const dripEdgeLen = 2 * actualRoofDepth + 4 * slopeLen;
+  const dripSticks = Math.ceil(dripEdgeLen / 120);
+  b.addItem({ itemKey: 'architectural-shingles-bundle', qty: shingleBundles, description: `Architectural shingles for ${ctxName} (${roofArea.toFixed(1)} sq ft + 10%)`, moduleId: ctx.componentId });
+  b.addItem({ itemKey: 'roofing-underlayment-roll', qty: feltRolls, description: `Roofing underlayment for ${ctxName}`, moduleId: ctx.componentId });
+  b.addItem({ itemKey: 'drip-edge-10ft', qty: dripSticks, description: `Drip edge for ${ctxName} (${dripEdgeLen.toFixed(0)} in)`, moduleId: ctx.componentId });
+  b.addItem({ itemKey: 'exterior-caulk-tube', qty: 2, description: `Exterior sealant for ${ctxName}`, moduleId: ctx.componentId });
+
+  const roofStep = b.addStep({
+    id: p('roof'),
+    title: 'Build gable roof framing, sheathing and covering',
+    instruction: `Cut ${2 * rafterPositions.length} rafters at ${slopeLen.toFixed(3)} in along the top edge (or measure in place) and notch/seat them on the doubled top plates. Install the ${rafterNominal} ridge board on temporary props, then rafters at ${rafterSpacing} in o.c. with a ridge/rafter connector at each rafter. Sheathe each slope with ${nStrips} full-width OSB strips running from ridge to eave, crosscut to slope length ${slopeLen.toFixed(3)} in, keeping 1/8 in gaps. Cover with underlayment, drip edge, and architectural shingles in accordance with the shingle manufacturer's installation instructions for a ${(pitch * 12).toFixed(1)}:12 slope.`,
+    tools: ['circular-saw', 'drill-driver', 'hammer', 'tape-measure', 'square', 'level', 'ladder', 'chalk line', 'sawhorses', 'caulk-gun'],
+    hardware: ['structural-screws-50', 'exterior-screws-5lb', 'architectural-shingles-bundle', 'roofing-underlayment-roll', 'drip-edge-10ft', 'exterior-caulk-tube'],
+    partIds: [roofPanelPart, rafterPart, ridgePart],
+    dependsOn: [p('sheathing'), p('gables')],
+    checkMeasurement: `Ridge centered over footprint; slope length ${slopeLen.toFixed(3)} in; sheathing extends ${ovSide.toFixed(1)} in past wall line at eave; rake overhang ${actualRakeOverhang.toFixed(2)} in each gable; roof area approx. ${roofArea.toFixed(1)} sq ft.`,
+    temporarySupport: 'Support the ridge board with props before placing rafters.',
+    reviewPoint: true,
+    caution: 'Roofing is not weather-tight until underlayment, drip edge, flashing, and shingles are installed per manufacturer. Ridge vent/ventilation, ice barrier (where required), and eave/rake details must be confirmed for the site.',
+  });
+  b.addModel({
+    kind: 'roof-rafters',
+    id: p('roof-rafters-model'),
+    name: 'Roof rafters',
+    horizontalSpanIn: runOut,
+    pitchRisePerRun: pitch,
+    spacingIn: rafterSpacing,
+    nominal: rafterNominal,
+    liveLoadPsf: b.project.loads.roofLiveLoadPsf,
+    deadLoadPsf: 12,
+    limitDivisor: 180,
+  });
+  b.check(
+    'shed.roof-plan',
+    'info',
+    'geometry',
+    'Roof panel layout',
+    `OSB roof sheathing uses ${2 * nStrips} full-width strips (${nStrips} per slope) crosscut to ${slopeLen.toFixed(2)} in. Roof depth sheathing ${actualRoofDepth.toFixed(2)} in vs. footprint ${D.toFixed(2)} in gives ${actualRakeOverhang.toFixed(2)} in rake overhang per gable. Roof area ${roofArea.toFixed(1)} sq ft; allowance uses +10%: ${shingleBundles} bundles and ${feltRolls} roll(s) of underlayment.`,
+    { nStrips, slopeLen: +slopeLen.toFixed(2), actualRoofDepth: +actualRoofDepth.toFixed(2), rakeOverhangPerGable: +actualRakeOverhang.toFixed(2), shingleBundles, roofAreaSqFt: +roofArea.toFixed(1) },
+  );
+
+  // -------------------------------------------------------------------------
+  // Door (purchased slab/prehung, not cut from sheet goods)
+  // -------------------------------------------------------------------------
+  const hingeLeft = doorHingeSide === 'left';
+  const doorThick = 1.75;
+  const doorZ0 = -D / 2 - doorThick;
+  const doorZ1 = -D / 2;
+  b.addItem({ itemKey: 'exterior-door-36x80', qty: 1, description: `${doorWidth} x ${doorHeight} in exterior shed door for ${ctxName}`, moduleId: ctx.componentId });
+  b.addItem({ itemKey: 'utility-hinge-pair', qty: 1, description: `Exterior door hinges for ${ctxName}`, moduleId: ctx.componentId });
+  b.addItem({ itemKey: 'hasp-latch', qty: 1, description: `Door hasp/latch for ${ctxName}`, moduleId: ctx.componentId });
+  b.addItem({ itemKey: 'utility-pull', qty: 1, description: `Door pull for ${ctxName}`, moduleId: ctx.componentId });
+  b.addItem({ itemKey: 'flashing-roll-4in', qty: 1, description: `Flashing tape / sill protection allowance for ${ctxName}`, moduleId: ctx.componentId });
+
+  const jambPart = b.linearPart(`${ctxName} door side trim / jamb boards (1x4)`, 'lumber', '1x4', doorHeight, 2, { id: p('door-jambs'), installStepId: p('door') });
+  const headTrimPart = b.linearPart(`${ctxName} door head trim (1x4)`, 'lumber', '1x4', doorWidth + 7.5, 1, { id: p('door-head-trim'), installStepId: p('door') });
+  b.addSolid({ id: p('s-door'), name: 'Exterior shed door', role: 'door', center: [doorOffset, floorTop + doorHeight / 2, (doorZ0 + doorZ1) / 2], size: [doorWidth, doorHeight, doorThick], color: '#b78454', weightLb: 52, partIds: [] });
+  for (const sx of [-1, 1]) {
+    b.addSolid({ id: p(`s-door-jamb-${sx < 0 ? 'l' : 'r'}`), name: 'Door side trim', role: 'trim', center: [doorOffset + sx * (doorWidth / 2 + 1.0), floorTop + doorHeight / 2, -D / 2 - 0.375], size: [2.0, doorHeight, 0.75], color: '#e2d8c6', weightLb: 2.2, partIds: [jambPart] });
+  }
+  b.addSolid({ id: p('s-door-head'), name: 'Door head trim', role: 'trim', center: [doorOffset, floorTop + doorHeight + 1.0, -D / 2 - 0.375], size: [doorWidth + 4.0, 2.0, 0.75], color: '#e2d8c6', weightLb: 1.4, partIds: [headTrimPart] });
+  const hingeX = hingeLeft ? doorOffset - doorWidth / 2 : doorOffset + doorWidth / 2;
+  const dir: 1 | -1 = hingeLeft ? 1 : -1;
+  b.addMotion({
+    id: p('m-door'),
+    kind: 'door',
+    name: 'Shed door swing',
+    description: `Hinged ${doorHingeSide}, swings ${doorAngle} deg outward`,
+    angleDeg: doorAngle,
+    travelIn: doorWidth,
+    envelopes: [doorSweepEnvelope({ hingeX, dir, width: doorWidth, depthThickness: doorThick, y0: floorTop + 0.05, y1: floorTop + doorHeight, hingeZ: -D / 2, angleDeg: doorAngle, margin: 0.75 })],
+  });
+  const doorStep = b.addStep({
+    id: p('door'),
+    title: 'Install shed door, trim and flashing',
+    instruction: `Check the rough opening is plumb, square, and ${(2 * roughHalf).toFixed(2)} x ${doorTop.toFixed(2)} in. Set the purchased ${doorWidth} x ${doorHeight} in door${doorWidth === 36 && doorHeight === 80 ? ' (catalog item is 36 x 80)' : ''} with the specified handing; shim hinges, leaving even reveals, and fasten the jamb through shims into framing. Flash the head and jambs, fit the 1x4 trim, and install the pull, hasp and exterior latch. Confirm the door swings ${doorAngle} deg outward without binding.`,
+    tools: ['drill-driver', 'level', 'square', 'tape-measure', 'caulk-gun', 'jigsaw'],
+    hardware: ['exterior-door-36x80', 'utility-hinge-pair', 'hasp-latch', 'utility-pull', 'flashing-roll-4in', 'exterior-caulk-tube'],
+    partIds: [jambPart, headTrimPart],
+    dependsOn: [p('sheathing')],
+    checkMeasurement: `Door clear opening at least ${b.project.shed.minDoorWidthIn} in wide x ${doorHeight} in high; reveals even; door self-closes/latches; outward swing clear of stored objects.`,
+    caution: 'Catalog door is a 36 x 80 sample item. If you change the door size, select a matching product and confirm the rough opening and header. Local wind/uplift requirements for door anchorage remain unresolved.',
+  });
+
+  addAccessZone(b, p('m-access'), 'Door approach clearance', 'Required 36 in deep clear landing/approach outside the shed door', doorOffset - doorWidth / 2 - 4, doorOffset + doorWidth / 2 + 4, floorTop + 0.05, floorTop + doorHeight, doorZ0, 36);
+
+  b.addModel({
+    kind: 'door-access',
+    id: p('door-model'),
+    name: 'Shed door clear opening',
+    clearWidthIn: doorWidth,
+    clearHeightIn: doorHeight,
+    minWidthIn: b.project.shed.minDoorWidthIn,
+    minHeightIn: 76,
+  });
+
+  // -------------------------------------------------------------------------
+  // Bearing, weight, checks
+  // -------------------------------------------------------------------------
+  const selfWeight = b.solids.reduce((s, x) => s + (x.weightLb ?? 0), 0);
+  const bearingArea = floorSystem === 'framed' ? (skidCount * 3.5 * D) / 144 : (W * D) / 144;
+  b.addModel({
+    kind: 'bearing',
+    id: p('bearing-model'),
+    name: floorSystem === 'framed' ? 'Shed floor load on skids' : 'Shed slab bearing on soil',
+    weightLb: selfWeight,
+    footprintSqFt: bearingArea,
+    limitPsf: floorSystem === 'framed' ? 2000 : 2000,
+    note: floorSystem === 'framed' ? 'Assumes skids bear on firm, drained soil/gravel with allowable bearing 2000 psf (planning value). Confirm site soils.' : 'Gross average bearing pressure only. Slab design and frost depth are not checked.',
+  });
+
+  b.check(
+    'shed.model-scope',
+    'info',
+    'code',
+    'Shed model scope',
+    'This is a prescriptive-planning 3D model: floor, wall and roof framing, sheathing, door swing, and gravity load checks are modeled. Wind uplift, seismic, continuous load path connectors, site drainage, frost depth, flashing details, ventilation, exterior siding/trim, and local amendments are not fully engineered. Keep the engineering and jurisdictional statuses separate.',
+  );
+
+  // Finish step
+  b.addStep({
+    id: p('finish'),
+    title: 'Final envelope, ventilation and inspection review',
+    instruction: 'Walk the full envelope: flash and seal all penetrations, verify roof covering and drip edge, install gable/eave ventilation and any exterior finish/siding per the selected system. Confirm wall bracing/connectors, anchor bolts at plates, and door operation. Call for required inspections before covering work where applicable. Keep a copy of this report for the reviewer.',
+    tools: ['tape-measure', 'level', 'ladder', 'caulk-gun'],
+    hardware: [],
+    partIds: [],
+    dependsOn: [roofStep, doorStep],
+    reviewPoint: true,
+    checkMeasurement: 'Punch list complete; no unresolved structural or jurisdictional items are marked ready.',
+  });
+
+  void planFront; void planBack; void planLeft; void planRight; void roofStyle;
+  return b.result();
+}
+
+function fmtDim(v: number): string {
+  return (Math.round(v * 1000) / 1000).toFixed(3).replace(/0+$/, '').replace(/\.$/, '');
+}
