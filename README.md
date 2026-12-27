@@ -18,7 +18,15 @@ Requirements: Windows 10/11, Node.js 20+ (tested on Node 26.13.1), npm, a modern
 - **Explicit store straight-cut tradeoff:** `allowSupplierCuts` + `maxSupplierCuts`; outsourced rip parts are listed explicitly, add itemized `supplier-panel-cut` fee lines ($5/cut planning assumption, missing link flagged), keep no-rip hard for field cuts, and allow the 8×10 framed shed to become feasible (2 side-wall rip parts outsourced, $10 fee) while the original 8×8 no-outsourcing option remains top-ranked. “No store cuts” reverts.
 - **Portable/frozen shopping checklist & reconciliation:** self-contained offline HTML (no external scripts/CSS, localStorage ticks, ticks JSON export), Freeze shopping revision writes immutable HTML+JSON with revision/fingerprint under `data/shopping-revisions/`, and Purchases → Reconcile ticks JSON applies offline ticks as a new revision without changing design or inventory.
 - **Issue focus in 3D:** Validation issue cards with a component offer Focus in 3D (selects the part’s solid, isolates that layer, shows the measured/required/consequence text).
-- **Additional tests:** `tests/v2.test.ts` covers the garage journey, store cuts, portable/freeze HTTP, 23/32 vs 3/4 thickness range, pack-size/availability substitution, stale revision rejection and corrupt-file backup recovery. Total suite: 34 tests.
+- **Additional tests:** `tests/v2.test.ts` covers the garage journey, store cuts, portable/freeze HTTP, 23/32 vs 3/4 thickness range, pack-size/availability substitution, stale revision rejection and corrupt-file backup recovery. Round 2.2 added 24 tests in `tests/round2.test.ts` and `tests/round22.test.ts`; total suite: 58 tests.
+
+## Round 2.2 additions (stocked interactive workshop + bidirectional fabrication)
+
+- **Palette & drag/drop:** inspector **Palette** tab with ~50 cards (parametric modules, saved assemblies, storage/totes, workshop tools, outlet/obstructions, vehicles, four adjustable human scale figures, reference stock boards/sheets, representative CMU units). Search understands aliases and metric hints (“cinderblock”, “CMU”, “178 cm”); favorites and recent are stored locally. Drag a card onto **Plan view** or the **3D viewport** to place at the pointer (one undoable typed operation), or click **Place**. Reference figures/materials are excluded from purchases and construction collisions; working-space intrusions are warnings.
+- **BOM view (bidirectional):** purchased and shop-stock bins show dimensioned cutting layouts with dashed cut edges, kerf, end trim, retained factory edges, removable remnant/waste, sequence and physical status. Labeled units (`P017-1`) and a fabricated-component list link to 3D solids, step, hardware and journal events. Clicking a segment selects/highlights its solids in 3D; clicking a board in 3D highlights its BOM rows. Includes a four-stage Materials → Fabrication → Assembly → Complete timeline and an **Exploded** 3D slider.
+- **Operate:** interactive mechanism slider/playback/hold-at-safe drives actual moving solids (drawer box/front/pull, doors, bins, totes, enclosure tray, shed door) and per-pose collision checks with first-contact limiting object, sampled uncertainty and explicit fidelity labels. Mid-swing collisions can be caught even when both endpoints are clear. Manufacturer-specific Blum/TANDEM motion is not claimed.
+- **Build log (physical journal):** record cut / cut-short / installed / salvaged offcut / measurement, append compensating corrections, plan cut-short recovery from unconsumed stock/offcuts or minimum extra purchase, guard single-copy offcuts, keep physical history independent of design undo, and export `physical-journal.json`.
+- **Buildup + Connections + Compare + Q&A:** see the Round 2 section above; new examples are seeded on first launch or on upgrade without touching existing projects.
 
 ## What is in the application
 
@@ -75,7 +83,8 @@ docs/                  Screenshots, evidence, integrations, qualification
 | `npm run build` | Type-check and build the frontend into `dist/web` |
 | `npm test` | Run all Vitest engine, acceptance, API/security and revision-2 journey tests (34 tests) |
 | `npm run acceptance` | Run tests and emit a fresh acceptance evidence report + example export bundle |
-| `node scripts/smoke-ui.mjs` (or `npm run smoke`) | Browser UI qualification via Playwright-core (uses local Chromium; see script for env overrides; 53 checks on clean seeded data) |
+| `node scripts/smoke-ui.mjs` (or `npm run smoke`) | Browser UI qualification via Playwright-core (uses local Chromium; 53 checks on clean seeded data) |
+| `node scripts/smoke-round22.mjs` | Round 2.2 browser qualification (palette/drop/figures, Operate, BOM view, Build log, Connections, Compare preview, Build-up; 41 checks) |
 | `npm run bw -- <command>` | Local CLI/agent interface — run `npm run bw -- help` |
 | `npm run setup` | Repair/setup PowerShell script (npm ci, build, tests, start) |
 

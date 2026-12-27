@@ -14,6 +14,7 @@ import type {
 } from '../engine/types';
 import { buildDefaultCatalog, defaultInventory } from '../engine/catalog';
 import { createProjectFromBlueprint } from '../engine/templates';
+import { appendPhysicalEvents, PhysicalJournalError, type PhysicalEventInput, type PhysicalEvent } from '../engine/physical';
 
 const MAX_REVISIONS_PER_PROJECT = 40;
 const MAX_CHAT_MESSAGES = 200;
@@ -82,6 +83,8 @@ export class Store {
       { bp: 'garage.workshop' },
       { bp: 'garage.blank', name: 'Empty garage space' },
       { bp: 'garage.rolling-totes', name: 'Rolling workbench for six lidded totes' },
+      { bp: 'detail.floor-buildup', name: 'Doorway floor buildup — what-if finishes' },
+      { bp: 'connection.joist-hanger', name: 'Floor joist hanger detail — LUS26Z (verified schedule example)' },
     ];
     for (const spec of seedSpecs) {
       const p = createProjectFromBlueprint({ blueprintId: spec.bp, name: spec.name, now });
@@ -107,6 +110,8 @@ export class Store {
       redo: [],
       chat: [],
       provider: { ...DEFAULT_PROVIDER },
+      journal: [],
+      seededExamples: ['detail.floor-buildup', 'connection.joist-hanger'],
       activeProjectId: (shed ?? projects[0]).id,
       updatedAt: now,
     };
@@ -156,6 +161,8 @@ export class Store {
       redo: [],
       chat: [] as ChatMessage[],
       provider: { ...DEFAULT_PROVIDER },
+      journal: [] as PhysicalEvent[],
+      seededExamples: [] as string[],
       activeProjectId: undefined,
       updatedAt: nowIso(),
     };
@@ -167,7 +174,22 @@ export class Store {
     if (!Array.isArray(s.redo)) s.redo = [];
     if (!Array.isArray(s.chat)) s.chat = [];
     if (!Array.isArray(s.catalog)) s.catalog = [];
+    if (!Array.isArray(s.journal)) s.journal = [];
+    if (!Array.isArray(s.seededExamples)) s.seededExamples = [];
     s.provider = { ...DEFAULT_PROVIDER, ...(s.provider ?? {}) };
+    // Add new Round 2 example projects once when upgrading an existing workspace, without touching user projects.
+    const round2Examples: Array<{ bp: string; name: string }> = [
+      { bp: 'detail.floor-buildup', name: 'Doorway floor buildup — what-if finishes' },
+      { bp: 'connection.joist-hanger', name: 'Floor joist hanger detail — LUS26Z (verified schedule example)' },
+    ];
+    for (const ex of round2Examples) {
+      if (!s.seededExamples.includes(ex.bp) && !s.projects.some((p) => p.blueprintId === ex.bp)) {
+        const p = createProjectFromBlueprint({ blueprintId: ex.bp, name: ex.name });
+        s.projects.push(p);
+        s.revisions.push({ id: `rev_${p.id}_1`, projectId: p.id, revisionNumber: 1, createdAt: p.createdAt, label: 'Created from blueprint (Round 2 example)', snapshot: clone(p), summary: ['Created from blueprint'] });
+      }
+      if (!s.seededExamples.includes(ex.bp)) s.seededExamples.push(ex.bp);
+    }
     // Merge in new default catalog entries without overwriting user edits.
     const existing = new Set(s.catalog.map((c) => c.itemKey));
     for (const item of buildDefaultCatalog()) if (!existing.has(item.itemKey)) s.catalog.push(item);
@@ -370,6 +392,21 @@ export class Store {
     this.state.redo = (this.state.redo ?? []).filter((x) => x.projectId !== projectId);
     if (this.state.activeProjectId === projectId) this.state.activeProjectId = this.state.projects[0]?.id;
     this.save();
+  }
+
+  /** Append validated physical events; duplicate sourceIds are ignored idempotently. */
+  appendJournal(projectId: string, inputs: PhysicalEventInput[]): { events: PhysicalEvent[]; appended: PhysicalEvent[]; duplicates: PhysicalEventInput[] } {
+    if (!this.getProject(projectId)) throw new PhysicalJournalError('Project not found.');
+    const res = appendPhysicalEvents(this.state.journal ?? [], inputs.map((x) => ({ ...x, projectId })), { projectId });
+    if (res.appended.length) {
+      this.state.journal = [...(this.state.journal ?? []), ...res.appended];
+      this.save();
+    }
+    return res;
+  }
+
+  journalFor(projectId: string): PhysicalEvent[] {
+    return (this.state.journal ?? []).filter((e) => e.projectId === projectId).sort((a, b) => a.seq - b.seq);
   }
 
   setInventory(inventory: InventoryItem[]): InventoryItem[] {

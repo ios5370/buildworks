@@ -28,6 +28,17 @@ page.on('pageerror', (e) => consoleErrors.push('PAGEERROR ' + e.message));
 page.on('dialog', (d) => d.accept());
 
 async function settle(ms = 500) { await page.waitForTimeout(ms); await page.waitForFunction(() => !document.querySelector('.recomputing'), null, { timeout: 30000 }).catch(() => {}); }
+async function sendChat(text) {
+  const before = await page.locator('.conv-messages > .conv-bubble.assistant:not(.pending)').count();
+  if (text !== undefined) await page.locator('.conv-input textarea').fill(text);
+  await page.waitForFunction(() => { const b = document.querySelector('.conv-input button'); return !!b && !b.disabled; }, null, { timeout: 30000 });
+  await page.locator('.conv-input button').click();
+  await page.waitForFunction((n) => {
+    const done = document.querySelectorAll('.conv-messages > .conv-bubble.assistant:not(.pending)').length;
+    return done > n && !document.querySelector('.conv-bubble.pending');
+  }, before, { timeout: 90000 });
+  await settle(700);
+}
 async function openProject(namePart) {
   await page.locator('.project-item', { hasText: namePart }).first().click();
   await page.waitForTimeout(250);
@@ -171,28 +182,20 @@ try {
   await page.locator('.top-actions button.conv-toggle').click();
   await page.waitForTimeout(450);
   const prompt = `I want a simple detached storage shed in Tennessee, using materials I can buy at my local Lowe's. I want it designed for code compliance and structural review. I have a small circular saw and can crosscut 2×4s. I don't have a table saw. No ripping sheet goods. Ideally leave every 4×8 sheet completely intact, accounting for corners, overlaps, expansion gaps, the door, floor and roof. Size is flexible. Show what I can build and what compromises would help. Include everything I need to buy in one trip.`;
-  await page.locator('.conv-input textarea').fill(prompt);
-  await page.locator('.conv-input button').click();
-  await page.waitForFunction(() => document.querySelectorAll('.conv-bubble.assistant').length >= 1, null, { timeout: 30000 });
-  await settle(600);
+  await sendChat(prompt);  await settle(600);
   const a1 = await page.locator('.conv-bubble.assistant').last().innerText();
   check('first prompt runs through the honest local parser and reports feasible compromises', /limited keyword parser|LOCAL KEYWORD PARSER/i.test(a1) && /FEASIBLE/.test(a1) && /compromise/i.test(a1), a1.slice(0, 140).replace(/\n/g, ' | '));
   check('prompt marks local jurisdiction, availability and engineering review unresolved/draft', /not treated as a town|local city\/county|Unresolved review items/i.test(a1));
   await shot('12-shed-prompt.png');
 
   await page.locator('.conv-suggest button', { hasText: 'two feet longer' }).click();
-  await page.locator('.conv-input button').click();
-  await page.waitForFunction(() => document.querySelectorAll('.conv-bubble.assistant').length >= 2, null, { timeout: 30000 });
-  await settle(700);
+  await sendChat();  await settle(700);
   const a2 = await page.locator('.conv-bubble.assistant').last().innerText();
   check('follow-up resize recomputes, keeps no-rip and shows only what changed', /Resized the shed depth by \+24 in/.test(a2) && /Only what changed/.test(a2) && /depth: 96 → 120 in/.test(a2), a2.slice(0, 140).replace(/\n/g, ' | '));
   check('8x10 under hard no-rip is specifically flagged as infeasible on the canvas', /not compliant with its own rules/i.test(a2) && /rip/i.test(a2));
   await shot('13-shed-resize-diff.png');
 
-  await page.locator('.conv-input textarea').fill('Ban every sheet cut, including door cutouts.');
-  await page.locator('.conv-input button').click();
-  await page.waitForFunction(() => document.querySelectorAll('.conv-bubble.assistant').length >= 3, null, { timeout: 30000 });
-  await settle(800);
+  await sendChat('Ban every sheet cut, including door cutouts.');  await settle(800);
   const a3 = await page.locator('.conv-bubble.assistant').last().innerText();
   check('ban-every-sheet-cut follow-up returns hard infeasibility with quantified relaxation', /INFEASIBLE/.test(a3) && /Relax "Ban every sheet cut"/.test(a3) && /not relaxed silently|No constraint was relaxed silently/i.test(a3), a3.slice(0, 160).replace(/\n/g, ' | '));
   await tab('Shed solver');
@@ -222,47 +225,33 @@ try {
   await page.locator('.top-actions button.conv-toggle').click();
   await page.waitForTimeout(450);
   const garagePrompt = `I've got a 147-inch garage wall, a 36-inch doorway into the shop and six lidded totes. Make a modular rolling workbench, about 36 inches high, with a replaceable top, a drawer, somewhere to clamp things and space for the totes. Use whatever width makes sense. I can crosscut lumber. Avoid ripping sheets and keep the bench usable with my car parked. What measurements do you actually need?`;
-  await page.locator('.conv-input textarea').fill(garagePrompt);
-  await page.locator('.conv-input button').click();
-  await page.waitForFunction(() => document.querySelectorAll('.conv-bubble.assistant').length >= 1, null, { timeout: 30000 });
-  await settle(800);
+  await sendChat(garagePrompt);  await settle(800);
   const g1 = await page.locator('.conv-bubble.assistant').last().innerText();
   check('garage workbench prompt parses into labeled fixture and discovers tote conflict', /rolling garage workbench/i.test(g1) && /lidded totes do not fit/i.test(g1) && /not compliant with its own rules|What stops fitting/i.test(g1), g1.slice(0, 170).replace(/\n/g, ' | '));
   check('garage fixture keeps 36 in preference and shows real tote-fit error', /1 error/.test(await page.locator('.status-pills').innerText()) && /lidded totes do not fit/i.test(await page.locator('.results-content').innerText()), (await page.locator('.status-pills').innerText()).replace(/\n/g, ' '));
   await shot('22-garage-bench-tote-conflict.png');
 
   await page.locator('.conv-suggest button', { hasText: 'Leave the top height alone' }).click();
-  await page.locator('.conv-input button').click();
-  await page.waitForFunction(() => document.querySelectorAll('.conv-bubble.assistant').length >= 2, null, { timeout: 30000 });
-  await settle(700);
+  await sendChat();  await settle(700);
   const g2 = await page.locator('.conv-bubble.assistant').last().innerText();
   check('owned taller casters + leave height alone still reports exactly what stops fitting', /What stops fitting right now/i.test(g2) && /lidded totes do not fit/i.test(g2) && /kept the work-surface height|left unchanged/i.test(g2), g2.slice(0, 170).replace(/\n/g, ' | '));
 
   await page.locator('.conv-suggest button', { hasText: 'Set height to 43' }).click();
-  await page.locator('.conv-input button').click();
-  await page.waitForFunction(() => document.querySelectorAll('.conv-bubble.assistant').length >= 3, null, { timeout: 30000 });
-  await settle(900);
+  await sendChat();  await settle(900);
   const g3 = await page.locator('.conv-bubble.assistant').last().innerText();
   check('raising height to 43 resolves the tote conflict with zero errors and 6 tote pull-out motions', /0 errors/.test(await page.locator('.status-pills').innerText()) && /height: 36 → 43 in/i.test(g3) && /lidded totes fit/i.test(g3), (await page.locator('.status-pills').innerText()).replace(/\n/g, ' '));
   await shot('23-garage-bench-solved.png');
 
   await page.locator('.conv-suggest button', { hasText: 'Move the drawer to the other end' }).click();
-  await page.locator('.conv-input button').click();
-  await page.waitForFunction(() => document.querySelectorAll('.conv-bubble.assistant').length >= 4, null, { timeout: 30000 });
-  await settle(700);
+  await sendChat();  await settle(700);
   const g4 = await page.locator('.conv-bubble.assistant').last().innerText();
   check('move drawer to other end recomputes bay layout TD → DT', /bay layout TD → DT/i.test(g4), g4.slice(0, 140).replace(/\n/g, ' | '));
 
   await page.locator('.conv-suggest button', { hasText: 'Put two copies' }).click();
-  await page.locator('.conv-input button').click();
-  await page.waitForFunction(() => document.querySelectorAll('.conv-bubble.assistant').length >= 5, null, { timeout: 30000 });
-  await settle(900);
+  await sendChat();  await settle(900);
   const twoState = await page.evaluate(async () => { const st = await (await fetch('/api/state')).json(); const p = st.projects.find((x) => x.id === st.activeProjectId); return p.design.nodes.filter((n) => n.kind === 'component' && n.type === 'workbench.modular').map((n) => ({ id: n.id, x: n.placement.x, rotY: n.placement.rotY, h: n.params.height, layout: n.params.bayLayout })); });
   check('two copies exist with distinct ids, flipped orientation and independent params', twoState.length === 2 && twoState[0].id !== twoState[1].id && Math.abs(twoState[0].rotY - twoState[1].rotY) === 180, JSON.stringify(twoState.map((b) => ({ x: b.x, rotY: b.rotY, h: b.h }))));
-  await page.locator('.conv-input textarea').fill('set the left one height to 42');
-  await page.locator('.conv-input button').click();
-  await page.waitForFunction(() => document.querySelectorAll('.conv-bubble.assistant').length >= 6, null, { timeout: 30000 });
-  await settle(900);
+  await sendChat('set the left one height to 42');  await settle(900);
   const g6 = await page.locator('.conv-bubble.assistant').last().innerText();
   const twoState2 = await page.evaluate(async () => { const st = await (await fetch('/api/state')).json(); const p = st.projects.find((x) => x.id === st.activeProjectId); return p.design.nodes.filter((n) => n.kind === 'component' && n.type === 'workbench.modular').map((n) => ({ id: n.id, x: n.placement.x, h: n.params.height })); });
   const heights = twoState2.map((b) => b.h).sort((a, b) => a - b);
@@ -273,23 +262,14 @@ try {
   await openProject('Detached storage shed');
   await page.locator('.top-actions button.conv-toggle').click();
   await page.waitForTimeout(450);
-  await page.locator('.conv-input textarea').fill('Make it two feet longer, retain the no-rip rule and show only what changed.');
-  await page.locator('.conv-input button').click();
-  await page.waitForFunction(() => document.querySelectorAll('.conv-bubble.assistant').length >= 1, null, { timeout: 30000 });
-  await settle(800);
-  await page.locator('.conv-input textarea').fill('Actually I can have the store make two straight cuts. Is that worth it?');
-  await page.locator('.conv-input button').click();
-  await page.waitForFunction(() => document.querySelectorAll('.conv-bubble.assistant').length >= 2, null, { timeout: 30000 });
-  await settle(900);
+  await sendChat('Make it two feet longer, retain the no-rip rule and show only what changed.');  await settle(800);
+  await sendChat('Actually I can have the store make two straight cuts. Is that worth it?');  await settle(900);
   const sc1 = await page.locator('.conv-bubble.assistant').last().innerText();
   check('store two straight cuts makes the 8×10 layout feasible with explicit fee and no field rips', /Store straight cuts explicitly allowed \(max 2\)/i.test(sc1) && /2 rip part\(s\) outsourced/i.test(sc1) && /0 errors/.test(await page.locator('.status-pills').innerText()), (await page.locator('.status-pills').innerText()).replace(/\n/g, ' '));
   const feeLines = await page.evaluate(async () => { const st = await (await fetch('/api/state')).json(); const a = await (await fetch('/api/projects/' + st.activeProjectId + '/analysis')).json(); return a.inventory.purchases.filter((p) => p.catalogKey === 'supplier-panel-cut').map((p) => ({ packs: p.packsToBuy, extended: p.extended })); });
   check('store cut fees appear as an itemized shopping line', feeLines.length === 1 && feeLines[0].packs === 2 && feeLines[0].extended === 10, JSON.stringify(feeLines));
   await shot('25-shed-store-cuts.png');
-  await page.locator('.conv-input textarea').fill('No store cuts');
-  await page.locator('.conv-input button').click();
-  await page.waitForFunction(() => document.querySelectorAll('.conv-bubble.assistant').length >= 3, null, { timeout: 30000 });
-  await settle(800);
+  await sendChat('No store cuts');  await settle(800);
   check('No store cuts restores the original no-rip violation (option preserved)', /1 error/.test(await page.locator('.status-pills').innerText()) && /no-rip/i.test(await page.locator('.results-content').innerText() || ''), (await page.locator('.status-pills').innerText()).replace(/\n/g, ' '));
   // restore best accepted 8x8 zero-rip candidate via solver Apply button
   await tab('Shed solver');

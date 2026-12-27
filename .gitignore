@@ -14,3 +14,4 @@ credentials/
 *.zip
 !docs/evidence/*.zip
 !docs/examples/**/*.zip
+docs/round-2/backups/

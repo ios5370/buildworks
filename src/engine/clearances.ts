@@ -46,6 +46,55 @@ const MOTION_CODE: Record<Motion['kind'], string> = {
   slide: 'clearance.slide-blocked',
 };
 
+
+/**
+ * Explicit, pair-specific permitted interior contacts.
+ * These are NOT a blanket same-component exclusion: every other internal overlap is reported.
+ * Each rule documents the modeled joint or envelope approximation and a penetration bound.
+ */
+function allowedInternalContact(a: Solid, b: Solid, depth: number): string | null {
+  const an = a.name;
+  const bn = b.name;
+  const both = (reA: RegExp, reB: RegExp) => (reA.test(an) && reB.test(bn)) || (reA.test(bn) && reB.test(an));
+  const roles = (ra: Solid['role'], rb: Solid['role']) => (a.role === ra && b.role === rb) || (a.role === rb && b.role === ra);
+  // Shed roof framing: rafters meet/seat at the ridge and ridge board; model solids overlap at the ridge joint.
+  if (roles('rafter', 'rafter') && both(/Roof rafter/, /Roof rafter|Ridge board/) && depth <= 1.5 + 1e-6) {
+    return 'Roof rafters/ridge board meet at the ridge seat; overlapping boxes approximate the cut seat/ridge joint (permitted depth ≤ 1.50 in).';
+  }
+  // Shed gable infill is a triangular prism, but the collision proxy is its bounding box.
+  // The triangular top edges lie on the roof plane and the roof sheathing sits above the rafters;
+  // the box proxy therefore reports large false overlaps whenever the roof overhangs the gable.
+  // This rule is limited to gable-shaped solids against roof/rafter solids in the same module.
+  if ((a.shape === 'gable' && (b.role === 'roof' || b.role === 'rafter')) || (b.shape === 'gable' && (a.role === 'roof' || a.role === 'rafter'))) {
+    return 'Gable infill is modeled as a triangular prism; the collision proxy is its bounding box. Its top edges lie on the roof plane and roof sheathing/ridge members sit above the rafters, so the box-proxy overlap against roof/rafter solids is a geometry-approximation artifact, not a part clash. Real gable-to-roof fit still requires field measurement/confirmation.';
+  }
+  // Shed eave: sloped rafter tail passes the wall sheathing top plate zone.
+  if (roles('sheathing', 'rafter') && both(/wall sheathing/i, /Roof rafter/) && depth <= 0.16 + 1e-6) {
+    return 'Wall sheathing top edge meets the sloped eave rafter at the top-plate seat; tolerance overlap permitted only up to 0.16 in.';
+  }
+  // Shed ridge sheathing: opposing roof sheathing planes meet/overlap slightly at the ridge.
+  if (a.role === 'roof' && b.role === 'roof' && both(/Roof sheathing/, /Roof sheathing/) && depth <= 0.15 + 1e-6) {
+    return 'Opposing roof sheathing planes meet at the ridge; small ridge closure overlap permitted up to 0.15 in.';
+  }
+  // Planter corner posts pass through the bottom slat notch and sit inside the soil/gravel prism.
+  if (roles('frame', 'shelf') && both(/Corner post/, /Bottom slat/) && depth <= 1.6 + 1e-6) {
+    return 'Corner post passes through a notched bottom slat; the notch is not subtracted from the slat/post boxes (permitted depth ≤ 1.60 in).';
+  }
+  if (roles('frame', 'soil') || roles('frame', 'gravel')) {
+    if (both(/Corner post/, /Drainage gravel|Growing medium/) && depth <= 1.25 + 1e-6) {
+      return 'Corner post occupies part of the planter interior; soil/gravel are modeled as the full interior prism without subtracting the post volume (permitted depth ≤ 1.25 in).';
+    }
+  }
+  // Deck box corner posts are notched into the bottom panel; hasp is surface-mounted on lid/batten.
+  if (roles('frame', 'floor') && both(/Corner post/, /Bottom panel/) && depth <= 1.6 + 1e-6) {
+    return 'Corner post is notched through/housed into the bottom panel; the notch is not subtracted from the solid boxes (permitted depth ≤ 1.60 in).';
+  }
+  if ((roles('lid', 'decor') || roles('trim', 'decor')) && both(/Hasp latch/, /Lid|batten/) && depth <= 0.2 + 1e-6) {
+    return 'Hasp latch is surface-mounted hardware; small embed into lid/batten is permitted up to 0.20 in.';
+  }
+  return null;
+}
+
 export function validateClearances(project: Project, scene: Scene): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const space = project.space;
@@ -78,7 +127,6 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
 
   const moduleSolids = scene.solids.filter((s) => !s.visualOnly && !s.permitContact);
   const existingSolids = scene.existingSolids;
-  const exclusions = new Set<string>();
 
   // Existing object checks
   for (let i = 0; i < (project.existingObjects ?? []).length; i++) {
@@ -98,12 +146,15 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
       push({ key: `obj-clear-${o.id}`, code: 'object.invalid-clearance', severity: 'error', category: 'clearance', title: `Invalid required clearance for "${o.name}"`, message: 'Clearance values must be zero or positive numbers.', objectId: o.id });
     }
   }
-  // Existing vs existing overlap
+  // Existing vs existing overlap (reference-only objects / planning figures are not physical obstructions)
   for (let i = 0; i < existingSolids.length; i++) {
     for (let j = i + 1; j < existingSolids.length; j++) {
+      const oa = project.existingObjects[i];
+      const ob = project.existingObjects[j];
+      if (oa.referenceOnly || ob.referenceOnly || oa.category === 'Person' || ob.category === 'Person') continue;
       if (obbOverlap(existingSolids[i], existingSolids[j], 0.1).overlaps) {
-        const a = project.existingObjects[i];
-        const b = project.existingObjects[j];
+        const a = oa;
+        const b = ob;
         push({ key: `obj-obj-${a.id}-${b.id}`, code: 'object.overlap', severity: 'warning', category: 'geometry', title: `Existing objects overlap: "${a.name}" and "${b.name}"`, message: 'Two existing objects overlap in plan. Verify measured positions; if intentional (stacked/stored), you can ignore this warning.', objectId: a.id });
       }
     }
@@ -133,28 +184,50 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
     });
   }
 
-  // Module vs module solid collisions (permitContact and visualOnly excluded)
+  // Module vs module solid collisions. Same-component pairs are checked too; only explicit
+  // pair-specific mating rules (allowedInternalContact) are excluded. Casters are checked
+  // against modules, existing objects, clearance zones and room boundaries like other solids.
   const collisionPairs = new Map<string, { a: Solid; b: Solid; depth: number; key: string }>();
+  const internalClashes = new Map<string, { a: Solid; b: Solid; depth: number; key: string }>();
   for (let i = 0; i < moduleSolids.length; i++) {
     const a = moduleSolids[i];
-    if (a.role === 'caster') continue;
     const aBox = solidAABB(a);
     for (let j = i + 1; j < moduleSolids.length; j++) {
       const b = moduleSolids[j];
-      if (b.componentId === a.componentId) continue;
-      if (b.role === 'caster') continue;
       const bBox = solidAABB(b);
       // quick AABB reject
       if (aBox.min[0] > bBox.max[0] - tol || bBox.min[0] > aBox.max[0] - tol || aBox.min[1] > bBox.max[1] - tol || bBox.min[1] > aBox.max[1] - tol || aBox.min[2] > bBox.max[2] - tol || bBox.min[2] > aBox.max[2] - tol) continue;
       const ov = obbOverlap(a, b, tol);
       if (!ov.overlaps) continue;
-      // Ground contact / intentional floor overlap is not a collision. Only flag real volumetric intersection.
+      if (a.componentId === b.componentId) {
+        const allowed = allowedInternalContact(a, b, ov.depth);
+        if (allowed) continue;
+        // Same component: report each distinct solid pair. No broad same-component immunity.
+        const pairKey = `${a.componentId}|${a.name}|${b.name}`;
+        const prev = internalClashes.get(pairKey);
+        if (!prev || ov.depth > prev.depth) internalClashes.set(pairKey, { a, b, depth: ov.depth, key: pairKey });
+        continue;
+      }
       const compKey = a.componentId < b.componentId ? `${a.componentId}|${b.componentId}` : `${b.componentId}|${a.componentId}`;
       const existingPair = collisionPairs.get(compKey);
       if (!existingPair || ov.depth > existingPair.depth) {
         collisionPairs.set(compKey, { a, b, depth: ov.depth, key: compKey });
       }
     }
+  }
+  for (const pair of internalClashes.values()) {
+    const { a, b } = pair;
+    push({
+      key: `internal-${pair.key}`,
+      code: 'space.internal-solid-clash',
+      severity: 'error',
+      category: 'geometry',
+      title: `Internal part clash in ${a.componentName}: "${a.name}" and "${b.name}"`,
+      message: `"${a.name}" overlaps "${b.name}" inside the same module by about ${pair.depth.toFixed(2)} in (exact 3D separating-axis check). There is no explicit pair-specific mating rule for this pair. Real joints are permitted only when listed as an explicit contact with a bounded depth; check that the components are not cutting through each other before cutting material.`,
+      componentId: a.componentId,
+      nodeId: a.rootNodeId,
+      data: { solidA: a.name, solidB: b.name, solidAId: a.id, solidBId: b.id, depthIn: +pair.depth.toFixed(3) },
+    });
   }
   for (const pair of collisionPairs.values()) {
     const { a, b } = pair;
@@ -175,7 +248,8 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
   const exByComp = new Map<string, { objName: string; objId: string; compName: string; nodeId: string; compId: string; depth: number }>();
   for (const s of moduleSolids) {
     for (const ex of existingSolids) {
-      if (s.role === 'caster') continue;
+      const exObj = project.existingObjects.find((o) => `existing:${o.id}` === ex.componentId);
+      if (exObj?.referenceOnly || exObj?.category === 'Person') continue; // planning reference/figure: clearance zones handle relevant working-space checks
       const ov = obbOverlap(s, ex, 0.08);
       if (!ov.overlaps) continue;
       // Ignore floors/skids that sit under an existing object only if they overlap in y; they will overlap if same space, so flag.
@@ -206,7 +280,6 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
   const zoneHits = new Map<string, { objId: string; objName: string; compId: string; compName: string; nodeId: string; sides: Set<string>; worst: number }>();
   for (const z of zones) {
     for (const s of moduleSolids) {
-      if (s.role === 'caster') continue;
       const ov = obbOverlap(z.box, s, 0.08);
       if (!ov.overlaps) continue;
       const key = `${z.objectId}|${s.componentId}`;
@@ -217,13 +290,15 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
     }
   }
   for (const [key, rec] of zoneHits) {
+    const recObj = project.existingObjects.find((o) => o.id === rec.objId);
+    const isReference = !!recObj?.referenceOnly || recObj?.category === 'Person';
     push({
       key: `zone-${key}`,
-      code: 'clearance.object-zone',
-      severity: 'error',
+      code: isReference ? 'clearance.reference-zone' : 'clearance.object-zone',
+      severity: isReference ? 'warning' : 'error',
       category: 'clearance',
-      title: `${rec.compName} intrudes into required clearance for "${rec.objName}"`,
-      message: `Conflicts with the ${Array.from(rec.sides).join('/')} keep-clear zone (intrusion up to ${rec.worst.toFixed(2)} in). Move the component or reduce/re-verify the object's clearance requirement.`,
+      title: isReference ? `Working-space check: ${rec.compName} intrudes into ${rec.objName}'s clearance zone` : `${rec.compName} intrudes into required clearance for "${rec.objName}"`,
+      message: `${isReference ? 'Planning figure/reference object — not a construction collision, but working, reach or access space is reduced. ' : ''}Conflicts with the ${Array.from(rec.sides).join('/')} keep-clear zone (intrusion up to ${rec.worst.toFixed(2)} in). ${isReference ? 'Move the figure/reference object or confirm the actual working posture and access.' : "Move the component or reduce/re-verify the object's clearance requirement."}`,
       componentId: rec.compId,
       nodeId: rec.nodeId,
       objectId: rec.objId,
@@ -283,7 +358,6 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
       }
       for (const s of moduleSolids) {
         if (s.componentId === m.componentId) continue;
-        if (s.role === 'caster') continue;
         const ov = obbOverlap(env, s, 0.08);
         if (ov.overlaps) {
           const rec = hitModules.get(s.componentId);
@@ -292,12 +366,14 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
       }
     }
     for (const [objId, hit] of hitObjects) {
+      const hitObj = project.existingObjects.find((o) => o.id === hit.objId);
+      const isReference = !!hitObj?.referenceOnly || hitObj?.category === 'Person';
       push({
         key: `motion-obj-${m.id}-${objId}`,
-        code: MOTION_CODE[m.kind],
-        severity: 'error',
+        code: isReference ? 'clearance.reference-motion' : MOTION_CODE[m.kind],
+        severity: isReference ? 'warning' : 'error',
         category: 'clearance',
-        title: `${MOTION_LABEL[m.kind]} blocked by existing "${hit.name}" — ${m.name}`,
+        title: isReference ? `Working-space check: ${MOTION_LABEL[m.kind]} would intrude on ${hit.name} (${m.name})` : `${MOTION_LABEL[m.kind]} blocked by existing "${hit.name}" — ${m.name}`,
         message: `${m.fullName}: ${m.description}. The swept/required envelope overlaps "${hit.name}" by up to ${hit.depth.toFixed(2)} in. Move the ${m.kind === 'access' ? 'component or clear the access zone' : 'existing object or leave more clearance'}.`,
         componentId: m.componentId,
         nodeId: m.rootNodeId,
@@ -321,6 +397,5 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
     }
   }
 
-  void exclusions;
   return issues;
 }

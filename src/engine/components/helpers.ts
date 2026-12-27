@@ -546,6 +546,9 @@ export function addBayInsert(b: Builder, o: BayInsertOptions): BayInsertResult {
         description: `Full-extension slide pull-out, ${slideLen} in slide + 1 in handle clearance`,
         travelIn: travel,
         envelopes: [boxFromExtents(ix0 + gap - 0.25, ix1 - gap + 0.25, yb - 0.2, yb + frontH + 0.2, zF - travel, zF + 0.1)],
+        movingSolidIds: [sid, p(`s-drawer-${k}-bottom`), p(`s-drawer-${k}-left`), p(`s-drawer-${k}-right`), p(`s-drawer-${k}-pull`)],
+        directionLocal: [0, 0, -1], poseKind: 'translate', maxTravelIn: slideLen,
+        fidelity: 'Straight linear drawer + front + pull translation with generic full-extension travel; slide hardware parts are not separately animated. Verify actual slide travel/stop and mounting per product instructions.',
       });
       out.motionIds.push(p(`m-drawer-${k}`));
     }
@@ -629,6 +632,9 @@ export function addBayInsert(b: Builder, o: BayInsertOptions): BayInsertResult {
         angleDeg: angle,
         travelIn: doorW,
         envelopes: [doorSweepEnvelope({ hingeX, dir, width: doorW, depthThickness: o.frontThickness, y0: iy0 + gap, y1: iy0 + gap + doorH, hingeZ: zF, angleDeg: angle, margin: 0.75 })],
+        movingSolidIds: [p(`s-door-${k}`), p(`s-door-${k}-pull`)],
+        pivotLocal: [hingeX, iy0 + gap, frontZ0], hingeSign: isLeftDoor ? 1 : -1, maxAngleDeg: angle, poseKind: 'rotateY',
+        fidelity: 'Illustrative fixed-pivot door rotation (door slab + pull). Concealed hinge linkage, cup/plate geometry and manufacturer-specific motion are NOT verified by this model; use a physical mockup before drilling expensive panels.',
       });
       out.motionIds.push(p(`m-door-${k}`));
     }
@@ -752,6 +758,8 @@ export function addBayInsert(b: Builder, o: BayInsertOptions): BayInsertResult {
         description: `Slide-out removable storage bin, ${binD.toFixed(2)} in deep + 1 in finger clearance`,
         travelIn: travel,
         envelopes: [boxFromExtents(ix0 + 0.1, ix1 - 0.1, levelBottom + 0.05, levelBottom + levelH - 0.05, binFrontZ - travel, binFrontZ + 0.25)],
+        movingSolidIds: [p(`s-bin-${k}`)], directionLocal: [0, 0, -1], poseKind: 'translate', maxTravelIn: travel,
+        fidelity: 'Straight pull-out of the purchased bin box (bin simplified as a box; finger undercut and withdrawal clearance are verified at the listed travel only).',
       });
       out.motionIds.push(p(`m-bin-${k}`));
     }
@@ -868,6 +876,8 @@ export function addBayInsert(b: Builder, o: BayInsertOptions): BayInsertResult {
           description: `Removable lidded tote ${tw} x ${td} x ${th} in, straight pull-out ${td.toFixed(2)} in + ${grip.toFixed(1)} in hand-grip clearance`,
           travelIn: travel,
           envelopes: [boxFromExtents(cx - tw / 2 - 0.25, cx + tw / 2 + 0.25, yBottom - 0.1, yBottom + th + 0.1, frontZ - td - grip, frontZ + 0.25)],
+          movingSolidIds: [p(`s-tote-${r}-${c}`)], directionLocal: [0, 0, -1], poseKind: 'translate', maxTravelIn: travel,
+          fidelity: 'Straight box translation of the tote proxy (lid lips/handle undercut are in the outer envelope only); tilt-out or lifting out is NOT verified.',
         });
         count++;
       }

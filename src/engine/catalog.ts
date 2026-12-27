@@ -8,6 +8,7 @@ import type {
   SheetStockSpec,
   ToolCatalogItem,
 } from './types';
+import { connectionCatalogItems } from './connections';
 
 // ---------------------------------------------------------------------------
 // Material properties, colors, weights
@@ -79,6 +80,8 @@ export const SHEET_KEYS = {
   'plywood:0.25': 'sheet-plywood-1-4',
   'plywood-ext:0.75': 'sheet-plywood-ext-3-4',
   'osb:0.4375': 'sheet-osb-7-16',
+  'osb:0.46875': 'sheet-osb-15-32',
+  'osb:0.5': 'sheet-osb-1-2',
   'mdf:0.75': 'sheet-mdf-3-4',
   'melamine:0.75': 'sheet-melamine-3-4',
   'hardboard:0.125': 'sheet-hardboard-1-8',
@@ -141,6 +144,30 @@ export const SHEET_SPECS: Record<string, SheetStockSpec & { purchaseKey: string;
     purchaseKey: 'sheet-osb-7-16',
     label: '7/16 in OSB sheathing, 4 x 8',
   },
+  'osb:0.46875': {
+    kind: 'sheet',
+    material: 'osb',
+    thickness: 0.46875,
+    nominalWidth: 48,
+    nominalLength: 96,
+    // Home Depot 15/32 OSB listing (202084681): actual 0.451 in thick, 47.875 x 95.875 in.
+    actualWidth: 47.875,
+    actualLength: 95.875,
+    purchaseKey: 'sheet-osb-15-32',
+    label: '15/32 in OSB sheathing, 4 x 8',
+  },
+  'osb:0.5': {
+    kind: 'sheet',
+    material: 'osb',
+    thickness: 0.5,
+    nominalWidth: 48,
+    nominalLength: 96,
+    // Lowe's 1/2-in OSB listing (3602810) reports actual 0.483 in thick, 47.875 x 95.875 in.
+    actualWidth: 47.875,
+    actualLength: 95.875,
+    purchaseKey: 'sheet-osb-1-2',
+    label: '1/2 in OSB sheathing, 4 x 8',
+  },
   'mdf:0.75': {
     kind: 'sheet',
     material: 'mdf',
@@ -180,7 +207,7 @@ export function sheetSpec(material: SheetMaterial, thickness: number): SheetStoc
   const key = `${material}:${thickness}`;
   const found = SHEET_SPECS[key];
   if (found) return found;
-  const purchaseKey = SHEET_KEYS[key as keyof typeof SHEET_KEYS] ?? 'sheet-plywood-3-4';
+  const purchaseKey = SHEET_KEYS[key as keyof typeof SHEET_KEYS] ?? `sheet-${material}-${String(thickness).replace('.', '-')}`;
   return {
     kind: 'sheet',
     material,
@@ -497,6 +524,51 @@ export function buildDefaultCatalog(): PurchaseCatalogItem[] {
         exposure: 'Exterior above grade / protected per manufacturer',
       },
     ),
+    sheetItem(
+      'sheet-osb-15-32',
+      '15/32 in x 4 ft x 8 ft OSB sheathing (actual 0.451 x 47.875 x 95.875 in)',
+      'osb',
+      0.46875,
+      48,
+      96,
+      47.875,
+      95.875,
+      21.5,
+      '15/32 4x8 OSB sheathing',
+      {
+        notes:
+          'Identity and actual size checked against Home Depot listing 202084681 (15/32 in. OSB Sheathing, Actual 0.451 in x 47-7/8 in x 95-7/8 in) on 2026-12-27 via search/index snapshot; price shown $21.50 is a sample planning estimate, NOT a verified checkout price. Local stock unknown.',
+        productNumber: '202084681',
+        sourceUrl:
+          'https://www.homedepot.com/p/15-32-in-OSB-Sheathing-Common-15-32-in-x-4-ft-x-8-ft-Actual-0-451-in-x-47-875-in-x-95-875-in-512977/202084681',
+        supplier: 'Home Depot (identity verified via listing snapshot; price is estimate)',
+        priceConfidence: 'estimate',
+        grade: 'OSB sheathing (confirm span rating for wall/roof application)',
+        exposure: 'Exterior above grade / protected per manufacturer',
+      },
+    ),
+    sheetItem(
+      'sheet-osb-1-2',
+      "1/2 in x 4 ft x 8 ft OSB sheathing (Lowe's listing actual 0.483 x 47.875 x 95.875 in)",
+      'osb',
+      0.5,
+      48,
+      96,
+      47.875,
+      95.875,
+      23.5,
+      '1/2 4x8 OSB sheathing',
+      {
+        notes:
+          "Modeled nominal thickness is 1/2 in; Lowe's listing 3602810 (LP OSB Sheathing 1/2 CAT PS2-10) snippet reports actual 0.483 x 47-7/8 x 95-7/8 in. Price $23.50 is a sample planning estimate, NOT verified; local stock unknown. Thickness difference 0.017 in is real — confirm the exact panel and recheck connections/fasteners when substituting.",
+        productNumber: '3602810',
+        sourceUrl: 'https://www.lowes.com/pd/OSB-Sheathing-1-2-CAT-PS2-10-OSB-Sheathing-Application-as-4-x-8/3602810',
+        supplier: "Lowe's (identity via listing snippet; price is estimate)",
+        priceConfidence: 'estimate',
+        grade: 'OSB sheathing PS2-10 (confirm span rating/application)',
+        exposure: 'Exterior above grade / protected per manufacturer',
+      },
+    ),
     sheetItem('sheet-mdf-3-4', '3/4 in x 4 ft x 8 ft MDF', 'mdf', 0.75, 48, 96, 48, 96, 44.0, '3/4 4x8 MDF'),
     sheetItem('sheet-melamine-3-4', '3/4 in x 4 ft x 8 ft melamine', 'melamine', 0.75, 48, 96, 48, 96, 62.0, '3/4 4x8 melamine'),
     sheetItem('sheet-hardboard-1-8', '1/8 in x 4 ft x 8 ft hardboard', 'hardboard', 0.125, 48, 96, 48, 96, 12.0, '1/8 4x8 hardboard'),
@@ -650,6 +722,9 @@ export function buildDefaultCatalog(): PurchaseCatalogItem[] {
     }),
   );
 
+  // Round 2 connection library, fastener takeoff and floor-transition items.
+  for (const it of connectionCatalogItems()) items.push(it);
+
   // Deduplicate by itemKey (real verified overrides appended later win).
   const map = new Map<string, PurchaseCatalogItem>();
   for (const it of items) map.set(it.itemKey, it);
@@ -712,6 +787,15 @@ export interface ExistingObjectPreset {
   height: number;
   clearance: { front: number; back: number; left: number; right: number; top: number };
   notes?: string;
+  /** base elevation above floor (for wall-mounted items, figures, etc.) */
+  elevation?: number;
+  aliases?: string[];
+  referenceOnly?: boolean;
+  owned?: boolean;
+  dimensionConfidence?: 'verified' | 'typical' | 'measured' | 'custom';
+  source?: string;
+  color?: string;
+  meta?: Record<string, string | number | boolean>;
 }
 
 export const EXISTING_OBJECT_PRESETS: ExistingObjectPreset[] = [
@@ -801,6 +885,45 @@ export const EXISTING_OBJECT_PRESETS: ExistingObjectPreset[] = [
     height: 42,
     clearance: { ...zeroClear, front: 24, left: 12, right: 12 },
   },
+
+  // ---------------------------------------------------------------------
+  // Round 2.2: stocked interactive workshop — storage, workshop, site, vehicles, people, stock, masonry
+  // All dimensions are representative planning values unless explicitly verified; users can measure/edit.
+  // ---------------------------------------------------------------------
+  { key: 'tote-27gal', name: '27 gal lidded tote (approx. 30 x 18 x 15 in)', category: 'Storage', width: 30, depth: 18, height: 15, clearance: { ...zeroClear, front: 18 }, aliases: ['storage tote', 'bin', 'lidded tote', 'tote'], owned: true, dimensionConfidence: 'typical', notes: 'Representative tapered tote with lid lips and handles — measure yours including lid and loaded weight. Never infer fit from gallon capacity.', meta: { liters: 102, kind: 'lidded tote', hasLid: true, handAllowanceIn: 3 } },
+  { key: 'tote-12gal', name: '12 gal lidded tote (approx. 20 x 14 x 11 in)', category: 'Storage', width: 20, depth: 14, height: 11, clearance: { ...zeroClear, front: 14 }, aliases: ['tote', 'storage tote', 'lidded tote'], owned: true, dimensionConfidence: 'typical', notes: 'Representative lidded tote; measure actual lid lip/handle geometry.', meta: { liters: 45, kind: 'lidded tote', hasLid: true, handAllowanceIn: 3 } },
+  { key: 'tote-6gal', name: '6 gal lidded tote (approx. 17 x 12 x 9 in)', category: 'Storage', width: 17, depth: 12, height: 9, clearance: { ...zeroClear, front: 12 }, aliases: ['tote', 'small tote', 'lidded tote'], owned: true, dimensionConfidence: 'typical', notes: 'Representative small tote; measure actual lid and loaded weight.', meta: { liters: 23, kind: 'lidded tote', hasLid: true, handAllowanceIn: 3 } },
+  { key: 'bucket-5gal', name: '5 gal bucket (approx. 12 dia x 14.5 in)', category: 'Storage', width: 12, depth: 12, height: 14.5, clearance: { ...zeroClear, front: 8 }, aliases: ['bucket', 'pail'], owned: true, dimensionConfidence: 'typical', notes: 'Representative 5 gal bucket with handle; width/depth are equal envelope.' },
+  { key: 'tool-case', name: 'Hard tool case (approx. 22 x 12 x 12 in)', category: 'Tools & equipment', width: 22, depth: 12, height: 12, clearance: { ...zeroClear, front: 12 }, aliases: ['toolbox', 'tool case'], owned: true, dimensionConfidence: 'typical' },
+  { key: 'drawer-organizer', name: 'Stackable drawer organizer (16 x 11 x 4 in)', category: 'Storage', width: 16, depth: 11, height: 4, clearance: { ...zeroClear, front: 10 }, aliases: ['organizer', 'parts organizer', 'small drawers'], owned: true, dimensionConfidence: 'typical' },
+  { key: 'rolling-stool', name: 'Rolling workshop stool (approx. 18 dia x 24 in)', category: 'Furniture', width: 18, depth: 18, height: 24, clearance: { ...zeroClear, front: 12, back: 12, left: 12, right: 12 }, aliases: ['stool', 'shop stool', 'rolling stool'], owned: true, dimensionConfidence: 'typical', notes: 'Representative rolling stool; seat/back envelope. Confirm working clearances and lock wheels when using as a step.' },
+  { key: 'table-saw', name: 'Contractor table saw with fence (approx. 28 x 36 x 14 in table)', category: 'Tools & equipment', width: 28, depth: 36, height: 14, elevation: 20, clearance: { front: 96, back: 48, left: 24, right: 24, top: 24 }, aliases: ['saw', 'table saw', 'contractor saw'], owned: true, dimensionConfidence: 'typical', notes: 'Envelope is the saw table only at approximate working height; clearances represent infeed/outfeed/side feed. Measure your actual saw, fence rails and outfeed support; not a machine-guarding or electrical review.', meta: { tool: 'table-saw', feedClearanceFrontIn: 96 } },
+  { key: 'miter-saw', name: 'Compound miter saw station (approx. 24 x 28 x 22 in)', category: 'Tools & equipment', width: 24, depth: 28, height: 22, elevation: 24, clearance: { front: 24, back: 24, left: 36, right: 36, top: 24 }, aliases: ['chop saw', 'miter saw', 'saw'], owned: true, dimensionConfidence: 'typical', notes: 'Representative saw body; side clearances allow long stock and blade head swing. Measure actual saw, stand and material lengths.' },
+  { key: 'circular-saw', name: 'Circular saw (approx. 12 x 10 x 10 in)', category: 'Tools & equipment', width: 12, depth: 10, height: 10, clearance: { ...zeroClear, front: 24, left: 6, right: 6, top: 12 }, aliases: ['skillsaw', 'saw'], owned: true, dimensionConfidence: 'typical', notes: 'Representative hand-held circular saw envelope for storage/layout; cutting guide and cord/battery clearance are not modeled.' },
+  { key: 'cordless-drill', name: 'Cordless drill/driver (approx. 8 x 3 x 9 in)', category: 'Tools & equipment', width: 8, depth: 3, height: 9, clearance: { ...zeroClear, front: 6, top: 6 }, aliases: ['drill', 'driver', 'impact driver'], owned: true, dimensionConfidence: 'typical', notes: 'Small tool envelope; tool-body/battery access for driving screws is a separate 2.2 inspection requirement and is not yet modeled in depth.' },
+  { key: 'bar-clamp-36', name: '36 in bar clamp (approx. 40 x 6 x 2 in)', category: 'Tools & equipment', width: 40, depth: 6, height: 2, clearance: { ...zeroClear, front: 6, left: 6, right: 6 }, aliases: ['clamp', 'bar clamp', 'F-clamp'], owned: true, dimensionConfidence: 'typical' },
+  { key: 'bench-vise', name: 'Bench vise (approx. 12 x 8 x 8 in, jaw 4 in)', category: 'Tools & equipment', width: 12, depth: 8, height: 8, elevation: 34.5, clearance: { ...zeroClear, front: 18, left: 12, right: 12 }, aliases: ['vise', 'vice', 'bench vise'], owned: true, dimensionConfidence: 'typical', notes: 'Representative bench vise mounted near a 36 in bench top; confirm actual jaw height, handle swing and overhang. Shorter users need the jaw/handle within comfortable working range — verify individual reach; stature alone does not verify safe use.', meta: { mounting: 'bench-top', jawWidthIn: 4 } },
+  { key: 'wall-outlet', name: 'Duplex wall outlet / receptacle (4.5 x 0.25 x 4.5 in face plate)', category: 'Electrical', width: 4.5, depth: 0.25, height: 4.5, elevation: 18, clearance: { ...zeroClear, front: 3 }, aliases: ['outlet', 'receptacle', 'socket', 'power point'], owned: true, dimensionConfidence: 'typical', notes: 'Typical 4.5 in face plate at ~18 in above floor — measure the actual outlet height and keep it accessible; do not cover or block. No electrical code compliance is implied.', meta: { mounting: 'wall', typicalHeightIn: 18 } },
+  { key: 'wall-return', name: 'Wall return / pilaster (6 x 48 x 96 in)', category: 'Structure', width: 6, depth: 48, height: 96, clearance: { ...zeroClear }, referenceOnly: false, dimensionConfidence: 'typical', notes: 'Editable obstruction representing a wall return or pilaster — measure the real return and note any pipes/outlets.' },
+  { key: 'entry-step', name: 'Entry step / curb (48 x 12 x 7.5 in)', category: 'Structure', width: 48, depth: 12, height: 7.5, clearance: { ...zeroClear, front: 12 }, dimensionConfidence: 'typical', notes: 'Representative single step; confirm rise/run, landing and local stair/guard rules.' },
+  { key: 'open-doorway-clearance', name: 'Interior doorway clearance zone (36 x 3 x 81 in)', category: 'Structure', width: 36, depth: 3, height: 81, clearance: { ...zeroClear, front: 36, back: 36 }, referenceOnly: true, dimensionConfidence: 'typical', notes: 'Keep-clear opening + 36 in approach both sides; typical interior door clear width is less than nominal. Measure actual clear opening and door swing.', meta: { kind: 'clearance-zone' } },
+  { key: 'ceiling-obstruction', name: 'Ceiling / overhead obstruction (48 x 24 x 12 in)', category: 'Structure', width: 48, depth: 24, height: 12, elevation: 84, clearance: { ...zeroClear, top: 6, front: 6, back: 6, left: 6, right: 6 }, dimensionConfidence: 'typical', notes: 'Overhead obstruction (duct, beam, garage-door track) at 84 in — measure actual underside height and extents.' },
+  { key: 'utility-pipe-4in', name: '4 in utility pipe / duct (4 x 4 x 96 in)', category: 'Structure', width: 4, depth: 4, height: 96, clearance: { ...zeroClear, front: 4, back: 4, left: 4, right: 4 }, dimensionConfidence: 'typical', notes: 'Representative vertical pipe/duct obstruction; measure actual diameter and offsets.' },
+  { key: 'suv', name: 'Mid-size SUV parked envelope (76 x 192 x 72 in)', category: 'Vehicle', width: 76, depth: 192, height: 72, clearance: { front: 36, back: 24, left: 30, right: 30, top: 24 }, dimensionConfidence: 'typical', notes: 'Parked vehicle envelope including mirrors/roof approx.; measure your vehicle and leave door/walk space. Reference/owned vehicle — never purchased.', meta: { vehicle: true } },
+  { key: 'pickup-truck', name: 'Full-size pickup parked envelope (80 x 228 x 76 in)', category: 'Vehicle', width: 80, depth: 228, height: 76, clearance: { front: 36, back: 24, left: 30, right: 30, top: 24 }, dimensionConfidence: 'typical', notes: 'Parked pickup envelope approx. with mirrors; measure your truck. Reference/owned vehicle — never purchased.', meta: { vehicle: true } },
+  { key: 'person-60', name: 'Shorter adult figure — 60 in (5 ft 0 in)', category: 'Person', width: 20, depth: 12, height: 60, clearance: { ...zeroClear, front: 24, back: 12, left: 12, right: 12 }, referenceOnly: true, owned: true, aliases: ['human', 'person', 'figure', 'shorter person', '62 inch', '157 cm'], dimensionConfidence: 'typical', notes: 'Illustrative clothed adult envelope, 60 in stature. Ergonomic planning proxies: eye ≈ 0.935 H = 56.1 in; elbow ≈ 0.62 H = 37.2 in; comfortable reach ≈ 0.44 H + 4 = 30.4 in. Stature alone cannot verify reach, strength or safe ergonomics — use measured personal heights.', meta: { kind: 'figure', statureIn: 60, eyeHeightIn: 56.1, elbowHeightIn: 37.2, reachIn: 30.4, pose: 'standing' } },
+  { key: 'person-64', name: 'Adult figure — 64 in (5 ft 4 in)', category: 'Person', width: 20, depth: 12, height: 64, clearance: { ...zeroClear, front: 24, back: 12, left: 12, right: 12 }, referenceOnly: true, owned: true, aliases: ['human', 'person', 'figure', '163 cm'], dimensionConfidence: 'typical', notes: 'Illustrative clothed adult envelope, 64 in stature. Eye ≈ 59.8 in; elbow ≈ 39.7 in; comfortable reach ≈ 32.2 in. Use measured heights for actual ergonomic decisions.', meta: { kind: 'figure', statureIn: 64, eyeHeightIn: 59.8, elbowHeightIn: 39.7, reachIn: 32.2, pose: 'standing' } },
+  { key: 'person-70', name: '70 in adult figure (5 ft 10 in) — illustrative default', category: 'Person', width: 20, depth: 12, height: 70, clearance: { ...zeroClear, front: 24, back: 12, left: 12, right: 12 }, referenceOnly: true, owned: true, aliases: ['human', 'person', 'figure', '178 cm', 'adult'], dimensionConfidence: 'typical', notes: 'Illustrative clothed adult envelope, 70 in stature (not a code or ergonomic certification). Eye ≈ 65.5 in; elbow ≈ 43.4 in; comfortable reach ≈ 34.8 in. Editable height; use measured personal heights.', meta: { kind: 'figure', statureIn: 70, eyeHeightIn: 65.5, elbowHeightIn: 43.4, reachIn: 34.8, pose: 'standing' } },
+  { key: 'person-76', name: 'Tall adult figure — 76 in (6 ft 4 in)', category: 'Person', width: 21, depth: 13, height: 76, clearance: { ...zeroClear, front: 24, back: 12, left: 12, right: 12 }, referenceOnly: true, owned: true, aliases: ['human', 'person', 'figure', '193 cm'], dimensionConfidence: 'typical', notes: 'Illustrative clothed adult envelope, 76 in stature. Eye ≈ 71.1 in; elbow ≈ 47.1 in; comfortable reach ≈ 37.4 in. Check overhead/head clearance and bending posture separately.', meta: { kind: 'figure', statureIn: 76, eyeHeightIn: 71.1, elbowHeightIn: 47.1, reachIn: 37.4, pose: 'standing' } },
+  { key: 'stock-2x4-96-flat', name: '2x4 x 8 ft board — flat (96 x 3.5 x 1.5 in)', category: 'Stock material', width: 96, depth: 3.5, height: 1.5, clearance: { ...zeroClear }, aliases: ['2x4', 'stud', 'lumber', 'board', '240 cm'], owned: true, dimensionConfidence: 'typical', referenceOnly: true, notes: 'Reference stock board lying flat — actual 1.5 x 3.5 x 96 in; confirm grade/species/straightness. Drag onto the workspace to plan layout; use Cut to length in the Objects tab. Stock pieces here are planning references and are not added to purchases automatically.', meta: { kind: 'stock', profile: '2x4', lengthIn: 96, orientation: 'flat' } },
+  { key: 'stock-2x4-96-edge', name: '2x4 x 8 ft board — on edge (96 x 1.5 x 3.5 in)', category: 'Stock material', width: 96, depth: 1.5, height: 3.5, clearance: { ...zeroClear }, aliases: ['2x4', 'stud', 'lumber', 'board', '240 cm'], owned: true, dimensionConfidence: 'typical', referenceOnly: true, notes: 'Reference stock board on edge (actual 1.5 x 3.5 x 96 in).', meta: { kind: 'stock', profile: '2x4', lengthIn: 96, orientation: 'edge' } },
+  { key: 'stock-2x4-120-flat', name: '2x4 x 10 ft board — flat (120 x 3.5 x 1.5 in)', category: 'Stock material', width: 120, depth: 3.5, height: 1.5, clearance: { ...zeroClear }, aliases: ['2x4', 'lumber', 'board', '10 ft', '305 cm'], owned: true, dimensionConfidence: 'typical', referenceOnly: true, notes: 'Reference 2x4 x 10 ft board; confirm actual length and end condition.', meta: { kind: 'stock', profile: '2x4', lengthIn: 120, orientation: 'flat' } },
+  { key: 'stock-2x6-96-flat', name: '2x6 x 8 ft board — flat (96 x 5.5 x 1.5 in)', category: 'Stock material', width: 96, depth: 5.5, height: 1.5, clearance: { ...zeroClear }, aliases: ['2x6', 'lumber', 'board', '240 cm'], owned: true, dimensionConfidence: 'typical', referenceOnly: true, notes: 'Reference 2x6 x 8 ft board (actual 1.5 x 5.5 x 96 in).', meta: { kind: 'stock', profile: '2x6', lengthIn: 96, orientation: 'flat' } },
+  { key: 'stock-ply-3-4', name: '3/4 in plywood sheet (96 x 48 x 0.75 in)', category: 'Stock material', width: 96, depth: 48, height: 0.75, clearance: { ...zeroClear }, aliases: ['plywood', 'sheet', '4x8', '2440 mm'], owned: true, dimensionConfidence: 'typical', referenceOnly: true, notes: 'Reference 3/4 in sheet stock — nominal 4 x 8 ft; actual size/grade must be measured (some panels are undersized).', meta: { kind: 'stock', profile: 'plywood-3/4', orientation: 'flat' } },
+  { key: 'stock-osb-7-16', name: '7/16 in OSB sheathing (95.875 x 47.875 x 0.4375 in actual)', category: 'Stock material', width: 95.875, depth: 47.875, height: 0.4375, clearance: { ...zeroClear }, aliases: ['osb', 'sheathing', 'panel', '4x8'], owned: true, dimensionConfidence: 'typical', referenceOnly: true, notes: 'Reference OSB panel using published 47-7/8 x 95-7/8 actual size; confirm product span rating and actual size.', meta: { kind: 'stock', profile: 'osb-7/16', orientation: 'flat' } },
+  { key: 'cmu-8x8x16', name: 'CMU / concrete block, 8 x 8 x 16 nominal (actual 15.625 x 7.625 x 7.625 in)', category: 'Masonry', width: 15.625, depth: 7.625, height: 7.625, clearance: { ...zeroClear }, aliases: ['cinderblock', 'cinder block', 'CMU', 'concrete block', 'concrete masonry unit', 'block', '20 cm'], owned: false, dimensionConfidence: 'typical', referenceOnly: true, notes: 'Representative two-core hollow 8x8x16 CMU (actual 15-5/8 x 7-5/8 x 7-5/8 in nominal 3/8 in joints). A reference object only — NOT a wall takeoff, grout/reinforcement design or structural approval. Confirm regional actual dimensions and local listing; mortar/dry-stack systems differ.', meta: { kind: 'masonry', nominal: '8x8x16', hollowCores: 2, system: 'CMU (confirm mortar vs dry-stack)' } },
+  { key: 'cmu-half-8x8x8', name: 'CMU half block, 8 x 8 x 8 nominal (actual ~7.625 x 7.625 x 7.625 in)', category: 'Masonry', width: 7.625, depth: 7.625, height: 7.625, clearance: { ...zeroClear }, aliases: ['half block', 'half cinderblock', 'CMU', 'concrete block'], owned: false, dimensionConfidence: 'typical', referenceOnly: true, notes: 'Representative half/fractional CMU reference; exact regional width and availability vary (some historical listings are discontinued — check current offers). Not a takeoff or structural approval.', meta: { kind: 'masonry', nominal: '8x8x8 half', hollowCores: 1, system: 'CMU' } },
+  { key: 'cmu-cap-8x16', name: 'CMU cap block, 8 x 16 nominal (actual ~15.625 x 7.625 x 3.75 in)', category: 'Masonry', width: 15.625, depth: 7.625, height: 3.75, clearance: { ...zeroClear }, aliases: ['cap block', 'CMU cap', 'concrete cap'], owned: false, dimensionConfidence: 'typical', referenceOnly: true, notes: 'Representative cap block reference; verify profile, overhang and manufacturer before use.', meta: { kind: 'masonry', nominal: 'cap', system: 'CMU' } },
 ];
 
 export function existingObjectFromPreset(preset: ExistingObjectPreset, x: number, z: number, index: number): ExistingObject {
@@ -813,11 +936,48 @@ export function existingObjectFromPreset(preset: ExistingObjectPreset, x: number
     height: preset.height,
     x,
     z,
-    y: 0,
+    y: preset.elevation ?? 0,
     rotY: 0,
     clearance: { ...preset.clearance },
     notes: preset.notes,
+    referenceOnly: preset.referenceOnly,
+    owned: preset.owned,
+    dimensionConfidence: preset.dimensionConfidence ?? 'typical',
+    source: preset.source ?? 'BuildWorks representative preset — confirm dimensions',
+    version: '2026-12-27',
+    color: preset.color,
+    meta: preset.meta,
   };
+}
+
+/** Searchable palette rows (aliases + metric/imperial terms) derived from the object presets, best matches first. */
+export function searchObjectPresets(query: string): ExistingObjectPreset[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [...EXISTING_OBJECT_PRESETS];
+  const tokens = q.split(/\s+/).filter(Boolean);
+  const cm = q.match(/(\d+(?:\.\d+)?)\s*(?:cm|mm|m)\b/);
+  const metricHint = cm && /cm|mm|\bm\b/.test(q) ? Number(cm[1]) : undefined;
+  const scored = EXISTING_OBJECT_PRESETS.map((p) => {
+    const aliases = (p.aliases ?? []).join(' ').toLowerCase();
+    const hay = `${p.key} ${p.name} ${p.category} ${aliases} ${p.width} ${p.depth} ${p.height} ${p.notes ?? ''} ${JSON.stringify(p.meta ?? {})}`.toLowerCase();
+    let score = 0;
+    if (aliases.includes(q) || p.key.toLowerCase() === q) score += 30;
+    if (p.name.toLowerCase().includes(q)) score += 20;
+    if (tokens.every((t) => hay.includes(t))) score += tokens.reduce((a, t) => a + (p.name.toLowerCase().includes(t) ? 6 : aliases.includes(t) ? 4 : 1), 0);
+    if (/^(cinder|concrete)\s*block|^cmu$/.test(q) && /cmu|cinder|concrete block/.test(hay)) score += 25;
+    if (metricHint !== undefined) {
+      const inches = metricHint / 2.54;
+      if (aliases.includes(q.replace(/\s+/g, ' '))) score += 22;
+      else {
+        const diffs = [Math.abs(inches - p.width), Math.abs(inches - p.depth), Math.abs(inches - p.height)].sort((a, b) => a - b);
+        // 1 in tolerance for typical metric rounding; exact alias hits rank first.
+        if (diffs[0] <= 1.0) score += 8 - diffs[0] * 4;
+      }
+    }
+    return { p, score };
+  }).filter((x) => x.score > 0);
+  scored.sort((a, b) => b.score - a.score);
+  return scored.map((x) => x.p);
 }
 
 // ---------------------------------------------------------------------------

@@ -7,9 +7,10 @@ Run date: 2026-12-27 (local Windows machine). Workspace: `C:\Users\Owner\Desktop
 | Evidence | Result | Artifact |
 |---|---|---|
 | `npm run build` (`tsc -b` + Vite) | **PASS** — production bundle built (`dist/web`) | – |
-| `npm test` (Vitest, 3 files) | **PASS 34/34** — engine 16, acceptance/API 8, revision-2 journeys/regressions 10 | terminal output captured in `docs/evidence/acceptance-run.log` |
-| `npm run acceptance` | **PASS 21/21** checks + 34/34 tests; example bundle 14 files + ZIP (117.1 KB) | `docs/evidence/acceptance-latest.md/.json`, `docs/examples/shed-tennessee-accepted/` |
+| `npm test` (Vitest, 5 files) | **PASS 58/58** — engine 16, acceptance/API 8, revision-2 10, round-2 17, round-2.2 7 | `docs/evidence/` terminal logs / `npm test` |
+| `npm run acceptance` | **PASS 21/21** checks + 58/58 tests; example bundle 15 files + ZIP (includes `physical-journal.json`) | `docs/evidence/acceptance-latest.md/.json`, `docs/examples/shed-tennessee-accepted/` |
 | `node scripts/smoke-ui.mjs` on clean seeded data | **PASS 53/53** browser checks, zero console/page errors | `docs/evidence/ui-smoke-run.log`, `ui-smoke-latest.json`, screenshots `docs/screenshots/04…26` |
+| `node scripts/smoke-round22.mjs` on clean seeded data (after old smoke) | **PASS 41/41** browser checks, zero console/page errors | `docs/evidence/ui-smoke-round22.log/.json`, screenshots `docs/screenshots/27…35` |
 | Launcher lifecycle | **PASS** — started from path containing spaces (junction), second launch reopened existing instance (1 server, no duplicate), stop/health-down (0 servers); desktop shortcut created | this report |
 | Fresh paraphrase via CLI in isolated data dir | **PASS** — “Set length to 54, width to 20, and height to 22.” on a new planter → dims 54×20×22, rev 2, 0 errors, 14-file export | this report |
 | Provider live call | **NOT RUN** — no API key present in environment (detected by presence only). Error/missing-key/disabled paths tested. | `tests/acceptance.test.ts` |
@@ -43,3 +44,28 @@ Run date: 2026-12-27 (local Windows machine). Workspace: `C:\Users\Owner\Desktop
 - **Shopping:** draft packet suitable for planning and a store trip after confirming prices/stock and accepting flagged unknowns/estimates; not a live stock guarantee.
 - **Engineering review:** draft only for a qualified reviewer. Implemented planning checks and assumptions are listed; no sealed engineering; wind/seismic/uplift/connections/site loads not done.
 - **Construction:** not approved / not construction-ready. Local jurisdiction, site conditions, exterior envelope details, final products and (where required) professional review must be completed first.
+
+
+---
+
+## Round 2 / 2.2 addendum qualification (2026-12-27)
+
+**Scope delivered:** connection library (LUS26Z nail and SD screw schedules; source/retail identity/limits; demand vs allowable; strict substitution/coating/mix failure; connection card/SVG; package rounding + stock-once accounting), floor/finish buildup (1.625→1.875 in, +0.125 single-layer, 1/16 fixed-door interference, lock conflicts, boundary/trim/thinner/unlock alternatives, exterior framing datum, unresolved moisture suitability, report/print section/shopping propagation), physical journal (append-only, duplicate import idempotent, correction entries, offcut single-use, cut-short recovery stock→offcut→minimum purchase, design-undo independence, restart/export), clone preview/commit/discard/stale conflict, generated alternatives with unknown-price exclusion, revision Q&A, exact 3D SAT + pair-specific contacts + internal clash detection (including fixed enclosure tray bug), solid section caps in 3D and print with voids open, explicit shed fastener takeoff + stock-covered CSV rows, shed sheathing material override propagation, populated drag/drop palette with human figures/reference roles, bidirectional BOM/fabrication/assembly view with timeline/exploded slider, interactive mechanism pose/collision player.
+
+**Actual test/evidence counts:**
+- `npm test`: **58/58** (`tests/engine.test.ts` 16, `tests/acceptance.test.ts` 8, `tests/v2.test.ts` 10, `tests/round2.test.ts` 17, `tests/round22.test.ts` 7).
+- `npm run acceptance`: **21/21** checks.
+- Browser: `smoke-ui.mjs` **53/53**; `smoke-round22.mjs` **41/41** on clean seeded data. Zero console/page errors. Screenshots 27–35.
+- New evidence artifacts: `docs/round-2/report.md`, `source-register.md`, `rule-coverage.md`, `fixtures.md`, `export-manifest.md`; `docs/evidence/ui-smoke-round22.json`.
+- Build: passes (`tsc -b` + Vite; chunk-size warning only).
+
+**Defects detected in the old version and repaired/detected now:**
+1. Internal solid overlaps were never checked because same-component pairs were skipped; the enclosure equipment tray in fact penetrated the back panel by 0.25 in. The generator was fixed (tray centered in clear interior depth) and a seeded copy of the old defect is caught by `space.internal-solid-clash`.
+2. Casters were broadly excluded from module/existing/zone checks; they are now checked like other solids and a caster obstruction test fails as expected.
+3. Static clipping planes had no section caps; caps are now filled with cut boundaries, coincident faces skipped and declared voids open, in 3D and print.
+4. `shopping.csv` omitted fasteners/decking and looked like only one skid; explicit takeoff, stock-covered rows and sourcing ledger now reconcile them (3 skids = 2 stock + 1 buy; 2 deck panels from stock).
+5. Hidden sheathing constant replaced by typed spec + override path; wrong-thickness inventory is not silently used.
+
+**Unresolved/unsupported after this campaign (full list in `REMAINING-WORK.md` and `docs/round-2/rule-coverage.md`):** live paid AI round trip (no key), live retailer stock/pricing, jurisdiction/site load inputs, manufacturer-specific Blum/TANDEM/side-mount hinge/slide kinematics and drilling sheets, tool-body access, window framing/flashing engine, deck DCA6 engine, CMU/ICF takeoff, plan/kit import, provisional drag ghost/snap/align, full mobile workspace, certified guillotine sequence/auto offcut inventory, oblique 3D section planes. CMU palette presets are reference objects only — not a structural or takeoff engine.
+
+**Suitability after addendum:** Viewing/inspection suitable (3D, plan/elevations, caps, click-to-trace, BOM view, mechanism poses with scope labels). Shopping suitable as a DRAFT packet after price/stock/unknown confirmation; connection prices are observed listing snapshots, not checkout quotes. Engineering review draft only within stated scopes; no sealed engineering, wind/seismic/uplift/connection design for a whole building, or product-specific hardware verification. Construction: not approved/not construction-ready.

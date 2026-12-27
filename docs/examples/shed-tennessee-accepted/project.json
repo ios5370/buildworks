@@ -1,16 +1,16 @@
 {
   "format": "buildworks-project-export",
   "schemaVersion": 2,
-  "exportedAt": "2026-12-27T21:14:36.205Z",
+  "exportedAt": "2026-12-27T22:29:46.613Z",
   "project": {
-    "id": "proj_5975aba4",
+    "id": "proj_195e1431",
     "schemaVersion": 2,
     "name": "Detached storage shed — Tennessee scenario",
     "description": "Main acceptance case: detached storage shed planned for a Tennessee scenario with materials from Lowe's. Local jurisdiction, site loads and review remain unresolved.",
     "category": "shed",
     "blueprintId": "shed.gable",
-    "createdAt": "2026-12-27T21:14:34.122Z",
-    "updatedAt": "2026-12-27T21:14:36.081Z",
+    "createdAt": "2026-12-27T22:29:41.667Z",
+    "updatedAt": "2026-12-27T22:29:46.269Z",
     "revisionNumber": 5,
     "locked": false,
     "space": {
@@ -51,7 +51,7 @@
     "design": {
       "nodes": [
         {
-          "id": "node_1641d472",
+          "id": "node_6473b5fa",
           "kind": "component",
           "type": "shed.gable",
           "name": "Storage Shed",
@@ -399,10 +399,10 @@
   },
   "analysisDigest": {
     "revisionNumber": 5,
-    "generatedAt": "2026-12-27T21:14:36.086Z",
+    "generatedAt": "2026-12-27T22:29:46.277Z",
     "counts": {
       "errors": 0,
-      "warnings": 3,
+      "warnings": 8,
       "passes": 10,
       "infos": 3
     },
@@ -425,7 +425,7 @@
         "summary": "All parts allocated",
         "details": [
           "17 sheet(s) / 67 board(s) allocated; sheet yield 76.9%, linear yield 86.0%.",
-          "15 inventory line(s) used, saving about $330.31 vs. buying all new.",
+          "16 inventory line(s) used, saving about $374.29 vs. buying all new.",
           "Every part is placed on a stock or purchased sheet/board with kerf accounted for."
         ]
       },
@@ -435,9 +435,9 @@
         "state": "warn",
         "summary": "Draft pricing / missing details",
         "details": [
-          "16 purchase line(s); exact subtotal $945.16, checkout with 10% contingency and 0% tax ≈ $1039.68.",
+          "21 purchase line(s); exact subtotal $1138.78, checkout with 10% contingency and 0% tax ≈ $1252.66.",
           "All lines have prices.",
-          "16 line(s) use sample estimates rather than verified live prices; 16 line(s) lack a product number.",
+          "21 line(s) use sample estimates rather than verified live prices; 21 line(s) lack a product number.",
           "Quantities are computed from model parts, coverage rules, package rounding and inventory; tool needs are listed separately."
         ]
       },
@@ -449,7 +449,7 @@
         "details": [
           "Live stock was not queried from Lowe's or any retailer (no public store-inventory API is used).",
           "Every purchase line starts as availability \"unknown\"; confirm stock at your selected store or update the catalog after checking.",
-          "16 line(s) require a pre-trip stock confirmation."
+          "21 line(s) require a pre-trip stock confirmation."
         ]
       },
       {
@@ -469,6 +469,7 @@
         "state": "unresolved",
         "summary": "Local review unresolved",
         "details": [
+          "Fastener takeoff is a planning allowance — connection schedule and uplift path unresolved",
           "Local jurisdiction is unresolved",
           "Site-specific structural and code review not performed",
           "Shed model scope",
@@ -501,12 +502,12 @@
       "moduleCount": 1,
       "partCount": 91,
       "sheetCount": 17,
-      "purchaseSubtotal": 945.16,
-      "grandTotal": 1039.68,
+      "purchaseSubtotal": 1138.78,
+      "grandTotal": 1252.66,
       "budget": 1800,
-      "budgetRemaining": 760.32,
-      "allNewCost": 1369.98,
-      "cashSavings": 330.31
+      "budgetRemaining": 547.34,
+      "allNewCost": 1626.94,
+      "cashSavings": 374.29
     },
     "cutExceptions": {
       "fullPanelIntact": 8,
@@ -527,7 +528,7 @@
       "partsRequiringOutsource": [],
       "byPart": [
         {
-          "partId": "node_1641d472:shed-skids",
+          "partId": "node_6473b5fa:shed-skids",
           "label": "Storage Shed 4x4 floor skids (Storage Shed)",
           "qty": 3,
           "cutOps": [
@@ -537,7 +538,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-joists",
+          "partId": "node_6473b5fa:shed-joists",
           "label": "Storage Shed floor joists (2x6) (Storage Shed)",
           "qty": 7,
           "cutOps": [
@@ -547,7 +548,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-deck-48.0000x96.0000",
+          "partId": "node_6473b5fa:shed-deck-48.0000x96.0000",
           "label": "Storage Shed floor deck panel 48 x 96 (Storage Shed)",
           "qty": 2,
           "cutOps": [
@@ -557,7 +558,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-plate-bottom-back",
+          "partId": "node_6473b5fa:shed-plate-bottom-back",
           "label": "Storage Shed treated bottom plate — back (Storage Shed)",
           "qty": 1,
           "cutOps": [
@@ -567,7 +568,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-plate-bottom-sides",
+          "partId": "node_6473b5fa:shed-plate-bottom-sides",
           "label": "Storage Shed treated bottom plate — sides (Storage Shed)",
           "qty": 2,
           "cutOps": [
@@ -577,7 +578,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-plate-bottom-front-l",
+          "partId": "node_6473b5fa:shed-plate-bottom-front-l",
           "label": "Storage Shed treated bottom plate — front left of door (Storage Shed)",
           "qty": 1,
           "cutOps": [
@@ -587,7 +588,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-plate-bottom-front-r",
+          "partId": "node_6473b5fa:shed-plate-bottom-front-r",
           "label": "Storage Shed treated bottom plate — front right of door (Storage Shed)",
           "qty": 1,
           "cutOps": [
@@ -597,7 +598,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-plate-top-fb",
+          "partId": "node_6473b5fa:shed-plate-top-fb",
           "label": "Storage Shed double top plate — front/back (Storage Shed)",
           "qty": 4,
           "cutOps": [
@@ -607,7 +608,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-plate-top-sides",
+          "partId": "node_6473b5fa:shed-plate-top-sides",
           "label": "Storage Shed double top plate — sides (Storage Shed)",
           "qty": 4,
           "cutOps": [
@@ -617,7 +618,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-studs-full",
+          "partId": "node_6473b5fa:shed-studs-full",
           "label": "Storage Shed full-height wall studs & kings (2x4) (Storage Shed)",
           "qty": 25,
           "cutOps": [
@@ -627,7 +628,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-studs-jacks",
+          "partId": "node_6473b5fa:shed-studs-jacks",
           "label": "Storage Shed door jack studs (2x4) (Storage Shed)",
           "qty": 2,
           "cutOps": [
@@ -637,7 +638,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-studs-cripples",
+          "partId": "node_6473b5fa:shed-studs-cripples",
           "label": "Storage Shed cripple studs above door header (2x4) (Storage Shed)",
           "qty": 3,
           "cutOps": [
@@ -647,7 +648,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-door-header",
+          "partId": "node_6473b5fa:shed-door-header",
           "label": "Storage Shed door header — double 2x6 (Storage Shed)",
           "qty": 2,
           "cutOps": [
@@ -657,7 +658,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-sheath-front-0",
+          "partId": "node_6473b5fa:shed-sheath-front-0",
           "label": "Storage Shed front wall sheathing 47.875 x 95.875 (Storage Shed)",
           "qty": 2,
           "cutOps": [
@@ -667,7 +668,7 @@
           "requiresSheetCut": true
         },
         {
-          "partId": "node_1641d472:shed-sheath-back-1",
+          "partId": "node_6473b5fa:shed-sheath-back-1",
           "label": "Storage Shed back wall sheathing 47.875 x 95.875 (Storage Shed)",
           "qty": 2,
           "cutOps": [
@@ -677,7 +678,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-sheath-left-2",
+          "partId": "node_6473b5fa:shed-sheath-left-2",
           "label": "Storage Shed left wall sheathing 47.875 x 95.875 (Storage Shed)",
           "qty": 2,
           "cutOps": [
@@ -687,7 +688,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-sheath-right-3",
+          "partId": "node_6473b5fa:shed-sheath-right-3",
           "label": "Storage Shed right wall sheathing 47.875 x 95.875 (Storage Shed)",
           "qty": 2,
           "cutOps": [
@@ -697,7 +698,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-gable-blank-0",
+          "partId": "node_6473b5fa:shed-gable-blank-0",
           "label": "Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) (Storage Shed)",
           "qty": 4,
           "cutOps": [
@@ -708,7 +709,7 @@
           "requiresSheetCut": true
         },
         {
-          "partId": "node_1641d472:shed-roof-panels",
+          "partId": "node_6473b5fa:shed-roof-panels",
           "label": "Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) (Storage Shed)",
           "qty": 4,
           "cutOps": [
@@ -718,7 +719,7 @@
           "requiresSheetCut": true
         },
         {
-          "partId": "node_1641d472:shed-rafters",
+          "partId": "node_6473b5fa:shed-rafters",
           "label": "Storage Shed roof rafters (2x4) (Storage Shed)",
           "qty": 14,
           "cutOps": [
@@ -728,7 +729,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-ridge",
+          "partId": "node_6473b5fa:shed-ridge",
           "label": "Storage Shed ridge board (2x4) (Storage Shed)",
           "qty": 1,
           "cutOps": [
@@ -738,7 +739,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-door-jambs",
+          "partId": "node_6473b5fa:shed-door-jambs",
           "label": "Storage Shed door side trim / jamb boards (1x4) (Storage Shed)",
           "qty": 2,
           "cutOps": [
@@ -748,7 +749,7 @@
           "requiresSheetCut": false
         },
         {
-          "partId": "node_1641d472:shed-door-head-trim",
+          "partId": "node_6473b5fa:shed-door-head-trim",
           "label": "Storage Shed door head trim (1x4) (Storage Shed)",
           "qty": 1,
           "cutOps": [
@@ -1113,7 +1114,7 @@
           ],
           "score": {
             "fieldCuts": 10,
-            "purchaseCost": 1039.68,
+            "purchaseCost": 1252.66,
             "usableAreaSqFt": 64,
             "sheetSheets": 17,
             "sheetRips": 0,
@@ -1138,7 +1139,7 @@
             "partsRequiringOutsource": [],
             "byPart": [
               {
-                "partId": "node_1641d472:shed-skids",
+                "partId": "node_6473b5fa:shed-skids",
                 "label": "Storage Shed 4x4 floor skids (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -1148,7 +1149,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-joists",
+                "partId": "node_6473b5fa:shed-joists",
                 "label": "Storage Shed floor joists (2x6) (Storage Shed)",
                 "qty": 7,
                 "cutOps": [
@@ -1158,7 +1159,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-deck-48.0000x96.0000",
+                "partId": "node_6473b5fa:shed-deck-48.0000x96.0000",
                 "label": "Storage Shed floor deck panel 48 x 96 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1168,7 +1169,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-back",
+                "partId": "node_6473b5fa:shed-plate-bottom-back",
                 "label": "Storage Shed treated bottom plate — back (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -1178,7 +1179,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-sides",
+                "partId": "node_6473b5fa:shed-plate-bottom-sides",
                 "label": "Storage Shed treated bottom plate — sides (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1188,7 +1189,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-l",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-l",
                 "label": "Storage Shed treated bottom plate — front left of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -1198,7 +1199,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-r",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-r",
                 "label": "Storage Shed treated bottom plate — front right of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -1208,7 +1209,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-fb",
+                "partId": "node_6473b5fa:shed-plate-top-fb",
                 "label": "Storage Shed double top plate — front/back (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -1218,7 +1219,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-sides",
+                "partId": "node_6473b5fa:shed-plate-top-sides",
                 "label": "Storage Shed double top plate — sides (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -1228,7 +1229,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-full",
+                "partId": "node_6473b5fa:shed-studs-full",
                 "label": "Storage Shed full-height wall studs & kings (2x4) (Storage Shed)",
                 "qty": 25,
                 "cutOps": [
@@ -1238,7 +1239,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-jacks",
+                "partId": "node_6473b5fa:shed-studs-jacks",
                 "label": "Storage Shed door jack studs (2x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1248,7 +1249,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-cripples",
+                "partId": "node_6473b5fa:shed-studs-cripples",
                 "label": "Storage Shed cripple studs above door header (2x4) (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -1258,7 +1259,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-header",
+                "partId": "node_6473b5fa:shed-door-header",
                 "label": "Storage Shed door header — double 2x6 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1268,7 +1269,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-front-0",
+                "partId": "node_6473b5fa:shed-sheath-front-0",
                 "label": "Storage Shed front wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1278,7 +1279,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-sheath-back-1",
+                "partId": "node_6473b5fa:shed-sheath-back-1",
                 "label": "Storage Shed back wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1288,7 +1289,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-left-2",
+                "partId": "node_6473b5fa:shed-sheath-left-2",
                 "label": "Storage Shed left wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1298,7 +1299,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-right-3",
+                "partId": "node_6473b5fa:shed-sheath-right-3",
                 "label": "Storage Shed right wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1308,7 +1309,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-gable-blank-0",
+                "partId": "node_6473b5fa:shed-gable-blank-0",
                 "label": "Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -1319,7 +1320,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-roof-panels",
+                "partId": "node_6473b5fa:shed-roof-panels",
                 "label": "Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -1329,7 +1330,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-rafters",
+                "partId": "node_6473b5fa:shed-rafters",
                 "label": "Storage Shed roof rafters (2x4) (Storage Shed)",
                 "qty": 14,
                 "cutOps": [
@@ -1339,7 +1340,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-ridge",
+                "partId": "node_6473b5fa:shed-ridge",
                 "label": "Storage Shed ridge board (2x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -1349,7 +1350,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-jambs",
+                "partId": "node_6473b5fa:shed-door-jambs",
                 "label": "Storage Shed door side trim / jamb boards (1x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1359,7 +1360,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-head-trim",
+                "partId": "node_6473b5fa:shed-door-head-trim",
                 "label": "Storage Shed door head trim (1x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -1372,7 +1373,7 @@
           },
           "notes": [
             "OSB roof sheathing uses 4 full-width strips (2 per slope) crosscut to 61.85 in. Roof depth sheathing 96.00 in vs",
-            "Uses shop inventory: saves about $330.31 vs. buying all new."
+            "Uses shop inventory: saves about $374.29 vs. buying all new."
           ],
           "params": {
             "width": 96,
@@ -1416,7 +1417,7 @@
           ],
           "score": {
             "fieldCuts": 10,
-            "purchaseCost": 1455.89,
+            "purchaseCost": 1648.53,
             "usableAreaSqFt": 64,
             "sheetSheets": 17,
             "sheetRips": 0,
@@ -1441,7 +1442,7 @@
             "partsRequiringOutsource": [],
             "byPart": [
               {
-                "partId": "node_1641d472:shed-plate-bottom-back",
+                "partId": "node_6473b5fa:shed-plate-bottom-back",
                 "label": "Storage Shed treated bottom plate — back (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -1451,7 +1452,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-sides",
+                "partId": "node_6473b5fa:shed-plate-bottom-sides",
                 "label": "Storage Shed treated bottom plate — sides (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1461,7 +1462,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-l",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-l",
                 "label": "Storage Shed treated bottom plate — front left of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -1471,7 +1472,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-r",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-r",
                 "label": "Storage Shed treated bottom plate — front right of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -1481,7 +1482,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-fb",
+                "partId": "node_6473b5fa:shed-plate-top-fb",
                 "label": "Storage Shed double top plate — front/back (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -1491,7 +1492,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-sides",
+                "partId": "node_6473b5fa:shed-plate-top-sides",
                 "label": "Storage Shed double top plate — sides (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -1501,7 +1502,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-full",
+                "partId": "node_6473b5fa:shed-studs-full",
                 "label": "Storage Shed full-height wall studs & kings (2x4) (Storage Shed)",
                 "qty": 25,
                 "cutOps": [
@@ -1511,7 +1512,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-jacks",
+                "partId": "node_6473b5fa:shed-studs-jacks",
                 "label": "Storage Shed door jack studs (2x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1521,7 +1522,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-cripples",
+                "partId": "node_6473b5fa:shed-studs-cripples",
                 "label": "Storage Shed cripple studs above door header (2x4) (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -1531,7 +1532,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-header",
+                "partId": "node_6473b5fa:shed-door-header",
                 "label": "Storage Shed door header — double 2x6 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1541,7 +1542,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-front-0",
+                "partId": "node_6473b5fa:shed-sheath-front-0",
                 "label": "Storage Shed front wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1551,7 +1552,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-sheath-back-1",
+                "partId": "node_6473b5fa:shed-sheath-back-1",
                 "label": "Storage Shed back wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1561,7 +1562,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-left-2",
+                "partId": "node_6473b5fa:shed-sheath-left-2",
                 "label": "Storage Shed left wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1571,7 +1572,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-right-3",
+                "partId": "node_6473b5fa:shed-sheath-right-3",
                 "label": "Storage Shed right wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1581,7 +1582,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-gable-blank-0",
+                "partId": "node_6473b5fa:shed-gable-blank-0",
                 "label": "Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -1592,7 +1593,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-roof-panels",
+                "partId": "node_6473b5fa:shed-roof-panels",
                 "label": "Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -1602,7 +1603,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-rafters",
+                "partId": "node_6473b5fa:shed-rafters",
                 "label": "Storage Shed roof rafters (2x4) (Storage Shed)",
                 "qty": 14,
                 "cutOps": [
@@ -1612,7 +1613,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-ridge",
+                "partId": "node_6473b5fa:shed-ridge",
                 "label": "Storage Shed ridge board (2x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -1622,7 +1623,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-jambs",
+                "partId": "node_6473b5fa:shed-door-jambs",
                 "label": "Storage Shed door side trim / jamb boards (1x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1632,7 +1633,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-head-trim",
+                "partId": "node_6473b5fa:shed-door-head-trim",
                 "label": "Storage Shed door head trim (1x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -1690,7 +1691,7 @@
           ],
           "score": {
             "fieldCuts": 11,
-            "purchaseCost": 1384.77,
+            "purchaseCost": 1679.02,
             "usableAreaSqFt": 96,
             "sheetSheets": 22,
             "sheetRips": 0,
@@ -1715,7 +1716,7 @@
             "partsRequiringOutsource": [],
             "byPart": [
               {
-                "partId": "node_1641d472:shed-skids",
+                "partId": "node_6473b5fa:shed-skids",
                 "label": "Storage Shed 4x4 floor skids (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -1725,7 +1726,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-joists",
+                "partId": "node_6473b5fa:shed-joists",
                 "label": "Storage Shed floor joists (2x6) (Storage Shed)",
                 "qty": 7,
                 "cutOps": [
@@ -1735,7 +1736,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-deck-48.0000x96.0000",
+                "partId": "node_6473b5fa:shed-deck-48.0000x96.0000",
                 "label": "Storage Shed floor deck panel 48 x 96 (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -1745,7 +1746,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-back",
+                "partId": "node_6473b5fa:shed-plate-bottom-back",
                 "label": "Storage Shed treated bottom plate — back (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -1755,7 +1756,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-sides",
+                "partId": "node_6473b5fa:shed-plate-bottom-sides",
                 "label": "Storage Shed treated bottom plate — sides (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1765,7 +1766,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-l",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-l",
                 "label": "Storage Shed treated bottom plate — front left of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -1775,7 +1776,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-r",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-r",
                 "label": "Storage Shed treated bottom plate — front right of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -1785,7 +1786,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-fb",
+                "partId": "node_6473b5fa:shed-plate-top-fb",
                 "label": "Storage Shed double top plate — front/back (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -1795,7 +1796,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-sides",
+                "partId": "node_6473b5fa:shed-plate-top-sides",
                 "label": "Storage Shed double top plate — sides (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -1805,7 +1806,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-full",
+                "partId": "node_6473b5fa:shed-studs-full",
                 "label": "Storage Shed full-height wall studs & kings (2x4) (Storage Shed)",
                 "qty": 32,
                 "cutOps": [
@@ -1815,7 +1816,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-jacks",
+                "partId": "node_6473b5fa:shed-studs-jacks",
                 "label": "Storage Shed door jack studs (2x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1825,7 +1826,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-cripples",
+                "partId": "node_6473b5fa:shed-studs-cripples",
                 "label": "Storage Shed cripple studs above door header (2x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1835,7 +1836,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-header",
+                "partId": "node_6473b5fa:shed-door-header",
                 "label": "Storage Shed door header — double 2x6 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1845,7 +1846,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-front-0",
+                "partId": "node_6473b5fa:shed-sheath-front-0",
                 "label": "Storage Shed front wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1855,7 +1856,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-front-1",
+                "partId": "node_6473b5fa:shed-sheath-front-1",
                 "label": "Storage Shed front wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -1865,7 +1866,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-sheath-back-2",
+                "partId": "node_6473b5fa:shed-sheath-back-2",
                 "label": "Storage Shed back wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -1875,7 +1876,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-left-3",
+                "partId": "node_6473b5fa:shed-sheath-left-3",
                 "label": "Storage Shed left wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1885,7 +1886,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-right-4",
+                "partId": "node_6473b5fa:shed-sheath-right-4",
                 "label": "Storage Shed right wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1895,7 +1896,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-gable-blank-0",
+                "partId": "node_6473b5fa:shed-gable-blank-0",
                 "label": "Storage Shed gable sheathing blank 47.875 x 17.891 (trim to triangle) (Storage Shed)",
                 "qty": 6,
                 "cutOps": [
@@ -1906,7 +1907,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-roof-panels",
+                "partId": "node_6473b5fa:shed-roof-panels",
                 "label": "Storage Shed roof sheathing panel 86.585 (slope) x 47.875 (along ridge) (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -1916,7 +1917,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-rafters",
+                "partId": "node_6473b5fa:shed-rafters",
                 "label": "Storage Shed roof rafters (2x4) (Storage Shed)",
                 "qty": 14,
                 "cutOps": [
@@ -1926,7 +1927,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-ridge",
+                "partId": "node_6473b5fa:shed-ridge",
                 "label": "Storage Shed ridge board (2x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -1936,7 +1937,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-jambs",
+                "partId": "node_6473b5fa:shed-door-jambs",
                 "label": "Storage Shed door side trim / jamb boards (1x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -1946,7 +1947,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-head-trim",
+                "partId": "node_6473b5fa:shed-door-head-trim",
                 "label": "Storage Shed door head trim (1x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -1959,7 +1960,7 @@
           },
           "notes": [
             "OSB roof sheathing uses 4 full-width strips (2 per slope) crosscut to 86.59 in. Roof depth sheathing 96.00 in vs",
-            "Uses shop inventory: saves about $340.70 vs. buying all new."
+            "Uses shop inventory: saves about $384.68 vs. buying all new."
           ],
           "params": {
             "width": 144,
@@ -2003,7 +2004,7 @@
           ],
           "score": {
             "fieldCuts": 11,
-            "purchaseCost": 1917.66,
+            "purchaseCost": 2171.21,
             "usableAreaSqFt": 96,
             "sheetSheets": 21,
             "sheetRips": 0,
@@ -2028,7 +2029,7 @@
             "partsRequiringOutsource": [],
             "byPart": [
               {
-                "partId": "node_1641d472:shed-plate-bottom-back",
+                "partId": "node_6473b5fa:shed-plate-bottom-back",
                 "label": "Storage Shed treated bottom plate — back (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2038,7 +2039,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-sides",
+                "partId": "node_6473b5fa:shed-plate-bottom-sides",
                 "label": "Storage Shed treated bottom plate — sides (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2048,7 +2049,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-l",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-l",
                 "label": "Storage Shed treated bottom plate — front left of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2058,7 +2059,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-r",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-r",
                 "label": "Storage Shed treated bottom plate — front right of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2068,7 +2069,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-fb",
+                "partId": "node_6473b5fa:shed-plate-top-fb",
                 "label": "Storage Shed double top plate — front/back (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -2078,7 +2079,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-sides",
+                "partId": "node_6473b5fa:shed-plate-top-sides",
                 "label": "Storage Shed double top plate — sides (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -2088,7 +2089,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-full",
+                "partId": "node_6473b5fa:shed-studs-full",
                 "label": "Storage Shed full-height wall studs & kings (2x4) (Storage Shed)",
                 "qty": 32,
                 "cutOps": [
@@ -2098,7 +2099,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-jacks",
+                "partId": "node_6473b5fa:shed-studs-jacks",
                 "label": "Storage Shed door jack studs (2x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2108,7 +2109,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-cripples",
+                "partId": "node_6473b5fa:shed-studs-cripples",
                 "label": "Storage Shed cripple studs above door header (2x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2118,7 +2119,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-header",
+                "partId": "node_6473b5fa:shed-door-header",
                 "label": "Storage Shed door header — double 2x6 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2128,7 +2129,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-front-0",
+                "partId": "node_6473b5fa:shed-sheath-front-0",
                 "label": "Storage Shed front wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2138,7 +2139,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-front-1",
+                "partId": "node_6473b5fa:shed-sheath-front-1",
                 "label": "Storage Shed front wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2148,7 +2149,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-sheath-back-2",
+                "partId": "node_6473b5fa:shed-sheath-back-2",
                 "label": "Storage Shed back wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -2158,7 +2159,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-left-3",
+                "partId": "node_6473b5fa:shed-sheath-left-3",
                 "label": "Storage Shed left wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2168,7 +2169,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-right-4",
+                "partId": "node_6473b5fa:shed-sheath-right-4",
                 "label": "Storage Shed right wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2178,7 +2179,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-gable-blank-0",
+                "partId": "node_6473b5fa:shed-gable-blank-0",
                 "label": "Storage Shed gable sheathing blank 47.875 x 17.891 (trim to triangle) (Storage Shed)",
                 "qty": 6,
                 "cutOps": [
@@ -2189,7 +2190,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-roof-panels",
+                "partId": "node_6473b5fa:shed-roof-panels",
                 "label": "Storage Shed roof sheathing panel 86.585 (slope) x 47.875 (along ridge) (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -2199,7 +2200,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-rafters",
+                "partId": "node_6473b5fa:shed-rafters",
                 "label": "Storage Shed roof rafters (2x4) (Storage Shed)",
                 "qty": 14,
                 "cutOps": [
@@ -2209,7 +2210,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-ridge",
+                "partId": "node_6473b5fa:shed-ridge",
                 "label": "Storage Shed ridge board (2x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2219,7 +2220,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-jambs",
+                "partId": "node_6473b5fa:shed-door-jambs",
                 "label": "Storage Shed door side trim / jamb boards (1x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2229,7 +2230,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-head-trim",
+                "partId": "node_6473b5fa:shed-door-head-trim",
                 "label": "Storage Shed door head trim (1x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2287,7 +2288,7 @@
           ],
           "score": {
             "fieldCuts": 12,
-            "purchaseCost": 1987.85,
+            "purchaseCost": 2241.4,
             "usableAreaSqFt": 96,
             "sheetSheets": 21,
             "sheetRips": 0,
@@ -2312,7 +2313,7 @@
             "partsRequiringOutsource": [],
             "byPart": [
               {
-                "partId": "node_1641d472:shed-plate-bottom-back",
+                "partId": "node_6473b5fa:shed-plate-bottom-back",
                 "label": "Storage Shed treated bottom plate — back (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2322,7 +2323,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-sides",
+                "partId": "node_6473b5fa:shed-plate-bottom-sides",
                 "label": "Storage Shed treated bottom plate — sides (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2332,7 +2333,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-l",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-l",
                 "label": "Storage Shed treated bottom plate — front left of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2342,7 +2343,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-r",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-r",
                 "label": "Storage Shed treated bottom plate — front right of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2352,7 +2353,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-fb",
+                "partId": "node_6473b5fa:shed-plate-top-fb",
                 "label": "Storage Shed double top plate — front/back (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -2362,7 +2363,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-sides",
+                "partId": "node_6473b5fa:shed-plate-top-sides",
                 "label": "Storage Shed double top plate — sides (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -2372,7 +2373,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-full",
+                "partId": "node_6473b5fa:shed-studs-full",
                 "label": "Storage Shed full-height wall studs & kings (2x4) (Storage Shed)",
                 "qty": 31,
                 "cutOps": [
@@ -2382,7 +2383,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-jacks",
+                "partId": "node_6473b5fa:shed-studs-jacks",
                 "label": "Storage Shed door jack studs (2x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2392,7 +2393,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-cripples",
+                "partId": "node_6473b5fa:shed-studs-cripples",
                 "label": "Storage Shed cripple studs above door header (2x4) (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -2402,7 +2403,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-header",
+                "partId": "node_6473b5fa:shed-door-header",
                 "label": "Storage Shed door header — double 2x6 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2412,7 +2413,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-front-0",
+                "partId": "node_6473b5fa:shed-sheath-front-0",
                 "label": "Storage Shed front wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2422,7 +2423,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-sheath-back-1",
+                "partId": "node_6473b5fa:shed-sheath-back-1",
                 "label": "Storage Shed back wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2432,7 +2433,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-left-2",
+                "partId": "node_6473b5fa:shed-sheath-left-2",
                 "label": "Storage Shed left wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -2442,7 +2443,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-right-3",
+                "partId": "node_6473b5fa:shed-sheath-right-3",
                 "label": "Storage Shed right wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -2452,7 +2453,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-gable-blank-0",
+                "partId": "node_6473b5fa:shed-gable-blank-0",
                 "label": "Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -2463,7 +2464,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-roof-panels",
+                "partId": "node_6473b5fa:shed-roof-panels",
                 "label": "Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) (Storage Shed)",
                 "qty": 6,
                 "cutOps": [
@@ -2473,7 +2474,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-rafters",
+                "partId": "node_6473b5fa:shed-rafters",
                 "label": "Storage Shed roof rafters (2x4) (Storage Shed)",
                 "qty": 20,
                 "cutOps": [
@@ -2483,7 +2484,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-ridge",
+                "partId": "node_6473b5fa:shed-ridge",
                 "label": "Storage Shed ridge board (2x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2493,7 +2494,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-jambs",
+                "partId": "node_6473b5fa:shed-door-jambs",
                 "label": "Storage Shed door side trim / jamb boards (1x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2503,7 +2504,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-head-trim",
+                "partId": "node_6473b5fa:shed-door-head-trim",
                 "label": "Storage Shed door head trim (1x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2561,7 +2562,7 @@
           ],
           "score": {
             "fieldCuts": 13,
-            "purchaseCost": 2577.36,
+            "purchaseCost": 2881.95,
             "usableAreaSqFt": 144,
             "sheetSheets": 25,
             "sheetRips": 0,
@@ -2586,7 +2587,7 @@
             "partsRequiringOutsource": [],
             "byPart": [
               {
-                "partId": "node_1641d472:shed-plate-bottom-back",
+                "partId": "node_6473b5fa:shed-plate-bottom-back",
                 "label": "Storage Shed treated bottom plate — back (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2596,7 +2597,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-sides",
+                "partId": "node_6473b5fa:shed-plate-bottom-sides",
                 "label": "Storage Shed treated bottom plate — sides (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2606,7 +2607,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-l",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-l",
                 "label": "Storage Shed treated bottom plate — front left of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2616,7 +2617,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-r",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-r",
                 "label": "Storage Shed treated bottom plate — front right of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2626,7 +2627,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-fb",
+                "partId": "node_6473b5fa:shed-plate-top-fb",
                 "label": "Storage Shed double top plate — front/back (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -2636,7 +2637,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-sides",
+                "partId": "node_6473b5fa:shed-plate-top-sides",
                 "label": "Storage Shed double top plate — sides (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -2646,7 +2647,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-full",
+                "partId": "node_6473b5fa:shed-studs-full",
                 "label": "Storage Shed full-height wall studs & kings (2x4) (Storage Shed)",
                 "qty": 38,
                 "cutOps": [
@@ -2656,7 +2657,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-jacks",
+                "partId": "node_6473b5fa:shed-studs-jacks",
                 "label": "Storage Shed door jack studs (2x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2666,7 +2667,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-cripples",
+                "partId": "node_6473b5fa:shed-studs-cripples",
                 "label": "Storage Shed cripple studs above door header (2x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2676,7 +2677,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-header",
+                "partId": "node_6473b5fa:shed-door-header",
                 "label": "Storage Shed door header — double 2x6 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2686,7 +2687,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-front-0",
+                "partId": "node_6473b5fa:shed-sheath-front-0",
                 "label": "Storage Shed front wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2696,7 +2697,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-front-1",
+                "partId": "node_6473b5fa:shed-sheath-front-1",
                 "label": "Storage Shed front wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2706,7 +2707,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-sheath-back-2",
+                "partId": "node_6473b5fa:shed-sheath-back-2",
                 "label": "Storage Shed back wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -2716,7 +2717,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-left-3",
+                "partId": "node_6473b5fa:shed-sheath-left-3",
                 "label": "Storage Shed left wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -2726,7 +2727,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-right-4",
+                "partId": "node_6473b5fa:shed-sheath-right-4",
                 "label": "Storage Shed right wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -2736,7 +2737,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-gable-blank-0",
+                "partId": "node_6473b5fa:shed-gable-blank-0",
                 "label": "Storage Shed gable sheathing blank 47.875 x 17.891 (trim to triangle) (Storage Shed)",
                 "qty": 6,
                 "cutOps": [
@@ -2747,7 +2748,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-roof-panels",
+                "partId": "node_6473b5fa:shed-roof-panels",
                 "label": "Storage Shed roof sheathing panel 86.585 (slope) x 47.875 (along ridge) (Storage Shed)",
                 "qty": 6,
                 "cutOps": [
@@ -2757,7 +2758,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-rafters",
+                "partId": "node_6473b5fa:shed-rafters",
                 "label": "Storage Shed roof rafters (2x4) (Storage Shed)",
                 "qty": 20,
                 "cutOps": [
@@ -2767,7 +2768,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-ridge",
+                "partId": "node_6473b5fa:shed-ridge",
                 "label": "Storage Shed ridge board (2x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2777,7 +2778,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-jambs",
+                "partId": "node_6473b5fa:shed-door-jambs",
                 "label": "Storage Shed door side trim / jamb boards (1x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2787,7 +2788,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-head-trim",
+                "partId": "node_6473b5fa:shed-door-head-trim",
                 "label": "Storage Shed door head trim (1x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2846,7 +2847,7 @@
           ],
           "score": {
             "fieldCuts": 14,
-            "purchaseCost": 1552.66,
+            "purchaseCost": 1846.91,
             "usableAreaSqFt": 96,
             "sheetSheets": 23,
             "sheetRips": 0,
@@ -2872,7 +2873,7 @@
             "partsRequiringOutsource": [],
             "byPart": [
               {
-                "partId": "node_1641d472:shed-skids",
+                "partId": "node_6473b5fa:shed-skids",
                 "label": "Storage Shed 4x4 floor skids (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -2882,7 +2883,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-joists",
+                "partId": "node_6473b5fa:shed-joists",
                 "label": "Storage Shed floor joists (2x6) (Storage Shed)",
                 "qty": 10,
                 "cutOps": [
@@ -2892,7 +2893,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-deck-48.0000x96.0000",
+                "partId": "node_6473b5fa:shed-deck-48.0000x96.0000",
                 "label": "Storage Shed floor deck panel 48 x 96 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2902,7 +2903,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-deck-48.0000x48.0000",
+                "partId": "node_6473b5fa:shed-deck-48.0000x48.0000",
                 "label": "Storage Shed floor deck panel 48 x 48 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2912,7 +2913,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-back",
+                "partId": "node_6473b5fa:shed-plate-bottom-back",
                 "label": "Storage Shed treated bottom plate — back (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2922,7 +2923,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-sides",
+                "partId": "node_6473b5fa:shed-plate-bottom-sides",
                 "label": "Storage Shed treated bottom plate — sides (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2932,7 +2933,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-l",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-l",
                 "label": "Storage Shed treated bottom plate — front left of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2942,7 +2943,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-r",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-r",
                 "label": "Storage Shed treated bottom plate — front right of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -2952,7 +2953,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-fb",
+                "partId": "node_6473b5fa:shed-plate-top-fb",
                 "label": "Storage Shed double top plate — front/back (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -2962,7 +2963,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-sides",
+                "partId": "node_6473b5fa:shed-plate-top-sides",
                 "label": "Storage Shed double top plate — sides (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -2972,7 +2973,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-full",
+                "partId": "node_6473b5fa:shed-studs-full",
                 "label": "Storage Shed full-height wall studs & kings (2x4) (Storage Shed)",
                 "qty": 31,
                 "cutOps": [
@@ -2982,7 +2983,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-jacks",
+                "partId": "node_6473b5fa:shed-studs-jacks",
                 "label": "Storage Shed door jack studs (2x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -2992,7 +2993,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-cripples",
+                "partId": "node_6473b5fa:shed-studs-cripples",
                 "label": "Storage Shed cripple studs above door header (2x4) (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -3002,7 +3003,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-header",
+                "partId": "node_6473b5fa:shed-door-header",
                 "label": "Storage Shed door header — double 2x6 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3012,7 +3013,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-front-0",
+                "partId": "node_6473b5fa:shed-sheath-front-0",
                 "label": "Storage Shed front wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3022,7 +3023,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-sheath-back-1",
+                "partId": "node_6473b5fa:shed-sheath-back-1",
                 "label": "Storage Shed back wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3032,7 +3033,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-left-2",
+                "partId": "node_6473b5fa:shed-sheath-left-2",
                 "label": "Storage Shed left wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -3042,7 +3043,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-right-3",
+                "partId": "node_6473b5fa:shed-sheath-right-3",
                 "label": "Storage Shed right wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -3052,7 +3053,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-gable-blank-0",
+                "partId": "node_6473b5fa:shed-gable-blank-0",
                 "label": "Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -3063,7 +3064,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-roof-panels",
+                "partId": "node_6473b5fa:shed-roof-panels",
                 "label": "Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) (Storage Shed)",
                 "qty": 6,
                 "cutOps": [
@@ -3073,7 +3074,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-rafters",
+                "partId": "node_6473b5fa:shed-rafters",
                 "label": "Storage Shed roof rafters (2x4) (Storage Shed)",
                 "qty": 20,
                 "cutOps": [
@@ -3083,7 +3084,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-ridge",
+                "partId": "node_6473b5fa:shed-ridge",
                 "label": "Storage Shed ridge board (2x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -3093,7 +3094,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-jambs",
+                "partId": "node_6473b5fa:shed-door-jambs",
                 "label": "Storage Shed door side trim / jamb boards (1x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3103,7 +3104,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-head-trim",
+                "partId": "node_6473b5fa:shed-door-head-trim",
                 "label": "Storage Shed door head trim (1x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -3116,7 +3117,7 @@
           },
           "notes": [
             "OSB roof sheathing uses 6 full-width strips (3 per slope) crosscut to 61.85 in. Roof depth sheathing 144.00 in vs",
-            "Uses shop inventory: saves about $301.24 vs. buying all new."
+            "Uses shop inventory: saves about $345.21 vs. buying all new."
           ],
           "params": {
             "width": 96,
@@ -3160,7 +3161,7 @@
           ],
           "score": {
             "fieldCuts": 14,
-            "purchaseCost": 2483.64,
+            "purchaseCost": 2787.68,
             "usableAreaSqFt": 128,
             "sheetSheets": 25,
             "sheetRips": 0,
@@ -3185,7 +3186,7 @@
             "partsRequiringOutsource": [],
             "byPart": [
               {
-                "partId": "node_1641d472:shed-plate-bottom-back",
+                "partId": "node_6473b5fa:shed-plate-bottom-back",
                 "label": "Storage Shed treated bottom plate — back (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -3195,7 +3196,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-sides",
+                "partId": "node_6473b5fa:shed-plate-bottom-sides",
                 "label": "Storage Shed treated bottom plate — sides (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3205,7 +3206,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-l",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-l",
                 "label": "Storage Shed treated bottom plate — front left of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -3215,7 +3216,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-r",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-r",
                 "label": "Storage Shed treated bottom plate — front right of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -3225,7 +3226,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-fb",
+                "partId": "node_6473b5fa:shed-plate-top-fb",
                 "label": "Storage Shed double top plate — front/back (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -3235,7 +3236,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-sides",
+                "partId": "node_6473b5fa:shed-plate-top-sides",
                 "label": "Storage Shed double top plate — sides (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -3245,7 +3246,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-full",
+                "partId": "node_6473b5fa:shed-studs-full",
                 "label": "Storage Shed full-height wall studs & kings (2x4) (Storage Shed)",
                 "qty": 37,
                 "cutOps": [
@@ -3255,7 +3256,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-jacks",
+                "partId": "node_6473b5fa:shed-studs-jacks",
                 "label": "Storage Shed door jack studs (2x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3265,7 +3266,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-cripples",
+                "partId": "node_6473b5fa:shed-studs-cripples",
                 "label": "Storage Shed cripple studs above door header (2x4) (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -3275,7 +3276,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-header",
+                "partId": "node_6473b5fa:shed-door-header",
                 "label": "Storage Shed door header — double 2x6 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3285,7 +3286,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-front-0",
+                "partId": "node_6473b5fa:shed-sheath-front-0",
                 "label": "Storage Shed front wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3295,7 +3296,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-sheath-back-1",
+                "partId": "node_6473b5fa:shed-sheath-back-1",
                 "label": "Storage Shed back wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3305,7 +3306,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-left-2",
+                "partId": "node_6473b5fa:shed-sheath-left-2",
                 "label": "Storage Shed left wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -3315,7 +3316,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-right-3",
+                "partId": "node_6473b5fa:shed-sheath-right-3",
                 "label": "Storage Shed right wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -3325,7 +3326,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-gable-blank-0",
+                "partId": "node_6473b5fa:shed-gable-blank-0",
                 "label": "Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -3336,7 +3337,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-roof-panels",
+                "partId": "node_6473b5fa:shed-roof-panels",
                 "label": "Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) (Storage Shed)",
                 "qty": 8,
                 "cutOps": [
@@ -3346,7 +3347,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-rafters",
+                "partId": "node_6473b5fa:shed-rafters",
                 "label": "Storage Shed roof rafters (2x4) (Storage Shed)",
                 "qty": 26,
                 "cutOps": [
@@ -3356,7 +3357,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-ridge",
+                "partId": "node_6473b5fa:shed-ridge",
                 "label": "Storage Shed ridge board (2x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -3366,7 +3367,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-jambs",
+                "partId": "node_6473b5fa:shed-door-jambs",
                 "label": "Storage Shed door side trim / jamb boards (1x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3376,7 +3377,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-head-trim",
+                "partId": "node_6473b5fa:shed-door-head-trim",
                 "label": "Storage Shed door head trim (1x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -3435,7 +3436,7 @@
           ],
           "score": {
             "fieldCuts": 15,
-            "purchaseCost": 3244.32,
+            "purchaseCost": 3619.15,
             "usableAreaSqFt": 192,
             "sheetSheets": 29,
             "sheetRips": 0,
@@ -3460,7 +3461,7 @@
             "partsRequiringOutsource": [],
             "byPart": [
               {
-                "partId": "node_1641d472:shed-plate-bottom-back",
+                "partId": "node_6473b5fa:shed-plate-bottom-back",
                 "label": "Storage Shed treated bottom plate — back (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -3470,7 +3471,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-sides",
+                "partId": "node_6473b5fa:shed-plate-bottom-sides",
                 "label": "Storage Shed treated bottom plate — sides (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3480,7 +3481,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-l",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-l",
                 "label": "Storage Shed treated bottom plate — front left of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -3490,7 +3491,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-r",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-r",
                 "label": "Storage Shed treated bottom plate — front right of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -3500,7 +3501,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-fb",
+                "partId": "node_6473b5fa:shed-plate-top-fb",
                 "label": "Storage Shed double top plate — front/back (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -3510,7 +3511,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-sides",
+                "partId": "node_6473b5fa:shed-plate-top-sides",
                 "label": "Storage Shed double top plate — sides (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -3520,7 +3521,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-full",
+                "partId": "node_6473b5fa:shed-studs-full",
                 "label": "Storage Shed full-height wall studs & kings (2x4) (Storage Shed)",
                 "qty": 44,
                 "cutOps": [
@@ -3530,7 +3531,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-jacks",
+                "partId": "node_6473b5fa:shed-studs-jacks",
                 "label": "Storage Shed door jack studs (2x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3540,7 +3541,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-cripples",
+                "partId": "node_6473b5fa:shed-studs-cripples",
                 "label": "Storage Shed cripple studs above door header (2x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3550,7 +3551,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-header",
+                "partId": "node_6473b5fa:shed-door-header",
                 "label": "Storage Shed door header — double 2x6 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3560,7 +3561,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-front-0",
+                "partId": "node_6473b5fa:shed-sheath-front-0",
                 "label": "Storage Shed front wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3570,7 +3571,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-front-1",
+                "partId": "node_6473b5fa:shed-sheath-front-1",
                 "label": "Storage Shed front wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -3580,7 +3581,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-sheath-back-2",
+                "partId": "node_6473b5fa:shed-sheath-back-2",
                 "label": "Storage Shed back wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -3590,7 +3591,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-left-3",
+                "partId": "node_6473b5fa:shed-sheath-left-3",
                 "label": "Storage Shed left wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -3600,7 +3601,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-right-4",
+                "partId": "node_6473b5fa:shed-sheath-right-4",
                 "label": "Storage Shed right wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -3610,7 +3611,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-gable-blank-0",
+                "partId": "node_6473b5fa:shed-gable-blank-0",
                 "label": "Storage Shed gable sheathing blank 47.875 x 17.891 (trim to triangle) (Storage Shed)",
                 "qty": 6,
                 "cutOps": [
@@ -3621,7 +3622,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-roof-panels",
+                "partId": "node_6473b5fa:shed-roof-panels",
                 "label": "Storage Shed roof sheathing panel 86.585 (slope) x 47.875 (along ridge) (Storage Shed)",
                 "qty": 8,
                 "cutOps": [
@@ -3631,7 +3632,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-rafters",
+                "partId": "node_6473b5fa:shed-rafters",
                 "label": "Storage Shed roof rafters (2x4) (Storage Shed)",
                 "qty": 26,
                 "cutOps": [
@@ -3641,7 +3642,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-ridge",
+                "partId": "node_6473b5fa:shed-ridge",
                 "label": "Storage Shed ridge board (2x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -3651,7 +3652,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-jambs",
+                "partId": "node_6473b5fa:shed-door-jambs",
                 "label": "Storage Shed door side trim / jamb boards (1x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3661,7 +3662,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-head-trim",
+                "partId": "node_6473b5fa:shed-door-head-trim",
                 "label": "Storage Shed door head trim (1x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -3720,7 +3721,7 @@
           ],
           "score": {
             "fieldCuts": 16,
-            "purchaseCost": 2042.43,
+            "purchaseCost": 2387.72,
             "usableAreaSqFt": 144,
             "sheetSheets": 29,
             "sheetRips": 0,
@@ -3746,7 +3747,7 @@
             "partsRequiringOutsource": [],
             "byPart": [
               {
-                "partId": "node_1641d472:shed-skids",
+                "partId": "node_6473b5fa:shed-skids",
                 "label": "Storage Shed 4x4 floor skids (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -3756,7 +3757,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-joists",
+                "partId": "node_6473b5fa:shed-joists",
                 "label": "Storage Shed floor joists (2x6) (Storage Shed)",
                 "qty": 10,
                 "cutOps": [
@@ -3766,7 +3767,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-deck-48.0000x96.0000",
+                "partId": "node_6473b5fa:shed-deck-48.0000x96.0000",
                 "label": "Storage Shed floor deck panel 48 x 96 (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -3776,7 +3777,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-deck-48.0000x48.0000",
+                "partId": "node_6473b5fa:shed-deck-48.0000x48.0000",
                 "label": "Storage Shed floor deck panel 48 x 48 (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -3786,7 +3787,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-back",
+                "partId": "node_6473b5fa:shed-plate-bottom-back",
                 "label": "Storage Shed treated bottom plate — back (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -3796,7 +3797,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-sides",
+                "partId": "node_6473b5fa:shed-plate-bottom-sides",
                 "label": "Storage Shed treated bottom plate — sides (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3806,7 +3807,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-l",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-l",
                 "label": "Storage Shed treated bottom plate — front left of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -3816,7 +3817,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-bottom-front-r",
+                "partId": "node_6473b5fa:shed-plate-bottom-front-r",
                 "label": "Storage Shed treated bottom plate — front right of door (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -3826,7 +3827,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-fb",
+                "partId": "node_6473b5fa:shed-plate-top-fb",
                 "label": "Storage Shed double top plate — front/back (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -3836,7 +3837,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-plate-top-sides",
+                "partId": "node_6473b5fa:shed-plate-top-sides",
                 "label": "Storage Shed double top plate — sides (Storage Shed)",
                 "qty": 4,
                 "cutOps": [
@@ -3846,7 +3847,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-full",
+                "partId": "node_6473b5fa:shed-studs-full",
                 "label": "Storage Shed full-height wall studs & kings (2x4) (Storage Shed)",
                 "qty": 38,
                 "cutOps": [
@@ -3856,7 +3857,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-jacks",
+                "partId": "node_6473b5fa:shed-studs-jacks",
                 "label": "Storage Shed door jack studs (2x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3866,7 +3867,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-studs-cripples",
+                "partId": "node_6473b5fa:shed-studs-cripples",
                 "label": "Storage Shed cripple studs above door header (2x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3876,7 +3877,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-header",
+                "partId": "node_6473b5fa:shed-door-header",
                 "label": "Storage Shed door header — double 2x6 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3886,7 +3887,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-front-0",
+                "partId": "node_6473b5fa:shed-sheath-front-0",
                 "label": "Storage Shed front wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3896,7 +3897,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-front-1",
+                "partId": "node_6473b5fa:shed-sheath-front-1",
                 "label": "Storage Shed front wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -3906,7 +3907,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-sheath-back-2",
+                "partId": "node_6473b5fa:shed-sheath-back-2",
                 "label": "Storage Shed back wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -3916,7 +3917,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-left-3",
+                "partId": "node_6473b5fa:shed-sheath-left-3",
                 "label": "Storage Shed left wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -3926,7 +3927,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-sheath-right-4",
+                "partId": "node_6473b5fa:shed-sheath-right-4",
                 "label": "Storage Shed right wall sheathing 47.875 x 95.875 (Storage Shed)",
                 "qty": 3,
                 "cutOps": [
@@ -3936,7 +3937,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-gable-blank-0",
+                "partId": "node_6473b5fa:shed-gable-blank-0",
                 "label": "Storage Shed gable sheathing blank 47.875 x 17.891 (trim to triangle) (Storage Shed)",
                 "qty": 6,
                 "cutOps": [
@@ -3947,7 +3948,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-roof-panels",
+                "partId": "node_6473b5fa:shed-roof-panels",
                 "label": "Storage Shed roof sheathing panel 86.585 (slope) x 47.875 (along ridge) (Storage Shed)",
                 "qty": 6,
                 "cutOps": [
@@ -3957,7 +3958,7 @@
                 "requiresSheetCut": true
               },
               {
-                "partId": "node_1641d472:shed-rafters",
+                "partId": "node_6473b5fa:shed-rafters",
                 "label": "Storage Shed roof rafters (2x4) (Storage Shed)",
                 "qty": 20,
                 "cutOps": [
@@ -3967,7 +3968,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-ridge",
+                "partId": "node_6473b5fa:shed-ridge",
                 "label": "Storage Shed ridge board (2x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -3977,7 +3978,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-jambs",
+                "partId": "node_6473b5fa:shed-door-jambs",
                 "label": "Storage Shed door side trim / jamb boards (1x4) (Storage Shed)",
                 "qty": 2,
                 "cutOps": [
@@ -3987,7 +3988,7 @@
                 "requiresSheetCut": false
               },
               {
-                "partId": "node_1641d472:shed-door-head-trim",
+                "partId": "node_6473b5fa:shed-door-head-trim",
                 "label": "Storage Shed door head trim (1x4) (Storage Shed)",
                 "qty": 1,
                 "cutOps": [
@@ -4000,7 +4001,7 @@
           },
           "notes": [
             "OSB roof sheathing uses 6 full-width strips (3 per slope) crosscut to 86.59 in. Roof depth sheathing 144.00 in vs",
-            "Uses shop inventory: saves about $293.98 vs. buying all new.",
+            "Uses shop inventory: saves about $337.95 vs. buying all new.",
             "At or below the common 200 sq ft IRC R105.2 accessory-structure exemption size, but permit exemptions and zoning still depend on the local jurisdiction and use."
           ],
           "params": {
@@ -4059,6 +4060,30 @@
     },
     "issues": [
       {
+        "id": "gen:9",
+        "code": "shed.fastener-takeoff",
+        "severity": "warning",
+        "category": "code",
+        "title": "Fastener takeoff is a planning allowance — connection schedule and uplift path unresolved",
+        "message": "Shopping now includes explicit fasteners: 12 lb-box(es) sheathing nails (1068 planned), 3 lb-box(es) roofing nails (357 planned), 1 box(es) 5 lb exterior deck screws (72 planned), 1 box(es) structural screws (42 planned), 3 lb-box(es) 16d framing nails (140 planned) and 1 lb-box(es) 10d nails (42 planned). Quantities assume 6 in perimeter / 12 in field sheathing spacing and stated nails-per-pound. These are not engineered connector schedules: ridge/rafter-to-plate uplift connectors, bottom-plate anchor bolts, and continuous load path remain UNRESOLVED and must be selected for the site/wind exposure.",
+        "componentId": "node_6473b5fa",
+        "nodeId": "node_6473b5fa",
+        "data": {
+          "sheathingFasteners": 1068,
+          "sheathingBoxes": 12,
+          "roofingNails": 357,
+          "roofingNailBoxes": 3,
+          "deckFasteners": 72,
+          "deckScrewBoxes": 1,
+          "structuralScrews": 42,
+          "structuralScrewBoxes": 1,
+          "framing16": 140,
+          "framing16Boxes": 3,
+          "framing10": 42,
+          "framing10Boxes": 1
+        }
+      },
+      {
         "id": "code-jurisdiction",
         "code": "code.jurisdiction-unresolved",
         "severity": "warning",
@@ -4078,6 +4103,54 @@
         "message": "Implemented checks cover selected gravity load paths with conservative planning values. Wind uplift/bracing, continuous load path connectors, site-specific snow/wind/seismic loads, drainage, frost depth, flashing/weatherproofing details, and local amendments remain for the local authority or a qualified design professional. This report is not stamped engineering."
       },
       {
+        "id": "link-missing-framing-nails-10d-1lb",
+        "code": "shopping.missing-link",
+        "severity": "warning",
+        "category": "shopping",
+        "title": "Product link missing: 10d common nails, 1 lb (sample estimate, approx. 65 nails)",
+        "message": "Add or verify a product URL in the catalog so the shopping list is traceable.",
+        "data": {
+          "itemKey": "framing-nails-10d-1lb",
+          "requestedKey": "framing-nails-10d-1lb"
+        }
+      },
+      {
+        "id": "link-missing-framing-nails-16d-1lb",
+        "code": "shopping.missing-link",
+        "severity": "warning",
+        "category": "shopping",
+        "title": "Product link missing: 16d common framing nails, 1 lb (sample estimate, approx. 50 nails)",
+        "message": "Add or verify a product URL in the catalog so the shopping list is traceable.",
+        "data": {
+          "itemKey": "framing-nails-16d-1lb",
+          "requestedKey": "framing-nails-16d-1lb"
+        }
+      },
+      {
+        "id": "link-missing-sheathing-nails-8d-1lb",
+        "code": "shopping.missing-link",
+        "severity": "warning",
+        "category": "shopping",
+        "title": "Product link missing: 8d ring-shank sheathing nails, 1 lb (sample estimate, approx. 90 nails)",
+        "message": "Add or verify a product URL in the catalog so the shopping list is traceable.",
+        "data": {
+          "itemKey": "sheathing-nails-8d-1lb",
+          "requestedKey": "sheathing-nails-8d-1lb"
+        }
+      },
+      {
+        "id": "link-missing-roofing-nails-1lb",
+        "code": "shopping.missing-link",
+        "severity": "warning",
+        "category": "shopping",
+        "title": "Product link missing: Roofing nails, 1 lb (sample estimate, approx. 150 nails)",
+        "message": "Add or verify a product URL in the catalog so the shopping list is traceable.",
+        "data": {
+          "itemKey": "roofing-nails-1lb",
+          "requestedKey": "roofing-nails-1lb"
+        }
+      },
+      {
         "id": "tools-missing",
         "code": "tool.missing-not-owned",
         "severity": "warning",
@@ -4089,14 +4162,14 @@
         }
       },
       {
-        "id": "gen:10",
+        "id": "gen:11",
         "code": "shed.model-scope",
         "severity": "info",
         "category": "code",
         "title": "Shed model scope",
         "message": "This is a prescriptive-planning 3D model: floor, wall and roof framing, sheathing, door swing, and gravity load checks are modeled. Wind uplift, seismic, continuous load path connectors, site drainage, frost depth, flashing details, ventilation, exterior siding/trim, and local amendments are not fully engineered. Keep the engineering and jurisdictional statuses separate.",
-        "componentId": "node_1641d472",
-        "nodeId": "node_1641d472"
+        "componentId": "node_6473b5fa",
+        "nodeId": "node_6473b5fa"
       },
       {
         "id": "assumptions-summary",
@@ -4107,14 +4180,14 @@
         "message": "Jurisdiction for this test: Tennessee statewide 2018 IRC context; no city/county assumed | Available pad: Level 20 x 20 ft pad with 12 ft available height; door-side approach kept clear | Search area bounds: 64 sq ft minimum, 200 sq ft maximum footprint | Loads and roof: 20 psf roof live load, 40 psf floor live load, 10 psf roof dead allowance, 12 psf floor dead, 3:12 gable roof, 16 in o.c. framing, wall heights 96 or 108 in | Tools available: Circular saw (crosscut capability), drill/driver, tape measure and square | Sheathing product actual size: OSB sheathing nominal 4x8 modeled at actual 47-7/8 x 95-7/8 in; plywood deck at 48 x 96 in | Shopping list: Sample catalog estimates, one store trip; tax rate 0% until changed; 10% contingency; local pickup | Working dimensions: Inches, pounds and degrees internally; metric input is converted on entry | Engineering values: Conservative planning properties and load assumptions are listed in the validation report; no sealed engineering | Prices and stock: Catalog prices are labeled sample estimates unless marked verified; live store stock is not queried"
       },
       {
-        "id": "gen:9",
+        "id": "gen:10",
         "code": "shed.roof-plan",
         "severity": "info",
         "category": "geometry",
         "title": "Roof panel layout",
         "message": "OSB roof sheathing uses 4 full-width strips (2 per slope) crosscut to 61.85 in. Roof depth sheathing 96.00 in vs. footprint 96.00 in gives 0.00 in rake overhang per gable. Roof area 82.5 sq ft; allowance uses +10%: 3 bundles and 1 roll(s) of underlayment.",
-        "componentId": "node_1641d472",
-        "nodeId": "node_1641d472",
+        "componentId": "node_6473b5fa",
+        "nodeId": "node_6473b5fa",
         "data": {
           "nStrips": 2,
           "slopeLen": 61.85,
@@ -4125,9 +4198,9 @@
         }
       },
       {
-        "nodeId": "node_1641d472",
-        "componentId": "node_1641d472",
-        "rootNodeId": "node_1641d472",
+        "nodeId": "node_6473b5fa",
+        "componentId": "node_6473b5fa",
+        "rootNodeId": "node_6473b5fa",
         "code": "code.door-clearance",
         "severity": "pass",
         "category": "code",
@@ -4139,12 +4212,12 @@
           "minWidthIn": 32,
           "minHeightIn": 76
         },
-        "id": "val:node_1641d472:shed-door-model:door"
+        "id": "val:node_6473b5fa:shed-door-model:door"
       },
       {
-        "nodeId": "node_1641d472",
-        "componentId": "node_1641d472",
-        "rootNodeId": "node_1641d472",
+        "nodeId": "node_6473b5fa",
+        "componentId": "node_6473b5fa",
+        "rootNodeId": "node_6473b5fa",
         "code": "geometry.panel-coverage",
         "severity": "pass",
         "category": "geometry",
@@ -4159,12 +4232,12 @@
           "shortfallHeightIn": 0.125,
           "cornerAllowanceIn": 0.875
         },
-        "id": "val:node_1641d472:shed-coverage-front:coverage"
+        "id": "val:node_6473b5fa:shed-coverage-front:coverage"
       },
       {
-        "nodeId": "node_1641d472",
-        "componentId": "node_1641d472",
-        "rootNodeId": "node_1641d472",
+        "nodeId": "node_6473b5fa",
+        "componentId": "node_6473b5fa",
+        "rootNodeId": "node_6473b5fa",
         "code": "geometry.panel-coverage",
         "severity": "pass",
         "category": "geometry",
@@ -4179,12 +4252,12 @@
           "shortfallHeightIn": 0.125,
           "cornerAllowanceIn": 0.875
         },
-        "id": "val:node_1641d472:shed-coverage-back:coverage"
+        "id": "val:node_6473b5fa:shed-coverage-back:coverage"
       },
       {
-        "nodeId": "node_1641d472",
-        "componentId": "node_1641d472",
-        "rootNodeId": "node_1641d472",
+        "nodeId": "node_6473b5fa",
+        "componentId": "node_6473b5fa",
+        "rootNodeId": "node_6473b5fa",
         "code": "geometry.panel-coverage",
         "severity": "pass",
         "category": "geometry",
@@ -4199,12 +4272,12 @@
           "shortfallHeightIn": 0.125,
           "cornerAllowanceIn": 0.875
         },
-        "id": "val:node_1641d472:shed-coverage-left:coverage"
+        "id": "val:node_6473b5fa:shed-coverage-left:coverage"
       },
       {
-        "nodeId": "node_1641d472",
-        "componentId": "node_1641d472",
-        "rootNodeId": "node_1641d472",
+        "nodeId": "node_6473b5fa",
+        "componentId": "node_6473b5fa",
+        "rootNodeId": "node_6473b5fa",
         "code": "geometry.panel-coverage",
         "severity": "pass",
         "category": "geometry",
@@ -4219,12 +4292,12 @@
           "shortfallHeightIn": 0.125,
           "cornerAllowanceIn": 0.875
         },
-        "id": "val:node_1641d472:shed-coverage-right:coverage"
+        "id": "val:node_6473b5fa:shed-coverage-right:coverage"
       },
       {
-        "nodeId": "node_1641d472",
-        "componentId": "node_1641d472",
-        "rootNodeId": "node_1641d472",
+        "nodeId": "node_6473b5fa",
+        "componentId": "node_6473b5fa",
+        "rootNodeId": "node_6473b5fa",
         "code": "geometry.panel-coverage",
         "severity": "pass",
         "category": "geometry",
@@ -4239,7 +4312,7 @@
           "shortfallHeightIn": 0,
           "cornerAllowanceIn": 0.875
         },
-        "id": "val:node_1641d472:shed-coverage-gable:coverage"
+        "id": "val:node_6473b5fa:shed-coverage-gable:coverage"
       },
       {
         "id": "budget-ok",
@@ -4247,17 +4320,17 @@
         "severity": "pass",
         "category": "inventory",
         "title": "Estimated checkout within budget",
-        "message": "Estimated store checkout $1039.68 vs. budget $1800.00 (margin $760.32). Cash outlay is lower than buying everything new by about $330.31 thanks to shop inventory.",
+        "message": "Estimated store checkout $1252.66 vs. budget $1800.00 (margin $547.34). Cash outlay is lower than buying everything new by about $374.29 thanks to shop inventory.",
         "data": {
-          "grandTotal": 1039.68,
+          "grandTotal": 1252.66,
           "budget": 1800,
-          "savings": 330.31
+          "savings": 374.29
         }
       },
       {
-        "nodeId": "node_1641d472",
-        "componentId": "node_1641d472",
-        "rootNodeId": "node_1641d472",
+        "nodeId": "node_6473b5fa",
+        "componentId": "node_6473b5fa",
+        "rootNodeId": "node_6473b5fa",
         "code": "structural.joist-check",
         "severity": "pass",
         "category": "structural",
@@ -4270,12 +4343,12 @@
           "totalLoadPsf": 50,
           "maxTotalPsfAtLimit": 29867.3
         },
-        "id": "val:node_1641d472:shed-floor-joists-model:joists"
+        "id": "val:node_6473b5fa:shed-floor-joists-model:joists"
       },
       {
-        "nodeId": "node_1641d472",
-        "componentId": "node_1641d472",
-        "rootNodeId": "node_1641d472",
+        "nodeId": "node_6473b5fa",
+        "componentId": "node_6473b5fa",
+        "rootNodeId": "node_6473b5fa",
         "code": "structural.rafter-check",
         "severity": "pass",
         "category": "structural",
@@ -4291,12 +4364,12 @@
           "nominal": "2x4",
           "spacingIn": 16
         },
-        "id": "val:node_1641d472:shed-roof-rafters-model:rafters"
+        "id": "val:node_6473b5fa:shed-roof-rafters-model:rafters"
       },
       {
-        "nodeId": "node_1641d472",
-        "componentId": "node_1641d472",
-        "rootNodeId": "node_1641d472",
+        "nodeId": "node_6473b5fa",
+        "componentId": "node_6473b5fa",
+        "rootNodeId": "node_6473b5fa",
         "code": "structural.bearing-pressure",
         "severity": "pass",
         "category": "structural",
@@ -4308,7 +4381,7 @@
           "pressurePsf": 236.5,
           "limitPsf": 2000
         },
-        "id": "val:node_1641d472:shed-bearing-model:bearing"
+        "id": "val:node_6473b5fa:shed-bearing-model:bearing"
       }
     ]
   }

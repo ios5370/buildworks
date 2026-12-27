@@ -1,6 +1,6 @@
 {
-  "ranAt": "2026-12-27T21:08:50.884Z",
-  "base": "http://127.0.0.1:8787",
+  "ranAt": "2026-12-27T22:26:22.840Z",
+  "base": "http://127.0.0.1:8799",
   "passed": 53,
   "failed": 0,
   "results": [
@@ -112,7 +112,7 @@
     {
       "name": "first prompt runs through the honest local parser and reports feasible compromises",
       "ok": true,
-      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 03:08 PM | local-parser |  | I treated this as a new detached storage-shed scenario in Tennessee and preserved t"
+      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 04:25 PM | local-parser |  | I treated this as a new detached storage-shed scenario in Tennessee and preserved t"
     },
     {
       "name": "prompt marks local jurisdiction, availability and engineering review unresolved/draft",
@@ -122,7 +122,7 @@
     {
       "name": "follow-up resize recomputes, keeps no-rip and shows only what changed",
       "ok": true,
-      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 03:08 PM | local-parser |  | Retained the hard no-rip rule. |  | Resized the shed depth by +24 in (2 ft). The no-rip"
+      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 04:25 PM | local-parser |  | Retained the hard no-rip rule. |  | Resized the shed depth by +24 in (2 ft). The no-rip"
     },
     {
       "name": "8x10 under hard no-rip is specifically flagged as infeasible on the canvas",
@@ -132,7 +132,7 @@
     {
       "name": "ban-every-sheet-cut follow-up returns hard infeasibility with quantified relaxation",
       "ok": true,
-      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 03:08 PM | local-parser |  | Set the sheet-cut policy to HARD ZERO: every cut of a 4×8 sheet is now banned, including crosscuts, gab"
+      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 04:25 PM | local-parser |  | Set the sheet-cut policy to HARD ZERO: every cut of a 4×8 sheet is now banned, including crosscuts, gab"
     },
     {
       "name": "shed solver UI shows INFEASIBLE and a relaxation card",
@@ -142,7 +142,7 @@
     {
       "name": "accepting the labeled relaxation and applying the best candidate returns a feasible zero-rip design",
       "ok": true,
-      "detail": "0 errors 3 warnings 10 pass $1,039.68 checkout · 16 lines"
+      "detail": "0 errors 8 warnings 10 pass $1,252.66 checkout · 21 lines"
     },
     {
       "name": "accepted relaxation is explicitly recorded",
@@ -157,7 +157,7 @@
     {
       "name": "garage workbench prompt parses into labeled fixture and discovers tote conflict",
       "ok": true,
-      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 03:08 PM | local-parser |  | I heard a rolling garage workbench brief. I created/filled the garage fixture project with clearly labeled synthe"
+      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 04:25 PM | local-parser |  | I heard a rolling garage workbench brief. I created/filled the garage fixture project with clearly labeled synthe"
     },
     {
       "name": "garage fixture keeps 36 in preference and shows real tote-fit error",
@@ -167,7 +167,7 @@
     {
       "name": "owned taller casters + leave height alone still reports exactly what stops fitting",
       "ok": true,
-      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 03:08 PM | local-parser |  | Switched to the 4.5 in casters already owned (fixture: mounting height 4.5 in, 350 lb each, already in inventory "
+      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 04:25 PM | local-parser |  | Switched to the 4.5 in casters already owned (fixture: mounting height 4.5 in, 350 lb each, already in inventory "
     },
     {
       "name": "raising height to 43 resolves the tote conflict with zero errors and 6 tote pull-out motions",
@@ -177,7 +177,7 @@
     {
       "name": "move drawer to other end recomputes bay layout TD → DT",
       "ok": true,
-      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 03:08 PM | local-parser |  | Moved the drawer bank to the other end: bay layout TD → DT (left/right are viewed f"
+      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 04:25 PM | local-parser |  | Moved the drawer bank to the other end: bay layout TD → DT (left/right are viewed f"
     },
     {
       "name": "two copies exist with distinct ids, flipped orientation and independent params",
@@ -192,7 +192,7 @@
     {
       "name": "store two straight cuts makes the 8×10 layout feasible with explicit fee and no field rips",
       "ok": true,
-      "detail": "0 errors 4 warnings 10 pass $1,430.83 checkout · 19 lines"
+      "detail": "0 errors 9 warnings 10 pass $1,714.65 checkout · 24 lines"
     },
     {
       "name": "store cut fees appear as an itemized shopping line",
@@ -202,12 +202,12 @@
     {
       "name": "No store cuts restores the original no-rip violation (option preserved)",
       "ok": true,
-      "detail": "1 error 3 warnings 10 pass $1,419.83 checkout · 18 lines"
+      "detail": "1 error 8 warnings 10 pass $1,703.65 checkout · 23 lines"
     },
     {
       "name": "best 8×8 accepted candidate restored to zero errors after store-cut comparison",
       "ok": true,
-      "detail": "0 errors 3 warnings 10 pass $1,039.68 checkout · 16 lines"
+      "detail": "0 errors 8 warnings 10 pass $1,252.66 checkout · 21 lines"
     },
     {
       "name": "inventory page lists sheet goods, lumber and hardware",
@@ -232,7 +232,7 @@
     {
       "name": "freeze shopping revision creates a named frozen snapshot and link",
       "ok": true,
-      "detail": "Frozen shopping revision r10 (16 lines, fingerprint bw1-491273a4). Saved HTML+JSON under data/shopping-revisions."
+      "detail": "Frozen shopping revision r10 (21 lines, fingerprint bw1-39325409). Saved HTML+JSON under data/shopping-revisions."
     },
     {
       "name": "portable checklist is self-contained, phone-readable and has tick/export controls",

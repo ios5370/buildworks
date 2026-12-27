@@ -15,13 +15,16 @@ import { EXISTING_OBJECT_PRESETS, TOOL_CATALOG, toolName } from '../engine/catal
 import { renderPlanSvg, renderCutMapsSvg } from '../engine/drawings';
 import { api } from './api';
 import Viewport3D from './Viewport3D';
+import { AskBox, BuildupPanel, BuildLogPanel, ComparePanel, ConnectionsPanel } from './Round2Panels';
+import { BomViewPanel, MechanismsPanel, PalettePanel, type PalettePayload } from './Round22Panels';
+import { evaluateMotionPose } from '../engine/mechanisms';
 
 // ---------------------------------------------------------------------------
 // Types, icons, helpers
 // ---------------------------------------------------------------------------
 type View = 'project' | 'inventory' | 'catalog' | 'library' | 'exports';
-type InspectorTab = 'design' | 'requirements' | 'objects' | 'library' | 'selection';
-type ResultsTab = 'validation' | 'cutlist' | 'purchases' | 'stock' | 'assembly' | 'shed' | 'revisions';
+type InspectorTab = 'design' | 'palette' | 'requirements' | 'objects' | 'library' | 'selection';
+type ResultsTab = 'validation' | 'bom' | 'cutlist' | 'purchases' | 'stock' | 'assembly' | 'operate' | 'shed' | 'connections' | 'buildup' | 'buildlog' | 'compare' | 'revisions';
 type Selection = { kind: 'solid' | 'part' | 'purchase' | 'bin'; id: string } | null;
 type ModalState =
   | null
@@ -33,7 +36,7 @@ type ModalState =
   | { type: 'edit-catalog'; item?: PurchaseCatalogItem }
   | { type: 'edit-inventory'; item: InventoryItem };
 
-const ICONS: Record<string, any> = { hammer: Hammer, flower: Leaf, planter: Leaf, deckbox: Archive, outdoor: Archive, warehouse: Warehouse, shed: Warehouse, table: Table2, shelves: Boxes, cabinet: Boxes, bins: Package, toolwall: Wrench, enclosure: Cpu, garage: Home, home: Home, plus: Plus, storage: Package, furniture: Table2 };
+const ICONS: Record<string, any> = { hammer: Hammer, flower: Leaf, planter: Leaf, deckbox: Archive, outdoor: Archive, warehouse: Warehouse, shed: Warehouse, table: Table2, shelves: Boxes, cabinet: Boxes, bins: Package, toolwall: Wrench, enclosure: Cpu, garage: Home, home: Home, plus: Plus, storage: Package, furniture: Table2, layers: Layers };
 
 function BpIcon({ icon, size = 18 }: { icon: string; size?: number }) {
   const C = ICONS[icon] ?? Boxes;
@@ -249,8 +252,10 @@ function Sidebar({ state, activeId, view, onSelectProject, onView, onNew, active
 // ---------------------------------------------------------------------------
 // Selection inspector
 // ---------------------------------------------------------------------------
-function SelectionInspector({ selection, project, analysis, onSelect, setInspectorTab, setResultsTab, setSelectedSolid, projectProgress }: { selection: Selection; project: Project; analysis: Analysis; onSelect: (s: Selection) => void; setInspectorTab: (t: InspectorTab) => void; setResultsTab: (t: ResultsTab) => void; setSelectedSolid: (id: string | null) => void; projectProgress: Project['progress'] }) {
+function SelectionInspector({ selection, project, analysis, onSelect, setInspectorTab, setResultsTab, setSelectedSolid, projectProgress, runOps, toast }: { selection: Selection; project: Project; analysis: Analysis; onSelect: (s: Selection) => void; setInspectorTab: (t: InspectorTab) => void; setResultsTab: (t: ResultsTab) => void; setSelectedSolid: (id: string | null) => void; projectProgress: Project['progress']; runOps?: (ops: any[], label?: string) => Promise<any>; toast?: (m: string, k?: string) => void }) {
   if (!selection) return <div className="empty-note">Click a board or part in the 3D view, cut list, stock plan or shopping list to inspect its dimensions, source stock sheet/board, sibling parts and installing step.</div>;
+  const askCtx = selection.kind === 'part' ? { selectedPartId: selection.id } : selection.kind === 'solid' ? { selectedSolidId: selection.id } : selection.kind === 'purchase' ? { purchaseKey: selection.id } : {};
+  const ask = <AskBox projectId={project.id} context={askCtx} runOps={runOps} toast={toast} compact />;
   const { scene, inventory } = analysis;
   const partRow = (pid: string) => inventory.cutList.find((r) => r.partId === pid);
   const stepsForPart = (pid: string) => scene.steps.filter((s) => s.partIds.includes(pid));
@@ -311,6 +316,7 @@ function SelectionInspector({ selection, project, analysis, onSelect, setInspect
         <div className="kv"><span>Material / finish</span><span>{s.materialId ?? 'purchased / mixed'} <i className="swatch" style={{ background: s.color }} /></span></div>
         {s.partIds.length === 0 && <div className="sel-note">This solid is a purchased assembly, finish layer or visual element without a manufactured cut part. See the module's shopping lines and build steps.</div>}
         {s.partIds.map((pid) => <PartCard key={pid} pid={pid} />)}
+        {ask}
       </div>
     );
   }
@@ -319,6 +325,7 @@ function SelectionInspector({ selection, project, analysis, onSelect, setInspect
       <div className="selection-panel">
         <div className="sel-hero"><div><strong>Manufactured part</strong><small>from the cut list</small></div><button className="icon-btn" onClick={() => onSelect(null)}><X size={15} /></button></div>
         <PartCard pid={selection.id} />
+        {ask}
       </div>
     );
   }
@@ -340,6 +347,7 @@ function SelectionInspector({ selection, project, analysis, onSelect, setInspect
         ))}
         {bin.kind === 'sheet' && <div className="sel-note">The uncolored area on the cut map is leftover. Verify cut order from factory edges before removing offcuts; cuts are numbered in placement order.</div>}
         <button className="btn btn-ghost btn-sm" onClick={() => setResultsTab('stock')}><Layers size={14} /> Open stock plan</button>
+        {ask}
       </div>
     );
   }
@@ -382,6 +390,7 @@ function SelectionInspector({ selection, project, analysis, onSelect, setInspect
           <button className={`chip ${prog.owned ? 'on' : ''}`} onClick={() => onSelect({ kind: 'purchase', id: line.requestedKey })} disabled title="Use the Purchases tab checkboxes to persist owned/packed states">owned: {prog.owned ? 'yes' : 'no'}</button>
           <span className="muted">Use the checkboxes in Results → Purchases to persist owned, packed, unavailable or substituted state.</span>
         </div>
+        {ask}
       </div>
     );
   }
@@ -742,7 +751,7 @@ function CutListTab({ project, analysis, onSelectPart }: { project: Project; ana
   );
 }
 
-function PurchasesTab({ project, analysis, catalog, runOps, onSelectPurchase, onApplyInventory, toast }: { project: Project; analysis: Analysis; catalog: PurchaseCatalogItem[]; runOps: (ops: any[], label?: string) => Promise<any>; onSelectPurchase: (key: string) => void; onApplyInventory: () => Promise<void>; toast: (m: string, k?: string) => void }) {
+function PurchasesTab({ project, analysis, catalog, runOps, onSelectPurchase, onApplyInventory, onReconcile, toast }: { project: Project; analysis: Analysis; catalog: PurchaseCatalogItem[]; runOps: (ops: any[], label?: string) => Promise<any>; onSelectPurchase: (key: string) => void; onApplyInventory: () => Promise<void>; onReconcile: (ticks: Record<string, any>) => Promise<any>; toast: (m: string, k?: string) => void }) {
   const plan = analysis.inventory; const t = plan.totals;
   const missingTools = analysis.toolReport.required.filter((r) => !r.owned);
   const tickFileRef = useRef<HTMLInputElement>(null);
@@ -759,12 +768,11 @@ function PurchasesTab({ project, analysis, catalog, runOps, onSelectPurchase, on
       const data = JSON.parse(await file.text());
       if (!data || typeof data.ticks !== 'object' || !data.ticks) throw new Error('File is not a BuildWorks ticks export (missing "ticks").');
       const entries = Object.entries(data.ticks as Record<string, any>);
-      const ops = entries.map(([key, v]) => ({ op: 'setShoppingState', itemKey: key, patch: { owned: !!v.owned, packed: !!v.packed, unavailable: !!v.unavailable } }));
-      if (!ops.length) throw new Error('No ticked lines found in file.');
-      if (data.projectId && data.projectId !== project.id) toast('Ticks file came from a different project — applying only matching shopping keys, if present.', 'info');
+      if (!entries.length) throw new Error('No ticked lines found in file.');
+      if (data.projectId && data.projectId !== project.id) toast('Ticks file came from a different project - applying only matching shopping keys, if present.', 'info');
       else if (data.revisionNumber && data.revisionNumber !== project.revisionNumber) toast(`Ticks came from revision ${data.revisionNumber}; current revision is ${project.revisionNumber}. Applying by item key and recomputing.`, 'info');
-      const res = await runOps(ops, 'Reconcile offline shopping ticks');
-      if (res) toast(`Reconciled ${ops.length} shopping line(s) from offline ticks${data.fingerprint ? ` (fingerprint ${data.fingerprint})` : ''}. Design, quantities and inventory are unchanged; ticks are recorded in a new revision.`, 'ok');
+      const res = await onReconcile(data.ticks as Record<string, any>);
+      toast(res.duplicate ? res.message : `${res.message}${data.fingerprint ? ` (checklist design fingerprint ${data.fingerprint})` : ''}`, res.duplicate ? 'info' : 'ok');
     } catch (e) { toast(`Could not reconcile ticks: ${(e as Error).message}`, 'err'); }
   };
   const substituteOptions = (line: (typeof plan.purchases)[number]) => {
@@ -814,8 +822,8 @@ function PurchasesTab({ project, analysis, catalog, runOps, onSelectPurchase, on
                   <button className={`box ${prog.packed ? 'on' : ''}`} title="Mark packed / loaded" onClick={() => runOps([{ op: 'setShoppingState', itemKey: p.requestedKey, patch: { packed: !prog.packed } }], 'Checklist packed')}>{prog.packed && <Check size={13} />}</button>
                 </div>
                 <div className="shop-main" onClick={() => onSelectPurchase(p.requestedKey)}>
-                  <div className="shop-title"><strong>{p.packsToBuy} × {p.name}</strong>{p.priceConfidence !== 'verified' && <span className="pill est">estimate</span>}{p.priceConfidence === 'verified' && <span className="pill stock">verified price</span>}{p.substitution && <span className="pill sub">substituted</span>}{p.availability === 'unknown' && <span className="pill warn">stock unconfirmed</span>}</div>
-                  <div className="shop-meta">Need {p.qtyNeeded} {p.unit}{p.qtyNeeded === 1 ? '' : 's'}{p.stockUsed > 0 ? ` · ${p.stockUsed} from stock` : ''} · pack qty {p.packQty} ({p.packLabel ?? p.unit}) · unit {money(p.unitPrice)} · ext. <b>{p.extended === null ? 'PRICE UNKNOWN' : money(p.extended)}</b> · {p.productNumber ? `#${p.productNumber}` : 'product # not confirmed'} · avail. {p.availability}</div>
+                  <div className="shop-title"><strong>{p.packsToBuy} x {p.name}</strong>{p.priceConfidence === 'observed' && <span className="pill obs">observed listing — not checkout-verified</span>}{p.priceConfidence === 'estimate' && <span className="pill est">estimate</span>}{p.priceConfidence === 'verified' && <span className="pill stock">verified price</span>}{p.priceConfidence === 'unknown' && <span className="pill err">price unknown</span>}{p.substitution && <span className="pill sub">substituted</span>}{p.availability === 'unknown' && <span className="pill warn">stock unconfirmed</span>}</div>
+                  <div className="shop-meta">Need {p.qtyNeeded} {p.unit}{p.qtyNeeded === 1 ? '' : 's'}{p.stockUsed > 0 ? ` · ${p.stockUsed} from stock` : ''}{(p.ownedApplied ?? 0) > 0 ? ` · ${p.ownedApplied} owned qty applied` : ''} · pack qty {p.packQty} ({p.packLabel ?? p.unit}) · unit {money(p.unitPrice)} · ext. <b>{p.extended === null ? 'PRICE UNKNOWN' : money(p.extended)}</b> · {p.productNumber ? `#${p.productNumber}` : 'product # not confirmed'} · avail. {p.availability}</div>
                   <div className="shop-meta dim">Supplies: {p.suppliedParts.map((s) => `${s.label} ×${s.qty}`).join('; ')}</div>
                 </div>
                 <div className="shop-actions">
@@ -825,6 +833,7 @@ function PurchasesTab({ project, analysis, catalog, runOps, onSelectPurchase, on
                     <option value="">Substitute…</option>
                     {substituteOptions(p).map((c) => <option key={c.itemKey} value={c.itemKey}>{c.name} — {c.price === null ? 'price ?' : money(c.price)} ({c.priceConfidence})</option>)}
                   </select>
+                  <label className="owned-qty" title="Units you already own (in the line's need units). Numeric owned quantity reduces the shortfall and pack rounding; a checkbox tick alone does not."><span>Owned units</span><input type="number" min="0" step="1" placeholder="0" defaultValue={prog.ownedQty ?? ''} key={`${p.requestedKey}-${prog.ownedQty ?? 0}`} onBlur={(e) => { const v = Math.max(0, Number(e.target.value) || 0); if (v !== (prog.ownedQty ?? 0)) void runOps([{ op: 'setShoppingState', itemKey: p.requestedKey, patch: { ownedQty: v } }], 'Record owned quantity'); }} /></label>
                   <button className="btn btn-ghost btn-sm" onClick={() => onSelectPurchase(p.requestedKey)}><Search size={13} /> Trace parts</button>
                 </div>
               </div>
@@ -1337,6 +1346,9 @@ export default function App() {
   const [revisions, setRevisions] = useState<any[]>([]);
   const [redoStack, setRedoStack] = useState<any[]>([]);
   const [exporting, setExporting] = useState(false);
+  const [preview, setPreview] = useState<{ token: string; project: Project; analysis: Analysis; label: string; baseRevision: number; changes: string[]; diff: any } | null>(null);
+  const [explode, setExplode] = useState(0);
+  const [mechanismPose, setMechanismPose] = useState<{ motionId: string; t: number; otherMotionId?: string; otherT?: number } | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
   const toastTimer = useRef<any>(null);
 
@@ -1388,6 +1400,7 @@ export default function App() {
     setInspectorTab('design'); setResultsTab('validation'); setValidationFilter('issues');
     setShowConversation(false); setChatInput('');
     setClipY(project.space.height + 1); setClipX(project.space.width + 1);
+    setPreview(null); setExplode(0); setMechanismPose(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId]);
 
@@ -1410,6 +1423,7 @@ export default function App() {
 
   const runOps = useCallback(async (ops: any[], label = 'Edit'): Promise<any | null> => {
     if (!project) return null;
+    if (preview) { toast('You are previewing a non-committed option. Commit or discard the preview before editing the live revision.', 'info'); return null; }
     try {
       const res = await api(`/api/projects/${project.id}/operations`, { body: { operations: ops, label } });
       updateProjectInState(res.project, res.analysis);
@@ -1420,7 +1434,7 @@ export default function App() {
       toast((e as Error).message, 'err');
       return null;
     }
-  }, [project, toast]);
+  }, [project, toast, preview]);
 
   const undo = async () => {
     if (!project) return;
@@ -1460,9 +1474,45 @@ export default function App() {
     } catch (e) { toast((e as Error).message, 'err'); }
   };
 
+  const startPreview = useCallback(async (ops: any[], label: string) => {
+    if (!project) return;
+    try {
+      const res = await api(`/api/projects/${project.id}/preview`, { body: { operations: ops, label, baseRevision: project.revisionNumber } });
+      setPreview({ token: res.token, project: res.project, analysis: res.analysis, label: res.label, baseRevision: res.baseRevision, changes: res.changes, diff: res.diff });
+      setSelection(null); setSelectedSolidId(null); setShowConversation(false); setModal(null); setMechanismPose(null);
+      toast(`Previewing "${res.label}" based on revision ${res.baseRevision}. Nothing is committed yet — inspect the full 3D/analysis/compare, then Commit preview or Discard.`, 'info');
+    } catch (e) { toast(`Preview failed: ${(e as Error).message}`, 'err'); }
+  }, [project, toast]);
+
+  const discardPreview = useCallback(async () => {
+    if (!preview || !project) return;
+    try { await api(`/api/projects/${project.id}/preview/${preview.token}`, { method: 'DELETE' }); } catch { /* preview may have expired */ }
+    setPreview(null); setSelection(null); setSelectedSolidId(null); setMechanismPose(null);
+    toast('Preview discarded. The live project and its revision are unchanged.', 'info');
+  }, [preview, project, toast]);
+
+  const commitPreview = useCallback(async () => {
+    if (!preview || !project) return;
+    try {
+      const res = await api(`/api/projects/${project.id}/preview/${preview.token}/commit`, { body: {} });
+      setPreview(null); setSelection(null); setSelectedSolidId(null); setMechanismPose(null);
+      updateProjectInState(res.project, res.analysis);
+      toast(`Committed preview as revision ${res.project.revisionNumber} ("${res.label}") with ${res.changes?.length ?? 0} change(s). Undo is available from the revision stack.`, 'ok');
+      await refresh();
+    } catch (e) { toast(`Could not commit preview: ${(e as Error).message}. Nothing was committed.`, 'err'); }
+  }, [preview, project, toast, refresh]);
+
+  const reconcileTicks = useCallback(async (ticks: Record<string, any>) => {
+    if (!project) throw new Error('No project selected.');
+    const res = await api(`/api/projects/${project.id}/shopping/reconcile`, { body: { ticks } });
+    if (!res.duplicate) updateProjectInState(res.project, res.analysis);
+    return res;
+  }, [project]);
+
   const handleSendChat = async (text: string) => {
     const msg = text.trim();
     if (!msg || chatSending || !project) return;
+    if (preview) { toast('A preview is active. Commit or discard it before continuing the conversation.', 'info'); return; }
     setChatSending(true);
     try {
       const res = await api(`/api/projects/${project.id}/chat`, { body: { message: msg }, });
@@ -1496,8 +1546,51 @@ export default function App() {
 
   const openSaveAssembly = (nodeId?: string) => setModal({ type: 'save-assembly', nodeId: nodeId ?? selectedNodeId ?? undefined });
 
+  const placeFromPalette = useCallback(async (payload: PalettePayload, x?: number, z?: number) => {
+    if (!project) return;
+    if (preview) { toast('You are previewing a non-committed option. Commit or discard it before placing new items.', 'info'); return; }
+    const sp = project.space;
+    const fallbackX = sp.width / 2 + ((project.existingObjects.length % 4) - 1.5) * 10;
+    const fallbackZ = sp.depth / 2 + ((project.design.nodes.length % 3) - 1) * 12;
+    const px = Math.max(2, Math.min(sp.width - 2, x ?? fallbackX));
+    const pz = Math.max(1, Math.min(sp.depth - 2, z ?? Math.max(1, sp.depth - 30)));
+    let ops: any[]; let label: string;
+    if (payload.kind === 'object') { ops = [{ op: 'addExistingObject', preset: payload.key, x: px, z: pz }]; label = `Place palette object ${payload.key}`; }
+    else if (payload.kind === 'component') { ops = [{ op: 'addComponent', type: payload.type, placement: { x: px, z: pz } }]; label = `Place module ${payload.type}`; }
+    else { ops = [{ op: 'insertAssemblyById', libraryItemId: payload.libraryItemId, x: px, z: pz }]; label = 'Place saved assembly'; }
+    const res = await runOps(ops, label);
+    if (res) {
+      if (payload.kind === 'object') { setInspectorTab('objects'); if (res.added?.objectId) setSelectedObjectId(res.added.objectId); toast(`Placed reference object at (${px.toFixed(1)}, ${pz.toFixed(1)}) in. Edit measured dimensions in Objects; reference figures/materials are never added to purchases.`, 'ok'); }
+      else if (payload.kind === 'component') { setInspectorTab('design'); }
+      else { setInspectorTab('design'); }
+    }
+  }, [project, preview, runOps, toast]);
+
+  const onPlanDrop = async (e: React.DragEvent) => {
+    if (!project || preview) return;
+    const payloadRaw = e.dataTransfer.getData('application/x-buildworks-palette');
+    if (!payloadRaw) return;
+    e.preventDefault();
+    let payload: PalettePayload; try { payload = JSON.parse(payloadRaw); } catch { return; }
+    const holder = e.currentTarget.querySelector('.plan-svg svg') as SVGSVGElement | null;
+    if (!holder) { await placeFromPalette(payload); return; }
+    const rect = holder.getBoundingClientRect();
+    const sp = project.space; const W = 1200, left = 74, right = 34, top = 66, bottom = 64; const innerW = W - left - right; const maxH = 760;
+    const scale = Math.min(innerW / Math.max(sp.width, 1), (maxH - top - bottom) / Math.max(sp.depth, 1));
+    const sw = sp.width * scale, sh = sp.depth * scale; const H = Math.ceil(top + sh + bottom); const ox = left + (innerW - sw) / 2, oy = top;
+    const lx = ((e.clientX - rect.left) / rect.width) * W;
+    const ly = ((e.clientY - rect.top) / rect.height) * H;
+    const x = (lx - ox) / scale; const z = sp.depth - (ly - oy) / scale;
+    await placeFromPalette(payload, Math.round(x * 4) / 4, Math.round(z * 4) / 4);
+  };
+
+  const onPaletteDrop3D = useCallback((payload: string, x: number, z: number) => {
+    try { void placeFromPalette(JSON.parse(payload), Math.round(x * 4) / 4, Math.round(z * 4) / 4); } catch { toast('Could not read the dropped palette item.', 'err'); }
+  }, [placeFromPalette, toast]);
+
   const createExport = async () => {
     if (!project) return;
+    if (preview) { toast('Export uses the committed revision. Commit or discard the preview first.', 'info'); return; }
     setExporting(true);
     try {
       const res = await api(`/api/projects/${project.id}/export`, { method: 'POST', body: {} });
@@ -1507,6 +1600,7 @@ export default function App() {
 
   const applyInventory = async () => {
     if (!project) return;
+    if (preview) { toast('Commit or discard the preview before deducting inventory.', 'info'); return; }
     if (!window.confirm('Deduct the sheets, boards and hardware used by this revision from shop inventory? This cannot be undone automatically (use inventory page to restore quantities if needed).')) return;
     try {
       const res = await api(`/api/projects/${project.id}/apply-inventory`, { method: 'POST', body: {} });
@@ -1517,7 +1611,12 @@ export default function App() {
   };
 
   const selectSolid = (id: string | null) => { setSelectedSolidId(id); if (id) { setSelection({ kind: 'solid', id }); setInspectorTab('selection'); } };
-  const selectPart = (id: string) => { setSelection({ kind: 'part', id }); setSelectedSolidId(null); setInspectorTab('selection'); };
+  const selectPart = (id: string) => {
+    setSelection({ kind: 'part', id });
+    const sol = analysis?.scene.solids.find((s) => s.partIds.includes(id));
+    setSelectedSolidId(sol?.id ?? null);
+    setInspectorTab('selection');
+  };
   const selectPurchase = (key: string) => { setSelection({ kind: 'purchase', id: key }); setInspectorTab('selection'); };
   const selectBin = (id: string) => { setSelection({ kind: 'bin', id }); setInspectorTab('selection'); };
 
@@ -1541,22 +1640,25 @@ export default function App() {
   if (bootError) return <div className="boot-error"><AlertTriangle size={28} /><h2>BuildWorks could not reach its local API</h2><p>{bootError}</p><p>Start the app with <code>Start BuildWorks.cmd</code> or <code>npm start</code>, then reload.</p></div>;
   if (!state || !provider) return <div className="boot-loading"><Loader2 size={28} className="spin" /><h2>BuildWorks</h2><p>Loading workspace, inventory, catalog and library…</p></div>;
 
-  const a = freshAnalysis;
-  const hasShed = !!project?.design.nodes.some((n) => n.type === 'shed.gable');
+  const dp: Project | undefined = preview?.project ?? project;
+  const a = preview?.analysis ?? freshAnalysis;
+  const hasShed = !!dp?.design.nodes.some((n) => n.type === 'shed.gable');
   const counts = a?.counts;
+  const poseConflictNow = (() => { if (!mechanismPose || !dp || !a) return false; try { return !evaluateMotionPose(dp, a.scene, mechanismPose.motionId, mechanismPose.t, mechanismPose.otherMotionId ? { otherMotionId: mechanismPose.otherMotionId, otherT: mechanismPose.otherT } : {}).clear; } catch { return false; } })();
+  const journalCount = (state.journal ?? []).filter((e: any) => e.projectId === dp?.id).length;
   const modalNodeForSave = modal?.type === 'save-assembly' ? (project?.design.nodes.find((n) => n.id === modal.nodeId) ?? null) : null;
 
   return (
     <div className="app">
       <Sidebar state={state} activeId={activeId} view={view} onSelectProject={selectProject} onView={(v) => setView(v)} onNew={() => setModal({ type: 'new' })} activeAnalysis={a} />
       <main className="main">
-        {view === 'project' && project && (
+        {view === 'project' && dp && (
           <>
             <header className="topbar">
               <div className="top-project">
-                <CatalogAvatar icon={getCategory(project.category)?.icon ?? 'plus'} size={36} />
+                <CatalogAvatar icon={getCategory(dp.category)?.icon ?? 'plus'} size={36} />
                 <div className="top-title">
-                  <div className="title-line"><strong>{project.name}</strong><span className="tag subtle">{categoryName(project.category)}</span><span className="tag subtle">rev {project.revisionNumber}</span>{project.locked && <span className="tag lock"><Lock size={11} /> locked</span>}{project.forkedFrom && <span className="tag subtle">fork</span>}{computing && <span className="recomputing"><Loader2 size={12} className="spin" /> recomputing…</span>}</div>
+                  <div className="title-line"><strong>{dp.name}</strong><span className="tag subtle">{categoryName(dp.category)}</span><span className="tag subtle">rev {dp.revisionNumber}</span>{dp.locked && <span className="tag lock"><Lock size={11} /> locked</span>}{dp.forkedFrom && <span className="tag subtle">fork</span>}{computing && <span className="recomputing"><Loader2 size={12} className="spin" /> recomputing…</span>}</div>
                   <div className="status-pills">
                     {counts && <><span className={`status-pill ${counts.errors ? 'bad' : 'ok'}`}><AlertTriangle size={12} /> {counts.errors} error{counts.errors === 1 ? '' : 's'}</span><span className={`status-pill ${counts.warnings ? 'warn' : 'ok'}`}><TriangleAlert size={12} /> {counts.warnings} warning{counts.warnings === 1 ? '' : 's'}</span><span className="status-pill ok"><CheckCircle2 size={12} /> {counts.passes} pass</span></>}
                     <button className="link-btn primary" onClick={() => { setResultsTab('purchases'); setShowConversation(false); }}><ShoppingCart size={12} /> {a ? `${money(a.totals.grandTotal)} checkout · ${a.inventory.purchases.length} line${a.inventory.purchases.length === 1 ? '' : 's'}` : '…'}</button>
@@ -1568,37 +1670,45 @@ export default function App() {
                   <button className="icon-btn" title="Undo (revision stack)" onClick={() => void undo()}><Undo2 size={17} /></button>
                   <button className="icon-btn" title="Redo" onClick={() => void redo()}><Redo2 size={17} /></button>
                 </div>
-                <button className="btn btn-ghost btn-sm" title={project.locked ? 'Unlock project' : 'Lock project against edits'} onClick={() => runOps([{ op: 'setLocked', locked: !project.locked }], project.locked ? 'Unlock' : 'Lock')}>{project.locked ? <Lock size={14} /> : <LockOpen size={14} />} {project.locked ? 'Unlock' : 'Lock'}</button>
+                <button className="btn btn-ghost btn-sm" title={dp.locked ? 'Unlock project' : 'Lock project against edits'} onClick={() => runOps([{ op: 'setLocked', locked: !dp.locked }], dp.locked ? 'Unlock' : 'Lock')}>{dp.locked ? <Lock size={14} /> : <LockOpen size={14} />} {dp.locked ? 'Unlock' : 'Lock'}</button>
                 <button className="btn btn-ghost btn-sm" title="Fork this project" onClick={() => void forkProject()}><GitFork size={14} /> Fork</button>
-                <button className="btn btn-ghost btn-sm" title="Open print-ready drawings in a new tab" onClick={() => window.open(`/api/projects/${project.id}/print`, '_blank')}><Printer size={14} /> Print</button>
+                <button className="btn btn-ghost btn-sm" title="Open print-ready drawings in a new tab" onClick={() => window.open(`/api/projects/${dp.id}/print`, '_blank')}><Printer size={14} /> Print</button>
                 <button className="btn btn-ghost btn-sm" title="Export complete revision-stamped bundle" onClick={() => void createExport()} disabled={exporting}>{exporting ? <Loader2 size={14} className="spin" /> : <FolderOutput size={14} />} Export bundle</button>
                 <button className={`btn btn-sm ${showConversation ? 'btn-primary' : 'btn-ghost'} conv-toggle`} onClick={() => setShowConversation(!showConversation)}><MessageSquare size={15} /> Conversation <span className={`mode-dot ${provider.hasKey && provider.enabled ? 'live' : 'local'}`} /></button>
               </div>
             </header>
+            {preview && (
+              <div className="preview-banner" role="status">
+                <div className="preview-left"><span className="pill preview-pill">PREVIEW — NOT COMMITTED</span><div><strong>{preview.label}</strong><small>based on rev {preview.baseRevision} · {preview.changes.length} change(s) · live revision stays {project?.revisionNumber} until you commit</small></div></div>
+                <div className="preview-changes">{preview.changes.slice(0, 4).map((c: string, i: number) => <span key={i} className="tag subtle">{c}</span>)}</div>
+                <div className="btn-row"><button className="btn btn-primary btn-sm" onClick={() => void commitPreview()}>Commit preview as new revision</button><button className="btn btn-ghost btn-sm" onClick={() => void discardPreview()}>Discard preview</button></div>
+              </div>
+            )}
             <div className="workspace">
               <section className="inspector">
                 <div className="inspector-tabs">
-                  {([['design', 'Design', <SlidersHorizontal key="i" size={14} />], ['requirements', 'Needs', <Ruler key="i" size={14} />], ['objects', 'Objects', <Boxes key="i" size={14} />], ['library', 'Library', <LibraryIcon key="i" size={14} />], ...(selection ? [['selection', 'Board', <Eye key="i" size={14} />]] : [])] as Array<[InspectorTab, string, ReactNode]>).map(([id, label, icon]) => (
-                    <button key={id} className={inspectorTab === id ? 'on' : ''} onClick={() => setInspectorTab(id)}>{icon}{label}{id === 'objects' && project.existingObjects.length > 0 && <em>{project.existingObjects.length}</em>}</button>
+                  {([['design', 'Design', <SlidersHorizontal key="i" size={14} />], ['palette', 'Palette', <Boxes key="i" size={14} />], ['requirements', 'Needs', <Ruler key="i" size={14} />], ['objects', 'Objects', <Boxes key="i" size={14} />], ['library', 'Library', <LibraryIcon key="i" size={14} />], ...(selection ? [['selection', 'Board', <Eye key="i" size={14} />]] : [])] as Array<[InspectorTab, string, ReactNode]>).map(([id, label, icon]) => (
+                    <button key={id} className={inspectorTab === id ? 'on' : ''} onClick={() => setInspectorTab(id)}>{icon}{label}{id === 'objects' && dp.existingObjects.length > 0 && <em>{dp.existingObjects.length}</em>}</button>
                   ))}
                 </div>
                 <div className="inspector-scroll">
                   {!a ? <div className="empty-note big"><Loader2 className="spin" size={18} /> Computing geometry, clearances, stock plan and checks…</div> : (
                     <>
-                      {inspectorTab === 'design' && <DesignTab project={project} analysis={a} selectedNodeId={selectedNodeId} setSelectedNodeId={setSelectedNodeId} runOps={runOps} onOpenAdd={() => setModal({ type: 'add-component' })} onOpenSave={(id?: string) => openSaveAssembly(id)} onInsertLibrary={insertLibrary} library={state.library} />}
-                      {inspectorTab === 'requirements' && <RequirementsTab project={project} analysis={a} runOps={runOps} toast={toast} />}
-                      {inspectorTab === 'objects' && <ObjectsTab project={project} runOps={runOps} selectedObjectId={selectedObjectId} setSelectedObjectId={setSelectedObjectId} />}
+                      {inspectorTab === 'design' && <DesignTab project={dp} analysis={a} selectedNodeId={selectedNodeId} setSelectedNodeId={setSelectedNodeId} runOps={runOps} onOpenAdd={() => setModal({ type: 'add-component' })} onOpenSave={(id?: string) => openSaveAssembly(id)} onInsertLibrary={insertLibrary} library={state.library} />}
+                      {inspectorTab === 'palette' && <PalettePanel project={dp} analysis={a} state={state} onPlace={placeFromPalette} toast={toast} />}
+                      {inspectorTab === 'requirements' && <RequirementsTab project={dp} analysis={a} runOps={runOps} toast={toast} />}
+                      {inspectorTab === 'objects' && <ObjectsTab project={dp} runOps={runOps} selectedObjectId={selectedObjectId} setSelectedObjectId={setSelectedObjectId} />}
                       {inspectorTab === 'library' && (
                         <div className="inspector-body">
                           <div className="info-callout"><Info size={15} /><div>Save the selected module (or multiple selected modules) as a reusable assembly. Any project can then insert it — workbench → garage, shelving → shed, cabinet + bench → residential room.</div></div>
-                          <div className="btn-row"><button className="btn btn-primary" onClick={() => openSaveAssembly()} disabled={!project.design.nodes.length}><Save size={15} /> Save selected module as reusable assembly</button></div>
+                          <div className="btn-row"><button className="btn btn-primary" onClick={() => openSaveAssembly()} disabled={!dp.design.nodes.length}><Save size={15} /> Save selected module as reusable assembly</button></div>
                           <div className="side-label in-panel">Reusable assemblies ({state.library.length})</div>
                           {state.library.length === 0 && <div className="empty-note">No saved assemblies yet. Select a module in Design, click <b>Save to library</b>, and it appears here and on the Reusable Library page.</div>}
                           {state.library.map((l: LibraryItem) => <div key={l.id} className="lib-row"><div><strong>{l.name}</strong><small>{l.dims.width.toFixed(1)} × {l.dims.depth.toFixed(1)} × {l.dims.height.toFixed(1)} in · {l.weightLb.toFixed(0)} lb · from {l.sourceProjectName}</small></div><button className="btn btn-ghost btn-sm" onClick={() => void insertLibrary(l)}><Plus size={13} /> Insert</button></div>)}
                           <div className="hint-line">Inserted assemblies are snapshots with fresh IDs, embedded geometry, parts, steps and clearances. They contribute to the same cut list, stock plan, shopping list and checks as native components.</div>
                         </div>
                       )}
-                      {inspectorTab === 'selection' && <SelectionInspector selection={selection} project={project} analysis={a} onSelect={setSelection} setInspectorTab={setInspectorTab} setResultsTab={(t) => setResultsTab(t)} setSelectedSolid={setSelectedSolidId} projectProgress={project.progress} />}
+                      {inspectorTab === 'selection' && <SelectionInspector selection={selection} project={dp} analysis={a} onSelect={setSelection} setInspectorTab={setInspectorTab} setResultsTab={(t) => setResultsTab(t)} setSelectedSolid={setSelectedSolidId} projectProgress={dp.progress} runOps={runOps} toast={toast} />}
                     </>
                   )}
                 </div>
@@ -1606,18 +1716,18 @@ export default function App() {
               <section className="stage">
                 <div className="stage-bar">
                   <div className="seg view-seg"><button className={stageMode === '3d' ? 'on' : ''} onClick={() => setStageMode('3d')}><Boxes size={14} /> 3D view</button><button className={stageMode === 'plan' ? 'on' : ''} onClick={() => setStageMode('plan')}><MapPin size={14} /> Plan view</button></div>
-                  {a && <div className="stage-info"><span><Ruler size={13} /> Space {fmt(project.space.width)} × {fmt(project.space.depth)} × {fmt(project.space.height)}</span><span><Weight size={13} /> {formatWeight(a.totals.estimatedWeightLb)}</span><span><Layers size={13} /> {a.scene.solids.length} solids</span><button className="link-btn" onClick={() => { setResultsTab('revisions'); }}><RotateCcw size={12} /> rev {project.revisionNumber} history</button></div>}
+                  {a && <div className="stage-info"><span><Ruler size={13} /> Space {fmt(dp.space.width)} × {fmt(dp.space.depth)} × {fmt(dp.space.height)}</span><span><Weight size={13} /> {formatWeight(a.totals.estimatedWeightLb)}</span><span><Layers size={13} /> {a.scene.solids.length} solids</span><button className="link-btn" onClick={() => { setResultsTab('revisions'); }}><RotateCcw size={12} /> rev {dp.revisionNumber} history</button></div>}
                 </div>
                 <div className="viewport">
                   {!a ? <div className="vp-loading"><Loader2 size={28} className="spin" /><div>Building geometry, running clearance/load checks, packing stock and searching candidates…</div></div> : stageMode === '3d' ? (
-                    <Viewport3D project={project} analysis={a} selectedSolidId={selectedSolidId} onSelectSolid={selectSolid} showClearances={showClearances} xray={xray} isolate={isolate} clipX={clipX} clipY={clipY} setShowClearances={setShowClearances} setXray={setXray} setIsolate={setIsolate} setClipX={setClipX} setClipY={setClipY} />
+                    <Viewport3D project={dp} analysis={a} selectedSolidId={selectedSolidId} selectedPartId={selection?.kind === 'part' ? selection.id : null} pose={mechanismPose} poseConflict={poseConflictNow} explode={explode} setExplode={setExplode} onPaletteDrop={onPaletteDrop3D} onSelectSolid={selectSolid} showClearances={showClearances} xray={xray} isolate={isolate} clipX={clipX} clipY={clipY} setShowClearances={setShowClearances} setXray={setXray} setIsolate={setIsolate} setClipX={setClipX} setClipY={setClipY} />
                   ) : (
-                    <div className="plan-view" onClick={() => setStageMode('3d')} title="Click to return to 3D"><div className="plan-svg" dangerouslySetInnerHTML={{ __html: renderPlanSvg(project, a, { width: 1200 }) }} /></div>
+                    <div className="plan-view" onClick={() => setStageMode('3d')} onDragOver={(e) => { if (e.dataTransfer.types.includes('application/x-buildworks-palette')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }} onDrop={(e) => { e.stopPropagation(); void onPlanDrop(e); }} title="Drop palette cards here to place at the pointer; click to return to 3D"><div className="plan-svg" dangerouslySetInnerHTML={{ __html: renderPlanSvg(dp!, a, { width: 1200 }) }} /></div>
                   )}
                 </div>
                 <div className="results-dock">
                   <div className="results-tabs">
-                    {([['validation', 'Validation', <ShieldAlert key="i" size={14} />, a ? a.counts.errors + a.counts.warnings : 0], ['cutlist', 'Cut list', <ListChecks key="i" size={14} />, a?.inventory.totals.partsCount ?? 0], ['purchases', 'Purchases', <ShoppingCart key="i" size={14} />, a?.inventory.purchases.length ?? 0], ['stock', 'Stock plan', <Layers key="i" size={14} />, a ? a.inventory.sheetBins.length + a.inventory.linearBins.length : 0], ['assembly', 'Assembly', <ClipboardList key="i" size={14} />, a?.scene.steps.length ?? 0], ...(hasShed ? [['shed', 'Shed solver', <Warehouse key="i" size={14} />, a?.shed?.candidates.length ?? 0] as [ResultsTab, string, ReactNode, number]] : []), ['revisions', 'Revisions', <RotateCcw key="i" size={14} />, project.revisionNumber]] as Array<[ResultsTab, string, ReactNode, number]>).map(([id, label, icon, count]) => (
+                    {([['validation', 'Validation', <ShieldAlert key="i" size={14} />, a ? a.counts.errors + a.counts.warnings : 0], ['bom', 'BOM view', <Layers key="i" size={14} />, a ? a.inventory.sheetBins.length + a.inventory.linearBins.length : 0], ['cutlist', 'Cut list', <ListChecks key="i" size={14} />, a?.inventory.totals.partsCount ?? 0], ['purchases', 'Purchases', <ShoppingCart key="i" size={14} />, a?.inventory.purchases.length ?? 0], ['stock', 'Stock plan', <Layers key="i" size={14} />, a ? a.inventory.sheetBins.length + a.inventory.linearBins.length : 0], ['assembly', 'Assembly', <ClipboardList key="i" size={14} />, a?.scene.steps.length ?? 0], ['operate', 'Operate', <Play key="i" size={14} />, a ? a.scene.motions.filter((m) => m.movingSolidIds?.length > 0 && (m.poseKind === 'translate' || m.poseKind === 'rotateY')).length : 0], ...(hasShed ? [['shed', 'Shed solver', <Warehouse key="i" size={14} />, a?.shed?.candidates.length ?? 0] as [ResultsTab, string, ReactNode, number]] : []), ...(a?.connections?.length ? [['connections', 'Connections', <Wrench key="i" size={14} />, a.connections.length] as [ResultsTab, string, ReactNode, number]] : []), ...(a?.buildUp ? [['buildup', 'Build-up', <Layers key="i" size={14} />, 1] as [ResultsTab, string, ReactNode, number]] : []), ['buildlog', 'Build log', <ClipboardList key="i" size={14} />, journalCount], ['compare', 'Compare', <Sparkles key="i" size={14} />, 0], ['revisions', 'Revisions', <RotateCcw key="i" size={14} />, dp.revisionNumber]] as Array<[ResultsTab, string, ReactNode, number]>).map(([id, label, icon, count]) => (
                       <button key={id} className={resultsTab === id ? 'on' : ''} onClick={() => setResultsTab(id)}>{icon}<span>{label}</span><em className={id === 'validation' && a && a.counts.errors > 0 ? 'err' : ''}>{count}</em></button>
                     ))}
                     <span className="flex-spacer" />
@@ -1627,36 +1737,42 @@ export default function App() {
                     {!a ? <div className="empty-note">Analysis pending…</div> : (
                       <>
                         {resultsTab === 'validation' && <ValidationTab analysis={a} filter={validationFilter} setFilter={setValidationFilter} onFocusIssue={focusIssue} />}
-                        {resultsTab === 'cutlist' && <CutListTab project={project} analysis={a} onSelectPart={selectPart} />}
-                        {resultsTab === 'purchases' && <PurchasesTab project={project} analysis={a} catalog={state.catalog} runOps={runOps} onSelectPurchase={selectPurchase} onApplyInventory={applyInventory} toast={toast} />}
-                        {resultsTab === 'stock' && <StockTab project={project} analysis={a} onSelectBin={selectBin} selectedBinId={selection?.kind === 'bin' ? selection.id : null} />}
-                        {resultsTab === 'assembly' && <AssemblyTab project={project} analysis={a} runOps={runOps} onSelectPart={selectPart} />}
-                        {resultsTab === 'shed' && <ShedTab project={project} analysis={a} runOps={runOps} toast={toast} />}
-                        {resultsTab === 'revisions' && <RevisionsTab revisions={revisions} redo={redoStack} project={project} onCreateFork={(rev) => void forkProject(rev)} onRestore={(rev) => void restoreRevision(rev)} />}
+                        {resultsTab === 'bom' && <BomViewPanel project={dp} analysis={a} selectedPartIds={selection?.kind === 'part' ? [selection.id] : selection?.kind === 'solid' ? (a.scene.solids.find((s) => s.id === selection.id)?.partIds ?? []) : []} onSelectPart={selectPart} onOpenStock={() => setResultsTab('stock')} toast={toast} />}
+                        {resultsTab === 'operate' && <MechanismsPanel project={dp} analysis={a} pose={mechanismPose} setPose={setMechanismPose} toast={toast} />}
+                        {resultsTab === 'cutlist' && <CutListTab project={dp} analysis={a} onSelectPart={selectPart} />}
+                        {resultsTab === 'purchases' && <PurchasesTab project={dp} analysis={a} catalog={state.catalog} runOps={runOps} onSelectPurchase={selectPurchase} onApplyInventory={applyInventory} onReconcile={reconcileTicks} toast={toast} />}
+                        {resultsTab === 'stock' && <StockTab project={dp} analysis={a} onSelectBin={selectBin} selectedBinId={selection?.kind === 'bin' ? selection.id : null} />}
+                        {resultsTab === 'assembly' && <AssemblyTab project={dp} analysis={a} runOps={runOps} onSelectPart={selectPart} />}
+                        {resultsTab === 'shed' && <ShedTab project={dp} analysis={a} runOps={runOps} toast={toast} />}
+                        {resultsTab === 'connections' && <ConnectionsPanel project={dp} analysis={a} onPreview={startPreview} toast={toast} />}
+                        {resultsTab === 'buildup' && <BuildupPanel project={dp} analysis={a} runOps={runOps} toast={toast} />}
+                        {resultsTab === 'buildlog' && <BuildLogPanel project={dp} analysis={a} onChanged={() => { void refresh(); }} toast={toast} />}
+                        {resultsTab === 'compare' && <ComparePanel project={dp} analysis={a} onPreview={startPreview} toast={toast} />}
+                        {resultsTab === 'revisions' && <RevisionsTab revisions={revisions} redo={redoStack} project={dp} onCreateFork={(rev) => void forkProject(rev)} onRestore={(rev) => void restoreRevision(rev)} />}
                       </>
                     )}
                   </div>
                 </div>
               </section>
-              {showConversation && (
-                <ConversationPanel project={project} state={state} provider={provider} onClose={() => setShowConversation(false)} onSend={handleSendChat} onOpenSettings={() => setModal({ type: 'provider' })} sending={chatSending} input={chatInput} setInput={setChatInput} onClear={() => { api(`/api/projects/${project.id}/chat`, { method: 'DELETE' }).then(() => refresh()).catch(() => undefined); }} />
+              {showConversation && !preview && (
+                <ConversationPanel project={dp} state={state} provider={provider} onClose={() => setShowConversation(false)} onSend={handleSendChat} onOpenSettings={() => setModal({ type: 'provider' })} sending={chatSending} input={chatInput} setInput={setChatInput} onClear={() => { api(`/api/projects/${dp.id}/chat`, { method: 'DELETE' }).then(() => refresh()).catch(() => undefined); }} />
               )}
             </div>
           </>
         )}
-        {view === 'project' && !project && <div className="empty-page"><h2>No project selected</h2><p>Create a new design to get started.</p><button className="btn btn-primary" onClick={() => setModal({ type: 'new' })}><Plus size={15} /> New design</button></div>}
+        {view === 'project' && !dp && <div className="empty-page"><h2>No project selected</h2><p>Create a new design to get started.</p><button className="btn btn-primary" onClick={() => setModal({ type: 'new' })}><Plus size={15} /> New design</button></div>}
         {view === 'inventory' && <InventoryPage state={state} refresh={refresh} toast={toast} onOpenModal={setModal} />}
         {view === 'catalog' && <CatalogPage state={state} refresh={refresh} toast={toast} onOpenModal={setModal} />}
-        {view === 'library' && <LibraryPage state={state} activeProject={project} insertLibrary={insertLibrary} refresh={refresh} toast={toast} onOpenSave={() => openSaveAssembly()} />}
-        {view === 'exports' && <ExportsPage state={state} activeProject={project} onCreateExport={createExport} exporting={exporting} onOpenFolder={async (folder) => { try { await api(`/api/exports/${encodeURIComponent(folder)}/open`, { method: 'POST', body: {} }); } catch (e) { toast((e as Error).message, 'err'); } }} toast={toast} />}
+        {view === 'library' && <LibraryPage state={state} activeProject={dp} insertLibrary={insertLibrary} refresh={refresh} toast={toast} onOpenSave={() => openSaveAssembly()} />}
+        {view === 'exports' && <ExportsPage state={state} activeProject={dp} onCreateExport={createExport} exporting={exporting} onOpenFolder={async (folder) => { try { await api(`/api/exports/${encodeURIComponent(folder)}/open`, { method: 'POST', body: {} }); } catch (e) { toast((e as Error).message, 'err'); } }} toast={toast} />}
       </main>
 
       {modal?.type === 'new' && <NewDesignModal onClose={() => setModal(null)} onCreate={createProject} />}
-      {modal?.type === 'add-component' && project && (
+      {modal?.type === 'add-component' && dp && (
         <Modal title="Add a component — same engine for every category" onClose={() => setModal(null)} wide>
           <div className="add-comp-grid">
             {COMPONENTS.map((c) => (
-              <button key={c.type} className="add-comp-card" disabled={project.locked} onClick={async () => { const res = await runOps([{ op: 'addComponent', type: c.type }], `Add ${c.label}`); if (res) setModal(null); }}>
+              <button key={c.type} className="add-comp-card" disabled={dp.locked} onClick={async () => { const res = await runOps([{ op: 'addComponent', type: c.type }], `Add ${c.label}`); if (res) setModal(null); }}>
                 <CatalogAvatar icon={c.icon} size={36} /><div><strong>{c.label}</strong><small>{c.family}</small><p>{c.description}</p></div><Plus size={16} />
               </button>
             ))}
@@ -1664,8 +1780,8 @@ export default function App() {
           <div className="hint-line">Components are placed at the space centre (wall-mounted tool walls at 48 in above the floor). Use the Design tab to set X/Z/elevation and parameters. Adding a second shed is blocked; duplicate other modules freely.</div>
         </Modal>
       )}
-      {modal?.type === 'save-assembly' && project && (
-        <SaveAssemblyModal project={project} analysis={a} initialNodeId={modal.nodeId} onClose={() => setModal(null)} onSaved={async (msg) => { await refresh(); setModal(null); toast(msg, 'ok'); setInspectorTab('library'); if (view === 'project') { /* keep */ } }} />
+      {modal?.type === 'save-assembly' && dp && (
+        <SaveAssemblyModal project={dp} analysis={a} initialNodeId={modal.nodeId} onClose={() => setModal(null)} onSaved={async (msg) => { await refresh(); setModal(null); toast(msg, 'ok'); setInspectorTab('library'); if (view === 'project') { /* keep */ } }} />
       )}
       {modal?.type === 'provider' && <ProviderModal provider={provider} onClose={() => setModal(null)} refresh={refresh} toast={toast} />}
       {modal?.type === 'add-inventory' && <AddInventoryModal state={state} onClose={() => setModal(null)} onAdded={async () => { await refresh(); toast('Stock added to inventory', 'ok'); }} />}

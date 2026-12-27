@@ -73,3 +73,17 @@ Retailer pages were not fully fetched due to bot/JS access limits; product ident
 - **WoodSketch priority lead:** still not executed/downloaded due timebox; no capability is claimed. Remaining in `REMAINING-WORK.md`.
 - **Supplier panel-saw fee ($5/cut):** synthetic planning assumption for the store straight-cut workflow, clearly labeled in catalog/shopping notes and missing a product/source link (flagged as unresolved) until the user confirms their store's service terms/prices.
 - **Garage fixture values:** synthetic and labeled in project constraints/assumptions; 4.5 in casters represented as an owned inventory fixture with $0 value and 350 lb planning capacity, not a real product.
+
+
+## Round 2.2 evaluation log (2026-12-27)
+
+- **No new runtime dependencies.** Existing pinned React 19, Three.js, Express 5, JSZip, Vite, Vitest, tsx, TypeScript, lucide-react, Playwright-core (dev) remain. No downloaded model/asset was added to the repository.
+- **Sweet Home 3D models** (`sweethome3d.com/free-3d-models`): consulted via landing page/search; per-model Free Art License/CC-BY, default library GPL. Not downloaded/bundled; would need per-asset manifest/attribution/format/scale qualification. Our presets and procedural figures are original.
+- **MakeHuman**: FAQ states core assets CC0 (application code AGPL; third-party assets vary). Not downloaded/bundled. Procedural scale figures used instead; not anatomically accurate; standing poses only.
+- **morti-app / WardrobeConfigurator**: interaction-pattern leads only; no code copied, no license/derivative review done.
+- **Fox Blocks ICF**: product/CAD/BIM pages consulted via search index; indexed straight block table lists 4 in (9.25 × 48 in) and 6 in (11.25 × 48 in, 5.33 sq ft, 0.099 cu yd). No ICF engine or assets adopted; any future implementation must verify current manufacturer cut sheets and cannot mix product lines.
+- **Blum CLIP top BLUMOTION 155° / 71B7550 and TANDEM 563H**: official/brief leads and search snippets consulted; not adopted. Our Operate tab uses explicit illustrative fixed-pivot rotation / linear translation, not verified manufacturer linkage kinematics; label states this.
+- **AWC DCA 6 (2015 IRC edition)**: indexed PDF URL consulted; edition-specific lead only, not implemented and not assumed to match local adopted code.
+- **Andersen 113078**: lead recorded only; not used in any rule or detail.
+- **Lowe's CMU items**: search index shows standard 8×8×16 cored block actual 7.625×7.625×15.625 in; item 3306748 half-block page is marked no longer sold. Presets label CMU as reference-only, not takeoff/structural approval; no live offer claims.
+- **Other new files in docs/round-2/** record exact source retrieval limits, rule coverage, fixtures, export manifest and next-session instructions.

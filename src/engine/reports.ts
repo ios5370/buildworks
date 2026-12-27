@@ -3,6 +3,7 @@ import { formatFtIn, formatInchesSmart, formatMoney, formatWeight } from './unit
 import { OFFICIAL_SOURCES, SCENARIO_BOUNDS_NOTE } from './knowledge';
 import { categoryName } from './templates';
 import { renderCutMapsSvg, renderDrawingsHtml, renderPlanSvg } from './drawings';
+import { CONNECTION_SOURCES } from './connections';
 
 const esc = (s: string) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -202,7 +203,99 @@ function stepsMarkdown(project: Project, analysis: Analysis): string[] {
   return out;
 }
 
-export function buildReportMarkdown(project: Project, analysis: Analysis): string {
+
+function buildUpMarkdown(project: Project, analysis: Analysis): string[] {
+  const b = analysis.buildUp;
+  if (!b) return [];
+  const out: string[] = [];
+  out.push('## Floor / finish buildup, locks and opening clearance', '');
+  out.push(`**Plain-language answer:** ${b.plainLanguage}`, '');
+  out.push(`- **Finished floor above base datum:** ${b.baselineTotalIn.toFixed(3)} → **${b.totalIn.toFixed(3)} in** (${b.deltaIn >= 0 ? '+' : ''}${b.deltaIn.toFixed(3)} in). Compressible finish ${b.compressibleTotalIn.toFixed(3)} in; structural support ${b.structuralSupportIn.toFixed(3)} in.`);
+  out.push(`- **Lock states:** base datum = ${project.buildUp?.locks.baseDatum}; finished floor = ${project.buildUp?.locks.finishedFloor}${project.buildUp?.locks.targetFinishedIn !== undefined ? ` at ${project.buildUp.locks.targetFinishedIn.toFixed(3)} in` : ''}. Finished-floor lock evaluation: **${b.finishedElevationStatus.toUpperCase()}**${b.conflicts.length ? ` — ${b.conflicts.join(' ')}` : ''}.`);
+  out.push(`- **Opening (${b.affected.openingName}):** ${b.door.status.toUpperCase()}. Initial gap ${b.door.initialGapIn.toFixed(4)} in; gap after ${b.door.gapAfterIn.toFixed(4)} in; interference **${b.door.interferenceIn.toFixed(4)} in**${b.door.trimHeightNeededIn !== null ? `; trim/raise needed ${b.door.trimHeightNeededIn.toFixed(4)} in` : ''}.`);
+  out.push(`- **If finish stops at the opening boundary:** gap stays ${b.door.boundaryGapAfterIn.toFixed(4)} in; interference ${b.door.boundaryInterferenceIn.toFixed(4)} in. ${b.door.boundaryMessage}`);
+  out.push(`- **Exterior datum (${b.exterior.status.toUpperCase()}):** ${b.exterior.message}`);
+  out.push(`- **Trim scope:** ${b.affected.scope} Opening/threshold trim: ${b.affected.trimAtOpeningIn !== null ? `${b.affected.trimAtOpeningIn.toFixed(4)} in` : 'none'}; exterior panel height delta: ${b.affected.panelTrimIn.toFixed(4)} in; trim all the way around = **${b.affected.perimeterTrimAround ? 'YES' : 'NO'}**.`);
+  out.push(`- **Finish suitability (separate from dimensions):** ${b.door.moistureSuitability}`);
+  out.push('', '### Layer arithmetic (bottom → top)', '', '| Layer | Evidence/source | Baseline (in) | After (in) | Delta (in) | Bottom → top after (in) |', '|---|---|---:|---:|---:|---|');
+  const byId = new Map(b.baselineLayers.map((l) => [l.id, l]));
+  for (const l of b.layers) {
+    const base = byId.get(l.id);
+    out.push(`| ${l.name} | ${l.source}${l.evidence ? ` — ${l.evidence}` : ''}${l.compressible ? ' (compressible)' : ''} | ${base ? base.thicknessIn.toFixed(4) : '—'} | ${l.thicknessIn.toFixed(4)} | ${base ? (l.thicknessIn - base.thicknessIn).toFixed(4) : '—'} | ${l.bottomIn.toFixed(4)} → ${l.topIn.toFixed(4)} |`);
+  }
+  out.push(`| **Total** |  | **${b.baselineTotalIn.toFixed(4)}** | **${b.totalIn.toFixed(4)}** | **${b.deltaIn.toFixed(4)}** |  |`, '');
+  if (b.fixes.length) {
+    out.push('### Practical ways forward (preview before committing)', '');
+    for (const f of b.fixes) out.push(`- **${f.label}**${f.feasible ? '' : ' — not feasible as modeled'}: ${f.description}${f.requires ? ` Requires: ${f.requires}.` : ''}${f.costImpact ? ` Cost: ${f.costImpact}.` : ''}`);
+    out.push('');
+  }
+  out.push('_Exact section drawing with before/after reference lines is included in the drawing set / print HTML._', '');
+  return out;
+}
+
+function connectionsMarkdown(project: Project, analysis: Analysis): string[] {
+  const evals = analysis.connections ?? [];
+  if (!evals.length) return [];
+  const out: string[] = [];
+  out.push('## Connection library — what goes where, how many, with which tool, before what, and why', '');
+  out.push('Every check below is scoped. A missing/unresolved rule is never a pass; one unresolved connector stays visible even if all other checks pass. Tabulated capacities are allowable (ASD) values unless stated and never equal project approval.', '');
+  for (const ev of evals) {
+    out.push(`### ${ev.name} — **${ev.status.toUpperCase()}**`, '');
+    out.push(`- **Product / schedule:** ${ev.productModel ?? 'no verified product'} — ${ev.scheduleLabel ?? 'no applicable schedule'}${ev.scheduleId ? ` (\`${ev.scheduleId}\`)` : ''}.`);
+    out.push(`- **Members:** ${ev.carriedFormatted ?? '-'} carried; ${ev.supportFormatted ?? '-'} support.`);
+    out.push(`- **Demand basis:** ${ev.demandBasis ?? 'not established'}.`);
+    if (ev.demandLb !== undefined) out.push(`- **Demand / capacity / utilization (governing checked case):** ${ev.demandLb.toFixed(1)} lb vs ${ev.capacityLb !== undefined ? `${ev.capacityLb.toFixed(1)} lb` : 'not established'}${ev.utilizationPct !== undefined ? ` — ${ev.utilizationPct.toFixed(1)}%` : ''}.`);
+    out.push('', '#### Checks', '', '| Status | Check | Evidence / calculation |', '|---|---|---|');
+    for (const c of ev.checks) out.push(`| **${c.status.toUpperCase()}** | ${c.title} | ${c.detail.replace(/\|/g, '/')} |`);
+    out.push('');
+    out.push('#### Connection card', '');
+    out.push(`- **What goes where:** ${ev.card.whatGoesWhere}`);
+    out.push(`- **How many:** ${ev.card.howMany}`);
+    out.push(`- **Tool:** ${ev.card.tool}`);
+    out.push(`- **Before what / installation sequence & inspection:** ${ev.card.sequence}`);
+    out.push(`- **Why / load basis:** ${ev.card.why}`);
+    out.push(`- **Limits / substitutions:** ${ev.card.limits}`);
+    if (ev.takeoff.length) {
+      out.push('', '#### Fastener and hanger takeoff (per connection → total)', '', '| Group | Exact model | Spec | Per connection | Connections | Total |', '|---|---|---|---:|---:|---:|');
+      for (const t of ev.takeoff) out.push(`| ${t.group} | ${t.model} | ${t.spec} | ${t.qtyPerConnection} | ${t.connectionCount} | ${t.totalQty} ${t.unit}${t.totalQty === 1 ? '' : 's'} |`);
+    }
+    if (ev.packages.length) {
+      out.push('', '**Retail package rounding / observed-or-unknown pricing:**', '');
+      for (const p of ev.packages) out.push(`- ${p.packs} × ${p.label} [${p.catalogKey}] — need ${p.unitsNeeded} units; pack qty ${p.packQty}; unit price ${p.unitPrice === null ? 'UNKNOWN' : `$${p.unitPrice.toFixed(2)}`} (${p.priceConfidence}); extended ${p.extended === null ? 'UNKNOWN — excluded from known totals, never treated as free' : `$${p.extended.toFixed(2)}`}.`);
+    }
+    out.push('', '**Tools / bits needed:** ' + ev.tools.join('; '), '');
+    out.push('#### Sources consulted for this connection', '');
+    for (const sid of ev.sources) {
+      const src = CONNECTION_SOURCES.find((x) => x.id === sid);
+      if (src) out.push(`- **${src.title}** — ${src.issuer}. Retrieved ${src.retrieved}${src.edition ? `; ${src.edition}` : ''}${src.location ? `; ${src.location}` : ''}. <${src.url}>  \n  Used for: ${src.usedFor}  \n  Limits: ${src.limits}`);
+    }
+    out.push('');
+  }
+  out.push('### Source/conflict register for the connection library', '');
+  for (const src of CONNECTION_SOURCES) out.push(`- \`${src.id}\` — ${src.title}. ${src.issuer}. ${src.retrieved}. <${src.url}>`);
+  out.push('', '**Resolved conflicts / conservative choices:** nail schedule uses the downloaded face-mount PDF (roof 1,060 lb DF/SP) rather than a 1,070 lb web snippet; #9 SD screw schedule uses ESR-3096 floor 990 / snow 1,140 / roof 1,240 / uplift 1,180 lb rather than higher live-web values (1,105 / 1,270 / 1,380). Higher #10 SD10212 values are excluded. Retail prices are observed listing snapshots, not checkout quotes; local store stock was not retrieved. No manufacturer acceptance is inferred from a similar part, length, penny size or generic "structural" label.', '');
+  return out;
+}
+
+function sourcingLedgerMarkdown(analysis: Analysis): string[] {
+  const out: string[] = ['### Material sourcing ledger (every cut part and hardware line resolves to stock, owned, or purchase)', ''];
+  out.push('| Part / module | Description | Qty | Stock | Purchase | Purchase item / stock regions |', '|---|---|---:|---:|---:|---|');
+  for (const r of analysis.inventory.cutList) {
+    out.push(`| ${r.componentName} | ${r.description} | ${r.qty} | ${r.fromStock} | ${r.fromPurchase} | ${r.purchaseKey}; ${r.bins.slice(0, 2).join(', ')}${r.bins.length > 2 ? ` (+${r.bins.length - 2})` : ''} |`);
+  }
+  out.push('');
+  out.push('| Hardware / item requirement | Needed | From stock | Owned qty applied | Still to buy | Unit | Supplies |', '|---|---:|---:|---:|---:|---|---|');
+  for (const it of analysis.inventory.itemRequirements) out.push(`| ${it.name} | ${it.qtyNeeded} | ${it.stockUsed} | ${it.ownedApplied ?? 0} | ${it.buyQty} | ${it.unit} | ${it.suppliedParts.map((x) => x.slice(0, 80)).join('; ')} |`);
+  out.push('', '_Stock-covered parts that need no purchase (for example floor deck panels cut from shop plywood) are listed above and in the cut list. A single purchase line for 1 board/package can cover multiple units after shop stock is consumed (for example 3 skids = 2 from stock + 1 bought); read the Stock and Purchase columns together before assuming an omission._', '');
+  return out;
+}
+
+function physicalMarkdown(summary?: string[]): string[] {
+  if (!summary?.length) return [];
+  return ['## Physical journal / as-built record (independent of design undo)', '', ...summary, ''];
+}
+
+export function buildReportMarkdown(project: Project, analysis: Analysis, opts: { physicalSummary?: string[] } = {}): string {
   const out: string[] = [];
   out.push(`# BuildWorks report — ${project.name}`, '');
   out.push(`**Revision ${project.revisionNumber} · ${categoryName(project.category)} · generated ${new Date(analysis.generatedAt).toLocaleString()} · DRAFT — NOT FOR CONSTRUCTION**`, '');
@@ -236,10 +329,12 @@ export function buildReportMarkdown(project: Project, analysis: Analysis): strin
   }
   out.push('');
   out.push(...shedSearchMarkdown(project, analysis));
+  out.push(...buildUpMarkdown(project, analysis));
 
   out.push('## Validation findings', '');
   out.push(`Counts: **${analysis.counts.errors} errors**, **${analysis.counts.warnings} warnings**, ${analysis.counts.passes} passing, ${analysis.counts.infos} informational.`, '');
   out.push(...issuesMarkdown(analysis.issues));
+  out.push(...connectionsMarkdown(project, analysis));
 
   out.push('## Cutting exceptions and tool capability', '');
   const ce = analysis.cutExceptions;
@@ -264,8 +359,10 @@ export function buildReportMarkdown(project: Project, analysis: Analysis): strin
     out.push(`- **${b.label}** [${b.source}] — ${b.width.toFixed(3)} × ${b.length.toFixed(3)} in; used ${b.usedArea.toFixed(2)} of ${b.totalArea.toFixed(2)} ${b.kind === 'sheet' ? 'sq in' : 'in'} (${b.yieldPct.toFixed(1)}%)${b.leftoverLength !== undefined ? `; leftover length ${b.leftoverLength.toFixed(3)} in` : ''}; cut order: ${b.kind === 'sheet' ? b.placements.map((p, i) => `#${i + 1} ${p.label} [${p.w.toFixed(3)}×${p.h.toFixed(3)}]`).join('; ') : b.cuts.map((c, i) => `#${i + 1} ${c.label} ${c.length.toFixed(3)} in`).join('; ')}`);
   }
   out.push('');
+  out.push(...sourcingLedgerMarkdown(analysis));
   out.push(...purchasingMarkdown(project, analysis));
   out.push(...stepsMarkdown(project, analysis));
+  out.push(...physicalMarkdown(opts.physicalSummary));
 
   out.push('## Regulatory and source notes', '');
   out.push('These sources were consulted for context and are not a legal opinion, permit determination, or quotation from the adopted code:', '');
@@ -326,11 +423,23 @@ export function cutListCsv(analysis: Analysis): string {
 }
 
 export function shoppingCsv(project: Project, analysis: Analysis): string {
-  const header = ['department', 'item_key', 'requested_key', 'name', 'supplier', 'product_number', 'source_url', 'price_each', 'price_confidence', 'qty_needed', 'stock_used', 'shortfall', 'pack_qty', 'packs_to_buy', 'units_bought', 'extended', 'availability', 'availability_checked', 'owned', 'packed', 'unavailable', 'substituted', 'modules', 'supplies_parts', 'notes'];
-  const rows = analysis.inventory.purchases.map((p) => {
+  const header = ['department', 'item_key', 'requested_key', 'name', 'supplier', 'product_number', 'source_url', 'price_each', 'price_confidence', 'qty_needed', 'stock_used', 'own_shortfall_after_stock_owned', 'shortfall', 'pack_qty', 'packs_to_buy', 'units_bought', 'extended', 'availability', 'availability_checked', 'owned', 'packed', 'unavailable', 'substituted', 'modules', 'supplies_parts', 'notes', 'sourcing'];
+  const rows: unknown[][] = analysis.inventory.purchases.map((p) => {
     const prog = project.progress.shopping[p.requestedKey] ?? {};
-    return [p.department, p.catalogKey, p.requestedKey, p.name, p.supplier, p.productNumber ?? '', p.sourceUrl ?? '', p.unitPrice ?? '', p.priceConfidence, p.qtyNeeded, p.stockUsed, p.shortfall, p.packQty, p.packsToBuy, p.unitsBought, p.extended ?? '', p.availability, p.availabilityCheckedAt ?? '', !!prog.owned, !!prog.packed, !!prog.unavailable, !!prog.substituted || !!p.substitution, p.moduleNames.join('; '), p.suppliedParts.map((s) => `${s.label} x${s.qty}`).join('; '), (p.notes ?? []).join(' ')];
+    return [p.department, p.catalogKey, p.requestedKey, p.name, p.supplier, p.productNumber ?? '', p.sourceUrl ?? '', p.unitPrice ?? '', p.priceConfidence, p.qtyNeeded, p.stockUsed, p.ownedApplied ?? 0, p.shortfall, p.packQty, p.packsToBuy, p.unitsBought, p.extended ?? '', p.availability, p.availabilityCheckedAt ?? '', !!prog.owned, !!prog.packed, !!prog.unavailable, !!prog.substituted || !!p.substitution, p.moduleNames.join('; '), p.suppliedParts.map((s) => `${s.label} x${s.qty}`).join('; '), (p.notes ?? []).join(' '), p.substitution ? 'purchase (substituted)' : p.stockUsed > 0 ? 'purchase + shop stock' : 'purchase'];
   });
+  // Stock-covered cut parts (for example floor deck panels cut from shop plywood) and fully stock/owned-covered
+  // hardware are listed explicitly with zero packs and zero extended cost, so the exported shopping CSV reconciles
+  // to what is actually in the BOM instead of looking as if those items were forgotten.
+  for (const r of analysis.inventory.cutList) {
+    if (r.fromPurchase !== 0 || r.fromStock <= 0) continue;
+    rows.push(['Stock-covered material', r.purchaseKey, r.purchaseKey, `${r.description} (${r.componentName})`, 'Shop inventory', '', '', '', 'n/a', r.fromStock, r.fromStock, 0, 0, 1, 0, 0, 0, 'n/a', '', false, false, false, false, r.componentName, `${r.description} x${r.fromStock}`, `No purchase needed: ${r.fromStock} covered from shop stock region(s): ${r.bins.join(', ')}. ${r.note ?? ''}`.trim(), 'stock-covered part (no buy)']);
+  }
+  for (const it of analysis.inventory.itemRequirements) {
+    if (it.buyQty > 1e-6) continue;
+    if (it.stockUsed <= 0 && (it.ownedApplied ?? 0) <= 0) continue;
+    rows.push(['Stock/owned-covered hardware', it.itemKey, it.itemKey, it.name, 'Shop inventory / owned', '', '', '', 'n/a', it.qtyNeeded, it.stockUsed, it.ownedApplied ?? 0, 0, 1, 0, 0, 0, 'n/a', '', false, false, false, false, it.moduleNames.join('; '), it.suppliedParts.join('; '), `No purchase needed: ${it.stockUsed} from shop stock${(it.ownedApplied ?? 0) > 0 ? ` and ${it.ownedApplied} from explicitly owned quantity` : ''}.`, 'stock/owned-covered hardware (no buy)']);
+  }
   return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
 }
 
@@ -359,6 +468,8 @@ export function buildProjectJson(project: Project, analysis: Analysis): string {
         cutExceptions: analysis.cutExceptions,
         toolReport: { ...analysis.toolReport, required: analysis.toolReport.required.filter((r) => !r.owned) },
         shed: analysis.shed ? { ...analysis.shed, candidates: analysis.shed.candidates.slice(0, 12), rejected: analysis.shed.rejected.slice(0, 20) } : undefined,
+        buildUp: analysis.buildUp,
+        connections: analysis.connections,
         issues: analysis.issues,
       },
     },

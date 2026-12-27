@@ -16,6 +16,10 @@ import { buildPortableChecklistHtml, shoppingFingerprint } from '../engine/porta
 import { Store } from './store';
 import { handleChatMessage } from './chat';
 import { providerStatus, testProviderConnection } from './provider';
+import { computePreview, generateAlternatives } from '../engine/alternatives';
+import { buildPhysicalLedger, planShortCutRecovery, acceptRecoveryOption, physicalSummary, PhysicalJournalError, appendPhysicalEvents, type PhysicalEventInput } from '../engine/physical';
+import { answerProjectQuestion } from '../engine/qa';
+import crypto from 'node:crypto';
 
 const APP_VERSION = '1.0.0';
 
@@ -51,6 +55,11 @@ export function createApp(store: Store) {
     }
     next();
   });
+
+  // Non-committing previews live only in this server process; commit is revision-checked and explicit.
+  const previews = new Map<string, { token: string; projectId: string; baseRevision: number; label: string; project: Project; analysis: Analysis; changes: string[]; diff: ReturnType<typeof diffStates>; createdAt: string }>();
+  const previewCtx = () => ({ library: store.state.library, catalog: catalog(), inventory: inventory() });
+  const ledgerFor = (p: Project, a: Analysis) => buildPhysicalLedger(p, a, store.state.inventory, store.journalFor(p.id));
 
   const inventory = () => store.state.inventory;
   const catalog = () => store.state.catalog;
@@ -153,6 +162,194 @@ export function createApp(store: Store) {
       const finalAnalysis = analyze(committed.project);
       const diff = diffStates({ project: p, analysis: prevAnalysis }, { project: committed.project, analysis: finalAnalysis });
       res.json({ project: committed.project, revision: committed.revision, analysis: finalAnalysis, changes: applied.changes, added: applied.added, diff });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  // ---------------------------------------------------------------- Round 2: preview, alternatives, Q&A
+  app.post('/api/projects/:id/preview', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const ops = req.body?.operations as Operation[];
+      if (!Array.isArray(ops)) throw new Error('operations must be an array.');
+      const baseRev = req.body?.baseRevision !== undefined ? Number(req.body.baseRevision) : p.revisionNumber;
+      if (baseRev !== p.revisionNumber) throw new Error(`Preview base revision ${baseRev} is stale; project is at revision ${p.revisionNumber}. Reload the preview from current state.`);
+      const prev = analyze(p);
+      const preview = computePreview(p, prev, ops, previewCtx());
+      const token = `pv_${crypto.randomUUID().slice(0, 10)}`;
+      const label = String(req.body?.label || 'What-if preview');
+      const rec = { token, projectId: p.id, baseRevision: p.revisionNumber, label, project: preview.project, analysis: preview.analysis, changes: preview.changes, diff: preview.diff, createdAt: new Date().toISOString() };
+      previews.set(token, rec);
+      res.status(201).json({ token, projectId: p.id, baseRevision: p.revisionNumber, label, createdAt: rec.createdAt, changes: preview.changes, diff: preview.diff, project: preview.project, analysis: preview.analysis, committed: false });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.get('/api/projects/:id/preview/:token', (req, res, next) => {
+    try {
+      const rec = previews.get(String(req.params.token));
+      if (!rec || rec.projectId !== req.params.id) throw new Error('Preview not found or expired.');
+      res.json({ ...rec, committed: false });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.post('/api/projects/:id/preview/:token/commit', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const rec = previews.get(String(req.params.token));
+      if (!rec || rec.projectId !== p.id) throw new Error('Preview not found or expired. Create it again before committing.');
+      if (p.revisionNumber !== rec.baseRevision) throw new Error(`Preview conflict: it was based on revision ${rec.baseRevision}, but the project is now at revision ${p.revisionNumber}. Nothing was committed; discard and preview again.`);
+      const prev = analyze(p);
+      const committed = store.commitProject({ ...rec.project, lastChangeSummary: rec.changes }, { expectedBaseRevision: rec.baseRevision, label: rec.label, summary: rec.changes, analysis: rec.analysis });
+      const analysis = analyze(committed.project);
+      const diff = diffStates({ project: p, analysis: prev }, { project: committed.project, analysis });
+      previews.delete(rec.token);
+      res.json({ project: committed.project, revision: committed.revision, analysis, changes: rec.changes, diff, committed: true, token: rec.token });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.delete('/api/projects/:id/preview/:token', (req, res, next) => {
+    try {
+      const rec = previews.get(String(req.params.token));
+      if (rec && rec.projectId === req.params.id) previews.delete(rec.token);
+      res.json({ ok: true, cancelled: !!rec });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.get('/api/projects/:id/alternatives', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const a = analyze(p);
+      const alts = generateAlternatives(p, a, store.state.inventory, catalog()).map(({ preview, analysis, diff, ...rest }) => rest);
+      res.json({ revisionNumber: p.revisionNumber, alternatives: alts, note: 'Alternatives are non-committing previews unless committed explicitly. Known checkout deltas exclude unknown-price lines; unknown prices never win as free.' });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.post('/api/projects/:id/ask', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const a = analyze(p);
+      const question = String(req.body?.question ?? '');
+      const ctx = { selectedPartId: req.body?.selectedPartId, selectedSolidId: req.body?.selectedSolidId, purchaseKey: req.body?.purchaseKey };
+      const answer = answerProjectQuestion(p, a, question, ctx);
+      res.json({ ...answer, revisionNumber: p.revisionNumber });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  // ---------------------------------------------------------------- Round 2: physical journal & recovery
+  app.get('/api/projects/:id/physical', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const a = analyze(p);
+      const ledger = ledgerFor(p, a);
+      res.json({ projectId: p.id, revisionNumber: p.revisionNumber, journal: store.journalFor(p.id), ledger, summary: physicalSummary(ledger, p.id) });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.post('/api/projects/:id/journal', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const raw = req.body?.events ?? (req.body?.event ? [req.body.event] : undefined);
+      if (!Array.isArray(raw) || raw.length === 0) throw new Error('Provide one or more physical events.');
+      const inputs = raw.map((e: PhysicalEventInput) => ({ ...e, projectId: p.id }));
+      const result = store.appendJournal(p.id, inputs);
+      const a = analyze(p);
+      const ledger = ledgerFor(p, a);
+      res.status(201).json({ appended: result.appended, duplicates: result.duplicates, journal: store.journalFor(p.id), ledger, summary: physicalSummary(ledger, p.id), message: `${result.appended.length} physical event(s) recorded${result.duplicates.length ? `; ${result.duplicates.length} duplicate import(s) ignored` : ''}. Design revisions were not changed.` });
+    } catch (e) {
+      if (e instanceof PhysicalJournalError) res.status(400).json({ error: e.message });
+      else next(e);
+    }
+  });
+
+  app.get('/api/projects/:id/journal/recovery/:shortEventId', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const a = analyze(p);
+      const plan = planShortCutRecovery(p, a, store.journalFor(p.id), String(req.params.shortEventId), store.state.inventory, catalog());
+      res.json({ plan, revisionNumber: p.revisionNumber });
+    } catch (e) {
+      if (e instanceof PhysicalJournalError) res.status(400).json({ error: e.message });
+      else next(e);
+    }
+  });
+
+  app.post('/api/projects/:id/journal/recovery/:shortEventId', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const a = analyze(p);
+      const ledger = ledgerFor(p, a);
+      const allEvents = [...(store.state.journal ?? [])];
+      const plan = planShortCutRecovery(p, a, store.journalFor(p.id), String(req.params.shortEventId), store.state.inventory, catalog());
+      if (plan.alreadyRecovered) throw new PhysicalJournalError('This short cut already has a recorded recovery.');
+      const optionId = req.body?.optionId ? String(req.body.optionId) : plan.recommendedOptionId;
+      if (!optionId) throw new PhysicalJournalError('No feasible recovery option is available.');
+      const opt = plan.options.find((o) => o.id === optionId);
+      if (!opt) throw new PhysicalJournalError('Recovery option not found.');
+      if (!opt.feasible) throw new PhysicalJournalError('That recovery option is not feasible.');
+      const evInput: PhysicalEventInput = {
+        projectId: p.id,
+        kind: 'recover',
+        partId: plan.partId,
+        unitId: plan.unitId,
+        assetId: opt.assetId,
+        inventoryId: opt.inventoryId,
+        qty: 1,
+        note: req.body?.note ? String(req.body.note) : `Recovery selected: ${opt.label}`,
+        sourceId: req.body?.sourceId ? String(req.body.sourceId) : undefined,
+        payload: { shortEventId: plan.shortEventId, optionKind: opt.kind, optionId: opt.id, assetId: opt.assetId, inventoryId: opt.inventoryId, catalogKey: opt.catalogKey, extraPurchase: opt.kind === 'additional-purchase', extraPurchaseCost: opt.cost, extraPurchaseUnknownPrice: opt.unknownPrice, shortRequirement: plan.required },
+      };
+      const result = store.appendJournal(p.id, [evInput]);
+      const newAnalysis = analyze(p);
+      const newLedger = ledgerFor(p, newAnalysis);
+      res.status(201).json({ appended: result.appended, duplicates: result.duplicates, journal: store.journalFor(p.id), ledger: newLedger, summary: physicalSummary(newLedger, p.id), plan, message: `Recovery recorded: ${opt.label}. ${opt.kind === 'additional-purchase' ? 'This is an extra purchase plan — buy and record the part when acquired.' : 'The selected physical stock/offcut is now consumed and cannot be used twice.'}` });
+    } catch (e) {
+      if (e instanceof PhysicalJournalError) res.status(400).json({ error: e.message });
+      else next(e);
+    }
+  });
+
+  // Idempotent offline shopping-tick reconciliation (by fingerprint/source id, not a new revision if already applied).
+  app.post('/api/projects/:id/shopping/reconcile', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const ticks = req.body?.ticks;
+      if (!ticks || typeof ticks !== 'object') throw new Error('Ticks object is required.');
+      const fingerprint = String(req.body?.sourceId ?? req.body?.fingerprint ?? crypto.createHash('sha256').update(JSON.stringify(ticks)).digest('hex').slice(0, 16));
+      if ((p.progress.appliedTickImports ?? []).includes(fingerprint)) {
+        res.json({ project: p, analysis: analyze(p), duplicate: true, applied: 0, message: `Tick import ${fingerprint} was already reconciled; nothing changed and no new revision was created.`, fingerprint });
+        return;
+      }
+      const prev = analyze(p);
+      const ops: Operation[] = [{ op: 'reconcileShoppingTicks', ticks: ticks as Record<string, any>, fingerprint }];
+      const applied = applyOperations(p, ops, { library: store.state.library, catalog: catalog(), inventory: inventory() });
+      const nextAnalysis = analyze(applied.project);
+      const committed = store.commitProject({ ...applied.project, lastChangeSummary: applied.changes }, { expectedBaseRevision: p.revisionNumber, label: 'Reconcile offline shopping ticks', summary: applied.changes, analysis: nextAnalysis });
+      const analysis = analyze(committed.project);
+      res.json({ project: committed.project, revision: committed.revision, analysis, diff: diffStates({ project: p, analysis: prev }, { project: committed.project, analysis }), duplicate: false, applied: Object.keys(ticks).length, message: `Reconciled ${Object.keys(ticks).length} tick(s) as revision ${committed.revision.revisionNumber}; idempotency fingerprint ${fingerprint}. Design, quantities and inventory unchanged.`, fingerprint });
     } catch (e) {
       next(e);
     }
@@ -392,7 +589,8 @@ export function createApp(store: Store) {
       const r = revAnalysis(req, res);
       if (!r) return;
       res.type('text/markdown; charset=utf-8').setHeader('Content-Disposition', `inline; filename="${safeName(r.p.name)}-r${r.p.revisionNumber}-report.md"`);
-      res.send(buildReportMarkdown(r.p, r.a));
+      const ld = ledgerFor(r.p, r.a);
+      res.send(buildReportMarkdown(r.p, r.a, { physicalSummary: physicalSummary(ld, r.p.id) }));
     } catch (e) {
       next(e);
     }
@@ -535,7 +733,8 @@ export function createApp(store: Store) {
     try {
       const r = revAnalysis(req, res);
       if (!r) return;
-      const bundle = await createExportBundle(r.p, r.a, store.exportsDir);
+      const ld = ledgerFor(r.p, r.a);
+      const bundle = await createExportBundle(r.p, r.a, store.exportsDir, { physical: { journal: store.journalFor(r.p.id), ledger: ld, summary: physicalSummary(ld, r.p.id) } });
       res.json(bundle);
     } catch (e) {
       next(e);

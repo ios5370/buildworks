@@ -5,6 +5,7 @@ import type { Analysis, Project } from '../engine/types';
 import { buildObj, buildPrintHtml, buildProjectJson, buildReportMarkdown, cutListCsv, cutMapCsv, shoppingChecklistMarkdown, shoppingCsv } from '../engine/reports';
 import { renderCutMapsSvg, renderDrawingsHtml, renderPlanSvg } from '../engine/drawings';
 import { buildPortableChecklistHtml, shoppingFingerprint } from '../engine/portableChecklist';
+import type { PhysicalEvent, PhysicalLedger } from '../engine/physical';
 
 export interface ExportBundleResult {
   folder: string;
@@ -26,7 +27,8 @@ export function exportStamp(d = new Date()): string {
 }
 
 /** Write a complete revision-stamped export folder and ZIP using one consistent analysis. */
-export async function createExportBundle(project: Project, analysis: Analysis, exportsDir: string, opts: { folderName?: string } = {}): Promise<ExportBundleResult> {
+export async function createExportBundle(project: Project, analysis: Analysis, exportsDir: string, opts: { folderName?: string; physical?: { journal: PhysicalEvent[]; ledger: PhysicalLedger; summary: string[] } } = {}): Promise<ExportBundleResult> {
+  const physical = opts.physical;
   fs.mkdirSync(exportsDir, { recursive: true });
   const folder = opts.folderName ?? `${safeExportName(project.name)}-r${project.revisionNumber}-${exportStamp()}`;
   const dir = path.join(exportsDir, folder);
@@ -34,7 +36,7 @@ export async function createExportBundle(project: Project, analysis: Analysis, e
   const files: Record<string, string> = {
     'project.json': buildProjectJson(project, analysis),
     'analysis.json': JSON.stringify(analysis, null, 2),
-    'report.md': buildReportMarkdown(project, analysis),
+    'report.md': buildReportMarkdown(project, analysis, { physicalSummary: physical?.summary }),
     'shopping-checklist.md': shoppingChecklistMarkdown(project, analysis),
     'shopping-checklist.html': buildPortableChecklistHtml(project, analysis, { frozen: true, frozenAt: new Date().toISOString(), fingerprint: shoppingFingerprint(project, analysis) }),
     'cutlist.csv': '\uFEFF' + cutListCsv(analysis),
@@ -45,6 +47,7 @@ export async function createExportBundle(project: Project, analysis: Analysis, e
     'cut-maps.svg': renderCutMapsSvg(project, analysis),
     'plan.svg': renderPlanSvg(project, analysis, { width: 1200 }),
     'print.html': buildPrintHtml(project, analysis),
+    'physical-journal.json': JSON.stringify({ format: 'buildworks-physical-journal', exportedAt: new Date().toISOString(), projectId: project.id, revisionNumber: project.revisionNumber, journal: physical?.journal ?? [], ledger: physical?.ledger ?? null }, null, 2),
     'README.txt': [
       `BuildWorks export — ${project.name} — revision ${project.revisionNumber}`,
       `Generated: ${new Date().toISOString()}`,
@@ -63,6 +66,7 @@ export async function createExportBundle(project: Project, analysis: Analysis, e
       '  print.html              drawing set with Print / Save PDF button',
       '  cut-maps.svg / plan.svg vector assets',
       '  model.obj               lightweight 3D geometry (box approximation, inches, Y-up)',
+      '  physical-journal.json   append-only physical events, short-cut/offcut/installed record and ledger (independent of design undo)',
       '',
       'Caveats: prices are sample estimates unless the catalog marks them verified; live store stock is not queried.',
       'The key-free local parser is not an AI model. See report.md for limitations, sources and unresolved review items.',

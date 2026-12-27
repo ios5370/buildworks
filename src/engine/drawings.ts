@@ -1,5 +1,6 @@
 import type { Analysis, Project, Solid } from './types';
 import { formatFtIn, formatInchesSmart, sqft } from './units';
+import { sectionAtX, sectionAtY, sectionPathData, type SectionPolygon } from './sections';
 
 const esc = (s: string) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -259,11 +260,156 @@ export function renderCutMapsSvg(project: Project, analysis: Analysis): string {
   return out.join('\n');
 }
 
+
+export function renderFloorBuildupSvg(project: Project, analysis: Analysis): string {
+  const b = analysis.buildUp;
+  if (!b) return '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="160"><text x="20" y="40" font-family="Segoe UI,Arial" font-size="14">No floor/finish buildup is defined for this project.</text></svg>';
+  const W = 860, H = 440;
+  const cols = [
+    { title: `BEFORE — baseline ${b.baselineTotalIn.toFixed(3)} in`, layers: b.baselineLayers, x0: 80, x1: 330 },
+    { title: `AFTER — current ${b.totalIn.toFixed(3)} in (${b.deltaIn >= 0 ? '+' : ''}${b.deltaIn.toFixed(3)} in)`, layers: b.layers, x0: 520, x1: 770 },
+  ];
+  const scale = 230 / Math.max(b.totalIn, b.baselineTotalIn, b.baselineTotalIn + 1, 1);
+  const baseY = 360;
+  const colors = ['#b98b58', '#d6ad72', '#e5c995', '#7c93ad', '#a97950', '#9aa7b2'];
+  const out: string[] = [];
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Segoe UI,Arial,sans-serif">`);
+  out.push(`<rect width="${W}" height="${H}" fill="#fff"/><text x="24" y="26" font-size="15" font-weight="700" fill="#18222f">Floor / finish buildup section — synthetic dimensional exercise, not a construction detail</text>`);
+  out.push(`<text x="24" y="45" font-size="11" fill="#526070">Base framing datum (0.000 in) fixed. Door bottom/gap and exterior reference are shown separately; finishes are illustrative layers.</text>`);
+  for (const col of cols) {
+    const cx = (col.x0 + col.x1) / 2;
+    out.push(`<text x="${cx}" y="68" text-anchor="middle" font-size="12.5" font-weight="700" fill="#18222f">${esc(col.title)}</text>`);
+    let y = baseY;
+    col.layers.forEach((l, i) => {
+      const h = l.thicknessIn * scale;
+      y -= h;
+      const fill = l.compressible ? '#8fa8c0' : colors[i % colors.length];
+      out.push(`<rect x="${col.x0}" y="${y.toFixed(2)}" width="${col.x1 - col.x0}" height="${h.toFixed(2)}" fill="${fill}" stroke="#4b5563" stroke-width="0.9" ${l.compressible ? 'stroke-dasharray="4 2"' : ''}/>`);
+      if (h > 11) out.push(`<text x="${col.x0 + 8}" y="${(y + h / 2 + 3.5).toFixed(2)}" font-size="9.6" fill="#1f2933">${esc(l.name)} — ${l.thicknessIn.toFixed(4)} in (${l.source})</text>`);
+    });
+    out.push(`<line x1="${col.x0 - 20}" y1="${baseY}" x2="${col.x1 + 20}" y2="${baseY}" stroke="#111827" stroke-width="2"/><text x="${col.x0 - 18}" y="${baseY + 16}" font-size="9.5" fill="#111827">base framing datum 0.000</text>`);
+    let yy = baseY;
+    for (const l of col.layers) {
+      const h = l.thicknessIn * scale; yy -= h;
+      out.push(`<line x1="${col.x1 + 8}" y1="${yy + h}" x2="${col.x1 + 28}" y2="${yy + h}" stroke="#6b7280" stroke-width="0.7"/><line x1="${col.x1 + 8}" y1="${yy}" x2="${col.x1 + 28}" y2="${yy}" stroke="#6b7280" stroke-width="0.7"/><line x1="${col.x1 + 18}" y1="${yy}" x2="${col.x1 + 18}" y2="${yy + h}" stroke="#6b7280" stroke-width="0.7"/>`);
+      out.push(`<text x="${col.x1 + 31}" y="${(yy + h / 2 + 3).toFixed(2)}" font-size="8.8" fill="#374151">${(l.topIn - l.bottomIn >= 0 ? '+' : '')}${l.thicknessIn.toFixed(4)}</text>`);
+    }
+    const topY = baseY - col.layers.reduce((s, l) => s + l.thicknessIn, 0) * scale;
+    const total = col.layers.reduce((s, l) => s + l.thicknessIn, 0);
+    out.push(`<line x1="${col.x0 - 34}" y1="${baseY}" x2="${col.x0 - 34}" y2="${topY}" stroke="#111827" stroke-width="1.1" marker-start="url(#arr)" marker-end="url(#arr)"/><text x="${col.x0 - 42}" y="${(baseY + topY) / 2}" text-anchor="end" font-size="10.5" font-weight="700" fill="#111827" transform="rotate(-90 ${col.x0 - 42} ${(baseY + topY) / 2})">total ${total.toFixed(4)} in</text>`);
+    if (col === cols[1]) {
+      const doorBottomY = baseY - (total - 0.1875) * scale;
+      out.push(`<line x1="${col.x0 - 10}" y1="${doorBottomY.toFixed(2)}" x2="${col.x1 + 10}" y2="${doorBottomY.toFixed(2)}" stroke="#b91c1c" stroke-width="1.5" stroke-dasharray="6 3"/>`);
+      out.push(`<text x="${col.x0 - 10}" y="${(doorBottomY - 5).toFixed(2)}" font-size="9.2" fill="#b91c1c">door bottom fixed (baseline gap 0.1875 in)</text>`);
+      if (b.door.interferenceIn > 1e-6 && !project.buildUp?.opening.finishStopsAtBoundary) {
+        const intH = b.door.interferenceIn * scale;
+        out.push(`<rect x="${col.x0 + 40}" y="${doorBottomY.toFixed(2)}" width="${col.x1 - col.x0 - 80}" height="${Math.max(2, intH).toFixed(2)}" fill="none" stroke="#b91c1c" stroke-width="1.6" stroke-dasharray="3 2"/>`);
+        out.push(`<text x="${cx}" y="${(doorBottomY - 20).toFixed(2)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b91c1c">interference ${b.door.interferenceIn.toFixed(4)} in (1/16 in)</text>`);
+      }
+      if (project.buildUp?.opening.finishStopsAtBoundary) out.push(`<text x="${cx}" y="98" text-anchor="middle" font-size="10.5" font-weight="700" fill="#166534">finish stops at opening — door interference 0.000 in; localized transition shown separately</text>`);
+      const targetY = baseY - (project.buildUp?.locks.targetFinishedIn ?? total) * scale;
+      out.push(`<line x1="${col.x0 - 20}" y1="${targetY.toFixed(2)}" x2="${col.x1 + 20}" y2="${targetY.toFixed(2)}" stroke="#7c3aed" stroke-width="1.2" stroke-dasharray="3 3"/><text x="${col.x1 + 22}" y="${(targetY - 4).toFixed(2)}" font-size="9" fill="#7c3aed">locked target ${(project.buildUp?.locks.targetFinishedIn ?? total).toFixed(4)}</text>`);
+    }
+  }
+  out.push(`<text x="24" y="408" font-size="10.5" fill="#374151">Exterior datum: ${esc(b.exterior.message.slice(0, 170))}</text>`);
+  out.push(`<text x="24" y="424" font-size="10.5" fill="#374151">Suitability: ${esc(b.door.moistureSuitability.slice(0, 165))}</text>`);
+  out.push(`<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#111827"/></marker></defs></svg>`);
+  return out.join('\n');
+}
+
+export function renderConnectionsSvg(analysis: Analysis): string {
+  const evals = analysis.connections ?? [];
+  if (!evals.length) return '';
+  const cardW = 760, cardH = 340;
+  const out: string[] = [];
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${cardW} ${cardH * evals.length}" width="${cardW}" height="${cardH * evals.length}" font-family="Segoe UI,Arial,sans-serif">`);
+  evals.forEach((ev, idx) => {
+    const oy = idx * cardH;
+    out.push(`<g transform="translate(0 ${oy})"><rect x="0" y="0" width="${cardW}" height="${cardH}" fill="#fff" stroke="#cbd5e1"/>`);
+    out.push(`<text x="18" y="24" font-size="14" font-weight="700" fill="#18222f">${esc(ev.name)} — ${esc(ev.productModel ?? 'connection')} — ${ev.status.toUpperCase()}</text>`);
+    out.push(`<text x="18" y="42" font-size="10.5" fill="#526070">Simplified schematic, not to scale. Fastener paths are schematic; follow the manufacturer installation guide and connection card.</text>`);
+    const sx = 70, sy = 95, sw = 80, sh = 150;
+    out.push(`<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" fill="#d9c2a0" stroke="#5b4631" stroke-width="1.5"/><text x="${sx + sw / 2}" y="${sy - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="#374151">SUPPORT / HEADER</text><text x="${sx + sw / 2}" y="${sy + sh + 18}" text-anchor="middle" font-size="10" fill="#526070">${esc(ev.supportFormatted ?? 'support')}</text>`);
+    const jx = sx + sw + 8, jy = 125, jw = 480, jh = 90;
+    out.push(`<rect x="${jx}" y="${jy}" width="${jw}" height="${jh}" fill="#e6c58f" stroke="#5b4631" stroke-width="1.5"/><text x="${jx + jw / 2}" y="${jy + jh / 2 + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#374151">CARRIED 2x6 JOIST (end seat)</text><text x="${jx + jw / 2}" y="${jy + jh + 18}" text-anchor="middle" font-size="10" fill="#526070">${esc(ev.carriedFormatted ?? 'carried')}</text>`);
+    out.push(`<path d="M${jx} ${jy - 8} L${sx + sw + 26} ${jy - 8} L${sx + sw + 26} ${jy + jh + 8} L${jx} ${jy + jh + 8}" fill="none" stroke="#334155" stroke-width="3"/>`);
+    const faceModels = ev.takeoff.filter((t) => t.group === 'face');
+    const joistModels = ev.takeoff.filter((t) => t.group === 'joist');
+    for (let i = 0; i < 4; i++) {
+      const fy = jy + 10 + i * 23;
+      out.push(`<line x1="${sx + sw + 8}" y1="${fy}" x2="${sx + sw - 42}" y2="${fy}" stroke="#b91c1c" stroke-width="2.2" marker-end="url(#arrow-red)"/>`);
+      out.push(`<circle cx="${sx + sw + 10}" cy="${fy}" r="4.5" fill="#fff" stroke="#334155" stroke-width="2"/><text x="${sx + 8}" y="${fy + 3.5}" font-size="9.5" fill="#7f1d1d">face ${i + 1}</text>`);
+    }
+    for (let i = 0; i < 4; i++) {
+      const py = jy + 12 + i * 22;
+      out.push(`<circle cx="${jx + 24}" cy="${py}" r="4.5" fill="#fff" stroke="#334155" stroke-width="2"/><line x1="${jx + 24}" y1="${py}" x2="${jx + 100}" y2="${py}" stroke="#1d4ed8" stroke-width="2.2" stroke-dasharray="7 3" marker-end="url(#arrow-blue)"/><text x="${jx + 110}" y="${py + 3.5}" font-size="9.5" fill="#1e3a8a">joist ${i + 1} (double-shear path)</text>`);
+    }
+    out.push(`<text x="18" y="${sy + sh + 58}" font-size="10.5" font-weight="700" fill="#7f1d1d">Face/header group: ${esc(faceModels[0]?.spec ?? 'not computed')} ×${faceModels[0]?.qtyPerConnection ?? 4} per hanger</text>`);
+    out.push(`<text x="18" y="${sy + sh + 74}" font-size="10.5" font-weight="700" fill="#1e3a8a">Joist group: ${esc(joistModels[0]?.spec ?? 'not computed')} ×${joistModels[0]?.qtyPerConnection ?? 4} per hanger</text>`);
+    out.push(`<text x="18" y="${sy + sh + 92}" font-size="10.5" fill="#18222f">${esc(ev.scheduleLabel ?? '')}</text>`);
+    out.push(`<text x="18" y="${sy + sh + 108}" font-size="10" fill="#526070">${esc(ev.card.howMany.slice(0, 130))}</text>`);
+    out.push(`<text x="18" y="${sy + sh + 124}" font-size="10" fill="#526070">Demand/capacity: ${ev.demandLb ?? '?'} lb / ${ev.capacityLb ?? '?'} lb (${ev.utilizationPct ?? '?'}%); ${esc(ev.status.toUpperCase())}. One unresolved connector stays visible.</text>`);
+    out.push(`<text x="18" y="${sy + sh + 140}" font-size="9.5" fill="#526070">Face nails/screws drive into the supporting member; joist fasteners pass through both hanger straps into the joist. Do not bend/remove tabs or mix schedules.</text>`);
+    out.push('</g>');
+  });
+  out.push(`<defs><marker id="arrow-red" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#b91c1c"/></marker><marker id="arrow-blue" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1d4ed8"/></marker></defs></svg>`);
+  return out.join('\n');
+}
+
+export function renderSectionCapsSvg(project: Project, analysis: Analysis, opts: { plane?: 'horizontal' | 'verticalX'; coord?: number; width?: number } = {}): string {
+  const plane = opts.plane ?? 'horizontal';
+  const fallback = plane === 'horizontal' ? (analysis.scene.bounds ? Math.min(project.space.height - 1, Math.max(1, (analysis.scene.bounds.min[1] + analysis.scene.bounds.max[1]) / 2)) : Math.min(48, project.space.height / 2)) : project.space.width / 2;
+  const coord = opts.coord ?? fallback;
+  const caps = plane === 'horizontal' ? sectionAtY(analysis.scene, coord) : sectionAtX(analysis.scene, coord);
+  if (!caps.length) return '';
+  const W = opts.width ?? 1200, H = plane === 'horizontal' ? 560 : 460;
+  const margin = 70;
+  const allPts = caps.flatMap((c) => [...c.outer, ...c.holes.flat()]);
+  const us = allPts.map((p) => p[0]), vs = allPts.map((p) => p[1]);
+  const minU = Math.min(...us), maxU = Math.max(...us), minV = Math.min(...vs), maxV = Math.max(...vs);
+  const spanU = Math.max(1, maxU - minU), spanV = Math.max(1, maxV - minV);
+  const scale = Math.min((W - margin * 2) / spanU, (H - margin * 2 - 30) / spanV);
+  const tx = (u: number) => margin + (u - minU) * scale + (W - margin * 2 - spanU * scale) / 2;
+  const ty = (v: number) => H - margin - 24 - (v - minV) * scale - (H - margin * 2 - 24 - spanV * scale) / 2;
+  const out: string[] = [];
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Segoe UI,Arial,sans-serif">`);
+  out.push(`<rect width="${W}" height="${H}" fill="#fff"/><text x="20" y="24" font-size="14" font-weight="700" fill="#18222f">Solid section caps — ${plane === 'horizontal' ? `horizontal cut at y = ${coord.toFixed(2)} in` : `vertical X cut at x = ${coord.toFixed(2)} in`} — rev ${project.revisionNumber}</text>`);
+  out.push(`<text x="20" y="42" font-size="10.5" fill="#526070">Caps are computed from the same evaluated solids as 3D/cut lists (not from screenshot pixels). Filled areas are cut material; un-filled holes/voids stay open. Coincident faces produce no cap. Not for construction.</text>`);
+  for (const c of caps) {
+    const d = c.outer.map((p, i) => `${i ? 'L' : 'M'}${tx(p[0]).toFixed(2)},${ty(p[1]).toFixed(2)}`).join(' ') + ' Z';
+    const holesD = c.holes.map((h) => h.map((p, i) => `${i ? 'L' : 'M'}${tx(p[0]).toFixed(2)},${ty(p[1]).toFixed(2)}`).join(' ') + ' Z').join(' ');
+    out.push(`<path d="${d} ${holesD}" fill="${c.color}" fill-opacity="0.86" fill-rule="evenodd" stroke="#26313d" stroke-width="0.7"/>`);
+  }
+  const roleCounts = new Map<string, number>();
+  for (const c of caps) roleCounts.set(c.role, (roleCounts.get(c.role) ?? 0) + 1);
+  let lx = 20, ly = 62;
+  for (const [role, n] of roleCounts) {
+    out.push(`<text x="${lx}" y="${ly}" font-size="10" fill="#334155">${esc(role)}: ${n}</text>`);
+    lx += 90; if (lx > W - 120) { lx = 20; ly += 14; }
+  }
+  out.push(`<text x="20" y="${H - 18}" font-size="10" fill="#526070">Caps: ${caps.length}. ${plane === 'horizontal' ? 'Plane coordinates (x, z); z increases upward in this drawing.' : 'Plane coordinates (-z, y).'} Holes shown are declared model voids; no hollow section is inferred for a solid member.</text>`);
+  out.push('</svg>');
+  return out.join('\n');
+}
+
 export function renderDrawingsHtml(project: Project, analysis: Analysis): string {
   const plan = renderPlanSvg(project, analysis, { width: 1200 });
   const elevations = (['front', 'back', 'left', 'right'] as const).map((s) => renderElevationSvg(project, analysis, s, 600)).join('\n');
   const cuts = renderCutMapsSvg(project, analysis);
   const unresolved = [...project.unknowns.filter((u) => !u.resolved).map((u) => `${u.label} — ${u.whyItMatters}`), ...project.assumptions.map((a) => `ASSUMPTION: ${a.label} = ${a.value}`)];
+  const hasSolids = analysis.scene.solids.some((s) => !s.visualOnly);
+  const hY = hasSolids && analysis.scene.bounds ? Math.min(project.space.height - 0.5, Math.max(0.5, (analysis.scene.bounds.min[1] + analysis.scene.bounds.max[1]) / 2)) : 0;
+  const vX = hasSolids && analysis.scene.bounds ? (analysis.scene.bounds.min[0] + analysis.scene.bounds.max[0]) / 2 : 0;
+  const sectionH = hasSolids ? renderSectionCapsSvg(project, analysis, { plane: 'horizontal', coord: hY }) : '';
+  const sectionV = hasSolids ? renderSectionCapsSvg(project, analysis, { plane: 'verticalX', coord: vX, width: 1000 }) : '';
+  const buildupSvg = analysis.buildUp ? renderFloorBuildupSvg(project, analysis) : '';
+  const connectionsSvg = analysis.connections?.length ? renderConnectionsSvg(analysis) : '';
+  const extraSheets = [
+    buildupSvg ? `<div class="sheet"><h1>Floor / finish buildup section</h1><div class="meta">Revision ${project.revisionNumber} · synthetic dimensional exercise · <span class="draft">DRAFT</span></div><div class="cuts">${buildupSvg}</div><div class="foot">Layer arithmetic, before/after section, fixed-door interference and exterior framing datum are shown. Carpet/finish suitability is a separate unresolved decision. See report for fixes and locks.</div></div>` : '',
+    connectionsSvg ? `<div class="sheet"><h1>Connection cards &amp; fastener paths (simplified, not to scale)</h1><div class="meta">Revision ${project.revisionNumber} · schedules are scope-limited; one unresolved connector stays visible · <span class="draft">DRAFT</span></div><div class="cuts">${connectionsSvg}</div><div class="foot">Exact fastener groups, counts, tools, sequence and source limits are in the report's Connection library section. Follow the manufacturer installation guide; never substitute same-length generic fasteners.</div></div>` : '',
+    sectionH ? `<div class="sheet"><h1>Solid section caps — horizontal</h1><div class="meta">Revision ${project.revisionNumber} · filled material caps, holes/cavities open · <span class="draft">DRAFT</span></div><div class="cuts">${sectionH}</div></div>` : '',
+    sectionV ? `<div class="sheet"><h1>Solid section caps — vertical X</h1><div class="meta">Revision ${project.revisionNumber} · filled material caps, holes/cavities open · <span class="draft">DRAFT</span></div><div class="cuts">${sectionV}</div></div>` : '',
+  ].join('\n');
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>BuildWorks drawings — ${esc(project.name)} rev ${project.revisionNumber}</title>
 <style>
@@ -291,5 +437,6 @@ export function renderDrawingsHtml(project: Project, analysis: Analysis): string
   <ul class="notes">${unresolved.map((u) => `<li>${esc(u)}</li>`).join('')}</ul>
   <div class="foot">Prepared with BuildWorks. This drawing set is a planning document. It is not sealed engineering, a permit submission, or a guarantee of code compliance. A qualified local reviewer must confirm site loads, connections, exterior envelope, zoning/setbacks and any required permits before construction.</div>
 </div>
+${extraSheets}
 </body></html>`;
 }

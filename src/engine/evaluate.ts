@@ -14,7 +14,7 @@ import type {
 } from './types';
 import { getComponent, resolvedParams } from './components';
 import type { GenContext } from './components/helpers';
-import { IDENTITY_XF, type Transform, applyTransform, composeTransform, mergeAABBs, solidAABB, transformLocalBox } from './geometry';
+import { IDENTITY_XF, type Transform, applyTransform, composeTransform, mergeAABBs, rotateY, solidAABB, transformLocalBox } from './geometry';
 
 export function newId(prefix = 'id'): string {
   const c: Crypto | undefined = (globalThis as { crypto?: Crypto }).crypto;
@@ -108,6 +108,7 @@ function evaluateNode(
       partIds: (s.partIds ?? []).map((pid) => `${compId}:${pid}`),
       visualOnly: !!s.visualOnly,
       permitContact: !!s.permitContact,
+      voids: s.voids?.map((v) => ({ ...v, center: applyTransform(xf, v.center), size: [...v.size] as Vec3 })),
     });
   }
   // Motions
@@ -124,6 +125,14 @@ function evaluateNode(
       travelIn: m.travelIn,
       angleDeg: m.angleDeg,
       envelopes: m.envelopes.map((env) => transformLocalBox(xf, env)),
+      movingSolidIds: (m.movingSolidIds ?? []).map((sid) => `${compId}:${sid}`),
+      directionWorld: m.directionLocal ? rotateY(m.directionLocal, xf.rotY) : undefined,
+      maxTravelIn: m.maxTravelIn ?? m.travelIn,
+      pivotWorld: m.pivotLocal ? applyTransform(xf, m.pivotLocal) : undefined,
+      hingeSign: m.hingeSign,
+      maxAngleDeg: m.maxAngleDeg ?? m.angleDeg,
+      poseKind: m.poseKind ?? (m.kind === 'drawer' || m.kind === 'container' || m.kind === 'slide' ? 'translate' : m.kind === 'door' ? 'rotateY' : 'none'),
+      fidelity: m.fidelity,
     });
   }
   // Parts
@@ -198,7 +207,7 @@ export function existingObjectSolid(obj: ExistingObject): Solid {
     partIds: [],
     visualOnly: false,
     permitContact: false,
-    layer: 'existing',
+    layer: obj.category === 'Person' ? 'person' : obj.referenceOnly ? 'reference' : obj.category,
   };
 }
 

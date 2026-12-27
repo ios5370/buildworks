@@ -14,6 +14,15 @@ Double-click **`BuildWorks.cmd`** in `C:\Users\Owner\Desktop\BuildWorks` (or the
 
 The final inspection instance is meant to be left running at **http://127.0.0.1:8787** with the Tennessee shed scenario (accepted best candidate, rev 6 in the recorded qualification run) and the one-trip shopping checklist accessible in **Results → Purchases**.
 
+## Round 2.2 quick tour
+
+- **Palette** (inspector tab): search “cinderblock” or “178 cm”; drag a tote or figure onto **Plan view** or the **3D viewport**, or click **Place**. Open **Empty garage space** for a clean sandbox. Figures/vehicles/stock/masonry references never add purchases.
+- **BOM view** (results tab, workbench): click a labeled segment (e.g., `P017-1`) to highlight the actual solids in 3D and open the part trace; click a board in 3D to highlight its BOM rows; inspect dashed cuts, kerf, trim, retained edges, remnants, timeline and the **Exploded** slider.
+- **Operate** (workbench/cabinet/tote bay/enclosure/shed): choose a drawer/door/tote, scrub or Play slowly, Hold at max safe, or hold a second motion. This changes the pose only; no revision/quantities change.
+- **Build log** (shed): record a cut-short, try reallocation/minimum buy, record a salvaged offcut and a measurement; physical journal is independent of design undo.
+- **Connections** (Floor joist hanger detail): verified LUS26Z SD schedule, card, exact takeoff; **Compare** for nail-vs-screw preview/discard/commit.
+- **Build-up** (Doorway floor buildup): 1.625→1.875 in, fixed-door interference 1/16, lock conflict, boundary-stop/trim/thinner-layer options; **Compare** previews.
+
 ## What to try first
 
 0. **Recurring garage journey (revision 2):** open **Rolling workbench for six lidded totes** → Conversation → paste the garage prompt in `docs/JOURNEYS.md` Journey A. The local parser creates the labeled synthetic fixture (92.5 in wide, 36 in requested height, 3×2 tote bay, 4.5 in owned casters, replaceable hardboard top, clamp overhang, one drawer, parked car + wall obstruction). Expect 1 real error: 6 lidded totes do not fit at 36 in (5.875 in short); nothing is shrunk. Use the suggestion buttons in order: “Leave the top height alone, use the taller casters I already own, and show what stops fitting.” → “Set height to 43” (0 errors, 6 tote pull-out envelopes) → “Move the drawer to the other end.” (TD → DT) → “Put two copies into my garage, flip one, and let me change just the left one.” → “set the left one height to 42”. In the small fixture two copies show real car/wall collisions; `tests/v2.test.ts` also proves clean placement in a larger empty garage.

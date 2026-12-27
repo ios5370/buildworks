@@ -25,7 +25,6 @@ export const SHED_FIELDS: ParamField[] = [
   { key: 'doorSwingAngle', label: 'Door opening angle', type: 'number', unit: 'deg', min: 85, max: 110, step: 5, group: 'Door' },
 ];
 
-const T_SHEATH = 0.4375;
 const T_DECK = 0.75;
 const GAP = 0.125;
 const PANEL_TOL = 0.875; // corner/trim allowance for actual undersized 4x8 sheathing
@@ -80,6 +79,20 @@ function linearPositions(start: number, end: number, spacing: number): number[] 
   return out;
 }
 
+/** Planning fastener count for a rectangular sheathed panel: edge/perimeter @6 in o.c., field @12 in o.c. (conservative, not a sealed schedule). */
+function sheathingFasteners(wIn: number, hIn: number): number {
+  const edgeBandArea = wIn * hIn - Math.max(0, wIn - 12) * Math.max(0, hIn - 12);
+  const perimeter = 2 * (wIn + hIn);
+  return Math.ceil(perimeter / 6 + edgeBandArea / 72 + Math.max(0, wIn - 12) * Math.max(0, hIn - 12) / 144);
+}
+
+function triangleFasteners(baseIn: number, riseIn: number): number {
+  const side = Math.hypot(baseIn / 2, riseIn);
+  const perimeter = baseIn + 2 * side;
+  const area = 0.5 * baseIn * riseIn;
+  return Math.ceil(perimeter / 6 + area / 144);
+}
+
 export function buildShed(params: Record<string, unknown>, ctx: GenContext): BuildResult {
   const b = new Builder(ctx);
   const W = b.num(params, 'width', 96, 72, 192);
@@ -103,6 +116,31 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   const p = (s: string) => `shed-${s}`;
   const ctxName = ctx.componentName;
 
+  // Material dependency: sheathing thickness/actual panel size comes from the typed sheet spec,
+  // optionally overridden by a catalog edit, field measurement or store substitution.
+  const osbOverride = (ctx.project.materialOverrides ?? []).find((o) => o.target === 'shed.sheathing');
+  const baseOsbSpec = sheetSpec('osb', 0.4375);
+  const ovThickness = osbOverride?.thicknessIn ?? baseOsbSpec.thickness;
+  const autoOsbSpec = sheetSpec((osbOverride?.material as 'osb' | undefined) ?? 'osb', ovThickness);
+  const osb = {
+    ...autoOsbSpec,
+    thickness: ovThickness,
+    actualWidth: osbOverride?.actualWidthIn ?? autoOsbSpec.actualWidth,
+    actualLength: osbOverride?.actualLengthIn ?? autoOsbSpec.actualLength,
+    purchaseKey: osbOverride?.productKey ?? autoOsbSpec.purchaseKey,
+  };
+  const T_SHEATH = osb.thickness;
+  if (osbOverride) {
+    b.check(
+      'shed.sheathing-override',
+      'info',
+      'inventory',
+      'Sheathing material override is active',
+      `Shed sheathing uses ${osbOverride.source.replace('-', ' ')} override: ${ovThickness.toFixed(4)} in modeled thickness, actual panel ${osb.actualWidth.toFixed(3)} x ${osb.actualLength.toFixed(3)} in, purchase item "${osb.purchaseKey}". Frame outside dimensions, panel coverage, cut list, stock, pricing, steps and drawings recompute from this spec. Confirm the product's thickness/span rating and recheck fastener schedules; a different panel is not a thickness-only swap.`,
+      { thicknessIn: ovThickness, actualWidthIn: osb.actualWidth, actualLengthIn: osb.actualLength, source: osbOverride.source, productKey: osb.purchaseKey },
+    );
+  }
+
   const frameW = W - 2 * T_SHEATH;
   const frameD = D - 2 * T_SHEATH;
   const roughHalf = doorWidth / 2 + 1.0;
@@ -122,6 +160,9 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   const floorStepId = p('floor');
   let skidCount = 0;
   let skidSpacing = 0;
+  let deckFastenerCount = 0;
+  let deckPanelPieceCount = 0;
+  let joistSkidConnections = 0;
   const joistSec = nominalSection(joistNominal);
   const joistH = joistSec.width;
   let floorDeckPartIds: string[] = [];
@@ -168,6 +209,15 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
       const g = groups.get(key);
       if (g) g.qty++;
       else groups.set(key, { w: pc.w, l: pc.l, qty: 1 });
+    }
+    // Deck fastening takeoff: each panel is screwed to every joist it crosses; perimeter lines @6 in o.c., interior lines @12 in o.c.
+    joistSkidConnections = jPos.length * skidCount;
+    for (const [, g] of groups) {
+      deckPanelPieceCount += g.qty;
+      const edgeLines = Math.min(2, jPos.length);
+      const interiorLines = Math.max(0, jPos.length - edgeLines);
+      const perPiece = edgeLines * Math.ceil(g.w / 6) + interiorLines * Math.ceil(g.w / 12);
+      deckFastenerCount += perPiece * g.qty;
     }
     for (const [key, g] of groups) {
       const ops = defaultSheetOps(g.w, g.l, 'plywood', T_DECK);
@@ -365,10 +415,11 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   // -------------------------------------------------------------------------
   // Wall sheathing (panel planning with actual 47-7/8 x 95-7/8 OSB)
   // -------------------------------------------------------------------------
-  const osb = sheetSpec('osb', T_SHEATH);
   const fullW = osb.actualWidth;
   const fullL = osb.actualLength;
   const wallSheathingPartIds: string[] = [];
+  let wallSheathingFastenerCount = 0;
+  let gableSheathingFastenerCount = 0;
 
   const planWall = (key: string, label: string, requiredWidth: number, requiredHeight: number, wallDoor?: { x0: number; x1: number }) => {
     const plan = wallPanelPlan(requiredWidth, fullW, GAP, PANEL_TOL);
@@ -399,6 +450,7 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
       addGroup(plan.fillerWidth, cutout, true);
     }
     for (const [, g] of groups) {
+      wallSheathingFastenerCount += sheathingFasteners(g.w, g.h) * g.qty;
       const noteParts: string[] = [];
       if (g.cutout) noteParts.push('Cut the door rough opening out of this full-width panel (opening cutout).');
       if (g.ops.includes('rip')) noteParts.push('Longitudinal rip required to make this narrower filler strip.');
@@ -460,7 +512,7 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   b.addStep({
     id: p('sheathing'),
     title: 'Install wall sheathing',
-    instruction: `Fasten ${T_SHEATH * 16}/16 in OSB sheathing with the long edge vertical (if wall height ≤ ${fullL.toFixed(3)} in) or full intact panels on 96 in walls. Keep 1/8 in gaps between panels and at openings; fasten perimeter edges at 6 in o.c. and field edges at 12 in o.c. per the panel manufacturer. Cut the door rough opening only after panels are fastened and checked for square. Actual panel size is ${fullW.toFixed(3)} x ${fullL.toFixed(3)} in (undersized for spacing) — do not assume nominal 48 x 96 coverage.`,
+    instruction: `Fasten ${T_SHEATH.toFixed(4)} in OSB sheathing with the long edge vertical (if wall height ≤ ${fullL.toFixed(3)} in) or full intact panels on 96 in walls. Keep 1/8 in gaps between panels and at openings; fasten perimeter edges at 6 in o.c. and field edges at 12 in o.c. per the panel manufacturer. Cut the door rough opening only after panels are fastened and checked for square. Actual panel size is ${fullW.toFixed(3)} x ${fullL.toFixed(3)} in (undersized for spacing) — do not assume nominal 48 x 96 coverage.`,
     tools: ['circular-saw', 'drill-driver', 'tape-measure', 'square', 'level', 'jigsaw', 'ladder', 'clamps'],
     hardware: ['exterior-screws-5lb', 'structural-screws-50'],
     partIds: wallSheathingPartIds,
@@ -487,6 +539,7 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   for (let i = 0; i < gablePlan.nFull; i++) addGGroup(fullW, false);
   if (gablePlan.fillerWidth > 0.01) addGGroup(gablePlan.fillerWidth, true);
   for (const [key, g] of gGroups) {
+    gableSheathingFastenerCount += triangleFasteners(g.w, rise) * g.qty;
     const pid = b.sheetPart(
       `${ctxName} gable sheathing blank ${fmtDim(g.w)} x ${fmtDim(rise)} (trim to triangle)`,
       'osb',
@@ -665,6 +718,89 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   b.addItem({ itemKey: 'drip-edge-10ft', qty: dripSticks, description: `Drip edge for ${ctxName} (${dripEdgeLen.toFixed(0)} in)`, moduleId: ctx.componentId });
   b.addItem({ itemKey: 'exterior-caulk-tube', qty: 2, description: `Exterior sealant for ${ctxName}`, moduleId: ctx.componentId });
 
+  // -------------------------------------------------------------------------
+  // Explicit fastener / connection takeoff (Round 2)
+  // Previously the shopping list had no framing, sheathing or roofing fasteners.
+  // Counts below are tied to modeled crossings/panel dimensions and converted to
+  // retail boxes with stated planning assumptions. They are NOT a sealed nailing schedule.
+  // -------------------------------------------------------------------------
+  const roofSheathingFastenerCount = 2 * nStrips * sheathingFasteners(slopeLen, fullW);
+  const totalSheathingFasteners = wallSheathingFastenerCount + gableSheathingFastenerCount + roofSheathingFastenerCount;
+  const sheathingBoxes = Math.ceil(totalSheathingFasteners / 90);
+  if (sheathingBoxes > 0) {
+    b.addItem({
+      itemKey: 'sheathing-nails-8d-1lb',
+      qty: sheathingBoxes,
+      description: `Sheathing nails (8d ring-shank, 1 lb ≈ 90): ${totalSheathingFasteners} planned fasteners for wall/gable/roof panels (wall ${wallSheathingFastenerCount}, gables ${gableSheathingFastenerCount}, roof ${roofSheathingFastenerCount}; perimeter @6 in, field @12 in o.c. planning allowances). Confirm panel manufacturer schedule and local code; screws/ring-shank and coating must suit exposure.`,
+      moduleId: ctx.componentId,
+    });
+  }
+  const shingleNailCount = Math.ceil(shingleBundles * 27 * 4 * 1.10);
+  const roofingNailBoxes = Math.ceil(shingleNailCount / 150);
+  if (roofingNailBoxes > 0) {
+    b.addItem({
+      itemKey: 'roofing-nails-1lb',
+      qty: roofingNailBoxes,
+      description: `Roofing nails (1 lb ≈ 150): ${shingleNailCount} planned nails = ${shingleBundles} bundle(s) × ~27 shingles/bundle × 4 nails + 10% starter/ridge allowance. Confirm shingle manufacturer nail length, placement and high-wind count; roofing nails are not a substitute for the sheathing fasteners below.`,
+      moduleId: ctx.componentId,
+    });
+  }
+  // Floor deck fasteners: exterior construction screws at deck-to-joist crossings.
+  const deckScrewBoxes = deckFastenerCount > 0 ? Math.ceil(deckFastenerCount / 350) : 0; // 5 lb box ≈ 350 exterior 2-1/2 in screws (planning assumption)
+  if (deckScrewBoxes > 0) {
+    b.addItem({
+      itemKey: 'exterior-screws-5lb',
+      qty: deckScrewBoxes,
+      description: `Exterior coated construction screws, 5 lb box (≈350 screws planning): ${deckFastenerCount} planned deck-to-joist fasteners (${deckPanelPieceCount} deck piece(s); perimeter lines @6 in, interior joist lines @12 in o.c.). Confirm screw length so it does not protrude, coating compatible with treated lumber/connectors, and local code.`,
+      moduleId: ctx.componentId,
+    });
+  }
+  // Floor joist-to-skid structural screws: 2 per crossing (toe-held). This is an explicit planning detail, not a hanger schedule.
+  if (floorSystem === 'framed' && joistSkidConnections > 0) {
+    const structuralScrewCount = joistSkidConnections * 2;
+    const structuralScrewBoxes = Math.ceil(structuralScrewCount / 50);
+    b.addItem({
+      itemKey: 'structural-screws-50',
+      qty: structuralScrewBoxes,
+      description: `Structural / ledger screws, 50 ct (planning): ${structuralScrewCount} screws = ${joistSkidConnections} floor-joist × skid crossings × 2 screws. Confirm screw length (joist 2x6 over skid) and that structural screws plus toenail/skid detail are accepted for the modeled floor; joist-to-skid connections are not a LUS26Z face-hanger application.`,
+      moduleId: ctx.componentId,
+    });
+  }
+  // Wall framing nails (16d): studs @2 ends, plate laps/corners, plate-to-deck.
+  const studNailCount = (fullStudCount + 2 + cripplePositions.length) * 2;
+  const plateLapCount = 8; // four walls × two top-plate lap/corner joints
+  const plateNailCount = plateLapCount * 6 + Math.ceil((2 * frameW + 2 * frameD) / 16);
+  const headerNailCount = 8;
+  const framing16Count = studNailCount + plateNailCount + headerNailCount;
+  const framing16Boxes = Math.ceil(framing16Count / 50); // 16d common ≈ 50/lb (planning assumption)
+  if (framing16Boxes > 0) {
+    b.addItem({
+      itemKey: 'framing-nails-16d-1lb',
+      qty: framing16Boxes,
+      description: `16d common framing nails, 1 lb (≈50 nails planning): ${framing16Count} planned nails for wall framing (${studNailCount} stud/king/jack ends + ${plateNailCount} plate laps/corners/perimeter + ${headerNailCount} header). Planning allowance — confirm local nailing and engineer/connector requirements before framing.`,
+      moduleId: ctx.componentId,
+    });
+  }
+  // Roof framing nails (10d) + an explicit unresolved connector note for ridge/plate uplift.
+  const rafterNailCount = 2 * roofRafterCount * 2 + roofRafterCount * 2; // 2 nails each rafter end (plate + ridge) × 2 ends
+  const framing10Boxes = Math.ceil(rafterNailCount / 65); // 10d common ≈ 65/lb (planning assumption)
+  if (framing10Boxes > 0) {
+    b.addItem({
+      itemKey: 'framing-nails-10d-1lb',
+      qty: framing10Boxes,
+      description: `10d common nails, 1 lb (≈65 nails planning): ${rafterNailCount} planned nails for ${2 * roofRafterCount} rafter ends at plates/ridge (2 per end). Toe-nailing is a gravity planning allowance only; uplift connectors (e.g., listed ties/hangers) and local high-wind requirements are UNRESOLVED.`,
+      moduleId: ctx.componentId,
+    });
+  }
+  b.check(
+    'shed.fastener-takeoff',
+    'warning',
+    'code',
+    'Fastener takeoff is a planning allowance — connection schedule and uplift path unresolved',
+    `Shopping now includes explicit fasteners: ${sheathingBoxes} lb-box(es) sheathing nails (${totalSheathingFasteners} planned), ${roofingNailBoxes} lb-box(es) roofing nails (${shingleNailCount} planned), ${deckScrewBoxes} box(es) 5 lb exterior deck screws (${deckFastenerCount} planned), ${Math.ceil((joistSkidConnections * 2) / 50)} box(es) structural screws (${joistSkidConnections * 2} planned), ${framing16Boxes} lb-box(es) 16d framing nails (${framing16Count} planned) and ${framing10Boxes} lb-box(es) 10d nails (${rafterNailCount} planned). Quantities assume 6 in perimeter / 12 in field sheathing spacing and stated nails-per-pound. These are not engineered connector schedules: ridge/rafter-to-plate uplift connectors, bottom-plate anchor bolts, and continuous load path remain UNRESOLVED and must be selected for the site/wind exposure.`,
+    { sheathingFasteners: totalSheathingFasteners, sheathingBoxes, roofingNails: shingleNailCount, roofingNailBoxes, deckFasteners: deckFastenerCount, deckScrewBoxes, structuralScrews: joistSkidConnections * 2, structuralScrewBoxes: Math.ceil((joistSkidConnections * 2) / 50), framing16: framing16Count, framing16Boxes, framing10: rafterNailCount, framing10Boxes },
+  );
+
   const roofStep = b.addStep({
     id: p('roof'),
     title: 'Build gable roof framing, sheathing and covering',
@@ -729,6 +865,9 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
     angleDeg: doorAngle,
     travelIn: doorWidth,
     envelopes: [doorSweepEnvelope({ hingeX, dir, width: doorWidth, depthThickness: doorThick, y0: floorTop + 0.05, y1: floorTop + doorHeight, hingeZ: -D / 2, angleDeg: doorAngle, margin: 0.75 })],
+    movingSolidIds: [p('s-door')],
+    pivotLocal: [hingeX, floorTop, doorZ0], hingeSign: hingeLeft ? 1 : -1, maxAngleDeg: doorAngle, poseKind: 'rotateY',
+    fidelity: 'Illustrative fixed-pivot rotation of the door slab about the hinge side; hinge hardware, stop and real weatherstrip contact are not separately modeled.',
   });
   const doorStep = b.addStep({
     id: p('door'),

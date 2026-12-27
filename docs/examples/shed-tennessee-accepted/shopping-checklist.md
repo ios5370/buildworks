@@ -25,8 +25,20 @@ Store: Lowe's — set your local store · DRAFT — confirm prices and stock bef
 
 ## Hardware
 
+- [ ] 1 × 10d common nails, 1 lb (sample estimate, approx. 65 nails) — sample est. $8.98 each → $8.98 · product # TBC
+  - For: 10d common nails, 1 lb (≈65 nails planning): 42 planned nails for 14 rafter ends at plates/ridge (2 per end). Toe-nailing is a gravity planning allowance only; uplift connectors (e.g., listed ties/hangers) and local high-wind requirements are UNRESOLVED. (Storage Shed) ×1
+  - Status: to buy, not packed, availability unknown
+- [ ] 3 × 16d common framing nails, 1 lb (sample estimate, approx. 50 nails) — sample est. $8.98 each → $26.94 · product # TBC
+  - For: 16d common framing nails, 1 lb (≈50 nails planning): 140 planned nails for wall framing (60 stud/king/jack ends + 72 plate laps/corners/perimeter + 8 header). Planning allowance — confirm local nailing and engineer/connector requirements before framing. (Storage Shed) ×3
+  - Status: to buy, not packed, availability unknown
+- [ ] 12 × 8d ring-shank sheathing nails, 1 lb (sample estimate, approx. 90 nails) — sample est. $9.48 each → $113.76 · product # TBC
+  - For: Sheathing nails (8d ring-shank, 1 lb ≈ 90): 1068 planned fasteners for wall/gable/roof panels (wall 728, gables 76, roof 264; perimeter @6 in, field @12 in o.c. planning allowances). Confirm panel manufacturer schedule and local code; screws/ring-shank and coating must suit exposure. (Storage Shed) ×12
+  - Status: to buy, not packed, availability unknown
 - [ ] 1 × Exterior utility hinge pair — sample est. $8.50 each → $8.50 · product # TBC · https://www.lowes.com/search?searchTerm=Exterior%20utility%20hinge%20pair
   - For: Exterior door hinges for Storage Shed (Storage Shed) ×1
+  - Status: to buy, not packed, availability unknown
+- [ ] 1 × Structural / ledger screws, 50 ct (length per connection) — sample est. $18.50 each → $18.50 · product # TBC · https://www.lowes.com/search?searchTerm=Structural%20%2F%20ledger%20screws%2C%2050%20ct%20(length%20per%20connection)
+  - For: Structural / ledger screws, 50 ct (planning): 42 screws = 21 floor-joist × skid crossings × 2 screws. Confirm screw length (joist 2x6 over skid) and that structural screws plus toenail/skid detail are accepted for the modeled floor; joist-to-skid connections are not a LUS26Z face-hanger application. (Storage Shed) ×1
   - Status: to buy, not packed, availability unknown
 - [ ] 1 × Utility handle, 4 in — sample est. $6.50 each → $6.50 · product # TBC · https://www.lowes.com/search?searchTerm=Utility%20handle%2C%204%20in
   - For: Door pull for Storage Shed (Storage Shed) ×1
@@ -65,11 +77,17 @@ Store: Lowe's — set your local store · DRAFT — confirm prices and stock bef
   - For: Exterior sealant for Storage Shed (Storage Shed) ×2
   - Status: to buy, not packed, availability unknown
 
+## Roofing
+
+- [ ] 3 × Roofing nails, 1 lb (sample estimate, approx. 150 nails) — sample est. $8.48 each → $25.44 · product # TBC
+  - For: Roofing nails (1 lb ≈ 150): 357 planned nails = 3 bundle(s) × ~27 shingles/bundle × 4 nails + 10% starter/ridge allowance. Confirm shingle manufacturer nail length, placement and high-wind count; roofing nails are not a substitute for the sheathing fasteners below. (Storage Shed) ×3
+  - Status: to buy, not packed, availability unknown
+
 ## Totals
 
-- Priced subtotal: $945.16 (unknown-price lines excluded and flagged)
-- Contingency: $94.52 · Tax placeholder: $0.00
-- Estimated checkout: $1,039.68 · Budget remaining: $760.32
+- Priced subtotal: $1,138.78 (unknown-price lines excluded and flagged)
+- Contingency: $113.88 · Tax placeholder: $0.00
+- Estimated checkout: $1,252.66 · Budget remaining: $547.34
 
 ## Do not forget
 

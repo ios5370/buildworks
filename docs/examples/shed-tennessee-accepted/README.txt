@@ -1,5 +1,5 @@
 BuildWorks export — Detached storage shed — Tennessee scenario — revision 5
-Generated: 2026-12-27T21:14:36.243Z
+Generated: 2026-12-27T22:29:46.661Z
 Status: DRAFT — not construction-ready. Local jurisdiction/site review and qualified engineering review remain unresolved.
 
 Contents:
@@ -15,6 +15,7 @@ Contents:
   print.html              drawing set with Print / Save PDF button
   cut-maps.svg / plan.svg vector assets
   model.obj               lightweight 3D geometry (box approximation, inches, Y-up)
+  physical-journal.json   append-only physical events, short-cut/offcut/installed record and ledger (independent of design undo)
 
 Caveats: prices are sample estimates unless the catalog marks them verified; live store stock is not queried.
 The key-free local parser is not an AI model. See report.md for limitations, sources and unresolved review items.

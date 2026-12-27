@@ -5,6 +5,7 @@ import { parseLocalInstruction } from '../engine/localParser';
 import { diffStates, formatDiff, type RevisionLike } from '../engine/diff';
 import { createProjectFromBlueprint } from '../engine/templates';
 import { resolvedParams } from '../engine/components';
+import { answerProjectQuestion } from '../engine/qa';
 import { providerStatus, runProviderAgent } from './provider';
 import type { Store } from './store';
 
@@ -191,6 +192,18 @@ export async function handleChatMessage(store: Store, requestedProjectId: string
       return { ...pm, changed: false };
     }
     const prevAnalysis = analyzeProject(current, inventory, catalog);
+    // Revision-grounded Q&A first: why this part, substitutions, owned hardware, what to check before closing, store-trip risks, build-up/door questions.
+    // These answer from the current revision and never mutate the design or pretend to be an AI model.
+    const qaEligible = messageText.length <= 380 && !/^(design|build|make|create|plan|help me|i'?ve got|i have|i want|i need|put|add|move|swap|replace|change|set |resize|remove|delete|show me|use )/i.test(messageText);
+    const qa = qaEligible ? answerProjectQuestion(current, prevAnalysis, messageText) : { answered: false, intent: 'unhandled', answer: '', sources: [] };
+    if (qa.answered) {
+      const note = 'Answered from the current revision and recipe evidence. No design revision, quantity or inventory was changed by this answer.';
+      const content = `${qa.answer}\n\n_${note} ${qa.intent === 'substitute-needs-context' || qa.intent === 'why-needs-context' ? '' : 'Use Compare or the structured editors to preview and commit any change.'} (Local revision Q&A — no AI provider configured; live prices/stock not queried.)_`;
+      const trace = [{ tool: 'revision-qa', ok: true, summary: qa.intent }];
+      const um = store.addChatMessage({ projectId: current.id, role: 'user', content: messageText, mode: 'local-parser' });
+      const am = store.addChatMessage({ projectId: current.id, role: 'assistant', content, mode: 'local-parser', toolTrace: trace });
+      return { projectId: current.id, project: current, analysis: prevAnalysis, userMessage: um, assistantMessage: am, changed: false, mode: 'local-parser' };
+    }
     const parse = parseLocalInstruction(messageText, current, prevAnalysis, { hasShedComponent: hasShed(current) });
     const trace = [{ tool: 'local-parser', ok: parse.parsed, summary: parse.label ?? (parse.parsed ? 'Parsed instruction' : 'Not understood (no changes)') }];
 

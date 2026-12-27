@@ -1,18 +1,18 @@
 {
-  "ranAt": "2026-12-27T21:14:29.995Z",
-  "testSummary": "34/34 tests passed",
+  "ranAt": "2026-12-27T22:29:33.878Z",
+  "testSummary": "58/58 tests passed",
   "passed": 21,
   "total": 21,
   "record": [
     {
       "name": "Automated Vitest suite (engine + acceptance + API/security)",
       "ok": true,
-      "detail": "34/34 tests passed"
+      "detail": "58/58 tests passed"
     },
     {
       "name": "Primary prompt → shed design + bounded search (local parser, no AI key)",
       "ok": true,
-      "detail": "rev 2; 61 evaluated; 10 feasible; best: 8 x 8 ft (96 x 96 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters; cuts 10, rips 0, checkout $1039.68"
+      "detail": "rev 2; 61 evaluated; 10 feasible; best: 8 x 8 ft (96 x 96 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters; cuts 10, rips 0, checkout $1252.66"
     },
     {
       "name": "No zero-sheet-cut candidate exists in bounds; compromise is quantified, not silently accepted",
@@ -42,12 +42,12 @@
     {
       "name": "Explicitly accepted relaxation + best candidate → feasible 8×8, zero rips, zero errors",
       "ok": true,
-      "detail": "rev 5; 10 field-cut sheet parts (2 full-panel opening cutouts, 4 roof crosscuts, 4 gable diagonals); 8 intact full sheets; 0 rips; checkout $1039.68; sheet yield 76.88%"
+      "detail": "rev 5; 10 field-cut sheet parts (2 full-panel opening cutouts, 4 roof crosscuts, 4 gable diagonals); 8 intact full sheets; 0 rips; checkout $1252.66; sheet yield 76.88%"
     },
     {
       "name": "Inventory-aware procurement: shop stock used before purchases, cash savings reported",
       "ok": true,
-      "detail": "16 purchase line(s); stock value used $614.60; cash saved $330.31 vs all-new $1369.98"
+      "detail": "21 purchase line(s); stock value used $654.58; cash saved $374.29 vs all-new $1626.94"
     },
     {
       "name": "Tools status honestly flags missing non-saw tools without invalidating geometry",
@@ -62,17 +62,17 @@
     {
       "name": "Example export bundle written (folder + ZIP + drawing/cut-map/OBJ/CSV/report/portable checklist)",
       "ok": true,
-      "detail": "14 files; 117.1 KB zip; docs\\examples\\shed-tennessee-accepted"
+      "detail": "15 files; 131.9 KB zip; docs\\examples\\shed-tennessee-accepted"
     },
     {
       "name": "Report contains draft banner, solver bounds/rejections, sources, limitations and unresolved review list",
       "ok": true,
-      "detail": "126102 chars"
+      "detail": "138992 chars"
     },
     {
       "name": "CLI: projects --json lists seeded projects",
       "ok": true,
-      "detail": "8 projects"
+      "detail": "10 projects"
     },
     {
       "name": "CLI: create blueprint project",
@@ -97,7 +97,7 @@
     {
       "name": "CLI: export bundle + ZIP",
       "ok": true,
-      "detail": "14 files"
+      "detail": "15 files"
     },
     {
       "name": "CLI: undo moves revision stack",
@@ -126,8 +126,9 @@
       "cut-maps.svg",
       "plan.svg",
       "print.html",
+      "physical-journal.json",
       "README.txt"
     ],
-    "sizeBytes": 119872
+    "sizeBytes": 135048
   }
 }

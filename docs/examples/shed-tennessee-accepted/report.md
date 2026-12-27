@@ -1,6 +1,6 @@
 # BuildWorks report — Detached storage shed — Tennessee scenario
 
-**Revision 5 · Sheds & Structures · generated 12/27/2026, 3:14:36 PM · DRAFT — NOT FOR CONSTRUCTION**
+**Revision 5 · Sheds & Structures · generated 12/27/2026, 4:29:46 PM · DRAFT — NOT FOR CONSTRUCTION**
 
 > Suitable for viewing and a drafted shopping trip; local code/site review remains unresolved.
 
@@ -17,11 +17,11 @@
 | Status | State | Summary | Details |
 |---|---|---|---|
 | Geometric fit | **PASS** | Fit and clearances clear | All modeled solids are inside the space and free of unintended collisions. All drawer, door, lid, bin, caster and access envelopes checked. Existing-object required clearances respected. |
-| Stock allocation | **PASS** | All parts allocated | 17 sheet(s) / 67 board(s) allocated; sheet yield 76.9%, linear yield 86.0%. 15 inventory line(s) used, saving about $330.31 vs. buying all new. Every part is placed on a stock or purchased sheet/board with kerf accounted for. |
-| Shopping completeness | **WARN** | Draft pricing / missing details | 16 purchase line(s); exact subtotal $945.16, checkout with 10% contingency and 0% tax ≈ $1039.68. All lines have prices. 16 line(s) use sample estimates rather than verified live prices; 16 line(s) lack a product number. Quantities are computed from model parts, coverage rules, package rounding and inventory; tool needs are listed separately. |
-| Local availability | **UNRESOLVED** | Needs store confirmation | Live stock was not queried from Lowe's or any retailer (no public store-inventory API is used). Every purchase line starts as availability "unknown"; confirm stock at your selected store or update the catalog after checking. 16 line(s) require a pre-trip stock confirmation. |
+| Stock allocation | **PASS** | All parts allocated | 17 sheet(s) / 67 board(s) allocated; sheet yield 76.9%, linear yield 86.0%. 16 inventory line(s) used, saving about $374.29 vs. buying all new. Every part is placed on a stock or purchased sheet/board with kerf accounted for. |
+| Shopping completeness | **WARN** | Draft pricing / missing details | 21 purchase line(s); exact subtotal $1138.78, checkout with 10% contingency and 0% tax ≈ $1252.66. All lines have prices. 21 line(s) use sample estimates rather than verified live prices; 21 line(s) lack a product number. Quantities are computed from model parts, coverage rules, package rounding and inventory; tool needs are listed separately. |
+| Local availability | **UNRESOLVED** | Needs store confirmation | Live stock was not queried from Lowe's or any retailer (no public store-inventory API is used). Every purchase line starts as availability "unknown"; confirm stock at your selected store or update the catalog after checking. 21 line(s) require a pre-trip stock confirmation. |
 | Structural checks | **PASS** | Implemented checks pass | 3 implemented structural/safety checks pass. No structural warnings. Scope: bending deflection/stress of work surfaces, shelves, rafters and floor joists; caster, drawer-slide and wall-mount capacities; bearing pressure; tip-over restraint. Planning values only — not a sealed engineering review. |
-| Jurisdictional review | **UNRESOLVED** | Local review unresolved | Local jurisdiction is unresolved Site-specific structural and code review not performed Shed model scope Active scenario assumptions |
+| Jurisdictional review | **UNRESOLVED** | Local review unresolved | Fastener takeoff is a planning allowance — connection schedule and uplift path unresolved Local jurisdiction is unresolved Site-specific structural and code review not performed Shed model scope Active scenario assumptions |
 | Tools & outsourced cuts | **WARN** | 6 tool(s) not owned | Owned: Tape measure & pencil, Circular saw, Drill/driver, Framing square / speed square. Not marked owned: Spirit level (2 ft), Sawhorses (2), Step ladder, Jigsaw, Bar clamps / spring clamps (4+), Caulk gun (borrow/rent/acquire or confirm an alternative). Field sheet cuts: 10 part(s) including 0 rip(s), 4 pure crosscut(s), 4 diagonal(s); field linear crosscuts: 73. Outsourced cuts needed with current tools: 0. |
 
 ## Inputs, constraints and unresolved information
@@ -83,16 +83,16 @@
 
 | Rank | Candidate | Area sq ft | Field-cut sheet parts | Sheet rips | Checkout est. | Sheets | Notes |
 |---:|---|---:|---:|---:|---:|---:|---|
-| 1 | 8 x 8 ft (96 x 96 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters | 64 | 10 | 0 | $1,039.68 | 17 | zero sheet cuts preferred but not achieved: 10 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
-| 2 | 8 x 8 ft (96 x 96 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 64 | 10 | 0 | $1,455.89 | 17 | zero sheet cuts preferred but not achieved: 10 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
-| 3 | 12 x 8 ft (144 x 96 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters | 96 | 11 | 0 | $1,384.77 | 22 | zero sheet cuts preferred but not achieved: 11 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
-| 4 | 12 x 8 ft (144 x 96 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 96 | 11 | 0 | $1,917.66 | 21 | zero sheet cuts preferred but not achieved: 11 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
-| 5 | 8 x 12 ft (96 x 144 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 96 | 12 | 0 | $1,987.85 | 21 | zero sheet cuts preferred but not achieved: 12 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
-| 6 | 12 x 12 ft (144 x 144 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 144 | 13 | 0 | $2,577.36 | 25 | zero sheet cuts preferred but not achieved: 13 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
-| 7 | 8 x 12 ft (96 x 144 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters | 96 | 14 | 0 | $1,552.66 | 23 | zero sheet cuts preferred but not achieved: 14 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
-| 8 | 8 x 16 ft (96 x 192 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 128 | 14 | 0 | $2,483.64 | 25 | zero sheet cuts preferred but not achieved: 14 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
-| 9 | 12 x 16 ft (144 x 192 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 192 | 15 | 0 | $3,244.32 | 29 | zero sheet cuts preferred but not achieved: 15 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
-| 10 | 12 x 12 ft (144 x 144 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters | 144 | 16 | 0 | $2,042.43 | 29 | zero sheet cuts preferred but not achieved: 16 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 1 | 8 x 8 ft (96 x 96 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters | 64 | 10 | 0 | $1,252.66 | 17 | zero sheet cuts preferred but not achieved: 10 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 2 | 8 x 8 ft (96 x 96 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 64 | 10 | 0 | $1,648.53 | 17 | zero sheet cuts preferred but not achieved: 10 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 3 | 12 x 8 ft (144 x 96 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters | 96 | 11 | 0 | $1,679.02 | 22 | zero sheet cuts preferred but not achieved: 11 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 4 | 12 x 8 ft (144 x 96 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 96 | 11 | 0 | $2,171.21 | 21 | zero sheet cuts preferred but not achieved: 11 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 5 | 8 x 12 ft (96 x 144 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 96 | 12 | 0 | $2,241.40 | 21 | zero sheet cuts preferred but not achieved: 12 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 6 | 12 x 12 ft (144 x 144 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 144 | 13 | 0 | $2,881.95 | 25 | zero sheet cuts preferred but not achieved: 13 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 7 | 8 x 12 ft (96 x 144 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters | 96 | 14 | 0 | $1,846.91 | 23 | zero sheet cuts preferred but not achieved: 14 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 8 | 8 x 16 ft (96 x 192 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 128 | 14 | 0 | $2,787.68 | 25 | zero sheet cuts preferred but not achieved: 14 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 9 | 12 x 16 ft (144 x 192 in) gable roof, 96 in walls, slab floor, 2x4 rafters | 192 | 15 | 0 | $3,619.15 | 29 | zero sheet cuts preferred but not achieved: 15 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
+| 10 | 12 x 12 ft (144 x 144 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters | 144 | 16 | 0 | $2,387.72 | 29 | zero sheet cuts preferred but not achieved: 16 sheet part(s) require cuts (0 rip; 0 rip part(s) explicitly outsourced to store panel saw) |
 
 **Distinct objective winners (fewer than three if candidates coincide):**
 
@@ -154,18 +154,28 @@
 
 ## Validation findings
 
-Counts: **0 errors**, **3 warnings**, 10 passing, 3 informational.
+Counts: **0 errors**, **8 warnings**, 10 passing, 3 informational.
 
 ### Errors (0)
 
 _None._
 
-### Warnings (3)
+### Warnings (8)
 
+- **WARN · code · `shed.fastener-takeoff` — Fastener takeoff is a planning allowance — connection schedule and uplift path unresolved**  
+  Shopping now includes explicit fasteners: 12 lb-box(es) sheathing nails (1068 planned), 3 lb-box(es) roofing nails (357 planned), 1 box(es) 5 lb exterior deck screws (72 planned), 1 box(es) structural screws (42 planned), 3 lb-box(es) 16d framing nails (140 planned) and 1 lb-box(es) 10d nails (42 planned). Quantities assume 6 in perimeter / 12 in field sheathing spacing and stated nails-per-pound. These are not engineered connector schedules: ridge/rafter-to-plate uplift connectors, bottom-plate anchor bolts, and continuous load path remain UNRESOLVED and must be selected for the site/wind exposure.
 - **WARN · code · `code.jurisdiction-unresolved` — Local jurisdiction is unresolved**  
   Tennessee is known, but the city/town and county are not specified. Permit thresholds, zoning setbacks, adopted amendments, wind/snow/seismic values, and inspection requirements cannot be finalized until the local jurisdiction is identified and confirmed.
 - **WARN · code · `code.site-review` — Site-specific structural and code review not performed**  
   Implemented checks cover selected gravity load paths with conservative planning values. Wind uplift/bracing, continuous load path connectors, site-specific snow/wind/seismic loads, drainage, frost depth, flashing/weatherproofing details, and local amendments remain for the local authority or a qualified design professional. This report is not stamped engineering.
+- **WARN · shopping · `shopping.missing-link` — Product link missing: 10d common nails, 1 lb (sample estimate, approx. 65 nails)**  
+  Add or verify a product URL in the catalog so the shopping list is traceable.
+- **WARN · shopping · `shopping.missing-link` — Product link missing: 16d common framing nails, 1 lb (sample estimate, approx. 50 nails)**  
+  Add or verify a product URL in the catalog so the shopping list is traceable.
+- **WARN · shopping · `shopping.missing-link` — Product link missing: 8d ring-shank sheathing nails, 1 lb (sample estimate, approx. 90 nails)**  
+  Add or verify a product URL in the catalog so the shopping list is traceable.
+- **WARN · shopping · `shopping.missing-link` — Product link missing: Roofing nails, 1 lb (sample estimate, approx. 150 nails)**  
+  Add or verify a product URL in the catalog so the shopping list is traceable.
 - **WARN · tools · `tool.missing-not-owned` — 6 required tools not marked as owned**  
   Plan to borrow, rent, or acquire: Spirit level (2 ft), Sawhorses (2), Step ladder, Jigsaw, Bar clamps / spring clamps (4+), Caulk gun. Missing tools: level, sawhorses, ladder, jigsaw, clamps, caulk-gun. This does not invalidate the geometry, but you cannot complete the build with the currently listed tools.
 
@@ -193,7 +203,7 @@ _None._
 - **PASS · geometry · `geometry.panel-coverage` — Panel coverage — Gable sheathing coverage (Storage Shed)**  
   2 full-width panels at 47.875 in (actual) x 95.875 in with 0.125 in seams: covered width 95.875 in vs. required 95.125 in (allowance for corner/trim overlap 0.875 in); height available 11.891 in vs. required 11.891 in (max 0.25 in top gap). Edges must land on framing/blocking and be fastened per manufacturer.
 - **PASS · inventory · `inventory.budget` — Estimated checkout within budget**  
-  Estimated store checkout $1039.68 vs. budget $1800.00 (margin $760.32). Cash outlay is lower than buying everything new by about $330.31 thanks to shop inventory.
+  Estimated store checkout $1252.66 vs. budget $1800.00 (margin $547.34). Cash outlay is lower than buying everything new by about $374.29 thanks to shop inventory.
 - **PASS · structural · `structural.joist-check` — Floor joist check — Floor joists (Storage Shed)**  
   2x6 joists @ 16 in o.c., 46.25 in span between skids, 40 psf live + 10 psf dead: deflection 0.000 in vs. L/360 = 0.128 in; bending stress 196 psi vs. 1100 psi. Estimated total load capacity at deflection limit ≈ 29867 psf (live + dead).
 - **PASS · structural · `structural.rafter-check` — Roof rafter check — Roof rafters (Storage Shed)**  
@@ -231,29 +241,29 @@ _None._
 
 | Part ID | Module | Description | Stock | Size (in) | Qty | Cut operations | From stock / buy | Stock IDs |
 |---|---|---|---|---|---:|---|---|---|
-| `shed-skids` (1641d472) | Storage Shed | Storage Shed 4x4 floor skids | treated-lumber 4x4 | 4x4 × 96" | 3 | crosscut | 2 / 1 | lbin-inv-inv_7_7d2p-1, lbin-inv-inv_7_7d2p-2, lbin-buy-treated-lumber-4x4-120-1 |
-| `shed-joists` (1641d472) | Storage Shed | Storage Shed floor joists (2x6) | lumber 2x6 | 2x6 × 96" | 7 | crosscut | 0 / 7 | lbin-buy-lumber-2x6-120-1, lbin-buy-lumber-2x6-120-2, lbin-buy-lumber-2x6-120-3, lbin-buy-lumber-2x6-120-4, lbin-buy-lumber-2x6-120-5, lbin-buy-lumber-2x6-120-6, lbin-buy-lumber-2x6-120-7 |
-| `shed-deck-48.0000x96.0000` (1641d472) | Storage Shed | Storage Shed floor deck panel 48 x 96 | plywood 0.75" | 48" × 96" | 2 | none | 2 / 0 | bin-inv-inv_1_jejy-1, bin-inv-inv_1_jejy-2 |
-| `shed-plate-bottom-back` (1641d472) | Storage Shed | Storage Shed treated bottom plate — back | treated-lumber 2x4 | 2x4 × 95 1/8" | 1 | crosscut | 1 / 0 | lbin-inv-inv_6_9svn-1 |
-| `shed-plate-bottom-sides` (1641d472) | Storage Shed | Storage Shed treated bottom plate — sides | treated-lumber 2x4 | 2x4 × 88 1/8" | 2 | crosscut | 0 / 2 | lbin-buy-treated-lumber-2x4-96-1, lbin-buy-treated-lumber-2x4-96-2 |
-| `shed-plate-bottom-front-l` (1641d472) | Storage Shed | Storage Shed treated bottom plate — front left of door | treated-lumber 2x4 | 2x4 × 28 5/8" | 1 | crosscut | 0 / 1 | lbin-buy-lumber-2x4-96-9 |
-| `shed-plate-bottom-front-r` (1641d472) | Storage Shed | Storage Shed treated bottom plate — front right of door | treated-lumber 2x4 | 2x4 × 28 5/8" | 1 | crosscut | 0 / 1 | lbin-buy-lumber-2x4-96-10 |
-| `shed-plate-top-fb` (1641d472) | Storage Shed | Storage Shed double top plate — front/back | lumber 2x4 | 2x4 × 95 1/8" | 4 | crosscut | 4 / 0 | lbin-inv-inv_6_9svn-2, lbin-inv-inv_6_9svn-3, lbin-inv-inv_6_9svn-4, lbin-inv-inv_6_9svn-5 |
-| `shed-plate-top-sides` (1641d472) | Storage Shed | Storage Shed double top plate — sides | lumber 2x4 | 2x4 × 88 1/8" | 4 | crosscut | 0 / 4 | lbin-buy-lumber-2x4-96-3, lbin-buy-lumber-2x4-96-4, lbin-buy-lumber-2x4-96-5, lbin-buy-lumber-2x4-96-6 |
-| `shed-studs-full` (1641d472) | Storage Shed | Storage Shed full-height wall studs & kings (2x4) | lumber 2x4 | 2x4 × 91 1/2" | 25 | crosscut | 23 / 2 | lbin-inv-inv_8_zfv4-1, lbin-inv-inv_8_zfv4-2, lbin-inv-inv_9_efik-1, lbin-inv-inv_9_efik-2, lbin-inv-inv_9_efik-3, lbin-inv-inv_9_efik-4, lbin-inv-inv_a_dcny-1, lbin-inv-inv_a_dcny-2, lbin-inv-inv_b_rp4b-1, lbin-inv-inv_c_s7li-1, lbin-inv-inv_c_s7li-2, lbin-inv-inv_d_x27e-1, lbin-inv-inv_d_x27e-2, lbin-inv-inv_d_x27e-3, lbin-inv-inv_d_x27e-4, lbin-inv-inv_d_x27e-5, lbin-inv-inv_d_x27e-6, lbin-inv-inv_e_w20y-1, lbin-inv-inv_e_w20y-2, lbin-inv-inv_e_w20y-3, lbin-inv-inv_e_w20y-4, lbin-inv-inv_f_c5o0-1, lbin-inv-inv_f_c5o0-2, lbin-buy-lumber-2x4-96-1, lbin-buy-lumber-2x4-96-2 |
-| `shed-studs-jacks` (1641d472) | Storage Shed | Storage Shed door jack studs (2x4) | lumber 2x4 | 2x4 × 78 1/2" | 2 | crosscut | 0 / 2 | lbin-buy-lumber-2x4-96-7, lbin-buy-lumber-2x4-96-8 |
-| `shed-studs-cripples` (1641d472) | Storage Shed | Storage Shed cripple studs above door header (2x4) | lumber 2x4 | 2x4 × 7 1/2" | 3 | crosscut | 3 / 0 | lbin-inv-inv_7_7d2p-1 |
-| `shed-door-header` (1641d472) | Storage Shed | Storage Shed door header — double 2x6 | lumber 2x6 | 2x6 × 41" | 2 | crosscut | 0 / 2 | lbin-buy-lumber-1x4-96-3, lbin-buy-lumber-2x6-96-1 |
-| `shed-sheath-front-0` (1641d472) | Storage Shed | Storage Shed front wall sheathing 47.875 x 95.875 | osb 0.4375" | 47 7/8" × 95 7/8" | 2 | opening-cutout | 1 / 1 | bin-inv-inv_5_76ly-1, bin-buy-sheet-osb-7-16-1 |
-| `shed-sheath-back-1` (1641d472) | Storage Shed | Storage Shed back wall sheathing 47.875 x 95.875 | osb 0.4375" | 47 7/8" × 95 7/8" | 2 | none | 0 / 2 | bin-buy-sheet-osb-7-16-2, bin-buy-sheet-osb-7-16-3 |
-| `shed-sheath-left-2` (1641d472) | Storage Shed | Storage Shed left wall sheathing 47.875 x 95.875 | osb 0.4375" | 47 7/8" × 95 7/8" | 2 | none | 0 / 2 | bin-buy-sheet-osb-7-16-4, bin-buy-sheet-osb-7-16-5 |
-| `shed-sheath-right-3` (1641d472) | Storage Shed | Storage Shed right wall sheathing 47.875 x 95.875 | osb 0.4375" | 47 7/8" × 95 7/8" | 2 | none | 0 / 2 | bin-buy-sheet-osb-7-16-6, bin-buy-sheet-osb-7-16-7 |
-| `shed-gable-blank-0` (1641d472) | Storage Shed | Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) | osb 0.4375" | 47 7/8" × 11 7/8" | 4 | crosscut, diagonal | 0 / 4 | bin-buy-sheet-osb-7-16-8, bin-buy-sheet-osb-7-16-9 |
-| `shed-roof-panels` (1641d472) | Storage Shed | Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) | osb 0.4375" | 61 7/8" × 47 7/8" | 4 | crosscut | 0 / 4 | bin-buy-sheet-osb-7-16-8, bin-buy-sheet-osb-7-16-9, bin-buy-sheet-osb-7-16-10, bin-buy-sheet-osb-7-16-11 |
-| `shed-rafters` (1641d472) | Storage Shed | Storage Shed roof rafters (2x4) | lumber 2x4 | 2x4 × 61 7/8" | 14 | crosscut | 0 / 14 | lbin-buy-lumber-2x4-96-9, lbin-buy-lumber-2x4-96-10, lbin-buy-lumber-2x4-96-11, lbin-buy-lumber-2x4-96-12, lbin-buy-lumber-2x4-96-13, lbin-buy-lumber-2x4-96-14, lbin-buy-lumber-2x4-96-15, lbin-buy-lumber-2x4-96-16, lbin-buy-lumber-2x4-96-17, lbin-buy-lumber-2x4-96-18, lbin-buy-lumber-2x4-96-19, lbin-buy-lumber-2x4-96-20, lbin-buy-lumber-2x4-96-21, lbin-buy-lumber-2x4-96-22 |
-| `shed-ridge` (1641d472) | Storage Shed | Storage Shed ridge board (2x4) | lumber 2x4 | 2x4 × 94 1/2" | 1 | crosscut | 1 / 0 | lbin-inv-inv_6_9svn-6 |
-| `shed-door-jambs` (1641d472) | Storage Shed | Storage Shed door side trim / jamb boards (1x4) | lumber 1x4 | 1x4 × 80" | 2 | crosscut | 0 / 2 | lbin-buy-lumber-1x4-96-1, lbin-buy-lumber-1x4-96-2 |
-| `shed-door-head-trim` (1641d472) | Storage Shed | Storage Shed door head trim (1x4) | lumber 1x4 | 1x4 × 43 1/2" | 1 | crosscut | 0 / 1 | lbin-buy-lumber-1x4-96-3 |
+| `shed-skids` (6473b5fa) | Storage Shed | Storage Shed 4x4 floor skids | treated-lumber 4x4 | 4x4 × 96" | 3 | crosscut | 2 / 1 | lbin-inv-inv_7_b76r-1, lbin-inv-inv_7_b76r-2, lbin-buy-treated-lumber-4x4-120-1 |
+| `shed-joists` (6473b5fa) | Storage Shed | Storage Shed floor joists (2x6) | lumber 2x6 | 2x6 × 96" | 7 | crosscut | 0 / 7 | lbin-buy-lumber-2x6-120-1, lbin-buy-lumber-2x6-120-2, lbin-buy-lumber-2x6-120-3, lbin-buy-lumber-2x6-120-4, lbin-buy-lumber-2x6-120-5, lbin-buy-lumber-2x6-120-6, lbin-buy-lumber-2x6-120-7 |
+| `shed-deck-48.0000x96.0000` (6473b5fa) | Storage Shed | Storage Shed floor deck panel 48 x 96 | plywood 0.75" | 48" × 96" | 2 | none | 2 / 0 | bin-inv-inv_1_v061-1, bin-inv-inv_1_v061-2 |
+| `shed-plate-bottom-back` (6473b5fa) | Storage Shed | Storage Shed treated bottom plate — back | treated-lumber 2x4 | 2x4 × 95 1/8" | 1 | crosscut | 1 / 0 | lbin-inv-inv_6_xe7t-1 |
+| `shed-plate-bottom-sides` (6473b5fa) | Storage Shed | Storage Shed treated bottom plate — sides | treated-lumber 2x4 | 2x4 × 88 1/8" | 2 | crosscut | 0 / 2 | lbin-buy-treated-lumber-2x4-96-1, lbin-buy-treated-lumber-2x4-96-2 |
+| `shed-plate-bottom-front-l` (6473b5fa) | Storage Shed | Storage Shed treated bottom plate — front left of door | treated-lumber 2x4 | 2x4 × 28 5/8" | 1 | crosscut | 0 / 1 | lbin-buy-lumber-2x4-96-9 |
+| `shed-plate-bottom-front-r` (6473b5fa) | Storage Shed | Storage Shed treated bottom plate — front right of door | treated-lumber 2x4 | 2x4 × 28 5/8" | 1 | crosscut | 0 / 1 | lbin-buy-lumber-2x4-96-10 |
+| `shed-plate-top-fb` (6473b5fa) | Storage Shed | Storage Shed double top plate — front/back | lumber 2x4 | 2x4 × 95 1/8" | 4 | crosscut | 4 / 0 | lbin-inv-inv_6_xe7t-2, lbin-inv-inv_6_xe7t-3, lbin-inv-inv_6_xe7t-4, lbin-inv-inv_6_xe7t-5 |
+| `shed-plate-top-sides` (6473b5fa) | Storage Shed | Storage Shed double top plate — sides | lumber 2x4 | 2x4 × 88 1/8" | 4 | crosscut | 0 / 4 | lbin-buy-lumber-2x4-96-3, lbin-buy-lumber-2x4-96-4, lbin-buy-lumber-2x4-96-5, lbin-buy-lumber-2x4-96-6 |
+| `shed-studs-full` (6473b5fa) | Storage Shed | Storage Shed full-height wall studs & kings (2x4) | lumber 2x4 | 2x4 × 91 1/2" | 25 | crosscut | 23 / 2 | lbin-inv-inv_8_831c-1, lbin-inv-inv_8_831c-2, lbin-inv-inv_9_rerg-1, lbin-inv-inv_9_rerg-2, lbin-inv-inv_9_rerg-3, lbin-inv-inv_9_rerg-4, lbin-inv-inv_a_hax9-1, lbin-inv-inv_a_hax9-2, lbin-inv-inv_b_fbm1-1, lbin-inv-inv_c_tui6-1, lbin-inv-inv_c_tui6-2, lbin-inv-inv_d_las5-1, lbin-inv-inv_d_las5-2, lbin-inv-inv_d_las5-3, lbin-inv-inv_d_las5-4, lbin-inv-inv_d_las5-5, lbin-inv-inv_d_las5-6, lbin-inv-inv_e_dkwh-1, lbin-inv-inv_e_dkwh-2, lbin-inv-inv_e_dkwh-3, lbin-inv-inv_e_dkwh-4, lbin-inv-inv_f_1grs-1, lbin-inv-inv_f_1grs-2, lbin-buy-lumber-2x4-96-1, lbin-buy-lumber-2x4-96-2 |
+| `shed-studs-jacks` (6473b5fa) | Storage Shed | Storage Shed door jack studs (2x4) | lumber 2x4 | 2x4 × 78 1/2" | 2 | crosscut | 0 / 2 | lbin-buy-lumber-2x4-96-7, lbin-buy-lumber-2x4-96-8 |
+| `shed-studs-cripples` (6473b5fa) | Storage Shed | Storage Shed cripple studs above door header (2x4) | lumber 2x4 | 2x4 × 7 1/2" | 3 | crosscut | 3 / 0 | lbin-inv-inv_7_b76r-1 |
+| `shed-door-header` (6473b5fa) | Storage Shed | Storage Shed door header — double 2x6 | lumber 2x6 | 2x6 × 41" | 2 | crosscut | 0 / 2 | lbin-buy-lumber-1x4-96-3, lbin-buy-lumber-2x6-96-1 |
+| `shed-sheath-front-0` (6473b5fa) | Storage Shed | Storage Shed front wall sheathing 47.875 x 95.875 | osb 0.4375" | 47 7/8" × 95 7/8" | 2 | opening-cutout | 1 / 1 | bin-inv-inv_5_btgo-1, bin-buy-sheet-osb-7-16-1 |
+| `shed-sheath-back-1` (6473b5fa) | Storage Shed | Storage Shed back wall sheathing 47.875 x 95.875 | osb 0.4375" | 47 7/8" × 95 7/8" | 2 | none | 0 / 2 | bin-buy-sheet-osb-7-16-2, bin-buy-sheet-osb-7-16-3 |
+| `shed-sheath-left-2` (6473b5fa) | Storage Shed | Storage Shed left wall sheathing 47.875 x 95.875 | osb 0.4375" | 47 7/8" × 95 7/8" | 2 | none | 0 / 2 | bin-buy-sheet-osb-7-16-4, bin-buy-sheet-osb-7-16-5 |
+| `shed-sheath-right-3` (6473b5fa) | Storage Shed | Storage Shed right wall sheathing 47.875 x 95.875 | osb 0.4375" | 47 7/8" × 95 7/8" | 2 | none | 0 / 2 | bin-buy-sheet-osb-7-16-6, bin-buy-sheet-osb-7-16-7 |
+| `shed-gable-blank-0` (6473b5fa) | Storage Shed | Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) | osb 0.4375" | 47 7/8" × 11 7/8" | 4 | crosscut, diagonal | 0 / 4 | bin-buy-sheet-osb-7-16-8, bin-buy-sheet-osb-7-16-9 |
+| `shed-roof-panels` (6473b5fa) | Storage Shed | Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) | osb 0.4375" | 61 7/8" × 47 7/8" | 4 | crosscut | 0 / 4 | bin-buy-sheet-osb-7-16-8, bin-buy-sheet-osb-7-16-9, bin-buy-sheet-osb-7-16-10, bin-buy-sheet-osb-7-16-11 |
+| `shed-rafters` (6473b5fa) | Storage Shed | Storage Shed roof rafters (2x4) | lumber 2x4 | 2x4 × 61 7/8" | 14 | crosscut | 0 / 14 | lbin-buy-lumber-2x4-96-9, lbin-buy-lumber-2x4-96-10, lbin-buy-lumber-2x4-96-11, lbin-buy-lumber-2x4-96-12, lbin-buy-lumber-2x4-96-13, lbin-buy-lumber-2x4-96-14, lbin-buy-lumber-2x4-96-15, lbin-buy-lumber-2x4-96-16, lbin-buy-lumber-2x4-96-17, lbin-buy-lumber-2x4-96-18, lbin-buy-lumber-2x4-96-19, lbin-buy-lumber-2x4-96-20, lbin-buy-lumber-2x4-96-21, lbin-buy-lumber-2x4-96-22 |
+| `shed-ridge` (6473b5fa) | Storage Shed | Storage Shed ridge board (2x4) | lumber 2x4 | 2x4 × 94 1/2" | 1 | crosscut | 1 / 0 | lbin-inv-inv_6_xe7t-6 |
+| `shed-door-jambs` (6473b5fa) | Storage Shed | Storage Shed door side trim / jamb boards (1x4) | lumber 1x4 | 1x4 × 80" | 2 | crosscut | 0 / 2 | lbin-buy-lumber-1x4-96-1, lbin-buy-lumber-1x4-96-2 |
+| `shed-door-head-trim` (6473b5fa) | Storage Shed | Storage Shed door head trim (1x4) | lumber 1x4 | 1x4 × 43 1/2" | 1 | crosscut | 0 / 1 | lbin-buy-lumber-1x4-96-3 |
 
 ### Stock / sheet allocation summary
 
@@ -342,6 +352,54 @@ _None._
 - **Purchase: 1x4 x 8 ft lumber #3** [purchase] — 3.500 × 96.000 in; used 84.50 of 96.00 in (88.0%); leftover length 10.750 in; cut order: #1 Storage Shed door head trim (1x4) 43.500 in; #2 Storage Shed door header — double 2x6 41.000 in
 - **Purchase: 2x6 x 8 ft lumber #1** [purchase] — 5.500 × 96.000 in; used 41.00 of 96.00 in (42.7%); leftover length 54.625 in; cut order: #1 Storage Shed door header — double 2x6 41.000 in
 
+### Material sourcing ledger (every cut part and hardware line resolves to stock, owned, or purchase)
+
+| Part / module | Description | Qty | Stock | Purchase | Purchase item / stock regions |
+|---|---|---:|---:|---:|---|
+| Storage Shed | Storage Shed 4x4 floor skids | 3 | 2 | 1 | treated-lumber-4x4-120; lbin-inv-inv_7_b76r-1, lbin-inv-inv_7_b76r-2 (+1) |
+| Storage Shed | Storage Shed floor joists (2x6) | 7 | 0 | 7 | lumber-2x6-120; lbin-buy-lumber-2x6-120-1, lbin-buy-lumber-2x6-120-2 (+5) |
+| Storage Shed | Storage Shed floor deck panel 48 x 96 | 2 | 2 | 0 | sheet-plywood-3-4; bin-inv-inv_1_v061-1, bin-inv-inv_1_v061-2 |
+| Storage Shed | Storage Shed treated bottom plate — back | 1 | 1 | 0 | treated-lumber-2x4-96; lbin-inv-inv_6_xe7t-1 |
+| Storage Shed | Storage Shed treated bottom plate — sides | 2 | 0 | 2 | treated-lumber-2x4-96; lbin-buy-treated-lumber-2x4-96-1, lbin-buy-treated-lumber-2x4-96-2 |
+| Storage Shed | Storage Shed treated bottom plate — front left of door | 1 | 0 | 1 | treated-lumber-2x4-96; lbin-buy-lumber-2x4-96-9 |
+| Storage Shed | Storage Shed treated bottom plate — front right of door | 1 | 0 | 1 | treated-lumber-2x4-96; lbin-buy-lumber-2x4-96-10 |
+| Storage Shed | Storage Shed double top plate — front/back | 4 | 4 | 0 | lumber-2x4-96; lbin-inv-inv_6_xe7t-2, lbin-inv-inv_6_xe7t-3 (+2) |
+| Storage Shed | Storage Shed double top plate — sides | 4 | 0 | 4 | lumber-2x4-96; lbin-buy-lumber-2x4-96-3, lbin-buy-lumber-2x4-96-4 (+2) |
+| Storage Shed | Storage Shed full-height wall studs & kings (2x4) | 25 | 23 | 2 | lumber-2x4-96; lbin-inv-inv_8_831c-1, lbin-inv-inv_8_831c-2 (+23) |
+| Storage Shed | Storage Shed door jack studs (2x4) | 2 | 0 | 2 | lumber-2x4-96; lbin-buy-lumber-2x4-96-7, lbin-buy-lumber-2x4-96-8 |
+| Storage Shed | Storage Shed cripple studs above door header (2x4) | 3 | 3 | 0 | lumber-2x4-96; lbin-inv-inv_7_b76r-1 |
+| Storage Shed | Storage Shed door header — double 2x6 | 2 | 0 | 2 | lumber-2x6-96; lbin-buy-lumber-1x4-96-3, lbin-buy-lumber-2x6-96-1 |
+| Storage Shed | Storage Shed front wall sheathing 47.875 x 95.875 | 2 | 1 | 1 | sheet-osb-7-16; bin-inv-inv_5_btgo-1, bin-buy-sheet-osb-7-16-1 |
+| Storage Shed | Storage Shed back wall sheathing 47.875 x 95.875 | 2 | 0 | 2 | sheet-osb-7-16; bin-buy-sheet-osb-7-16-2, bin-buy-sheet-osb-7-16-3 |
+| Storage Shed | Storage Shed left wall sheathing 47.875 x 95.875 | 2 | 0 | 2 | sheet-osb-7-16; bin-buy-sheet-osb-7-16-4, bin-buy-sheet-osb-7-16-5 |
+| Storage Shed | Storage Shed right wall sheathing 47.875 x 95.875 | 2 | 0 | 2 | sheet-osb-7-16; bin-buy-sheet-osb-7-16-6, bin-buy-sheet-osb-7-16-7 |
+| Storage Shed | Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) | 4 | 0 | 4 | sheet-osb-7-16; bin-buy-sheet-osb-7-16-8, bin-buy-sheet-osb-7-16-9 |
+| Storage Shed | Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) | 4 | 0 | 4 | sheet-osb-7-16; bin-buy-sheet-osb-7-16-8, bin-buy-sheet-osb-7-16-9 (+2) |
+| Storage Shed | Storage Shed roof rafters (2x4) | 14 | 0 | 14 | lumber-2x4-96; lbin-buy-lumber-2x4-96-9, lbin-buy-lumber-2x4-96-10 (+12) |
+| Storage Shed | Storage Shed ridge board (2x4) | 1 | 1 | 0 | lumber-2x4-96; lbin-inv-inv_6_xe7t-6 |
+| Storage Shed | Storage Shed door side trim / jamb boards (1x4) | 2 | 0 | 2 | lumber-1x4-96; lbin-buy-lumber-1x4-96-1, lbin-buy-lumber-1x4-96-2 |
+| Storage Shed | Storage Shed door head trim (1x4) | 1 | 0 | 1 | lumber-1x4-96; lbin-buy-lumber-1x4-96-3 |
+
+| Hardware / item requirement | Needed | From stock | Owned qty applied | Still to buy | Unit | Supplies |
+|---|---:|---:|---:|---:|---|---|
+| Architectural shingles, 1 bundle (approx. 33.3 sq ft cover) | 3 | 0 | 0 | 3 | bundle | Architectural shingles for Storage Shed (82.5 sq ft + 10%) (Storage Shed) |
+| Roofing underlayment / felt, 1 roll (approx. 400 sq ft cover) | 1 | 0 | 0 | 1 | roll | Roofing underlayment for Storage Shed (Storage Shed) |
+| Drip edge, 10 ft stick | 4 | 0 | 0 | 4 | each | Drip edge for Storage Shed (439 in) (Storage Shed) |
+| Exterior paintable sealant, 10 oz tube | 2 | 0 | 0 | 2 | tube | Exterior sealant for Storage Shed (Storage Shed) |
+| 8d ring-shank sheathing nails, 1 lb (sample estimate, approx. 90 nails) | 12 | 0 | 0 | 12 | box | Sheathing nails (8d ring-shank, 1 lb ≈ 90): 1068 planned fasteners for wall/gabl |
+| Roofing nails, 1 lb (sample estimate, approx. 150 nails) | 3 | 0 | 0 | 3 | box | Roofing nails (1 lb ≈ 150): 357 planned nails = 3 bundle(s) × ~27 shingles/bundl |
+| Exterior coated construction screws, 5 lb box (1-5/8 in and 2-1/2 in as listed) | 1 | 1 | 0 | 0 | box | Exterior coated construction screws, 5 lb box (≈350 screws planning): 72 planned |
+| Structural / ledger screws, 50 ct (length per connection) | 1 | 0 | 0 | 1 | box | Structural / ledger screws, 50 ct (planning): 42 screws = 21 floor-joist × skid  |
+| 16d common framing nails, 1 lb (sample estimate, approx. 50 nails) | 3 | 0 | 0 | 3 | box | 16d common framing nails, 1 lb (≈50 nails planning): 140 planned nails for wall  |
+| 10d common nails, 1 lb (sample estimate, approx. 65 nails) | 1 | 0 | 0 | 1 | box | 10d common nails, 1 lb (≈65 nails planning): 42 planned nails for 14 rafter ends |
+| 36 x 80 in exterior shed door (slab or prehung — confirm handing and jamb) | 1 | 0 | 0 | 1 | each | 36 x 80 in exterior shed door for Storage Shed (Storage Shed) |
+| Exterior utility hinge pair | 1 | 0 | 0 | 1 | pair | Exterior door hinges for Storage Shed (Storage Shed) |
+| Zinc hasp latch | 1 | 0 | 0 | 1 | each | Door hasp/latch for Storage Shed (Storage Shed) |
+| Utility handle, 4 in | 1 | 0 | 0 | 1 | each | Door pull for Storage Shed (Storage Shed) |
+| 4 in x 50 ft self-adhesive flashing tape | 1 | 0 | 0 | 1 | roll | Flashing tape / sill protection allowance for Storage Shed (Storage Shed) |
+
+_Stock-covered parts that need no purchase (for example floor deck panels cut from shop plywood) are listed above and in the cut list. A single purchase line for 1 board/package can cover multiple units after shop stock is consumed (for example 3 skids = 2 from stock + 1 bought); read the Stock and Purchase columns together before assuming an omission._
+
 ## One-trip shopping list (draft)
 
 Store preference: **Lowe's — set your local store**. Supplier catalog entries default to Lowe's sample estimates. Contingency 10% and tax 0% are shown separately. **No live stock availability is claimed.**
@@ -389,10 +447,35 @@ Store preference: **Lowe's — set your local store**. Supplier catalog entries 
 
 ### Hardware
 
+- [ ] **10d common nails, 1 lb (sample estimate, approx. 65 nails)** — buy **1 × 1 lb box** (pack qty 1; 1 box), needed 1 box; unit price $8.98 (estimate), extended **$8.98**.
+  - Supplier: Lowe's - sample estimate · Product # not confirmed · Availability: **unknown** (not live-checked)
+  - Supplies: 10d common nails, 1 lb (≈65 nails planning): 42 planned nails for 14 rafter ends at plates/ridge (2 per end). Toe-nailing is a gravity planning allowance only; uplift connectors (e.g., listed ties/hangers) and local high-wind requirements are UNRESOLVED. (Storage Shed) ×1
+  - Used by modules: Storage Shed
+  - Notes: Sample planning estimate for sheathing/deck blocking where a connector schedule does not govern. Confirm sheathing manufacturer nailing, edge/field spacing and code requirements.
+  - Checklist: [ ] owned [ ] packed (persisted in project progress)
+- [ ] **16d common framing nails, 1 lb (sample estimate, approx. 50 nails)** — buy **3 × 1 lb box** (pack qty 1; 3 boxs), needed 3 boxs; unit price $8.98 (estimate), extended **$26.94**.
+  - Supplier: Lowe's - sample estimate · Product # not confirmed · Availability: **unknown** (not live-checked)
+  - Supplies: 16d common framing nails, 1 lb (≈50 nails planning): 140 planned nails for wall framing (60 stud/king/jack ends + 72 plate laps/corners/perimeter + 8 header). Planning allowance — confirm local nailing and engineer/connector requirements before framing. (Storage Shed) ×3
+  - Used by modules: Storage Shed
+  - Notes: Sample planning estimate for hand-driven framing takeoff. Counts are planning allowances tied to modeled connections/steps, not a sealed connector schedule. Confirm local framing nailing, connector manufacturer schedules and nail type/coating.
+  - Checklist: [ ] owned [ ] packed (persisted in project progress)
+- [ ] **8d ring-shank sheathing nails, 1 lb (sample estimate, approx. 90 nails)** — buy **12 × 1 lb box** (pack qty 1; 12 boxs), needed 12 boxs; unit price $9.48 (estimate), extended **$113.76**.
+  - Supplier: Lowe's - sample estimate · Product # not confirmed · Availability: **unknown** (not live-checked)
+  - Supplies: Sheathing nails (8d ring-shank, 1 lb ≈ 90): 1068 planned fasteners for wall/gable/roof panels (wall 728, gables 76, roof 264; perimeter @6 in, field @12 in o.c. planning allowances). Confirm panel manufacturer schedule and local code; screws/ring-shank and coating must suit exposure. (Storage Shed) ×12
+  - Used by modules: Storage Shed
+  - Notes: Sample planning allowance computed from modeled wall/roof sheathing perimeter at 6 in o.c. and field at 12 in o.c. Confirm the actual panel manufacturer schedule and local code; screws may be required for some assemblies. Galvanized coating appropriate to exposure.
+  - Checklist: [ ] owned [ ] packed (persisted in project progress)
 - [ ] **Exterior utility hinge pair** — buy **1 × pair** (pack qty 1; 1 pair), needed 1 pair; unit price $8.50 (estimate), extended **$8.50**.
   - Supplier: Lowe's — sample estimate · Product # not confirmed · Availability: **unknown** (not live-checked)
   - Link: https://www.lowes.com/search?searchTerm=Exterior%20utility%20hinge%20pair
   - Supplies: Exterior door hinges for Storage Shed (Storage Shed) ×1
+  - Used by modules: Storage Shed
+  - Notes: Sample catalog estimate (not live stock)
+  - Checklist: [ ] owned [ ] packed (persisted in project progress)
+- [ ] **Structural / ledger screws, 50 ct (length per connection)** — buy **1 × box** (pack qty 1; 1 box), needed 1 box; unit price $18.50 (estimate), extended **$18.50**.
+  - Supplier: Lowe's — sample estimate · Product # not confirmed · Availability: **unknown** (not live-checked)
+  - Link: https://www.lowes.com/search?searchTerm=Structural%20%2F%20ledger%20screws%2C%2050%20ct%20(length%20per%20connection)
+  - Supplies: Structural / ledger screws, 50 ct (planning): 42 screws = 21 floor-joist × skid crossings × 2 screws. Confirm screw length (joist 2x6 over skid) and that structural screws plus toenail/skid detail are accepted for the modeled floor; joist-to-skid connections are not a LUS26Z face-hanger application. (Storage Shed) ×1
   - Used by modules: Storage Shed
   - Notes: Sample catalog estimate (not live stock)
   - Checklist: [ ] owned [ ] packed (persisted in project progress)
@@ -473,6 +556,15 @@ Store preference: **Lowe's — set your local store**. Supplier catalog entries 
   - Notes: Sample catalog estimate (not live stock)
   - Checklist: [ ] owned [ ] packed (persisted in project progress)
 
+### Roofing
+
+- [ ] **Roofing nails, 1 lb (sample estimate, approx. 150 nails)** — buy **3 × 1 lb box** (pack qty 1; 3 boxs), needed 3 boxs; unit price $8.48 (estimate), extended **$25.44**.
+  - Supplier: Lowe's - sample estimate · Product # not confirmed · Availability: **unknown** (not live-checked)
+  - Supplies: Roofing nails (1 lb ≈ 150): 357 planned nails = 3 bundle(s) × ~27 shingles/bundle × 4 nails + 10% starter/ridge allowance. Confirm shingle manufacturer nail length, placement and high-wind count; roofing nails are not a substitute for the sheathing fasteners below. (Storage Shed) ×3
+  - Used by modules: Storage Shed
+  - Notes: Sample planning allowance based on 4 nails per shingle and bundle coverage. Confirm shingle manufacturer nail length, placement, count and high-wind requirements; starter/ridge coverage is an allowance, not a sealed roof schedule.
+  - Checklist: [ ] owned [ ] packed (persisted in project progress)
+
 ### Tools already owned (not purchased)
 
 `tape-measure`, `circular-saw`, `drill-driver`, `square`
@@ -488,24 +580,25 @@ Store preference: **Lowe's — set your local store**. Supplier catalog entries 
 
 ### Cost summary
 
-- Exact purchase subtotal (priced lines): **$945.16**
-- Contingency (10% of subtotal): $94.52
+- Exact purchase subtotal (priced lines): **$1,138.78**
+- Contingency (10% of subtotal): $113.88
 - Estimated sales tax (0% placeholder): $0.00
-- **Estimated store checkout (cash): $1,039.68**
-- Budget: $1,800.00; remaining: **$760.32**
-- Value of shop stock consumed at replacement cost: $614.60 (not cash outlay)
-- Buying everything new instead would cost about $1,369.98; **cash saved by using inventory: $330.31**
+- **Estimated store checkout (cash): $1,252.66**
+- Budget: $1,800.00; remaining: **$547.34**
+- Value of shop stock consumed at replacement cost: $654.58 (not cash outlay)
+- Buying everything new instead would cost about $1,626.94; **cash saved by using inventory: $374.29**
 - Inventory coverage: sheet yield 76.9%, linear yield 86.0%; sheet regions 17, linear regions 67.
 
 ### Pre-departure summary
 
-- Unresolved prices: 0 line(s). Estimated (not live verified) prices: 16 line(s).
-- Stock freshness: live availability not queried; 16 line(s) need store confirmation. Product identity without a price is labeled separately (see catalog entries verified 2026-12-27).
+- Unresolved prices: 0 line(s). Estimated (not live verified) prices: 21 line(s).
+- Stock freshness: live availability not queried; 21 line(s) need store confirmation. Product identity without a price is labeled separately (see catalog entries verified 2026-12-27).
 - Transport: 4 x 8 ft sheet goods require a full-size truck/trailer or delivery — plan tie-downs and weather protection. Longest lumber item is 10 ft (120 in) — confirm vehicle length/rack and flag any overhang. Heavy/bulky items: Architectural shingles, 1 bundle (approx. 33.3 sq ft cover) ×3; 36 x 80 in exterior shed door (slab or prehung — confirm handing and jamb) ×1; 7/16 in x 4 ft x 8 ft OSB sheathing ×11 — bring help or arrange delivery; check vehicle payload.
 - Extra-trip risks: substitute out-of-stock sheet/board products only after rerunning the cut check; verify actual sheet dimensions and thickness before cutting; confirm door handing/rough opening if a shed door is purchased.
 
 ### Inventory used (deducted only when you explicitly apply usage)
 
+- Exterior construction screws, 5 lb — used 1 box of 1 (0 left); value $39.98; supplies: Exterior coated construction screws, 5 lb box (≈350 screws planning): 72 planned deck-to-joist fasteners (2 deck piece(s); perimeter lines @6 in, interior joist lines @12 in o.c.). Confirm screw length so it does not protrude, coating compatible with treated lumber/connectors, and local code. ×1
 - Cedar 1x4 x 8 ft — used 4 boards of 4 (0 left); value $56.00; supplies: Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1
 - Cedar 1x6 x 8 ft — used 6 boards of 6 (0 left); value $126.00; supplies: Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1
 - Cedar 2x2 x 8 ft — used 2 boards of 2 (0 left); value $19.00; supplies: Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1; Storage Shed full-height wall studs & kings (2x4) (Storage Shed) ×1
@@ -545,7 +638,7 @@ Snap chalk lines on the deck for the 95.125 x 95.125 in frame. Assemble four wal
 - **Caution:** Plates must be straight and not cupped. Use approved connectors/anchors at bottom plates; follow local high-wind and uplift requirements.
 
 ### 3. Install wall sheathing 
-Fasten 7/16 in OSB sheathing with the long edge vertical (if wall height ≤ 95.875 in) or full intact panels on 96 in walls. Keep 1/8 in gaps between panels and at openings; fasten perimeter edges at 6 in o.c. and field edges at 12 in o.c. per the panel manufacturer. Cut the door rough opening only after panels are fastened and checked for square. Actual panel size is 47.875 x 95.875 in (undersized for spacing) — do not assume nominal 48 x 96 coverage.
+Fasten 0.4375 in OSB sheathing with the long edge vertical (if wall height ≤ 95.875 in) or full intact panels on 96 in walls. Keep 1/8 in gaps between panels and at openings; fasten perimeter edges at 6 in o.c. and field edges at 12 in o.c. per the panel manufacturer. Cut the door rough opening only after panels are fastened and checked for square. Actual panel size is 47.875 x 95.875 in (undersized for spacing) — do not assume nominal 48 x 96 coverage.
 - **Module:** Storage Shed
 - **Parts:** `shed-sheath-front-0`, `shed-sheath-back-1`, `shed-sheath-left-2`, `shed-sheath-right-3`
 - **Tools:** circular-saw, drill-driver, tape-measure, square, level, jigsaw, ladder, clamps

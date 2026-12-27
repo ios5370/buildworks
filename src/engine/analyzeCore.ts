@@ -15,6 +15,8 @@ import { computeCutExceptions, validateModels } from './validators';
 import { makeCatalogResolver, optimizeInventory } from './inventory';
 import { TOOL_CATALOG, toolName } from './catalog';
 import { clamp } from './units';
+import { evaluateBuildUp } from './buildUp';
+import { connectionIssues, connectionRequirementItems, evaluateConnections } from './connections';
 
 /** Tools that can substitute for another required tool. */
 const TOOL_ALTERNATIVES: Record<string, string[]> = {
@@ -29,6 +31,8 @@ const STATUS_LABELS: Record<StatusItem['id'], string> = {
   structural: 'Structural checks',
   code: 'Jurisdictional review',
   tools: 'Tools & outsourced cuts',
+  buildUp: 'Floor buildup & openings',
+  connections: 'Connections & fasteners',
 };
 
 function footprintSqFt(project: Project, scene: Scene): number {
@@ -125,10 +129,30 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
   const outsourcedRipParts = cutExceptions.ripSheet;
   const supplierCutsUsed = hasShed && scForCuts.allowSupplierCuts ? Math.min(outsourcedRipParts, Math.max(0, scForCuts.maxSupplierCuts ?? 0)) : 0;
   const supplierCutsExcess = hasShed ? Math.max(0, outsourcedRipParts - (scForCuts.allowSupplierCuts ? Math.max(0, scForCuts.maxSupplierCuts ?? 0) : 0)) : 0;
-  // Supplier-cut fees enter the same inventory/shopping pipeline as explicit item requirements.
-  const sceneForPlan: Scene = supplierCutsUsed > 0
-    ? { ...scene, items: [...scene.items, { id: 'supplier:panel-cuts', itemKey: 'supplier-panel-cut', qty: supplierCutsUsed, description: `Store panel-saw straight cuts (${supplierCutsUsed} rip part${supplierCutsUsed === 1 ? '' : 's'} explicitly outsourced)`, componentId: 'supplier', componentName: 'Store cut service', rootNodeId: 'supplier' }] }
-    : scene;
+
+  // Round 2: layered floor/finish buildup + connection library (independent decision scopes).
+  const buildUp = evaluateBuildUp(project);
+  if (buildUp) issues.push(...buildUp.issues);
+  const connectionEvals = evaluateConnections(project, catalog);
+  if (connectionEvals.length) issues.push(...connectionIssues(connectionEvals) as ValidationIssue[]);
+
+  // Explicit item requirements from connections, store cuts and buildup accessories all enter the same plan.
+  const extraItems: Scene['items'] = [];
+  if (supplierCutsUsed > 0) extraItems.push({ id: 'supplier:panel-cuts', itemKey: 'supplier-panel-cut', qty: supplierCutsUsed, description: `Store panel-saw straight cuts (${supplierCutsUsed} rip part${supplierCutsUsed === 1 ? '' : 's'} explicitly outsourced)`, componentId: 'supplier', componentName: 'Store cut service', rootNodeId: 'supplier' });
+  for (const req of connectionRequirementItems(connectionEvals)) {
+    extraItems.push({ id: `conn:${req.itemKey}`, itemKey: req.itemKey, qty: req.qty, description: req.description, componentId: 'connections', componentName: 'Connection hardware', rootNodeId: 'connections' });
+  }
+  if (buildUp) {
+    if (buildUp.door.status !== 'failed' || true) {
+      if (buildUp.deltaIn > 1e-6) {
+        extraItems.push({ id: 'buildup:floor-fasteners', itemKey: 'floor-patch-screws-1lb', qty: 1, description: `Fasteners for added floor layer (${buildUp.deltaIn.toFixed(3)} in buildup) — verify length against subfloor thickness`, componentId: 'buildup', componentName: 'Floor buildup', rootNodeId: 'buildup' });
+      }
+      if (project.buildUp?.opening.finishStopsAtBoundary && Math.abs(buildUp.deltaIn) > 1e-6) {
+        extraItems.push({ id: 'buildup:transition', itemKey: 'finish-transition-strip', qty: 1, description: `Localized transition/treshold strip at ${project.buildUp.opening.name} (${Math.max(0, buildUp.deltaIn).toFixed(3)} in step)`, componentId: 'buildup', componentName: 'Floor buildup', rootNodeId: 'buildup' });
+      }
+    }
+  }
+  const sceneForPlan: Scene = extraItems.length ? { ...scene, items: [...scene.items, ...extraItems] } : scene;
   const plan = optimizeInventory(sceneForPlan, project, inventory, catalog);
   const tools = toolReport(project, scene, cutExceptions);
   const outsourcedFeeLine = plan.purchases.find((p) => p.catalogKey === 'supplier-panel-cut');
@@ -305,6 +329,36 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
     { id: 'code', label: STATUS_LABELS.code, state: codeState, summary: codeState === 'na' ? 'Not modeled for this project type' : codeState === 'fail' ? 'Code conflict flagged' : 'Local review unresolved', details: codeDetails.length ? codeDetails : ['Local review has not been documented.'] },
     { id: 'tools', label: STATUS_LABELS.tools, state: toolsState, summary: tools.missing.length ? `${tools.missing.length} tool(s) not owned` : 'Tool list covered', details: toolsDetails },
   ];
+  if (buildUp) {
+    const buErr = buildUp.issues.filter((i) => i.severity === 'error');
+    const buWarn = buildUp.issues.filter((i) => i.severity === 'warning');
+    const state: StatusState = buErr.length ? 'fail' : buWarn.length ? 'warn' : 'pass';
+    statuses.push({
+      id: 'buildUp',
+      label: STATUS_LABELS.buildUp,
+      state,
+      summary: state === 'fail' ? `${buErr.length} buildup/openings conflict(s)` : state === 'warn' ? 'Buildup math OK; suitability/limits unresolved' : 'Floor buildup and opening reconcile',
+      details: [
+        `${buildUp.baselineTotalIn.toFixed(3)} → ${buildUp.totalIn.toFixed(3)} in (${buildUp.deltaIn >= 0 ? '+' : ''}${buildUp.deltaIn.toFixed(3)} in) above fixed framing datum; compressible ${buildUp.compressibleTotalIn.toFixed(3)} in, structural support ${buildUp.structuralSupportIn.toFixed(3)} in.`,
+        (project.buildUp?.locks.finishedFloor ?? 'free') === 'fixed' ? (buildUp.finishedElevationStatus === 'failed' ? `Finished-floor lock conflicts at ${(project.buildUp?.locks.targetFinishedIn ?? buildUp.baselineTotalIn).toFixed(3)} in.` : 'Finished-floor lock satisfied.') : 'Finished-floor elevation unlocked.',
+        buildUp.door.message,
+        buildUp.exterior.message,
+      ],
+    });
+  }
+  if (connectionEvals.length) {
+    const cErr = connectionEvals.filter((e) => e.status === 'failed').length;
+    const cUn = connectionEvals.filter((e) => e.status === 'unresolved' || e.status === 'unsupported').length;
+    const cOk = connectionEvals.filter((e) => e.status === 'verified').length;
+    const state: StatusState = cErr ? 'fail' : cUn ? 'warn' : 'pass';
+    statuses.push({
+      id: 'connections',
+      label: STATUS_LABELS.connections,
+      state,
+      summary: state === 'fail' ? `${cErr} connection failure(s)` : state === 'warn' ? `${cUn} connection(s) unresolved` : `${cOk} connection(s) verified within scope`,
+      details: connectionEvals.map((e) => `${e.name}: ${e.status.toUpperCase()} — ${e.productModel ?? 'no product'}${e.scheduleLabel ? `, ${e.scheduleLabel}` : ''}${e.utilizationPct !== undefined ? `, ${e.utilizationPct.toFixed(1)}% utilized` : ''}. ${e.checks.find((c) => c.status !== 'verified')?.title ?? e.card.howMany}`),
+    });
+  }
 
   const totalWeight = Math.round(scene.solids.reduce((s, x) => s + x.weightLb, 0) * 10) / 10;
   const canShop = counts.errors === 0 && missingPriceCount === 0;
@@ -333,6 +387,9 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
     statuses,
     inventory: plan,
     cutExceptions,
+    shed: undefined,
+    buildUp,
+    connections: connectionEvals.length ? connectionEvals : undefined,
     toolReport: toolsWithSupplier,
     totals: {
       estimatedWeightLb: totalWeight,

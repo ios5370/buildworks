@@ -10,9 +10,13 @@ import type {
   ShedDesignConstraints,
   SiteInfo,
   ToolProfile,
+  FloorBuildUpConfig,
+  ConnectionIntent,
+  MaterialOverride,
 } from './types';
 import { DEFAULT_TOOL_IDS, SHED_PROMPT_TOOL_IDS } from './catalog';
 import { newId } from './evaluate';
+import { DEFAULT_FLOOR_BUILDUP, cloneBuildUp } from './buildUp';
 
 export interface CategoryDef {
   id: string;
@@ -41,6 +45,9 @@ export interface ProjectDraft {
   assumptions: AssumptionItem[];
   unknowns: Project['unknowns'];
   notes: string;
+  buildUp?: FloorBuildUpConfig;
+  connections?: ConnectionIntent[];
+  materialOverrides?: MaterialOverride[];
 }
 
 export interface BlueprintDefinition {
@@ -654,13 +661,97 @@ export const BLUEPRINTS: BlueprintDefinition[] = [
         notes: '',
       }),
   },
+  {
+    id: 'detail.floor-buildup',
+    name: 'Doorway floor buildup — what-if finishes',
+    category: 'residential',
+    icon: 'layers',
+    tagline: 'Layer math · fixed door interference · localized trim',
+    description:
+      'Synthetic dimensional exercise from the Round 2 brief. Base datum is fixed; structural subfloor 3/4 in, additional plywood 3/8 → 1/2 in, underlayment 1/8 → 1/4 in, carpet assumed 3/8 in. Finished floor total 1-5/8 → 1-7/8 in, door gap 3/16 in starts to interfere by 1/16 in. Preview stopping finish at the opening, trimming the door, unlocking the floor or using thinner layers. Carpet suitability remains UNRESOLVED and separate from the dimensional answer.',
+    build: () => {
+      const base = draft({
+        name: 'Doorway floor buildup — what-if finishes',
+        category: 'residential',
+        blueprintId: 'detail.floor-buildup',
+        description: 'Round 2 layered floor/finish buildup exercise (synthetic arithmetic fixture, not a construction detail).',
+        space: { width: 144, depth: 120, height: 96, label: 'Interior room / doorway detail' },
+        design: { nodes: [] },
+        notes: 'Use the Build-up tab or Compare tab. Thickness edits, field measurements and catalog/store substitutions all recompute the total, door interference, exterior sheathing reference, quantities, prices, report and section drawing.',
+      });
+      base.buildUp = cloneBuildUp(DEFAULT_FLOOR_BUILDUP);
+      base.shed = defaultShedConstraints({ noRips: false, sheetCutPolicy: 'allow', requireOwnedTools: false });
+      base.assumptions = [
+        ...base.assumptions,
+        assumption('buildup-synthetic', 'Buildup layers', 'Synthetic arithmetic fixture: 3/4 subfloor + 3/8→1/2 plywood + 1/8→1/4 underlayment + 3/8 carpet; door gap 3/16 in; interior finish stops decision open', 'Independent arithmetic test from the brief; not a real product selection or site measurement.'),
+        assumption('exterior-datum', 'Exterior sheathing reference', 'Exterior wall sheathing is referenced to unchanged framing, not the interior finished floor', 'Interior buildup must not blindly shorten exterior panels referenced to framing.'),
+      ];
+      base.unknowns = [
+        ...base.unknowns,
+        unknown('field-thickness', 'Actual installed thickness of each layer', 'Catalog nominal thickness can differ from the delivered product or compressed carpet thickness.', 'Measure each layer or enter the actual product thickness; field-measured values are flagged separately from catalog values.'),
+        unknown('finish-suitability', 'Carpet/underlayment suitability for the room and moisture conditions', 'Thickness math does not prove a finish is appropriate for a laundry, bath, exterior or damp slab.', 'Confirm product-use restrictions, moisture/vapor conditions and underlayment requirements with the finish manufacturer.'),
+        unknown('door-trim-limit', 'Door bottom trimming allowance or frame-raising feasibility', 'Trimming too much door or cutting a rated door can be unsafe or invalidate the product.', 'Check the door manufacturer label/allowance and hinge/header geometry before trimming.'),
+      ];
+      return base;
+    },
+  },
+  {
+    id: 'connection.joist-hanger',
+    name: 'Floor joist hanger detail — LUS26Z (verified schedule example)',
+    category: 'shed',
+    icon: 'warehouse',
+    tagline: '6 joists × 2 ends · DF/SP · SD screw schedule · exact fastener takeoff',
+    description:
+      'Traceable US connection example: twelve Simpson Strong-Tie LUS26Z ZMAX face-mount hangers on double 2x6 carrying members. Default uses the conservative ESR-3096 #9 SD9112/SD9212 schedule; the alternative compares the 10d nail schedule. 6 joists × 2 ends at 16 in o.c., 8 ft simple span, 40 psf live + 10 psf dead. Retail prices are listing snapshots, not live stock. All connection and demand checks are scope-limited, not a project engineering approval.',
+    build: () => {
+      const base = draft({
+        name: 'Floor joist hanger detail — LUS26Z (verified schedule example)',
+        category: 'shed',
+        blueprintId: 'connection.joist-hanger',
+        description: 'Traceable connection library example with exact retailer identities and independent demand/capacity checks.',
+        space: { width: 144, depth: 120, height: 96, label: 'Framing bay reference (not a full floor model)' },
+        design: { nodes: [] },
+        loads: defaultLoads({ floorLiveLoadPsf: 40 }),
+        preferences: defaultPreferences({ budget: 300, store: 'Home Depot — observed listing snapshot (not live)' }),
+        notes: 'Connection demand is supplied for a simple one-way floor bay. Hanger product choice and schedule are evaluated separately from the demand; the nail and screw options are not equivalent. See Connections tab for the card and source register.',
+      });
+      base.connections = [{
+        id: 'conn_lus26z_bay',
+        name: 'Typical 2x6 floor joists to double 2x6 carrying member (12 hangers)',
+        kind: 'joist-hanger',
+        productKey: 'LUS26Z',
+        schedulePreference: 'screws',
+        members: {
+          carried: { role: 'carried', nominal: '2x6', actualThicknessIn: 1.5, actualWidthIn: 5.5, species: 'DF', grade: 'joist grade — confirm', treated: false, moisture: 'unknown' },
+          support: { role: 'support', nominal: '2x6', actualThicknessIn: 3.0, actualWidthIn: 5.5, species: 'DF', grade: 'double top/rim carrying member', plies: 2, treated: false, moisture: 'unknown' },
+        },
+        geometry: { spanIn: 96, spacingIn: 16, bearingIn: 1.75, installation: 'face-mount-to-header', carriedMemberEnds: 12 },
+        demand: { floorLivePsf: 40, deadPsf: 10, source: 'Example bay: 40 psf floor live + 10 psf dead, 16 in tributary width, 8 ft simple span; confirm site loads and load path with a qualified designer' },
+        environment: 'exterior-treated',
+        supportConfig: 'double-ply',
+        notes: '12 hanger count represents 6 joists × 2 ends. Demand is per hanger end reaction; verify actual joist reactions, species/grade and uplift path before construction.',
+      }];
+      base.assumptions = [
+        ...base.assumptions,
+        assumption('connection-scope', 'Connection library scope', 'Simple one-way floor reaction only; species DF/SP; double 2x6 carrying member; ordinary exterior/treated exposure; no uplift/wind/seismic/cross-grain check', 'The library verifies only the listed schedule inputs; unlisted load cases and site conditions remain unresolved.'),
+        assumption('retail-snapshot', 'Retail listing prices', 'Prices are observed listing snapshots retrieved 2026-12-27, not checkout quotes; stock not queried', 'LUS26Z, SD9112R100 and SD9212R100-R identities were matched at Home Depot via listing snippets; local store availability is unknown.'),
+      ];
+      base.unknowns = [
+        ...base.unknowns,
+        unknown('connection-uplift', 'Uplift / lateral / continuous load path demand', 'A gravity-only hanger check does not establish wind uplift, seismic or lateral connector requirements.', 'Obtain site design criteria and a qualified connection schedule for the full load path.'),
+        unknown('connection-species', 'Actual species/grade and moisture condition of the framing', 'Tabulated hanger loads are species-group specific; SPF/HF screw values were not conservatively resolved here.', 'Verify lumber stamps/species and design moisture condition; use DF/SP or obtain an engineer-approved schedule.'),
+        unknown('store-stock', 'Exact local retailer price and stock for the hanger and fasteners', 'Listing snapshots differ and local stock is not live.', 'Confirm at the store or website before travel; package rounding may change with pack size.'),
+      ];
+      return base;
+    },
+  },
 ];
 
 export const CATEGORIES: CategoryDef[] = [
   { id: 'workbench', name: 'Workbenches', icon: 'hammer', blurb: 'Modular benches with integrated storage and ergonomic checks.', blueprintIds: ['workbench.modular'] },
   { id: 'planter', name: 'Planters & Garden', icon: 'flower', blurb: 'Slat planters, raised beds and wet-soil loads.', blueprintIds: ['planter.box'] },
   { id: 'outdoor', name: 'Outdoor & Deck Boxes', icon: 'deckbox', blurb: 'Deck boxes, storage benches and outdoor storage.', blueprintIds: ['deckbox.outdoor', 'planter.box'] },
-  { id: 'shed', name: 'Sheds & Structures', icon: 'warehouse', blurb: 'Candidate search for sheds and small structures.', blueprintIds: ['shed.gable'] },
+  { id: 'shed', name: 'Sheds & Structures', icon: 'warehouse', blurb: 'Candidate search for sheds and small structures.', blueprintIds: ['shed.gable', 'connection.joist-hanger'] },
   { id: 'furniture', name: 'Furniture', icon: 'table', blurb: 'Tables, desks, shelving and case furniture.', blueprintIds: ['table.simple', 'shelving.unit', 'cabinet.base', 'workbench.modular'] },
   { id: 'cabinetry', name: 'Cabinetry', icon: 'cabinet', blurb: 'Base, wall and storage cabinets with doors, drawers and shelves.', blueprintIds: ['cabinet.base', 'cabinet.wall'] },
   { id: 'shelving', name: 'Shelving', icon: 'shelves', blurb: 'Shelving towers, racks and bookcases.', blueprintIds: ['shelving.unit', 'storage.bin-rack'] },
@@ -668,7 +759,7 @@ export const CATEGORIES: CategoryDef[] = [
   { id: 'workshop', name: 'Workshop Infrastructure', icon: 'toolwall', blurb: 'Tool walls, benching and shop storage.', blueprintIds: ['workshop.toolwall', 'workbench.modular', 'storage.bin-rack'] },
   { id: 'enclosures', name: 'Equipment Enclosures', icon: 'enclosure', blurb: 'Vented enclosures for cooled, shut-down equipment.', blueprintIds: ['enclosure.electronics'] },
   { id: 'garage', name: 'Garages', icon: 'garage', blurb: 'Compose reusable assemblies into a garage bay.', blueprintIds: ['garage.rolling-totes', 'garage.workshop', 'garage.blank'] },
-  { id: 'residential', name: 'Residential', icon: 'home', blurb: 'Room shells for composed residential fit-outs.', blueprintIds: ['residential.room', 'shelving.unit', 'cabinet.base'] },
+  { id: 'residential', name: 'Residential', icon: 'home', blurb: 'Room shells for composed residential fit-outs.', blueprintIds: ['residential.room', 'detail.floor-buildup', 'shelving.unit', 'cabinet.base'] },
   { id: 'custom', name: 'Custom / Blank', icon: 'plus', blurb: 'Any footprint, any supported component.', blueprintIds: ['custom.blank', 'garage.blank'] },
 ];
 
@@ -715,6 +806,9 @@ export function createProjectFromBlueprint(opts: { id?: string; blueprintId: str
     assumptions: d.assumptions,
     unknowns: d.unknowns,
     notes: d.notes,
+    buildUp: d.buildUp,
+    connections: d.connections,
+    materialOverrides: d.materialOverrides,
     progress: { completedSteps: [], shopping: {} },
     lastChangeSummary: ['Created from blueprint'],
   };

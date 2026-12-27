@@ -3,11 +3,19 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { Analysis, Project } from '../engine/types';
 import { degToRad } from '../engine/units';
+import { sectionAtX, sectionAtY, type SectionPolygon } from '../engine/sections';
+import { poseSolid } from '../engine/mechanisms';
 
 interface Props {
   project: Project;
   analysis: Analysis;
   selectedSolidId: string | null;
+  selectedPartId?: string | null;
+  pose?: { motionId: string; t: number; otherMotionId?: string; otherT?: number } | null;
+  poseConflict?: boolean;
+  explode?: number;
+  setExplode?: (v: number) => void;
+  onPaletteDrop?: (payload: string, x: number, z: number) => void;
   onSelectSolid: (id: string | null) => void;
   showClearances: boolean;
   xray: boolean;
@@ -33,7 +41,7 @@ function makeGableGeometry(w: number, h: number, d: number): THREE.BufferGeometr
 }
 
 export default function Viewport3D(props: Props) {
-  const { project, analysis, selectedSolidId, onSelectSolid, showClearances, xray, isolate, clipY, clipX, setShowClearances, setXray, setIsolate, setClipY, setClipX } = props;
+  const { project, analysis, selectedSolidId, selectedPartId, pose, poseConflict, explode = 0, setExplode, onSelectSolid, showClearances, xray, isolate, clipY, clipX, setShowClearances, setXray, setIsolate, setClipY, setClipX } = props;
   const mountRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef<{
     renderer?: THREE.WebGLRenderer;
@@ -42,6 +50,7 @@ export default function Viewport3D(props: Props) {
     controls?: OrbitControls;
     solidGroup?: THREE.Group;
     motionGroup?: THREE.Group;
+    capGroup?: THREE.Group;
     clickable?: THREE.Mesh[];
     planes?: THREE.Plane[];
     raf?: number;
@@ -85,7 +94,8 @@ export default function Viewport3D(props: Props) {
 
     const solidGroup = new THREE.Group();
     const motionGroup = new THREE.Group();
-    scene.add(solidGroup, motionGroup);
+    const capGroup = new THREE.Group();
+    scene.add(solidGroup, motionGroup, capGroup);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -101,6 +111,7 @@ export default function Viewport3D(props: Props) {
     stateRef.current.controls = controls;
     stateRef.current.solidGroup = solidGroup;
     stateRef.current.motionGroup = motionGroup;
+    stateRef.current.capGroup = capGroup;
 
     const resize = () => {
       const w = mount.clientWidth || 600;
@@ -114,6 +125,26 @@ export default function Viewport3D(props: Props) {
     ro.observe(mount);
     stateRef.current.resizeObs = ro;
 
+    const onDragOver = (e: DragEvent) => { if (e.dataTransfer?.types.includes('application/x-buildworks-palette')) { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; } };
+    const onDrop = (e: DragEvent) => {
+      if (!e.dataTransfer?.types.includes('application/x-buildworks-palette')) return;
+      e.preventDefault();
+      const payload = e.dataTransfer.getData('application/x-buildworks-palette');
+      if (!payload) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      const mouse = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      const ray = new THREE.Raycaster();
+      ray.setFromCamera(mouse, camera);
+      const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+      const hit = new THREE.Vector3();
+      if (!ray.ray.intersectPlane(ground, hit)) return;
+      const p = propsRef.current;
+      const x = Math.max(2, Math.min(p.project.space.width - 2, hit.x));
+      const z = Math.max(2, Math.min(p.project.space.depth - 2, hit.z));
+      p.onPaletteDrop?.(payload, x, z);
+    };
+    mount.addEventListener('dragover', onDragOver);
+    mount.addEventListener('drop', onDrop);
     const animate = () => {
       controls.update();
       renderer.render(scene, camera);
@@ -123,6 +154,8 @@ export default function Viewport3D(props: Props) {
 
     return () => {
       cancelAnimationFrame(stateRef.current.raf ?? 0);
+      mount.removeEventListener('dragover', onDragOver);
+      mount.removeEventListener('drop', onDrop);
       ro.disconnect();
       controls.dispose();
       scene.traverse((o) => {
@@ -259,7 +292,17 @@ export default function Viewport3D(props: Props) {
     disposeGroup(group);
     const clickable: THREE.Mesh[] = [];
     const xr = propsRef.current.xray;
-    for (const s of analysis.scene.solids) {
+    const poseMotions = pose ? [pose.motionId, ...(pose.otherMotionId ? [pose.otherMotionId] : [])].map((id) => analysis.scene.motions.find((m) => m.id === id)).filter(Boolean) : [];
+    const explodeY: Partial<Record<string, number>> = { roof: 34, gable: 24, rafter: 18, top: 12, sheathing: 6, shelf: 4 };
+    for (const baseSolid of analysis.scene.solids) {
+      let s = baseSolid;
+      if (explode > 0.001) {
+        const ey = (explodeY[baseSolid.role] ?? 0) * explode;
+        const ez = (baseSolid.role === 'drawer' || baseSolid.role === 'door') ? -14 * explode : 0;
+        if (ey || ez) s = { ...s, center: [s.center[0], s.center[1] + ey, s.center[2] + ez] };
+      }
+      for (const m of poseMotions) { if (m) s = poseSolid(s, m, m.id === pose?.motionId ? (pose?.t ?? 0) : (pose?.otherT ?? 0)); }
+      const isPosedMoving = poseMotions.some((m) => m?.movingSolidIds.includes(baseSolid.id));
       let geo: THREE.BufferGeometry;
       if (s.shape === 'cylinder') geo = new THREE.CylinderGeometry(s.size[0] / 2, s.size[0] / 2, s.size[1], 24);
       else if (s.shape === 'gable') geo = makeGableGeometry(s.size[0], s.size[1], s.size[2]);
@@ -274,26 +317,57 @@ export default function Viewport3D(props: Props) {
         depthWrite: opacity > 0.9,
         side: THREE.DoubleSide,
       });
+      if (isPosedMoving && poseConflict) {
+        mat.color.setHex(0xdc2626);
+        mat.emissive = new THREE.Color(0x991b1b);
+        mat.emissiveIntensity = 0.75;
+        mat.opacity = Math.min(1, Math.max(0.88, opacity));
+        mat.transparent = mat.opacity < 0.999;
+      }
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(s.center[0], s.center[1], s.center[2]);
       mesh.rotation.order = 'YXZ';
       mesh.rotation.set(degToRad(s.rotX), degToRad(s.rotY), degToRad(s.rotZ));
       mesh.castShadow = !xr && opacity > 0.5;
       mesh.receiveShadow = !xr;
-      mesh.userData = { solidId: s.id };
+      mesh.userData = { solidId: s.id, poseConflict: isPosedMoving && !!poseConflict };
       group.add(mesh);
       if (!s.visualOnly) clickable.push(mesh);
     }
-    // existing objects (not selectable as cut parts; still shown prominently)
+    // existing objects / reference assets / scale figures (not cut parts, never purchased)
     for (const s of analysis.scene.existingSolids) {
+      const isPerson = s.layer === 'person';
+      const isReference = s.layer === 'reference' || !!s.layer && !['person'].includes(s.layer) && analysis.scene.existingSolids.length >= 0 && s.color === '#7da36b';
+      if (isPerson) {
+        const g = new THREE.Group();
+        const baseY = s.center[1] - s.size[1] / 2;
+        const H = s.size[1], W = s.size[0];
+        const skin = new THREE.MeshStandardMaterial({ color: 0x506b86, roughness: 0.85, metalness: 0.02 });
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(W * 0.2, W * 0.23, H * 0.38, 12), skin);
+        torso.position.set(s.center[0], baseY + H * 0.67, s.center[2]); torso.castShadow = true; g.add(torso);
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(W * 0.06, W * 0.07, H * 0.05, 10), skin);
+        neck.position.set(s.center[0], baseY + H * 0.875, s.center[2]); g.add(neck);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(W * 0.155, 16, 12), skin);
+        head.position.set(s.center[0], baseY + H * 0.925, s.center[2]); head.castShadow = true; g.add(head);
+        for (const sx of [-1, 1]) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(W * 0.085, W * 0.075, H * 0.46, 10), skin);
+          leg.position.set(s.center[0] + sx * W * 0.12, baseY + H * 0.23, s.center[2]); leg.castShadow = true; g.add(leg);
+        }
+        // plan footprint outline so the figure is visible from top/plan views
+        const foot = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(W, 0.05, s.size[2])), new THREE.LineBasicMaterial({ color: 0x2c4a66, transparent: true, opacity: 0.65 }));
+        foot.position.set(s.center[0], baseY + 0.06, s.center[2]); g.add(foot);
+        group.add(g);
+        continue;
+      }
+      const color = isReference ? 0x5f8d6a : 0xe08a34;
       const geo = new THREE.BoxGeometry(s.size[0], s.size[1], s.size[2]);
-      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#e08a34'), transparent: true, opacity: 0.55, roughness: 0.8, depthWrite: false });
+      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(color), transparent: true, opacity: s.layer === 'reference' ? 0.32 : 0.55, roughness: 0.8, depthWrite: false });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(s.center[0], s.center[1], s.center[2]);
       mesh.rotation.order = 'YXZ';
       mesh.rotation.y = degToRad(s.rotY);
       group.add(mesh);
-      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x9a4f10 }));
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: isReference ? 0x2f5a3b : 0x9a4f10, transparent: true, opacity: s.layer === 'reference' ? 0.65 : 1 }));
       edges.position.copy(mesh.position);
       edges.rotation.copy(mesh.rotation);
       group.add(edges);
@@ -302,7 +376,7 @@ export default function Viewport3D(props: Props) {
     // apply current clipping planes & isolate
     applyVisualState();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [analysis, xray]);
+  }, [analysis, xray, pose?.motionId, pose?.t, pose?.otherMotionId, pose?.otherT, poseConflict, explode]);
 
   // Motions / clearance envelopes
   useEffect(() => {
@@ -337,6 +411,66 @@ export default function Viewport3D(props: Props) {
     }
   }, [analysis, showClearances]);
 
+  // Solid section caps: filled cross-sections at the active cut planes, with declared voids kept open.
+  // These meshes are visual only and never feed collision, stock or takeoff geometry.
+  useEffect(() => {
+    const group = stateRef.current.capGroup;
+    if (!group) return;
+    for (const child of [...group.children]) {
+      group.remove(child);
+      child.traverse((o) => {
+        const m = o as THREE.Mesh;
+        m.geometry?.dispose();
+        const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+        if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
+        else mat?.dispose();
+      });
+    }
+    const sp = project.space;
+    const addCaps = (caps: SectionPolygon[], plane: 'horizontal' | 'verticalX', coord: number) => {
+      for (const c of caps) {
+        const shape = new THREE.Shape();
+        c.outer.forEach((p, i) => { if (i === 0) shape.moveTo(p[0], p[1]); else shape.lineTo(p[0], p[1]); });
+        shape.closePath();
+        for (const hole of c.holes) {
+          const path = new THREE.Path();
+          hole.forEach((p, i) => { if (i === 0) path.moveTo(p[0], p[1]); else path.lineTo(p[0], p[1]); });
+          path.closePath();
+          shape.holes.push(path);
+        }
+        const geo = new THREE.ShapeGeometry(shape);
+        const color = new THREE.Color(c.color).lerp(new THREE.Color('#fff4dc'), 0.12);
+        const mat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: false, depthWrite: true });
+        const mesh = new THREE.Mesh(geo, mat);
+        if (plane === 'horizontal') { mesh.rotation.x = Math.PI / 2; mesh.position.set(0, coord + 0.012, 0); }
+        else { mesh.rotation.y = Math.PI / 2; mesh.position.set(coord + 0.012, 0, 0); }
+        mesh.renderOrder = 3;
+        mesh.userData = { sectionCap: true, solidId: c.solidId, plane, coord };
+        group.add(mesh);
+        // outline the cut boundary and any voids (black edge so color is never the only signal)
+        const outlinePts: THREE.Vector3[] = [];
+        const pushRing = (ring: Array<[number, number]>) => {
+          for (let i = 0; i < ring.length; i++) {
+            const a = ring[i], b = ring[(i + 1) % ring.length];
+            if (plane === 'horizontal') { outlinePts.push(new THREE.Vector3(a[0], coord + 0.02, a[1]), new THREE.Vector3(b[0], coord + 0.02, b[1])); }
+            else { outlinePts.push(new THREE.Vector3(coord + 0.02, a[1], -a[0]), new THREE.Vector3(coord + 0.02, b[1], -b[0])); }
+          }
+        };
+        pushRing(c.outer); c.holes.forEach(pushRing);
+        const lineGeo = new THREE.BufferGeometry().setFromPoints(outlinePts);
+        const lines = new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: 0x1f2937 }));
+        lines.renderOrder = 4;
+        group.add(lines);
+      }
+    };
+    let capCount = 0;
+    if (clipY < sp.height - 0.05) { const caps = sectionAtY(analysis.scene, clipY); capCount += caps.length; addCaps(caps, 'horizontal', clipY); }
+    if (clipX < sp.width - 0.05) { const caps = sectionAtX(analysis.scene, clipX); capCount += caps.length; addCaps(caps, 'verticalX', clipX); }
+    mountRef.current?.closest('.viewport3d-wrap')?.setAttribute('data-section-caps', String(capCount));
+    if (stateRef.current.controls) stateRef.current.controls.update();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [analysis, clipX, clipY, project.space.width, project.space.height]);
+
   // Clipping + selection + isolate
   const applyVisualState = () => {
     const { solidGroup, controls } = stateRef.current;
@@ -360,8 +494,10 @@ export default function Viewport3D(props: Props) {
         const s = p.analysis.scene.solids.find((x) => x.id === sid);
         const visible = !p.isolate || !selected || !s || s.role === selected.role;
         mesh.visible = visible;
-        if (mat.emissive) mat.emissive.setHex(sid === p.selectedSolidId ? 0x7a3a00 : 0x000000);
-        if (mat.emissiveIntensity !== undefined) mat.emissiveIntensity = sid === p.selectedSolidId ? 0.85 : 0;
+        const isHighlighted = sid === p.selectedSolidId || !!(p.selectedPartId && s?.partIds.includes(p.selectedPartId));
+        const conflict = !!mesh.userData?.poseConflict;
+        if (conflict) { if (mat.emissive) mat.emissive.setHex(0x991b1b); if (mat.emissiveIntensity !== undefined) mat.emissiveIntensity = 0.75; }
+        else { if (mat.emissive) mat.emissive.setHex(isHighlighted ? 0x8a4a00 : 0x000000); if (mat.emissiveIntensity !== undefined) mat.emissiveIntensity = isHighlighted ? 1.15 : 0; }
       }
     });
     if (controls) controls.update();
@@ -369,7 +505,7 @@ export default function Viewport3D(props: Props) {
   useEffect(() => {
     applyVisualState();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clipX, clipY, selectedSolidId, isolate, analysis, xray]);
+  }, [clipX, clipY, selectedSolidId, selectedPartId, isolate, analysis, xray, pose?.t, pose?.motionId, pose?.t, pose?.otherT, poseConflict]);
 
   // Click / drag selection
   useEffect(() => {
@@ -402,7 +538,7 @@ export default function Viewport3D(props: Props) {
 
   const sp = project.space;
   return (
-    <div className="viewport3d-wrap">
+    <div className="viewport3d-wrap" data-selected-part={selectedPartId ?? ''} data-selected-solid={selectedSolidId ?? ''} data-pose-motion={pose?.motionId ?? ''} data-pose-t={pose ? pose.t.toFixed(3) : ''} data-pose-conflict={poseConflict ? '1' : '0'} data-explode={explode.toFixed(2)}>
       <div ref={mountRef} className="viewport3d-canvas" />
       <div className="vp-camera-bar">
         <button onClick={() => fitPreset('iso')} title="Isometric view">Iso</button>
@@ -414,6 +550,7 @@ export default function Viewport3D(props: Props) {
         <label><input type="checkbox" checked={showClearances} onChange={(e) => setShowClearances(e.target.checked)} /> Clearances</label>
         <label><input type="checkbox" checked={xray} onChange={(e) => setXray(e.target.checked)} /> Transparent layers</label>
         <label title="Show only solids with the same layer/role as the selected board"><input type="checkbox" checked={isolate} disabled={!selectedSolidId} onChange={(e) => setIsolate(e.target.checked)} /> Isolate selected layer</label>
+        {setExplode && <label className="vp-explode" title="Visual-only exploded assembly view (does not change geometry, collisions or takeoff)">Exploded <input type="range" min={0} max={1} step={0.05} value={explode} onChange={(e) => setExplode(Number(e.target.value))} /><span>{Math.round(explode * 100)}%</span></label>}
       </div>
       <div className="vp-slices">
         <label>Horizontal cutaway <span>{clipY >= sp.height ? 'off' : `${Math.max(0, clipY).toFixed(0)} in`}</span>
@@ -428,6 +565,8 @@ export default function Viewport3D(props: Props) {
       <div className="vp-legend">
         <span><i style={{ background: '#c8a36b' }} /> Wood / sheathing</span>
         <span><i style={{ background: '#e08a34' }} /> Existing object</span>
+        <span><i style={{ background: '#506b86' }} /> Scale figure (reference)</span>
+        <span><i style={{ background: '#5f8d6a' }} /> Reference-only object</span>
         <span><i className="dash" /> Moving clearance</span>
         <span><i className="hatch" /> Access zone</span>
       </div>

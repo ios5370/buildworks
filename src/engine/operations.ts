@@ -1,5 +1,9 @@
 import type {
   AssumptionItem,
+  ConnectionIntent,
+  FloorBuildUpConfig,
+  FloorBuildUpLayer,
+  MaterialOverride,
   ConstraintItem,
   DesignNode,
   ExistingObject,
@@ -54,7 +58,18 @@ export type Operation =
   | { op: 'applyShedCandidate'; params: Record<string, unknown>; name?: string }
   | { op: 'adjustShedSize'; deltaWidth?: number; deltaDepth?: number; deltaWallHeight?: number }
   | { op: 'acceptRelaxation'; key: 'sheet-cut-policy' | 'no-rips' | 'owned-tools' | 'min-area'; value?: number | string; label: string }
-  | { op: 'setConstraintByKey'; key: string; value: unknown };
+  | { op: 'setConstraintByKey'; key: string; value: unknown }
+  | { op: 'setBuildUpOpening'; patch: Partial<NonNullable<Project['buildUp']>['opening']> }
+  | { op: 'setBuildUpExterior'; patch: Partial<NonNullable<NonNullable<Project['buildUp']>['exterior']>> }
+  | { op: 'setBuildUpLocks'; patch: Partial<NonNullable<Project['buildUp']>['locks']> }
+  | { op: 'setBuildUpLayer'; layerId: string; patch: Partial<FloorBuildUpLayer> }
+  | { op: 'setBuildUpLayerThickness'; layerId: string; thicknessIn: number; source?: FloorBuildUpLayer['source']; evidence?: string }
+  | { op: 'setConnectionIntent'; intentId: string; patch: Partial<ConnectionIntent> }
+  | { op: 'addConnectionIntent'; intent: ConnectionIntent }
+  | { op: 'removeConnectionIntent'; intentId: string }
+  | { op: 'setMaterialOverride'; override: MaterialOverride }
+  | { op: 'removeMaterialOverride'; overrideId: string }
+  | { op: 'reconcileShoppingTicks'; ticks: Record<string, ShoppingProgress>; fingerprint: string };
 
 export interface OperationContext {
   library?: LibraryItem[];
@@ -539,6 +554,137 @@ export function applyOperations(projectInput: Project, ops: Operation[], ctx: Op
             throw new Error(`Unsupported constraint key "${key}".`);
           }
           for (const c of project.constraints) if (c.key === key) c.value = project.shed[key as keyof ShedDesignConstraints] ?? val;
+          break;
+        }
+        case 'setBuildUpOpening': {
+          if (!project.buildUp) throw new Error('No floor/finish buildup exists on this project.');
+          const o = { ...project.buildUp.opening, ...operation.patch };
+          if (typeof o.name !== 'string' || !o.name.trim()) throw new Error('Opening name cannot be empty.');
+          o.initialGapIn = num(o.initialGapIn, 'Initial door gap', { allowZero: true, max: 4 });
+          if (o.thresholdStepIn !== undefined) o.thresholdStepIn = num(o.thresholdStepIn, 'Threshold step', { allowZero: true, max: 24 });
+          if (o.codeMaxStepIn !== undefined) o.codeMaxStepIn = num(o.codeMaxStepIn, 'Code step limit', { min: 0.5, max: 24 });
+          for (const k of ['doorBottomFixed', 'finishStopsAtBoundary', 'swingInward'] as const) if (k in operation.patch) o[k] = !!operation.patch[k];
+          project.buildUp = { ...project.buildUp, opening: o };
+          changes.push(`Opening detail updated: ${Object.keys(operation.patch).join(', ')}`);
+          break;
+        }
+        case 'setBuildUpExterior': {
+          if (!project.buildUp) throw new Error('No floor/finish buildup exists on this project.');
+          const baseExt = project.buildUp.exterior ?? { name: 'Exterior wall sheathing', framingUnchanged: true, panelReference: 'framing' as const, panelTopAboveFramingIn: 96 };
+          const e = { ...baseExt, ...operation.patch };
+          if (!['framing', 'finished-floor'].includes(e.panelReference)) throw new Error('Exterior panel reference must be framing or finished-floor.');
+          if (operation.patch.framingUnchanged !== undefined) e.framingUnchanged = !!operation.patch.framingUnchanged;
+          if (operation.patch.panelTopAboveFramingIn !== undefined) e.panelTopAboveFramingIn = num(operation.patch.panelTopAboveFramingIn, 'Exterior panel top', { max: 1000 });
+          project.buildUp = { ...project.buildUp, exterior: e };
+          changes.push(`Exterior panel datum: ${e.name} referenced to ${e.panelReference}${e.panelReference === 'framing' ? `; framing unchanged = ${e.framingUnchanged}` : ''}`);
+          break;
+        }
+        case 'setBuildUpLocks': {
+          if (!project.buildUp) throw new Error('No floor/finish buildup exists on this project.');
+          const l = { ...project.buildUp.locks, ...operation.patch };
+          if (!['fixed', 'free'].includes(l.baseDatum)) throw new Error('Base datum lock must be fixed or free.');
+          if (!['fixed', 'free'].includes(l.finishedFloor)) throw new Error('Finished-floor lock must be fixed or free.');
+          if (l.targetFinishedIn !== undefined) l.targetFinishedIn = num(l.targetFinishedIn, 'Finished-floor target', { min: 0, max: 24 });
+          if (l.finishedFloor === 'fixed' && l.targetFinishedIn === undefined) {
+            l.targetFinishedIn = project.buildUp.layers.reduce((s, x) => s + (Number(x.thicknessIn) || 0), 0);
+          }
+          project.buildUp = { ...project.buildUp, locks: l };
+          changes.push(`Buildup locks: base datum ${l.baseDatum}, finished floor ${l.finishedFloor}${l.targetFinishedIn !== undefined ? ` at ${l.targetFinishedIn} in` : ''}`);
+          break;
+        }
+        case 'setBuildUpLayer':
+        case 'setBuildUpLayerThickness': {
+          if (!project.buildUp) throw new Error('No floor/finish buildup exists on this project.');
+          const layer = project.buildUp.layers.find((x) => x.id === operation.layerId);
+          if (!layer) throw new Error(`Buildup layer "${operation.layerId}" not found.`);
+          const patch: Partial<FloorBuildUpLayer> = operation.op === 'setBuildUpLayer' ? operation.patch : { thicknessIn: operation.thicknessIn, source: operation.source ?? 'field', evidence: operation.evidence };
+          const next: FloorBuildUpLayer = { ...layer, ...patch };
+          if (patch.thicknessIn !== undefined || operation.op === 'setBuildUpLayerThickness') next.thicknessIn = num(next.thicknessIn, `${layer.name} thickness`, { min: 0, max: 24 });
+          if (next.source && !['baseline', 'catalog', 'field', 'assumed', 'store-substitution'].includes(next.source)) throw new Error('Invalid layer evidence source.');
+          if (next.name !== undefined && !String(next.name).trim()) throw new Error('Layer name cannot be empty.');
+          const idx = project.buildUp.layers.findIndex((x) => x.id === layer.id);
+          project.buildUp.layers[idx] = next;
+          const srcLabel = operation.op === 'setBuildUpLayerThickness' ? ` (${next.source}${next.evidence ? `: ${next.evidence}` : ''})` : '';
+          changes.push(`${next.name}: thickness ${layer.thicknessIn} → ${next.thicknessIn} in${srcLabel}`);
+          break;
+        }
+        case 'setConnectionIntent': {
+          const list = project.connections ?? [];
+          const idx = list.findIndex((x) => x.id === operation.intentId);
+          if (idx < 0) throw new Error(`Connection intent "${operation.intentId}" not found.`);
+          const current = list[idx];
+          const next: ConnectionIntent = { ...current, ...operation.patch, members: { ...current.members, ...(operation.patch.members ?? {}) }, geometry: { ...current.geometry, ...(operation.patch.geometry ?? {}) }, demand: { ...current.demand, ...(operation.patch.demand ?? {}) } };
+          if (operation.patch.fasteners === undefined && 'fasteners' in operation.patch) delete (next as { fasteners?: unknown }).fasteners;
+          else if (operation.patch.fasteners) next.fasteners = { ...(current.fasteners ?? {}), ...operation.patch.fasteners };
+          if (!next.name?.trim()) throw new Error('Connection name cannot be empty.');
+          if (next.schedulePreference && !['nails', 'screws', 'auto'].includes(next.schedulePreference)) throw new Error('Invalid schedule preference.');
+          if (next.supportConfig && !['double-ply', 'single-ply', 'unknown'].includes(next.supportConfig)) throw new Error('Invalid support configuration.');
+          project.connections = list.map((x, i) => i === idx ? next : x);
+          changes.push(`Connection "${next.name}" updated (${Object.keys(operation.patch).join(', ')})`);
+          break;
+        }
+        case 'addConnectionIntent': {
+          const intent = structuredClone(operation.intent);
+          if (!intent.id?.trim()) intent.id = newId('conn');
+          if (!intent.name?.trim()) throw new Error('Connection name is required.');
+          const list = project.connections ?? [];
+          if (list.some((x) => x.id === intent.id)) throw new Error(`Connection intent "${intent.id}" already exists.`);
+          project.connections = [...list, intent];
+          changes.push(`Added connection intent "${intent.name}"`);
+          break;
+        }
+        case 'removeConnectionIntent': {
+          const list = project.connections ?? [];
+          const found = list.find((x) => x.id === operation.intentId);
+          if (!found) throw new Error('Connection intent not found.');
+          project.connections = list.filter((x) => x.id !== operation.intentId);
+          changes.push(`Removed connection intent "${found.name}"`);
+          break;
+        }
+        case 'setMaterialOverride': {
+          const ov = structuredClone(operation.override);
+          if (!ov.target?.trim() || !ov.name?.trim()) throw new Error('Material override needs a target and name.');
+          if (!ov.id) ov.id = newId('mat');
+          if (ov.thicknessIn !== undefined) ov.thicknessIn = num(ov.thicknessIn, 'Override thickness', { max: 24 });
+          if (ov.actualWidthIn !== undefined) ov.actualWidthIn = num(ov.actualWidthIn, 'Override actual width', { max: 1000 });
+          if (ov.actualLengthIn !== undefined) ov.actualLengthIn = num(ov.actualLengthIn, 'Override actual length', { max: 1000 });
+          if (!['catalog', 'field', 'store-substitution', 'user'].includes(ov.source)) throw new Error('Invalid override source.');
+          const list = project.materialOverrides ?? [];
+          const idx = list.findIndex((x) => x.id === ov.id || x.target === ov.target);
+          project.materialOverrides = idx >= 0 ? list.map((x, i) => i === idx ? { ...ov, id: idx >= 0 ? list[idx].id : ov.id } : x) : [...list, ov];
+          changes.push(`Material override (${ov.source}) for ${ov.target}: ${ov.material ?? ''}${ov.thicknessIn !== undefined ? ` ${ov.thicknessIn} in` : ''}${ov.actualWidthIn !== undefined || ov.actualLengthIn !== undefined ? ` actual ${ov.actualWidthIn ?? '?'} x ${ov.actualLengthIn ?? '?'} in` : ''}`);
+          break;
+        }
+        case 'removeMaterialOverride': {
+          const list = project.materialOverrides ?? [];
+          const found = list.find((x) => x.id === operation.overrideId);
+          if (!found) throw new Error('Material override not found.');
+          project.materialOverrides = list.filter((x) => x.id !== operation.overrideId);
+          changes.push(`Removed material override for ${found.target}`);
+          break;
+        }
+        case 'reconcileShoppingTicks': {
+          const fp = String(operation.fingerprint ?? '').trim();
+          if (!fp) throw new Error('A tick-file fingerprint or source id is required for idempotent reconciliation.');
+          const applied = new Set(project.progress.appliedTickImports ?? []);
+          if (applied.has(fp)) { changes.push('Tick file already reconciled; no changes'); break; }
+          let n = 0;
+          const shopping = { ...project.progress.shopping };
+          for (const [key, raw] of Object.entries(operation.ticks ?? {})) {
+            if (!raw || typeof raw !== 'object') continue;
+            const patch: ShoppingProgress = {};
+            for (const k of ['owned', 'packed', 'substituted', 'unavailable'] as const) if (k in raw) patch[k] = !!(raw as Record<string, unknown>)[k];
+            if (typeof (raw as Record<string, unknown>).note === 'string') patch.note = String((raw as Record<string, unknown>).note);
+            if ((raw as Record<string, unknown>).ownedQty !== undefined) {
+              const q = Number((raw as Record<string, unknown>).ownedQty);
+              if (Number.isFinite(q) && q >= 0) patch.ownedQty = q;
+            }
+            shopping[key] = { ...(shopping[key] ?? {}), ...patch };
+            n++;
+          }
+          applied.add(fp);
+          project.progress = { ...project.progress, shopping, appliedTickImports: Array.from(applied) };
+          changes.push(`Reconciled ${n} offline shopping tick(s) from ${fp.slice(0, 28)}${fp.length > 28 ? '…' : ''}`);
           break;
         }
         default:

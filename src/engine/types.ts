@@ -122,6 +122,16 @@ export interface ExistingObject {
   clearance: ClearanceSpec;
   notes?: string;
   color?: string;
+  /** Round 2.2: reference objects/figures never become physical construction collisions or purchases; they still occupy space and block access/motion. */
+  referenceOnly?: boolean;
+  /** already owned / planning reference (never purchased automatically) */
+  owned?: boolean;
+  /** provenance/confidence of the dimensions: verified product, typical, measured by user, or custom */
+  dimensionConfidence?: 'verified' | 'typical' | 'measured' | 'custom';
+  source?: string;
+  version?: string;
+  /** extra preset metadata (material profile/length, figure pose/eye height etc.) */
+  meta?: Record<string, string | number | boolean>;
 }
 
 export interface SiteInfo {
@@ -192,6 +202,8 @@ export interface ShedDesignConstraints {
 
 export interface ShoppingProgress {
   owned?: boolean;
+  /** explicitly owned quantity in sellable units; reduces the quantity to buy when set */
+  ownedQty?: number;
   packed?: boolean;
   substituted?: boolean;
   unavailable?: boolean;
@@ -201,6 +213,8 @@ export interface ShoppingProgress {
 export interface ProjectProgress {
   completedSteps: ID[];
   shopping: Record<string, ShoppingProgress>;
+  /** idempotency fingerprints of offline tick files already reconciled */
+  appliedTickImports?: string[];
 }
 
 export interface TransportConfig {
@@ -208,6 +222,253 @@ export interface TransportConfig {
   doorwayHeightIn: number;
   maxLiftLb?: number;
   notes?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Round 2: finish / floor buildup, opening clearance, connections
+// ---------------------------------------------------------------------------
+
+export interface FloorBuildUpLayer {
+  id: ID;
+  name: string;
+  material: string;
+  thicknessIn: number;
+  /** compressible finish layers (carpet/pad) do not provide structural support */
+  compressible?: boolean;
+  source: 'baseline' | 'catalog' | 'field' | 'assumed' | 'store-substitution';
+  productKey?: string;
+  notes?: string;
+  /** explicit evidence label, e.g. measured field thickness or catalog item */
+  evidence?: string;
+}
+
+export interface FloorBuildUpConfig {
+  enabled: boolean;
+  /** ordered bottom-to-top layers above the structural framing datum (includes structural subfloor) */
+  layers: FloorBuildUpLayer[];
+  baselineLayers: FloorBuildUpLayer[];
+  locks: {
+    baseDatum: 'fixed' | 'free';
+    finishedFloor: 'fixed' | 'free';
+    targetFinishedIn?: number;
+  };
+  opening: {
+    name: string;
+    /** gap under the door at the baseline arrangement (bottom of door above finished floor) */
+    initialGapIn: number;
+    doorBottomFixed: boolean;
+    /** finish stops at the threshold/opening boundary instead of running under the door */
+    finishStopsAtBoundary: boolean;
+    swingInward: boolean;
+    thresholdStepIn?: number;
+    codeMaxStepIn?: number;
+  };
+  exterior?: {
+    name: string;
+    /** exterior panel or trim is referenced to unchanged framing rather than the finished floor */
+    framingUnchanged: boolean;
+    /** panel top edge height above framing datum before/after; unchanged if referenced to framing */
+    panelReference: 'framing' | 'finished-floor';
+    panelTopAboveFramingIn: number;
+    panelNote?: string;
+  };
+  /** what-if transport mode: apply these changes without committing to verify interference/suitability */
+  experiment?: {
+    label?: string;
+    catalogOnly?: boolean;
+  };
+}
+
+export interface BuildUpLayerResult extends FloorBuildUpLayer {
+  index: number;
+  bottomIn: number;
+  topIn: number;
+}
+
+export type DecisionStatus = 'verified' | 'failed' | 'unresolved' | 'unsupported' | 'inapplicable';
+
+export interface BuildUpDoorResult {
+  status: DecisionStatus;
+  initialGapIn: number;
+  gapAfterIn: number;
+  /** positive means the new floor interferes with the fixed door bottom under the rigid-envelope model */
+  interferenceIn: number;
+  trimHeightNeededIn: number | null;
+  boundaryGapAfterIn: number;
+  boundaryInterferenceIn: number;
+  message: string;
+  boundaryMessage: string;
+  moistureSuitability: string;
+}
+
+export interface BuildUpFix {
+  id: string;
+  label: string;
+  description: string;
+  deltaIn: number;
+  feasible: boolean;
+  requires?: string;
+  costImpact?: string;
+}
+
+export interface BuildUpEvaluation {
+  projectId: string;
+  revisionNumber: number;
+  layers: BuildUpLayerResult[];
+  baselineLayers: BuildUpLayerResult[];
+  totalIn: number;
+  baselineTotalIn: number;
+  deltaIn: number;
+  compressibleTotalIn: number;
+  structuralSupportIn: number;
+  finishedElevationStatus: DecisionStatus;
+  baseDatumStatus: DecisionStatus;
+  conflicts: string[];
+  door: BuildUpDoorResult;
+  exterior: {
+    status: DecisionStatus;
+    deltaIn: number;
+    message: string;
+    requiredTrimIn: number;
+  };
+  affected: {
+    openingName: string;
+    trimAtOpeningIn: number | null;
+    panelTrimIn: number;
+    perimeterTrimAround: boolean;
+    scope: string;
+  };
+  fixes: BuildUpFix[];
+  plainLanguage: string;
+  issues: ValidationIssue[];
+}
+
+export interface MaterialOverride {
+  id: ID;
+  /** design layer the override applies to, e.g. 'shed.sheathing' | 'workbench.worktop' | 'buildUp.layer:<id>' */
+  target: string;
+  name: string;
+  material?: string;
+  thicknessIn?: number;
+  actualWidthIn?: number;
+  actualLengthIn?: number;
+  productKey?: string;
+  source: 'catalog' | 'field' | 'store-substitution' | 'user';
+  evidence?: string;
+}
+
+export interface ConnectionMember {
+  role: 'carried' | 'support';
+  nominal: string;
+  actualThicknessIn: number;
+  actualWidthIn: number;
+  species: 'DF' | 'SP' | 'SPF' | 'HF' | 'other';
+  grade?: string;
+  treated?: boolean;
+  moisture?: 'dry' | 'wet-service' | 'unknown';
+  plies?: number;
+}
+
+export interface ConnectionFastenerChoice {
+  model: string;
+  kind: 'nail' | 'screw' | 'other';
+  diameterIn?: number;
+  lengthIn?: number;
+  coating?: string;
+  qty?: number;
+}
+
+export interface ConnectionIntent {
+  id: ID;
+  name: string;
+  kind: 'joist-hanger' | 'direct-bearing' | 'toe-nail' | 'other';
+  productKey?: string;
+  schedulePreference?: 'nails' | 'screws' | 'auto';
+  members: { carried: ConnectionMember; support: ConnectionMember };
+  geometry: {
+    spanIn: number;
+    spacingIn: number;
+    bearingIn?: number;
+    installation?: 'face-mount-to-header' | 'other';
+    carriedMemberEnds?: number;
+  };
+  demand: {
+    floorLivePsf?: number;
+    deadPsf?: number;
+    floorLb?: number;
+    snowLb?: number;
+    roofLb?: number;
+    upliftLb?: number;
+    source: string;
+  };
+  environment: 'interior-dry' | 'exterior-treated' | 'coastal' | 'unknown';
+  supportConfig?: 'double-ply' | 'single-ply' | 'unknown';
+  fasteners?: {
+    face?: Partial<ConnectionFastenerChoice>;
+    joist?: Partial<ConnectionFastenerChoice>;
+    mixed?: boolean;
+  };
+  notes?: string;
+}
+
+export interface ConnectionCheck {
+  id: string;
+  status: DecisionStatus;
+  title: string;
+  detail: string;
+  consequence?: string;
+  sourceIds: string[];
+}
+
+export interface ConnectionTakeoffCount {
+  group: 'face' | 'joist';
+  model: string;
+  spec: string;
+  qtyPerConnection: number;
+  connectionCount: number;
+  totalQty: number;
+  unit: string;
+}
+
+export interface ConnectionPackageLine {
+  catalogKey: string;
+  model: string;
+  label: string;
+  unitsNeeded: number;
+  packQty: number;
+  packs: number;
+  unitPrice: number | null;
+  extended: number | null;
+  priceConfidence: string;
+  unknownPrice: boolean;
+}
+
+export interface ConnectionEvaluation {
+  id: ID;
+  name: string;
+  productModel?: string;
+  status: DecisionStatus;
+  scheduleId?: string;
+  scheduleLabel?: string;
+  demandBasis?: string;
+  demandLb?: number;
+  capacityLb?: number;
+  utilizationPct?: number;
+  carriedFormatted?: string;
+  supportFormatted?: string;
+  checks: ConnectionCheck[];
+  takeoff: ConnectionTakeoffCount[];
+  packages: ConnectionPackageLine[];
+  tools: string[];
+  card: {
+    whatGoesWhere: string;
+    howMany: string;
+    tool: string;
+    sequence: string;
+    why: string;
+    limits: string;
+  };
+  sources: string[];
 }
 
 export interface Project {
@@ -231,6 +492,12 @@ export interface Project {
   site: SiteInfo;
   tools: ToolProfile;
   transport?: TransportConfig;
+  /** Round 2: layered floor/finish buildup with fixed-height checks and opening interference. */
+  buildUp?: FloorBuildUpConfig;
+  /** Round 2: connection intents independent of product choice. */
+  connections?: ConnectionIntent[];
+  /** Round 2: explicit sheet-goods product overrides (thickness/actual dimensions). */
+  materialOverrides?: MaterialOverride[];
   shed: ShedDesignConstraints;
   constraints: ConstraintItem[];
   assumptions: AssumptionItem[];
@@ -328,7 +595,7 @@ export interface PurchaseCatalogItem {
   productNumber?: string;
   sourceUrl?: string;
   price: number | null;
-  priceConfidence: 'verified' | 'estimate' | 'unknown';
+  priceConfidence: 'verified' | 'observed' | 'estimate' | 'unknown';
   priceVerifiedAt?: string | null;
   availability: 'in-stock' | 'limited' | 'unknown' | 'unavailable';
   availabilityCheckedAt?: string | null;
@@ -423,6 +690,8 @@ export interface LocalSolid {
   visualOnly?: boolean;
   /** excluded from solid collision (permitted contact / internal interface) */
   permitContact?: boolean;
+  /** optional internal cavities/voids (axis-aligned model-space boxes) kept open in section caps */
+  voids?: Array<{ center: Vec3; size: Vec3; label?: string }>;
 }
 
 export interface LocalBox {
@@ -439,6 +708,19 @@ export interface LocalMotion {
   angleDeg?: number;
   /** local AABBs for the full swept / required clearance volume */
   envelopes: LocalBox[];
+  /** Round 2.2: real moving parts driven by one transform for viewer + collision checker */
+  movingSolidIds?: string[];
+  /** translation direction in local coordinates (unit vector) */
+  directionLocal?: Vec3;
+  /** max translation for interactive operation (defaults to travelIn) */
+  maxTravelIn?: number;
+  /** fixed-pivot rotation hinge in local coordinates */
+  pivotLocal?: Vec3;
+  hingeSign?: 1 | -1;
+  maxAngleDeg?: number;
+  poseKind?: 'translate' | 'rotateY' | 'none';
+  /** note on kinematic fidelity (e.g., illustrative fixed-pivot vs manufacturer linkage) */
+  fidelity?: string;
 }
 
 export type CutClass =
@@ -740,6 +1022,8 @@ export interface Solid {
   visualOnly: boolean;
   permitContact: boolean;
   layer?: string;
+  /** optional internal cavities/voids (axis-aligned model-space boxes) kept open in section caps */
+  voids?: Array<{ center: Vec3; size: Vec3; label?: string }>;
 }
 
 export interface Motion {
@@ -754,6 +1038,14 @@ export interface Motion {
   travelIn?: number;
   angleDeg?: number;
   envelopes: Array<{ center: Vec3; size: Vec3; rotY: number }>;
+  movingSolidIds: string[];
+  directionWorld?: Vec3;
+  maxTravelIn?: number;
+  pivotWorld?: Vec3;
+  hingeSign?: 1 | -1;
+  maxAngleDeg?: number;
+  poseKind?: 'translate' | 'rotateY' | 'none';
+  fidelity?: string;
 }
 
 export interface PartReq extends Omit<LocalPart, 'id' | 'installStepId'> {
@@ -842,7 +1134,9 @@ export interface StatusItem {
     | 'availability'
     | 'structural'
     | 'code'
-    | 'tools';
+    | 'tools'
+    | 'buildUp'
+    | 'connections';
   label: string;
   state: StatusState;
   summary: string;
@@ -928,6 +1222,7 @@ export interface PurchaseLine {
   unit: string;
   qtyNeeded: number;
   stockUsed: number;
+  ownedApplied?: number;
   shortfall: number;
   packsToBuy: number;
   unitsBought: number;
@@ -969,6 +1264,7 @@ export interface InventoryPlan {
     name: string;
     qtyNeeded: number;
     stockUsed: number;
+    ownedApplied?: number;
     buyQty: number;
     unit: string;
     moduleNames: string[];
@@ -1077,6 +1373,8 @@ export interface Analysis {
   inventory: InventoryPlan;
   cutExceptions: CutExceptionCounts;
   shed?: ShedSearchResult;
+  buildUp?: BuildUpEvaluation;
+  connections?: ConnectionEvaluation[];
   toolReport: {
     owned: string[];
     required: Array<{ toolId: string; reason: string; count: number; owned: boolean; optional?: boolean }>;
@@ -1177,5 +1475,9 @@ export interface WorkspaceState {
   chat: ChatMessage[];
   provider: ProviderConfig;
   activeProjectId?: string;
+  /** durable append-only physical event journal (workspace-wide, project-scoped) */
+  journal?: import('./physical').PhysicalEvent[];
+  /** one-time migration marker for example projects seeded in an upgrade */
+  seededExamples?: string[];
   updatedAt: string;
 }

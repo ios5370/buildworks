@@ -177,51 +177,53 @@ export interface OBBInput {
 }
 
 /**
- * Overlap test with penetration depth.
- * Yaw-only boxes use exact 2D separating-axis test plus Y interval.
- * Boxes with pitch/roll (roof slabs) fall back to conservative world AABBs.
+ * Overlap test with penetration depth for two oriented boxes (full 3D SAT).
+ * All 15 separating axes are tested (3 face axes per box + 9 edge cross products),
+ * so rotated, pitched, sloped and nested boxes are tested exactly for separation.
+ * The returned depth is the minimum SAT-axis overlap: a conservative penetration
+ * measure, exact for parallel boxes and a lower-bound separation distance for skew axes.
  */
 export function obbOverlap(a: OBBInput, b: OBBInput, eps = 0.02): { overlaps: boolean; depth: number } {
   const aax = solidAABB(a);
   const bax = solidAABB(b);
   const quick = aabbOverlap(aax, bax, eps);
   if (!quick.overlaps) return { overlaps: false, depth: 0 };
-  const aFlat = !a.rotX && !a.rotZ;
-  const bFlat = !b.rotX && !b.rotZ;
-  if (!aFlat || !bFlat) return quick;
 
-  // Y interval
-  const ay0 = a.center[1] - a.size[1] / 2;
-  const ay1 = a.center[1] + a.size[1] / 2;
-  const by0 = b.center[1] - b.size[1] / 2;
-  const by1 = b.center[1] + b.size[1] / 2;
-  const dy = Math.min(ay1, by1) - Math.max(ay0, by0);
-  if (dy <= eps) return { overlaps: false, depth: 0 };
+  // Local unit axes in world coordinates (Three.js Euler order YXZ, matching renderer/evaluate).
+  const axesOf = (o: OBBInput): [Vec3, Vec3, Vec3] => {
+    const rx = o.rotX ?? 0;
+    const ry = o.rotY ?? 0;
+    const rz = o.rotZ ?? 0;
+    if (rx === 0 && rz === 0) {
+      return [rotateY([1, 0, 0], ry), [0, 1, 0], rotateY([0, 0, 1], ry)];
+    }
+    return [rotateYXZ([1, 0, 0], rx, ry, rz), rotateYXZ([0, 1, 0], rx, ry, rz), rotateYXZ([0, 0, 1], rx, ry, rz)];
+  };
+  const aAx = axesOf(a);
+  const bAx = axesOf(b);
+  const ah: Vec3 = [a.size[0] / 2, a.size[1] / 2, a.size[2] / 2];
+  const bh: Vec3 = [b.size[0] / 2, b.size[1] / 2, b.size[2] / 2];
+  const d: Vec3 = [b.center[0] - a.center[0], b.center[1] - a.center[1], b.center[2] - a.center[2]];
+  const dot = (u: Vec3, v: Vec3) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  const cross = (u: Vec3, v: Vec3): Vec3 => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const norm = (u: Vec3): Vec3 | null => {
+    const l = Math.hypot(u[0], u[1], u[2]);
+    return l > 1e-9 ? [u[0] / l, u[1] / l, u[2] / l] : null;
+  };
+  const testAxes: Vec3[] = [];
+  for (const ax of aAx) { const n = norm(ax); if (n) testAxes.push(n); }
+  for (const ax of bAx) { const n = norm(ax); if (n) testAxes.push(n); }
+  for (const aa of aAx) for (const bb of bAx) { const c = cross(aa, bb); const n = norm(c); if (n && Math.hypot(c[0], c[1], c[2]) > 1e-4) testAxes.push(n); }
 
-  const aa = degToRad(a.rotY ?? 0);
-  const ba = degToRad(b.rotY ?? 0);
-  const axes: Array<[number, number]> = [
-    [Math.cos(aa), -Math.sin(aa)],
-    [Math.sin(aa), Math.cos(aa)],
-    [Math.cos(ba), -Math.sin(ba)],
-    [Math.sin(ba), Math.cos(ba)],
-  ];
-  const dx = b.center[0] - a.center[0];
-  const dz = b.center[2] - a.center[2];
-  const ahx = a.size[0] / 2;
-  const ahz = a.size[2] / 2;
-  const bhx = b.size[0] / 2;
-  const bhz = b.size[2] / 2;
   let minOverlap = Infinity;
-  for (const [ux, uz] of axes) {
-    const ra = Math.abs(ahx * (axes[0][0] * ux + axes[0][1] * uz)) + Math.abs(ahz * (axes[1][0] * ux + axes[1][1] * uz));
-    const rb = Math.abs(bhx * (axes[2][0] * ux + axes[2][1] * uz)) + Math.abs(bhz * (axes[3][0] * ux + axes[3][1] * uz));
-    const dist = Math.abs(dx * ux + dz * uz);
-    const overlap = ra + rb - dist;
+  for (const ax of testAxes) {
+    const ra = Math.abs(dot(ax, aAx[0])) * ah[0] + Math.abs(dot(ax, aAx[1])) * ah[1] + Math.abs(dot(ax, aAx[2])) * ah[2];
+    const rb = Math.abs(dot(ax, bAx[0])) * bh[0] + Math.abs(dot(ax, bAx[1])) * bh[1] + Math.abs(dot(ax, bAx[2])) * bh[2];
+    const overlap = ra + rb - Math.abs(dot(ax, d));
     if (overlap <= eps) return { overlaps: false, depth: 0 };
     if (overlap < minOverlap) minOverlap = overlap;
   }
-  return { overlaps: true, depth: Math.min(dy, minOverlap) };
+  return { overlaps: true, depth: minOverlap };
 }
 
 export function boxCorners2D(center: Vec3, size: Vec3, rotY: number, y: number): Array<[number, number]> {

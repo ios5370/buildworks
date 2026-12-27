@@ -116,7 +116,8 @@ export function buildEnclosure(params: Record<string, unknown>, ctx: GenContext)
     const trayD = D - backT - 0.5;
     const trayY = lift + t + 0.75;
     const trayPart = b.sheetPart(`${ctx.componentName} equipment tray`, 'plywood', trayT, trayW, trayD, 1, { id: p('tray'), installStepId: p('tray') });
-    b.addSolid({ id: p('s-tray'), name: 'Equipment tray', role: 'shelf', center: [0, trayY + trayT / 2, 0.25], size: [trayW, trayT, trayD], materialId: 'plywood', partIds: [trayPart] });
+    // Center the tray in the clear interior depth (front face -halfD to back panel inner face halfD - backT), leaving 0.25 in front/back clearance.
+    b.addSolid({ id: p('s-tray'), name: 'Equipment tray', role: 'shelf', center: [0, trayY + trayT / 2, -backT / 2], size: [trayW, trayT, trayD], materialId: 'plywood', partIds: [trayPart] });
     b.addModel({
       kind: 'shelf',
       id: p('tray-model'),
@@ -137,6 +138,8 @@ export function buildEnclosure(params: Record<string, unknown>, ctx: GenContext)
         description: `Tray slides straight out ${travel.toFixed(1)} in after front closure is opened/removed`,
         travelIn: travel,
         envelopes: [boxFromExtents(-trayW / 2 - 0.25, trayW / 2 + 0.25, trayY - 0.25, trayY + 1.5, -halfD - travel, -halfD + 0.5)],
+        movingSolidIds: [p('s-tray')], directionLocal: [0, 0, -1], poseKind: 'translate', maxTravelIn: travel,
+        fidelity: 'Straight translation of the tray shelf only; equipment and cables on the tray are not modeled and must be secured/removed by the user.',
       });
     }
     b.addStep({

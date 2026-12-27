@@ -579,12 +579,18 @@ function allocateCore(scene: Scene, project: Project, inventory: InventoryItem[]
       }
     }
     const stockUsed = qtyNeeded - remainingNeed;
+    // Explicitly owned quantity (in sellable units) is verified at home before buying; it reduces the shortfall,
+    // while a boolean checklist `owned` tick alone does not change quantities.
+    const ownedRaw = project.progress?.shopping?.[requestedKey]?.ownedQty ?? (cat ? project.progress?.shopping?.[cat.itemKey]?.ownedQty : undefined);
+    const ownedApplied = Math.max(0, Math.min(remainingNeed, Number.isFinite(Number(ownedRaw)) ? Number(ownedRaw) : 0));
+    remainingNeed -= ownedApplied;
     const suppliedParts = group.reqs.map((r) => ({ partId: `item:${r.itemKey}:${r.description}`, label: `${r.description} (${r.componentName})`, qty: r.qty }));
     itemRequirements.push({
       itemKey: requestedKey,
       name: cat?.name ?? `${requestedKey} (catalog item missing)`,
       qtyNeeded,
       stockUsed,
+      ownedApplied,
       buyQty: remainingNeed,
       unit: cat?.unit ?? 'each',
       moduleNames: Array.from(new Set(group.reqs.map((r) => r.componentName))),
@@ -598,6 +604,7 @@ function allocateCore(scene: Scene, project: Project, inventory: InventoryItem[]
       const line = ensurePurchase(requestedKey, cat);
       line.qtyNeeded += qtyNeeded;
       line.stockUsed += stockUsed;
+      line.ownedApplied = (line.ownedApplied ?? 0) + ownedApplied;
       line.shortfall += remainingNeed;
       for (const s of suppliedParts) addSupplied(line, s.partId, s.label, s.qty);
       for (const cn of new Set(group.reqs.map((r) => r.componentName))) if (!line.moduleNames.includes(cn)) line.moduleNames.push(cn);

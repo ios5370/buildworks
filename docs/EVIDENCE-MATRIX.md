@@ -38,3 +38,24 @@ Status legend: **Tested** = runnable automated/UI evidence or observed export; *
 - **Ran locally/live on this machine:** Node/tsx server, Browser UI via Playwright-core against local Chromium, all engine/API tests, CLI, PowerShell launchers, file exports, ZIP, print HTML open. No external AI call. No live retailer query.
 - **Simulated/synthetic, labeled:** garage dimensions, car envelope, wall obstruction, tote/handle dimensions, 4.5 in owned casters, supplier-cut fee ($5/cut) and service availability, sample catalog prices, seed shop inventory. Tennessee scenario assumption bounds (20×20 pad, 64–200 sq ft, 96/108 walls, 3:12 gable, 20/40 psf loads) are scenario labels, not site facts.
 - **Verified from public pages/snippets:** TN SFMO adopted codes/residential permit pages; Madison County exemption example; LP OSB panel actual size 47-7/8 × 95-7/8 in; Lowe's product IDs 50200683 & 1000028713 identities/actual dims (price/stock unknown).
+
+
+## Round 2 / 2.2 evidence matrix (2026-12-27)
+
+| Test / requirement | Status | Evidence / actual result |
+|---|---|---|
+| Real hanger at two retailers | **Tested (snapshot)** | Home Depot LUS26Z #100375105 identity + observed $1.07; Lowe's item 1203779 identity + observed $1.98; direct pages 403; SD9112R100/SD9212R100-R HD 100-packs observed $15.78/$21.58; local stock/price unresolved. `tests/round2.test.ts`, `src/engine/connections.ts` |
+| Wrong fastener | **Tested** | Same-length generic screw, wrong diameter/length nail, swapped face/joist groups, mixed nail/screw, electro-galvanized coating all `failed` with error issues; no inherited pass. `tests/round2.test.ts` |
+| Changed supporting member | **Tested** | Single-ply nail schedule switches to 10d×1.5 face + 0.77 reduction (666.05 lb); 700 lb demand fails; single-ply screw unresolved; coastal unresolved. |
+| Pack boundary | **Tested** | 25 hangers → 100 screws each → 1 pack each; 26 → 104 → 2 packs each (+$37.36 + $1.07); 30 loose joist screws in stock counted once (stock 30, shortfall 74, 1 pack). |
+| Economic choice / unknown price | **Tested** | Nail schedule with unknown box price flagged `unknownPriceLines=1`, `unknownDelta=true`, `checkoutComplete=false`, never treated as free; entered $2 vs $60 price flips known delta sign. |
+| Floor buildup | **Tested** | 1.625→1.875, +0.125/+0.25, 1/16 interference, lock conflict, boundary stop (strip $18.98), trim door option, thinner layer, exterior datum unchanged; report/drawing/shopping/print. |
+| Real collisions & slices | **Tested** | Internal seeded clash caught (old enclosure tray defect); allowed deckbox/planter/roof joints pass; casters checked; mid-swing object blocks t=0.5 while t=0/t=1 clear; section cap areas/voids/coincident faces/cylinder/gable tested. `tests/round2.test.ts`, `round22.test.ts` |
+| Accepted shed omissions | **Tested** | Fastener items and counts added; `shopping.csv` stock-covered rows list floor deck panels/skids; sourcing ledger in report; 3 skids = 2 stock + 1 buy; 2 deck panels stock. |
+| Material override | **Tested** | OSB override 15/32 → thickness 0.46875, frame/wall position shift, purchase key sheet-osb-15-32, generator info check, report/drawings; wrong-thickness stock ignored. |
+| Missing evidence / jurisdiction | **Partial** | Local jurisdiction, site loads, supplier-cut service and live stock remain unresolved and visible; connection source conflicts resolved conservatively; no expired-report engine. |
+| Physical recovery | **Tested** | Duplicate sourceId ignored; short → offcut recovery consumes once; second recovery refused; second short cannot reuse consumed offcut → minimum purchase; salvage duplicate rejected; compensating correction; design undo/redo independent; restart & export preserve journal. |
+| Palette / existing objects / figures | **Tested** | 50 palette cards; synonym/metric search; drag to plan & 3D; click Place; two figures side-by-side; reference-only figures/stock never purchase/collide (clearance warnings); fields/meta survive edit/save. Smoke 41/41. |
+| BOM view / bidirectional trace | **Tested** | Labels P###-n, unit IDs, bins/cuts/trim/kerf/retained edges/remnant, step/hardware trace, physical statuses, 4-stage timeline; BOM segment → 3D highlight and 3D board → BOM highlight confirmed in browser smoke. |
+| Interactive mechanisms | **Tested (sampled, illustrative fidelity)** | Drawer moving solids follow one transform; mid-swing collision with clear endpoints; limiting object and uncertainty reported; dual held motion supported; no design mutation; manufacturer linkage not verified. |
+| CMU / ICF / windows / decks | **Unsupported** | Research leads/license notes only; CMU palette reference presets not a takeoff; no structural/code approval. |
