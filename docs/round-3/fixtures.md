@@ -1,6 +1,6 @@
 # Round 3 reproducible fixtures, commands and recovery notes
 
-Date: 2026-12-27. Paths relative to `C:\Users\Owner\Desktop\BuildWorks` unless absolute.
+Date: 2026-12-27. Paths are relative to the repository root unless shown in angle brackets.
 
 ## 1. Isolated test data and server
 
@@ -13,14 +13,14 @@ New-Item -ItemType Directory -Force -Path "$dir\data", "$dir\exports" | Out-Null
 $env:PORT = '8799'
 $env:BUILDWORKS_DATA_DIR = "$dir\data"
 $env:BUILDWORKS_EXPORTS_DIR = "$dir\exports"
-Start-Process powershell -ArgumentList '-NoProfile','-Command',"`$env:PORT='8799'; `$env:BUILDWORKS_DATA_DIR='$dir\data'; `$env:BUILDWORKS_EXPORTS_DIR='$dir\exports'; Set-Location 'C:\Users\Owner\Desktop\BuildWorks'; npx tsx src/server/index.ts *> '$dir\server.log'" -WindowStyle Hidden
+Start-Process powershell -ArgumentList '-NoProfile','-Command',"`$env:PORT='8799'; `$env:BUILDWORKS_DATA_DIR='$dir\data'; `$env:BUILDWORKS_EXPORTS_DIR='$dir\exports'; Set-Location '<repo>'; npx tsx src/server/index.ts *> '$dir\server.log'" -WindowStyle Hidden
 # wait for http://127.0.0.1:8799/api/health, then from the repo root:
 node scripts/smoke-ui.mjs http://127.0.0.1:8799
 node scripts/smoke-round22.mjs http://127.0.0.1:8799
 node scripts/smoke-round3.mjs http://127.0.0.1:8799
 ```
 
-Browser executable default: `C:/Users/Owner/AppData/Local/Temp/opencode/chromium159copy/chrome.exe` (override `BUILDWORKS_CHROME`). Smoke scripts write screenshots to `docs/screenshots/` and results to `docs/evidence/`; they intentionally mutate the isolated data only. The clean-data sequence used for the final numbers was UI smoke → Round 2.2 smoke → Round 3 smoke, producing **53/53**, **41/41**, **49/49**.
+Browser executable: set `BUILDWORKS_CHROME` to a local Chrome/Chromium/Edge executable (scripts also auto-detect standard Chrome/Edge install locations). Smoke scripts write screenshots to `docs/screenshots/` and results to `docs/evidence/`; they intentionally mutate the isolated data only. The clean-data sequence used for the final numbers was UI smoke → Round 2.2 smoke → Round 3 smoke, producing **53/53**, **41/41**, **49/49**.
 
 The test server must be stopped after qualification (`Stop-Process -Id (Get-NetTCPConnection -LocalPort 8799 -State Listen).OwningProcess -Force` or `scripts/stop.ps1` which stops any BuildWorks port 8787–8805!).
 
@@ -50,7 +50,7 @@ npm run audit:fabrication -- exports\<export-folder> [--json out.json]
 ## 4. Backup and restore test (live data)
 
 - Pre-Round-3 live backup (ignored by git): `docs/round-2/backups/buildworks-before-round3.json`.
-- Pre-live-migration backup: `docs/round-2/backups/buildworks-before-live-r3.json` and temp copy `C:\Users\Owner\AppData\Local\Temp\opencode\buildworks-before-live-r3.json`.
+- Pre-live-migration backup: `docs/round-2/backups/buildworks-before-live-r3.json` (not published).
 - Private restore check: copied backup to a fresh temp data dir, opened with `new Store(tmpDir,{dataDir})`; observed 10 → 11 projects, shed stayed at rev 11, exactly one workshop example added, `seededExamples` contains `envelope.workshop`. Reopen did not add a duplicate.
 - Live migration itself preserved all 10 prior projects and added the example once. The example was then repaired to revision 2 via typed operations.
 

@@ -1,7 +1,7 @@
 # Implementation checklist
 
-- [x] Resolve actual Desktop (`[Environment]::GetFolderPath('DesktopDirectory')` = `C:\Users\Owner\Desktop`), create `BuildWorks` without touching unrelated folders.
-- [x] Inspect environment (Windows x64, Node 26.13.1, npm 11.20, Git 2.56, Python 3.12, Chromium/Chrome, gh 2.106 signed in as ios5370).
+- [x] Resolve the actual Desktop directory, create `BuildWorks` without touching unrelated folders.
+- [x] Inspect environment (Windows x64, Node 26.13.1, npm 11.20, Git 2.56, Python 3.12, Chromium/Chrome, gh 2.106 available).
 - [x] Project-local pinned dependencies (`package-lock.json`), no system-wide changes, no secrets in project.
 - [x] `AGENTS.md`, `STATUS.md`, checklist, `REMAINING-WORK.md`, `START-HERE.md`, README, integration notes.
 - [x] Timeboxed external tool survey recorded in `docs/INTEGRATIONS.md`; no specialist engine adopted after review.

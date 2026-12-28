@@ -1,6 +1,6 @@
 # BuildWorks Round 3 report — Prove the build, see every piece, follow the water
 
-Date: 2026-12-27 · Repository: https://github.com/ios5370/buildworks · Local branch: `round-3` (committed locally; not merged/pushed per the assignment's no-pushing rule) · Starting commit `af81695`.
+Date: 2026-12-27 · Repository: https://github.com/ios5370/buildworks · Local branch: `round-3` (published to `origin/round-3` under explicit follow-up authorization; `main` not merged) · Starting commit `af81695`.
 Status labels used below: **observed** (seen in a run/file), **calculated** (deterministic engine output), **simulated** (preview/what-if), **unverified**, **out of scope**.
 
 ## 1. What is running now
@@ -155,7 +155,7 @@ Measured timings (local, observed): workbench floor layout build 1.7 ms; layout 
 ## 5. Exact commands to reproduce
 
 ```powershell
-cd C:\Users\Owner\Desktop\BuildWorks
+cd <repo>
 npm run build
 npm test
 npm run acceptance
@@ -171,5 +171,5 @@ Direct steps in the live app: open **Intermittently heated workshop shed — wat
 
 ## 6. Checkpoint / resume notes
 
-- Work is committed on local branch `round-3`; it was **not merged, pushed or published** because the Round 3 assignment explicitly prohibits publishing/pushing. Remote `origin`/`main` remain at `af81695`. Local backups are ignored and not published.
+- Work is committed on local branch `round-3` and published to `origin/round-3` under the user's explicit follow-up authorization. `main` was **not merged** and remains at `af81695`. Local backups are ignored and not published.
 - If continuing, highest-value next work: (1) in-app audit findings panel with affected-part navigation and corrected-revision export; (2) a guillotine executable cut-sequence planner + label printing + automatic remnant return to shared inventory; (3) qualified manufacturer hardware kinematics/tool-body access; (4) window/deck/CMU/ICF engines from current official sources only; (5) floor layout server-side PNG/PDF and tiled printing; (6) full phone/touch interaction and accessibility audit. See `docs/round-3/rule-coverage.md` and `REMAINING-WORK.md`.

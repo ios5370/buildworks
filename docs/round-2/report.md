@@ -1,6 +1,6 @@
 # BuildWorks Round 2 / 2.2 campaign report
 
-Run date: 2026-12-27. Workspace: `C:\Users\Owner\Desktop\BuildWorks` (branch `round-2`; reference `e17b0bb`). No external AI key or live retailer feed was used. Round 2.2 supersedes Round 2 and 2.1 and retains their requirements; all earlier journeys remain in the qualification suite.
+Run date: 2026-12-27. Workspace: local checkout (machine-specific path omitted; branch `round-2`; reference `e17b0bb`). No external AI key or live retailer feed was used. Round 2.2 supersedes Round 2 and 2.1 and retains their requirements; all earlier journeys remain in the qualification suite.
 
 ## 1. What changed and why it matters
 

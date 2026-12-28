@@ -1,6 +1,6 @@
-# BuildWorks acceptance evidence — 2026-12-27T23:46:24.873Z
+# BuildWorks acceptance evidence — 2026-12-28T00:13:46.416Z
 
-**Host:** win32 10.0.19045 (x64) · Node v26.13.1 · Desktop path: `C:\Users\Owner\Desktop\BuildWorks`
+**Host:** win32 10.0.19045 (x64) · Node v26.13.1 · Workspace path omitted for publication
 
 **Result:** 21/21 acceptance checks passed. Automated Vitest: 70/70 tests passed.
 

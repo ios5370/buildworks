@@ -2,7 +2,7 @@
 
 ## Commands
 
-From `C:\Users\Owner\Desktop\BuildWorks`:
+From the repository root:
 
 ```
 npm run build

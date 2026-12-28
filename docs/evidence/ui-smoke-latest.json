@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-27T23:48:55.691Z",
+  "ranAt": "2026-12-28T00:10:39.110Z",
   "base": "http://127.0.0.1:8799",
   "passed": 53,
   "failed": 0,
@@ -112,7 +112,7 @@
     {
       "name": "first prompt runs through the honest local parser and reports feasible compromises",
       "ok": true,
-      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 05:47 PM | local-parser |  | I treated this as a new detached storage-shed scenario in Tennessee and preserved t"
+      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 06:09 PM | local-parser |  | I treated this as a new detached storage-shed scenario in Tennessee and preserved t"
     },
     {
       "name": "prompt marks local jurisdiction, availability and engineering review unresolved/draft",
@@ -122,7 +122,7 @@
     {
       "name": "follow-up resize recomputes, keeps no-rip and shows only what changed",
       "ok": true,
-      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 05:47 PM | local-parser |  | Retained the hard no-rip rule. |  | Resized the shed depth by +24 in (2 ft). The no-rip"
+      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 06:09 PM | local-parser |  | Retained the hard no-rip rule. |  | Resized the shed depth by +24 in (2 ft). The no-rip"
     },
     {
       "name": "8x10 under hard no-rip is specifically flagged as infeasible on the canvas",
@@ -132,7 +132,7 @@
     {
       "name": "ban-every-sheet-cut follow-up returns hard infeasibility with quantified relaxation",
       "ok": true,
-      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 05:48 PM | local-parser |  | Set the sheet-cut policy to HARD ZERO: every cut of a 4×8 sheet is now banned, including crosscuts, gab"
+      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 06:09 PM | local-parser |  | Set the sheet-cut policy to HARD ZERO: every cut of a 4×8 sheet is now banned, including crosscuts, gab"
     },
     {
       "name": "shed solver UI shows INFEASIBLE and a relaxation card",
@@ -157,7 +157,7 @@
     {
       "name": "garage workbench prompt parses into labeled fixture and discovers tote conflict",
       "ok": true,
-      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 05:48 PM | local-parser |  | I heard a rolling garage workbench brief. I created/filled the garage fixture project with clearly labeled synthe"
+      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 06:09 PM | local-parser |  | I heard a rolling garage workbench brief. I created/filled the garage fixture project with clearly labeled synthe"
     },
     {
       "name": "garage fixture keeps 36 in preference and shows real tote-fit error",
@@ -167,7 +167,7 @@
     {
       "name": "owned taller casters + leave height alone still reports exactly what stops fitting",
       "ok": true,
-      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 05:48 PM | local-parser |  | Switched to the 4.5 in casters already owned (fixture: mounting height 4.5 in, 350 lb each, already in inventory "
+      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 06:09 PM | local-parser |  | Switched to the 4.5 in casters already owned (fixture: mounting height 4.5 in, 350 lb each, already in inventory "
     },
     {
       "name": "raising height to 43 resolves the tote conflict with zero errors and 6 tote pull-out motions",
@@ -177,7 +177,7 @@
     {
       "name": "move drawer to other end recomputes bay layout TD → DT",
       "ok": true,
-      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 05:48 PM | local-parser |  | Moved the drawer bank to the other end: bay layout TD → DT (left/right are viewed f"
+      "detail": "BUILDWORKS · LOCAL KEYWORD PARSER | 06:09 PM | local-parser |  | Moved the drawer bank to the other end: bay layout TD → DT (left/right are viewed f"
     },
     {
       "name": "two copies exist with distinct ids, flipped orientation and independent params",

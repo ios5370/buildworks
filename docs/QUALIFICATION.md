@@ -1,6 +1,6 @@
 # BuildWorks qualification report
 
-Run date: 2026-12-27 (local Windows machine). Workspace: `C:\Users\Owner\Desktop\BuildWorks` (resolved Desktop via `[Environment]::GetFolderPath('DesktopDirectory')` = `C:\Users\Owner\Desktop`). Environment: Node v26.13.1, npm 11.20.0, Git 2.56.1, Python 3.12.10, gh 2.106.0 authenticated as `ios5370`, Chromium 159 copy used for Playwright-core.
+Run date: 2026-12-27 (local Windows machine). Workspace: local Desktop checkout (machine-specific path omitted for publication). Environment: Node v26.13.1, npm 11.20.0, Git 2.56.1, Python 3.12.10, gh 2.106.0 available, Chromium 159 copy used for Playwright-core.
 
 ## Summary
 

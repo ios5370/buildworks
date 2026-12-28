@@ -5,7 +5,7 @@
 ## Commands
 
 ```
-cd C:\Users\Owner\Desktop\BuildWorks
+cd <repo>
 Start BuildWorks.cmd            # double-click; also BuildWorks.cmd alias. Reopens existing instance if running.
 Stop BuildWorks.cmd
 Repair BuildWorks.cmd           # npm ci + build + tests + restart

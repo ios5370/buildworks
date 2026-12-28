@@ -8,7 +8,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const BASE = process.argv[2] || process.env.BUILDWORKS_URL || 'http://127.0.0.1:8787';
-const CHROME = process.env.BUILDWORKS_CHROME || 'C:/Users/Owner/AppData/Local/Temp/opencode/chromium159copy/chrome.exe';
+const CHROME = process.env.BUILDWORKS_CHROME || [
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+].find((p) => fs.existsSync(p)) || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const shots = path.join(process.cwd(), 'docs', 'screenshots');
 fs.mkdirSync(shots, { recursive: true });
 fs.mkdirSync(path.join(process.cwd(), 'docs', 'evidence'), { recursive: true });

@@ -1,6 +1,6 @@
 # STATUS — BuildWorks
 
-Last verified: 2026-12-27 (local Windows machine, Node v26.13.1, npm 11.20.0, local branch `round-3`, committed locally and not pushed per assignment). **Round 3 integrated** (on top of Round 2 / 2.2): physical stock compatibility gate and quantity fixes, independent fabrication manifest/auditor, exact per-cut-unit solid traceability, true-scale master Floor Layout with SVG/PNG/PDF, visual-only layer tree, water/insulation/planter containment engine, fine black outlines on all solids, task-mode UI, computed buildup section stage, new seeded resolved workshop example. Earlier Round 1 / 2 / 2.2 scope remains in the suites.
+Last verified: 2026-12-27 (local Windows machine, Node v26.13.1, npm 11.20.0, local branch `round-3`, published to `origin/round-3`; `main` not merged). **Round 3 integrated** (on top of Round 2 / 2.2): physical stock compatibility gate and quantity fixes, independent fabrication manifest/auditor, exact per-cut-unit solid traceability, true-scale master Floor Layout with SVG/PNG/PDF, visual-only layer tree, water/insulation/planter containment engine, fine black outlines on all solids, task-mode UI, computed buildup section stage, new seeded resolved workshop example. Earlier Round 1 / 2 / 2.2 scope remains in the suites.
 
 ## Current state
 

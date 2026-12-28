@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2588" height="3205" viewBox="0 0 2588 3205" font-family="Segoe UI, Arial, Helvetica, sans-serif" role="img" aria-label="Master floor layout — one true scale picture of all assigned materials" data-format="buildworks-floor-layout" data-revision="5" data-fingerprint="8f64333e33aba519" data-measured-items="83" data-unscaled-items="36" data-total-items="119">
+<svg xmlns="http://www.w3.org/2000/svg" width="2588" height="3205" viewBox="0 0 2588 3205" font-family="Segoe UI, Arial, Helvetica, sans-serif" role="img" aria-label="Master floor layout — one true scale picture of all assigned materials" data-format="buildworks-floor-layout" data-revision="5" data-fingerprint="b050669e399934bd" data-measured-items="83" data-unscaled-items="36" data-total-items="119">
 <title>BuildWorks master floor layout — Detached storage shed — Tennessee scenario rev 5</title>
 <desc>One true-scale top-down drawing of every assigned physical material for revision 5. Unscaled package strip is explicitly marked. Draft — not construction-ready.</desc>
 <defs>
@@ -7,7 +7,7 @@
   </defs>
 <rect width="2588" height="3205" fill="#fbfaf7"/>
 <text x="34" y="30" font-size="21" font-weight="800" fill="#0f172a">Detached storage shed — Tennessee scenario — MASTER FLOOR LAYOUT (all assigned materials)</text>
-<text x="34" y="50" font-size="12" fill="#475569">Revision 5 · fingerprint 8f64333e33aba519 · Units: inches · ONE true scale (1 in = 4.2 px) · Measured footprint 49.3 × 48.95 ft · DRAFT — not construction-ready</text>
+<text x="34" y="50" font-size="12" fill="#475569">Revision 5 · fingerprint b050669e399934bd · Units: inches · ONE true scale (1 in = 4.2 px) · Measured footprint 49.3 × 48.95 ft · DRAFT — not construction-ready</text>
 <text x="34" y="68" font-size="11" fill="#475569">83 measured item(s) (12 shop-stock + 70 purchased stock copies, 1 door/assembly, 91 cut pieces) · 36 unscaled package icon(s) · all active materials included exactly once</text>
 <rect x="34" y="126" width="2520" height="2466.975" fill="url(#ll-grid)" stroke="#cbd5e1" stroke-width="1"/>
 <g data-zone="zone-sheets-inventory" data-zone-kind="sheets" data-scaled="1">
@@ -50,13 +50,13 @@
 <text x="40" y="2954.5750000000003" font-size="11.5" font-weight="800" fill="#166534">NOT TO SCALE — hardware already covered by shop stock / owned quantity (no buy) — 2 item(s)</text>
 <text x="40" y="2966.5750000000003" font-size="8.8" fill="#475569">No purchase needed. Icons are unscaled; quantities come from the same item requirements.</text>
 </g>
-<g class="ll-item" data-floor-item="stock:bin-inv-inv_1_oaz0-1" data-item-kind="sheet" data-item-source="inventory" data-scaled="1" data-zone="zone-sheets-inventory" data-floor-stock="inv_1_oaz0#1" >
-<title>3/4 in plywood, 4 x 8 (Rack A) #1 — 48 × 96 in sheet · 0.75 in plywood · stockId inv_1_oaz0#1</title>
+<g class="ll-item" data-floor-item="stock:bin-inv-inv_1_fkgt-1" data-item-kind="sheet" data-item-source="inventory" data-scaled="1" data-zone="zone-sheets-inventory" data-floor-stock="inv_1_fkgt#1" >
+<title>3/4 in plywood, 4 x 8 (Rack A) #1 — 48 × 96 in sheet · 0.75 in plywood · stockId inv_1_fkgt#1</title>
 <rect x="55" y="197.4" width="201.60000000000002" height="403.20000000000005" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="56" y="198.4" width="199.60000000000002" height="401.20000000000005" fill="url(#ll-hatch)"/>
-<g data-floor-unit="node_55f8cd7b:shed-deck-48.0000x96.0000#1" data-part-id="node_55f8cd7b:shed-deck-48.0000x96.0000" data-piece-label="P010-1" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P010-1 · Storage Shed floor deck panel 48 x 96 · 48 × 96 in · none · pending · source stock inv_1_oaz0#1 · unit node_55f8cd7b:shed-deck-48.0000x96.0000#1</title>
-<rect x="55" y="197.4" width="201.60000000000002" height="403.20000000000005" fill="#d9b37c" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
+<g data-floor-unit="node_da2b0e1c:shed-deck-48.0000x96.0000#1" data-part-id="node_da2b0e1c:shed-deck-48.0000x96.0000" data-piece-label="P010-1" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P010-1 · Storage Shed floor deck panel 48 x 96 · 48 × 96 in · none · pending · source stock inv_1_fkgt#1 · unit node_da2b0e1c:shed-deck-48.0000x96.0000#1</title>
+<rect x="55" y="197.4" width="201.60000000000002" height="403.20000000000005" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
 <text x="155.8" y="393" text-anchor="middle" font-size="13.0" font-weight="800" fill="#111827">P010-1</text>
 <text x="155.8" y="407" text-anchor="middle" font-size="8.8" fill="#1f2937">48 × 96 in</text>
 <text x="155.8" y="419" text-anchor="middle" font-size="8" fill="#334155">none · #1</text>
@@ -65,13 +65,13 @@
 <line x1="55" y1="608.6" x2="256.6" y2="608.6" stroke="#334155" stroke-width="0.8"/><text x="155.8" y="617.6" text-anchor="middle" font-size="8" fill="#334155">48 in W × 96 in L</text>
 <rect data-stock-outline="1" x="55" y="197.4" width="201.60000000000002" height="403.20000000000005" fill="none" stroke="#0b0f14" stroke-width="1.5" pointer-events="none"/>
 </g>
-<g class="ll-item" data-floor-item="stock:bin-inv-inv_1_oaz0-2" data-item-kind="sheet" data-item-source="inventory" data-scaled="1" data-zone="zone-sheets-inventory" data-floor-stock="inv_1_oaz0#2" >
-<title>3/4 in plywood, 4 x 8 (Rack A) #2 — 48 × 96 in sheet · 0.75 in plywood · stockId inv_1_oaz0#2</title>
+<g class="ll-item" data-floor-item="stock:bin-inv-inv_1_fkgt-2" data-item-kind="sheet" data-item-source="inventory" data-scaled="1" data-zone="zone-sheets-inventory" data-floor-stock="inv_1_fkgt#2" >
+<title>3/4 in plywood, 4 x 8 (Rack A) #2 — 48 × 96 in sheet · 0.75 in plywood · stockId inv_1_fkgt#2</title>
 <rect x="281.8" y="197.4" width="201.60000000000002" height="403.20000000000005" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="282.8" y="198.4" width="199.60000000000002" height="401.20000000000005" fill="url(#ll-hatch)"/>
-<g data-floor-unit="node_55f8cd7b:shed-deck-48.0000x96.0000#2" data-part-id="node_55f8cd7b:shed-deck-48.0000x96.0000" data-piece-label="P010-2" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P010-2 · Storage Shed floor deck panel 48 x 96 · 48 × 96 in · none · pending · source stock inv_1_oaz0#2 · unit node_55f8cd7b:shed-deck-48.0000x96.0000#2</title>
-<rect x="281.8" y="197.4" width="201.60000000000002" height="403.20000000000005" fill="#d9b37c" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
+<g data-floor-unit="node_da2b0e1c:shed-deck-48.0000x96.0000#2" data-part-id="node_da2b0e1c:shed-deck-48.0000x96.0000" data-piece-label="P010-2" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P010-2 · Storage Shed floor deck panel 48 x 96 · 48 × 96 in · none · pending · source stock inv_1_fkgt#2 · unit node_da2b0e1c:shed-deck-48.0000x96.0000#2</title>
+<rect x="281.8" y="197.4" width="201.60000000000002" height="403.20000000000005" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
 <text x="382.6" y="393" text-anchor="middle" font-size="13.0" font-weight="800" fill="#111827">P010-2</text>
 <text x="382.6" y="407" text-anchor="middle" font-size="8.8" fill="#1f2937">48 × 96 in</text>
 <text x="382.6" y="419" text-anchor="middle" font-size="8" fill="#334155">none · #1</text>
@@ -80,12 +80,12 @@
 <line x1="281.8" y1="608.6" x2="483.40000000000003" y2="608.6" stroke="#334155" stroke-width="0.8"/><text x="382.6" y="617.6" text-anchor="middle" font-size="8" fill="#334155">48 in W × 96 in L</text>
 <rect data-stock-outline="1" x="281.8" y="197.4" width="201.60000000000002" height="403.20000000000005" fill="none" stroke="#0b0f14" stroke-width="1.5" pointer-events="none"/>
 </g>
-<g class="ll-item" data-floor-item="stock:bin-inv-inv_5_5n7r-1" data-item-kind="sheet" data-item-source="inventory" data-scaled="1" data-zone="zone-sheets-inventory" data-floor-stock="inv_5_5n7r#1" >
-<title>7/16 in OSB sheathing, 4 x 8 (Rack B) #1 — 47.875 × 95.875 in sheet · 0.4375 in osb · stockId inv_5_5n7r#1</title>
+<g class="ll-item" data-floor-item="stock:bin-inv-inv_5_j9fh-1" data-item-kind="sheet" data-item-source="inventory" data-scaled="1" data-zone="zone-sheets-inventory" data-floor-stock="inv_5_j9fh#1" >
+<title>7/16 in OSB sheathing, 4 x 8 (Rack B) #1 — 47.875 × 95.875 in sheet · 0.4375 in osb · stockId inv_5_j9fh#1</title>
 <rect x="508.6" y="197.4" width="201.07500000000002" height="402.675" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="509.6" y="198.4" width="199.07500000000002" height="400.675" fill="url(#ll-hatch)"/>
-<g data-floor-unit="node_55f8cd7b:shed-sheath-front-0#1" data-part-id="node_55f8cd7b:shed-sheath-front-0" data-piece-label="P012-1" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P012-1 · Storage Shed front wall sheathing 47.875 x 95.875 · 47.88 × 95.88 in · opening-cutout · pending · source stock inv_5_5n7r#1 · unit node_55f8cd7b:shed-sheath-front-0#1</title>
+<g data-floor-unit="node_da2b0e1c:shed-sheath-front-0#1" data-part-id="node_da2b0e1c:shed-sheath-front-0" data-piece-label="P012-1" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P012-1 · Storage Shed front wall sheathing 47.875 x 95.875 · 47.88 × 95.88 in · opening-cutout · pending · source stock inv_5_j9fh#1 · unit node_da2b0e1c:shed-sheath-front-0#1</title>
 <rect x="508.6" y="197.4" width="201.07500000000002" height="402.675" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
 <text x="609.1375" y="392.7375" text-anchor="middle" font-size="13.0" font-weight="800" fill="#111827">P012-1</text>
 <text x="609.1375" y="406.7375" text-anchor="middle" font-size="8.8" fill="#1f2937">47.88 × 95.88 in</text>
@@ -99,8 +99,8 @@
 <title>7/16 in x 4 ft x 8 ft OSB sheathing #1 — 47.875 × 95.875 in sheet · 0.4375 in osb · stockId purchase:sheet-osb-7-16#1</title>
 <rect x="55" y="743.4" width="201.07500000000002" height="402.675" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="56" y="744.4" width="199.07500000000002" height="400.675" fill="url(#ll-hatch)"/>
-<g data-floor-unit="node_55f8cd7b:shed-sheath-front-0#2" data-part-id="node_55f8cd7b:shed-sheath-front-0" data-piece-label="P012-2" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P012-2 · Storage Shed front wall sheathing 47.875 x 95.875 · 47.88 × 95.88 in · opening-cutout · pending · source stock purchase:sheet-osb-7-16#1 · unit node_55f8cd7b:shed-sheath-front-0#2</title>
+<g data-floor-unit="node_da2b0e1c:shed-sheath-front-0#2" data-part-id="node_da2b0e1c:shed-sheath-front-0" data-piece-label="P012-2" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P012-2 · Storage Shed front wall sheathing 47.875 x 95.875 · 47.88 × 95.88 in · opening-cutout · pending · source stock purchase:sheet-osb-7-16#1 · unit node_da2b0e1c:shed-sheath-front-0#2</title>
 <rect x="55" y="743.4" width="201.07500000000002" height="402.675" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
 <text x="155.53750000000002" y="938.7375" text-anchor="middle" font-size="13.0" font-weight="800" fill="#111827">P012-2</text>
 <text x="155.53750000000002" y="952.7375" text-anchor="middle" font-size="8.8" fill="#1f2937">47.88 × 95.88 in</text>
@@ -115,9 +115,9 @@
 <rect x="281.275" y="743.4" width="201.07500000000002" height="402.675" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="282.275" y="744.4" width="199.07500000000002" height="400.675" fill="url(#ll-hatch)"/>
 <line data-cut-kind="cut" x1="281.275" y1="1003.1556544139125" x2="482.35" y2="1003.1556544139125" stroke="#b91c1c" stroke-width="1.2" stroke-dasharray="5 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-roof-panels#3" data-part-id="node_55f8cd7b:shed-roof-panels" data-piece-label="P019-3" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P019-3 · Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) · 47.88 × 61.85 in · crosscut · pending · source stock purchase:sheet-osb-7-16#10 · unit node_55f8cd7b:shed-roof-panels#3</title>
-<rect x="281.275" y="743.4" width="201.07500000000002" height="259.7556544139126" fill="#d9b37c" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
+<g data-floor-unit="node_da2b0e1c:shed-roof-panels#3" data-part-id="node_da2b0e1c:shed-roof-panels" data-piece-label="P019-3" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P019-3 · Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) · 47.88 × 61.85 in · crosscut · pending · source stock purchase:sheet-osb-7-16#10 · unit node_da2b0e1c:shed-roof-panels#3</title>
+<rect x="281.275" y="743.4" width="201.07500000000002" height="259.7556544139126" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
 <text x="381.8125" y="867.2778272069563" text-anchor="middle" font-size="13.0" font-weight="800" fill="#111827">P019-3</text>
 <text x="381.8125" y="881.2778272069563" text-anchor="middle" font-size="8.8" fill="#1f2937">47.88 × 61.85 in</text>
 <text x="381.8125" y="893.2778272069563" text-anchor="middle" font-size="8" fill="#334155">crosscut · #1</text>
@@ -132,9 +132,9 @@
 <rect x="507.55" y="743.4" width="201.07500000000002" height="402.675" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="508.55" y="744.4" width="199.07500000000002" height="400.675" fill="url(#ll-hatch)"/>
 <line data-cut-kind="cut" x1="507.55" y1="1003.1556544139125" x2="708.625" y2="1003.1556544139125" stroke="#b91c1c" stroke-width="1.2" stroke-dasharray="5 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-roof-panels#4" data-part-id="node_55f8cd7b:shed-roof-panels" data-piece-label="P019-4" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P019-4 · Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) · 47.88 × 61.85 in · crosscut · pending · source stock purchase:sheet-osb-7-16#11 · unit node_55f8cd7b:shed-roof-panels#4</title>
-<rect x="507.55" y="743.4" width="201.07500000000002" height="259.7556544139126" fill="#d9b37c" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
+<g data-floor-unit="node_da2b0e1c:shed-roof-panels#4" data-part-id="node_da2b0e1c:shed-roof-panels" data-piece-label="P019-4" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P019-4 · Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) · 47.88 × 61.85 in · crosscut · pending · source stock purchase:sheet-osb-7-16#11 · unit node_da2b0e1c:shed-roof-panels#4</title>
+<rect x="507.55" y="743.4" width="201.07500000000002" height="259.7556544139126" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
 <text x="608.0875" y="867.2778272069563" text-anchor="middle" font-size="13.0" font-weight="800" fill="#111827">P019-4</text>
 <text x="608.0875" y="881.2778272069563" text-anchor="middle" font-size="8.8" fill="#1f2937">47.88 × 61.85 in</text>
 <text x="608.0875" y="893.2778272069563" text-anchor="middle" font-size="8" fill="#334155">crosscut · #1</text>
@@ -148,9 +148,9 @@
 <title>7/16 in x 4 ft x 8 ft OSB sheathing #2 — 47.875 × 95.875 in sheet · 0.4375 in osb · stockId purchase:sheet-osb-7-16#2</title>
 <rect x="733.825" y="743.4" width="201.07500000000002" height="402.675" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="734.825" y="744.4" width="199.07500000000002" height="400.675" fill="url(#ll-hatch)"/>
-<g data-floor-unit="node_55f8cd7b:shed-sheath-back-1#1" data-part-id="node_55f8cd7b:shed-sheath-back-1" data-piece-label="P002-1" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P002-1 · Storage Shed back wall sheathing 47.875 x 95.875 · 47.88 × 95.88 in · none · pending · source stock purchase:sheet-osb-7-16#2 · unit node_55f8cd7b:shed-sheath-back-1#1</title>
-<rect x="733.825" y="743.4" width="201.07500000000002" height="402.675" fill="#c4a6a6" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
+<g data-floor-unit="node_da2b0e1c:shed-sheath-back-1#1" data-part-id="node_da2b0e1c:shed-sheath-back-1" data-piece-label="P002-1" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P002-1 · Storage Shed back wall sheathing 47.875 x 95.875 · 47.88 × 95.88 in · none · pending · source stock purchase:sheet-osb-7-16#2 · unit node_da2b0e1c:shed-sheath-back-1#1</title>
+<rect x="733.825" y="743.4" width="201.07500000000002" height="402.675" fill="#c8b3d9" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
 <text x="834.3625000000001" y="938.7375" text-anchor="middle" font-size="13.0" font-weight="800" fill="#111827">P002-1</text>
 <text x="834.3625000000001" y="952.7375" text-anchor="middle" font-size="8.8" fill="#1f2937">47.88 × 95.88 in</text>
 <text x="834.3625000000001" y="964.7375" text-anchor="middle" font-size="8" fill="#334155">none · #1</text>
@@ -163,9 +163,9 @@
 <title>7/16 in x 4 ft x 8 ft OSB sheathing #3 — 47.875 × 95.875 in sheet · 0.4375 in osb · stockId purchase:sheet-osb-7-16#3</title>
 <rect x="960.1" y="743.4" width="201.07500000000002" height="402.675" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="961.1" y="744.4" width="199.07500000000002" height="400.675" fill="url(#ll-hatch)"/>
-<g data-floor-unit="node_55f8cd7b:shed-sheath-back-1#2" data-part-id="node_55f8cd7b:shed-sheath-back-1" data-piece-label="P002-2" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P002-2 · Storage Shed back wall sheathing 47.875 x 95.875 · 47.88 × 95.88 in · none · pending · source stock purchase:sheet-osb-7-16#3 · unit node_55f8cd7b:shed-sheath-back-1#2</title>
-<rect x="960.1" y="743.4" width="201.07500000000002" height="402.675" fill="#c4a6a6" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
+<g data-floor-unit="node_da2b0e1c:shed-sheath-back-1#2" data-part-id="node_da2b0e1c:shed-sheath-back-1" data-piece-label="P002-2" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P002-2 · Storage Shed back wall sheathing 47.875 x 95.875 · 47.88 × 95.88 in · none · pending · source stock purchase:sheet-osb-7-16#3 · unit node_da2b0e1c:shed-sheath-back-1#2</title>
+<rect x="960.1" y="743.4" width="201.07500000000002" height="402.675" fill="#c8b3d9" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
 <text x="1060.6375" y="938.7375" text-anchor="middle" font-size="13.0" font-weight="800" fill="#111827">P002-2</text>
 <text x="1060.6375" y="952.7375" text-anchor="middle" font-size="8.8" fill="#1f2937">47.88 × 95.88 in</text>
 <text x="1060.6375" y="964.7375" text-anchor="middle" font-size="8" fill="#334155">none · #1</text>
@@ -178,8 +178,8 @@
 <title>7/16 in x 4 ft x 8 ft OSB sheathing #4 — 47.875 × 95.875 in sheet · 0.4375 in osb · stockId purchase:sheet-osb-7-16#4</title>
 <rect x="1186.375" y="743.4" width="201.07500000000002" height="402.675" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="1187.375" y="744.4" width="199.07500000000002" height="400.675" fill="url(#ll-hatch)"/>
-<g data-floor-unit="node_55f8cd7b:shed-sheath-left-2#1" data-part-id="node_55f8cd7b:shed-sheath-left-2" data-piece-label="P015-1" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P015-1 · Storage Shed left wall sheathing 47.875 x 95.875 · 47.88 × 95.88 in · none · pending · source stock purchase:sheet-osb-7-16#4 · unit node_55f8cd7b:shed-sheath-left-2#1</title>
+<g data-floor-unit="node_da2b0e1c:shed-sheath-left-2#1" data-part-id="node_da2b0e1c:shed-sheath-left-2" data-piece-label="P015-1" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P015-1 · Storage Shed left wall sheathing 47.875 x 95.875 · 47.88 × 95.88 in · none · pending · source stock purchase:sheet-osb-7-16#4 · unit node_da2b0e1c:shed-sheath-left-2#1</title>
 <rect x="1186.375" y="743.4" width="201.07500000000002" height="402.675" fill="#a7c4bc" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
 <text x="1286.9125" y="938.7375" text-anchor="middle" font-size="13.0" font-weight="800" fill="#111827">P015-1</text>
 <text x="1286.9125" y="952.7375" text-anchor="middle" font-size="8.8" fill="#1f2937">47.88 × 95.88 in</text>
@@ -193,8 +193,8 @@
 <title>7/16 in x 4 ft x 8 ft OSB sheathing #5 — 47.875 × 95.875 in sheet · 0.4375 in osb · stockId purchase:sheet-osb-7-16#5</title>
 <rect x="1412.65" y="743.4" width="201.07500000000002" height="402.675" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="1413.65" y="744.4" width="199.07500000000002" height="400.675" fill="url(#ll-hatch)"/>
-<g data-floor-unit="node_55f8cd7b:shed-sheath-left-2#2" data-part-id="node_55f8cd7b:shed-sheath-left-2" data-piece-label="P015-2" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P015-2 · Storage Shed left wall sheathing 47.875 x 95.875 · 47.88 × 95.88 in · none · pending · source stock purchase:sheet-osb-7-16#5 · unit node_55f8cd7b:shed-sheath-left-2#2</title>
+<g data-floor-unit="node_da2b0e1c:shed-sheath-left-2#2" data-part-id="node_da2b0e1c:shed-sheath-left-2" data-piece-label="P015-2" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P015-2 · Storage Shed left wall sheathing 47.875 x 95.875 · 47.88 × 95.88 in · none · pending · source stock purchase:sheet-osb-7-16#5 · unit node_da2b0e1c:shed-sheath-left-2#2</title>
 <rect x="1412.65" y="743.4" width="201.07500000000002" height="402.675" fill="#a7c4bc" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
 <text x="1513.1875" y="938.7375" text-anchor="middle" font-size="13.0" font-weight="800" fill="#111827">P015-2</text>
 <text x="1513.1875" y="952.7375" text-anchor="middle" font-size="8.8" fill="#1f2937">47.88 × 95.88 in</text>
@@ -208,8 +208,8 @@
 <title>7/16 in x 4 ft x 8 ft OSB sheathing #6 — 47.875 × 95.875 in sheet · 0.4375 in osb · stockId purchase:sheet-osb-7-16#6</title>
 <rect x="1638.925" y="743.4" width="201.07500000000002" height="402.675" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="1639.925" y="744.4" width="199.07500000000002" height="400.675" fill="url(#ll-hatch)"/>
-<g data-floor-unit="node_55f8cd7b:shed-sheath-right-3#1" data-part-id="node_55f8cd7b:shed-sheath-right-3" data-piece-label="P017-1" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P017-1 · Storage Shed right wall sheathing 47.875 x 95.875 · 47.88 × 95.88 in · none · pending · source stock purchase:sheet-osb-7-16#6 · unit node_55f8cd7b:shed-sheath-right-3#1</title>
+<g data-floor-unit="node_da2b0e1c:shed-sheath-right-3#1" data-part-id="node_da2b0e1c:shed-sheath-right-3" data-piece-label="P017-1" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P017-1 · Storage Shed right wall sheathing 47.875 x 95.875 · 47.88 × 95.88 in · none · pending · source stock purchase:sheet-osb-7-16#6 · unit node_da2b0e1c:shed-sheath-right-3#1</title>
 <rect x="1638.925" y="743.4" width="201.07500000000002" height="402.675" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
 <text x="1739.4624999999999" y="938.7375" text-anchor="middle" font-size="13.0" font-weight="800" fill="#111827">P017-1</text>
 <text x="1739.4624999999999" y="952.7375" text-anchor="middle" font-size="8.8" fill="#1f2937">47.88 × 95.88 in</text>
@@ -223,8 +223,8 @@
 <title>7/16 in x 4 ft x 8 ft OSB sheathing #7 — 47.875 × 95.875 in sheet · 0.4375 in osb · stockId purchase:sheet-osb-7-16#7</title>
 <rect x="1865.2" y="743.4" width="201.07500000000002" height="402.675" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="1866.2" y="744.4" width="199.07500000000002" height="400.675" fill="url(#ll-hatch)"/>
-<g data-floor-unit="node_55f8cd7b:shed-sheath-right-3#2" data-part-id="node_55f8cd7b:shed-sheath-right-3" data-piece-label="P017-2" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P017-2 · Storage Shed right wall sheathing 47.875 x 95.875 · 47.88 × 95.88 in · none · pending · source stock purchase:sheet-osb-7-16#7 · unit node_55f8cd7b:shed-sheath-right-3#2</title>
+<g data-floor-unit="node_da2b0e1c:shed-sheath-right-3#2" data-part-id="node_da2b0e1c:shed-sheath-right-3" data-piece-label="P017-2" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P017-2 · Storage Shed right wall sheathing 47.875 x 95.875 · 47.88 × 95.88 in · none · pending · source stock purchase:sheet-osb-7-16#7 · unit node_da2b0e1c:shed-sheath-right-3#2</title>
 <rect x="1865.2" y="743.4" width="201.07500000000002" height="402.675" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
 <text x="1965.7375" y="938.7375" text-anchor="middle" font-size="13.0" font-weight="800" fill="#111827">P017-2</text>
 <text x="1965.7375" y="952.7375" text-anchor="middle" font-size="8.8" fill="#1f2937">47.88 × 95.88 in</text>
@@ -243,23 +243,23 @@
 <line data-cut-kind="cut" x1="2091.475" y1="1053.6212794139126" x2="2292.5499999999997" y2="1053.6212794139126" stroke="#b91c1c" stroke-width="1.2" stroke-dasharray="5 3"/>
 <line data-cut-kind="cut" x1="2091.475" y1="1054.1462794139125" x2="2292.5499999999997" y2="1054.1462794139125" stroke="#b91c1c" stroke-width="1.2" stroke-dasharray="5 3"/>
 <line data-cut-kind="cut" x1="2091.475" y1="1104.0869044139126" x2="2292.5499999999997" y2="1104.0869044139126" stroke="#b91c1c" stroke-width="1.2" stroke-dasharray="5 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-roof-panels#1" data-part-id="node_55f8cd7b:shed-roof-panels" data-piece-label="P019-1" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P019-1 · Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) · 47.88 × 61.85 in · crosscut · pending · source stock purchase:sheet-osb-7-16#8 · unit node_55f8cd7b:shed-roof-panels#1</title>
-<rect x="2091.475" y="743.4" width="201.07500000000002" height="259.7556544139126" fill="#d9b37c" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
+<g data-floor-unit="node_da2b0e1c:shed-roof-panels#1" data-part-id="node_da2b0e1c:shed-roof-panels" data-piece-label="P019-1" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P019-1 · Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) · 47.88 × 61.85 in · crosscut · pending · source stock purchase:sheet-osb-7-16#8 · unit node_da2b0e1c:shed-roof-panels#1</title>
+<rect x="2091.475" y="743.4" width="201.07500000000002" height="259.7556544139126" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
 <text x="2192.0125" y="867.2778272069563" text-anchor="middle" font-size="13.0" font-weight="800" fill="#111827">P019-1</text>
 <text x="2192.0125" y="881.2778272069563" text-anchor="middle" font-size="8.8" fill="#1f2937">47.88 × 61.85 in</text>
 <text x="2192.0125" y="893.2778272069563" text-anchor="middle" font-size="8" fill="#334155">crosscut · #1</text>
 <text x="2288.5499999999997" y="753.4" text-anchor="end" font-size="7.5" fill="#334155">rot90</text>
 </g>
-<g data-floor-unit="node_55f8cd7b:shed-gable-blank-0#1" data-part-id="node_55f8cd7b:shed-gable-blank-0" data-piece-label="P014-1" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P014-1 · Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) · 47.88 × 11.89 in · crosscut+diagonal · pending · source stock purchase:sheet-osb-7-16#8 · unit node_55f8cd7b:shed-gable-blank-0#1</title>
+<g data-floor-unit="node_da2b0e1c:shed-gable-blank-0#1" data-part-id="node_da2b0e1c:shed-gable-blank-0" data-piece-label="P014-1" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P014-1 · Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) · 47.88 × 11.89 in · crosscut+diagonal · pending · source stock purchase:sheet-osb-7-16#8 · unit node_da2b0e1c:shed-gable-blank-0#1</title>
 <rect x="2091.475" y="1003.6806544139126" width="201.07500000000002" height="49.940625000000004" fill="#c8b3d9" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
 <text x="2192.0125" y="1022.6509669139127" text-anchor="middle" font-size="10.0" font-weight="800" fill="#111827">P014-1</text>
 <text x="2192.0125" y="1036.6509669139127" text-anchor="middle" font-size="8.8" fill="#1f2937">47.88 × 11.89 in</text>
 <text x="2192.0125" y="1048.6509669139127" text-anchor="middle" font-size="8" fill="#334155">crosscut+diagonal · #2</text>
 </g>
-<g data-floor-unit="node_55f8cd7b:shed-gable-blank-0#2" data-part-id="node_55f8cd7b:shed-gable-blank-0" data-piece-label="P014-2" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P014-2 · Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) · 47.88 × 11.89 in · crosscut+diagonal · pending · source stock purchase:sheet-osb-7-16#8 · unit node_55f8cd7b:shed-gable-blank-0#2</title>
+<g data-floor-unit="node_da2b0e1c:shed-gable-blank-0#2" data-part-id="node_da2b0e1c:shed-gable-blank-0" data-piece-label="P014-2" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P014-2 · Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) · 47.88 × 11.89 in · crosscut+diagonal · pending · source stock purchase:sheet-osb-7-16#8 · unit node_da2b0e1c:shed-gable-blank-0#2</title>
 <rect x="2091.475" y="1054.1462794139125" width="201.07500000000002" height="49.940625000000004" fill="#c8b3d9" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
 <text x="2192.0125" y="1073.1165919139125" text-anchor="middle" font-size="10.0" font-weight="800" fill="#111827">P014-2</text>
 <text x="2192.0125" y="1087.1165919139125" text-anchor="middle" font-size="8.8" fill="#1f2937">47.88 × 11.89 in</text>
@@ -278,23 +278,23 @@
 <line data-cut-kind="cut" x1="2317.75" y1="1053.6212794139126" x2="2518.825" y2="1053.6212794139126" stroke="#b91c1c" stroke-width="1.2" stroke-dasharray="5 3"/>
 <line data-cut-kind="cut" x1="2317.75" y1="1054.1462794139125" x2="2518.825" y2="1054.1462794139125" stroke="#b91c1c" stroke-width="1.2" stroke-dasharray="5 3"/>
 <line data-cut-kind="cut" x1="2317.75" y1="1104.0869044139126" x2="2518.825" y2="1104.0869044139126" stroke="#b91c1c" stroke-width="1.2" stroke-dasharray="5 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-roof-panels#2" data-part-id="node_55f8cd7b:shed-roof-panels" data-piece-label="P019-2" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P019-2 · Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) · 47.88 × 61.85 in · crosscut · pending · source stock purchase:sheet-osb-7-16#9 · unit node_55f8cd7b:shed-roof-panels#2</title>
-<rect x="2317.75" y="743.4" width="201.07500000000002" height="259.7556544139126" fill="#d9b37c" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
+<g data-floor-unit="node_da2b0e1c:shed-roof-panels#2" data-part-id="node_da2b0e1c:shed-roof-panels" data-piece-label="P019-2" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P019-2 · Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) · 47.88 × 61.85 in · crosscut · pending · source stock purchase:sheet-osb-7-16#9 · unit node_da2b0e1c:shed-roof-panels#2</title>
+<rect x="2317.75" y="743.4" width="201.07500000000002" height="259.7556544139126" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
 <text x="2418.2875" y="867.2778272069563" text-anchor="middle" font-size="13.0" font-weight="800" fill="#111827">P019-2</text>
 <text x="2418.2875" y="881.2778272069563" text-anchor="middle" font-size="8.8" fill="#1f2937">47.88 × 61.85 in</text>
 <text x="2418.2875" y="893.2778272069563" text-anchor="middle" font-size="8" fill="#334155">crosscut · #1</text>
 <text x="2514.825" y="753.4" text-anchor="end" font-size="7.5" fill="#334155">rot90</text>
 </g>
-<g data-floor-unit="node_55f8cd7b:shed-gable-blank-0#3" data-part-id="node_55f8cd7b:shed-gable-blank-0" data-piece-label="P014-3" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P014-3 · Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) · 47.88 × 11.89 in · crosscut+diagonal · pending · source stock purchase:sheet-osb-7-16#9 · unit node_55f8cd7b:shed-gable-blank-0#3</title>
+<g data-floor-unit="node_da2b0e1c:shed-gable-blank-0#3" data-part-id="node_da2b0e1c:shed-gable-blank-0" data-piece-label="P014-3" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P014-3 · Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) · 47.88 × 11.89 in · crosscut+diagonal · pending · source stock purchase:sheet-osb-7-16#9 · unit node_da2b0e1c:shed-gable-blank-0#3</title>
 <rect x="2317.75" y="1003.6806544139126" width="201.07500000000002" height="49.940625000000004" fill="#c8b3d9" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
 <text x="2418.2875" y="1022.6509669139127" text-anchor="middle" font-size="10.0" font-weight="800" fill="#111827">P014-3</text>
 <text x="2418.2875" y="1036.6509669139127" text-anchor="middle" font-size="8.8" fill="#1f2937">47.88 × 11.89 in</text>
 <text x="2418.2875" y="1048.6509669139127" text-anchor="middle" font-size="8" fill="#334155">crosscut+diagonal · #2</text>
 </g>
-<g data-floor-unit="node_55f8cd7b:shed-gable-blank-0#4" data-part-id="node_55f8cd7b:shed-gable-blank-0" data-piece-label="P014-4" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P014-4 · Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) · 47.88 × 11.89 in · crosscut+diagonal · pending · source stock purchase:sheet-osb-7-16#9 · unit node_55f8cd7b:shed-gable-blank-0#4</title>
+<g data-floor-unit="node_da2b0e1c:shed-gable-blank-0#4" data-part-id="node_da2b0e1c:shed-gable-blank-0" data-piece-label="P014-4" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P014-4 · Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) · 47.88 × 11.89 in · crosscut+diagonal · pending · source stock purchase:sheet-osb-7-16#9 · unit node_da2b0e1c:shed-gable-blank-0#4</title>
 <rect x="2317.75" y="1054.1462794139125" width="201.07500000000002" height="49.940625000000004" fill="#c8b3d9" fill-opacity="0.9" stroke="#111111" stroke-width="0.9"/>
 <text x="2418.2875" y="1073.1165919139125" text-anchor="middle" font-size="10.0" font-weight="800" fill="#111827">P014-4</text>
 <text x="2418.2875" y="1087.1165919139125" text-anchor="middle" font-size="8.8" fill="#1f2937">47.88 × 11.89 in</text>
@@ -304,8 +304,8 @@
 <line x1="2317.75" y1="1154.075" x2="2518.825" y2="1154.075" stroke="#334155" stroke-width="0.8"/><text x="2418.2875" y="1163.075" text-anchor="middle" font-size="8" fill="#334155">47.875 in W × 95.88 in L</text>
 <rect data-stock-outline="1" x="2317.75" y="743.4" width="201.07500000000002" height="402.675" fill="none" stroke="#0b0f14" stroke-width="1.5" pointer-events="none"/>
 </g>
-<g class="ll-item" data-floor-item="stock:lbin-inv-inv_7_m3j9-1" data-item-kind="linear" data-item-source="inventory" data-scaled="1" data-zone="zone-boards-inventory" data-floor-stock="inv_7_m3j9#1" >
-<title>Lumber 2x4 x 10 ft (Rack C) #1 — 120 in · 1.5 × 3.5 in 2x4 lumber · stockId inv_7_m3j9#1</title>
+<g class="ll-item" data-floor-item="stock:lbin-inv-inv_7_89fc-1" data-item-kind="linear" data-item-source="inventory" data-scaled="1" data-zone="zone-boards-inventory" data-floor-stock="inv_7_89fc#1" >
+<title>Lumber 2x4 x 10 ft (Rack C) #1 — 120 in · 1.5 × 3.5 in 2x4 lumber · stockId inv_7_89fc#1</title>
 <rect x="55" y="1288.875" width="504" height="14.700000000000001" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="540.1" y="1289.875" width="16.900000000000002" height="12.700000000000001" fill="url(#ll-hatch)" stroke="#64748b" stroke-width="0.7" stroke-dasharray="3 2"/>
 <rect data-cut-kind="trim" x="55" y="1288.875" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
@@ -317,40 +317,40 @@
 <rect data-cut-kind="trim" x="507.02500000000003" y="1288.875" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="539.575" y="1286.875" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="540.1" y1="1288.875" x2="540.1" y2="1303.575" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#2" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-2" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-2 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock inv_7_m3j9#1 · unit node_55f8cd7b:shed-studs-full#2</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#2" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-2" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-2 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock inv_7_89fc#1 · unit node_da2b0e1c:shed-studs-full#2</title>
 <rect x="56.05" y="1288.875" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="248.2" y="1299.425" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-2</text>
 <text x="248.2" y="1309.225" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
 </g>
-<g data-floor-unit="node_55f8cd7b:shed-studs-cripples#1" data-part-id="node_55f8cd7b:shed-studs-cripples" data-piece-label="P003-1" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P003-1 · Storage Shed cripple studs above door header (2x4) · 7.5 in · crosscut · pending · source stock inv_7_m3j9#1 · unit node_55f8cd7b:shed-studs-cripples#1</title>
-<rect x="441.925" y="1288.875" width="31.5" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-studs-cripples#1" data-part-id="node_da2b0e1c:shed-studs-cripples" data-piece-label="P003-1" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P003-1 · Storage Shed cripple studs above door header (2x4) · 7.5 in · crosscut · pending · source stock inv_7_89fc#1 · unit node_da2b0e1c:shed-studs-cripples#1</title>
+<rect x="441.925" y="1288.875" width="31.5" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="457.675" y="1299.425" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P003-1</text>
 </g>
-<g data-floor-unit="node_55f8cd7b:shed-studs-cripples#2" data-part-id="node_55f8cd7b:shed-studs-cripples" data-piece-label="P003-2" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P003-2 · Storage Shed cripple studs above door header (2x4) · 7.5 in · crosscut · pending · source stock inv_7_m3j9#1 · unit node_55f8cd7b:shed-studs-cripples#2</title>
-<rect x="475" y="1288.875" width="31.5" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-studs-cripples#2" data-part-id="node_da2b0e1c:shed-studs-cripples" data-piece-label="P003-2" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P003-2 · Storage Shed cripple studs above door header (2x4) · 7.5 in · crosscut · pending · source stock inv_7_89fc#1 · unit node_da2b0e1c:shed-studs-cripples#2</title>
+<rect x="475" y="1288.875" width="31.5" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="490.75" y="1299.425" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P003-2</text>
 </g>
-<g data-floor-unit="node_55f8cd7b:shed-studs-cripples#3" data-part-id="node_55f8cd7b:shed-studs-cripples" data-piece-label="P003-3" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P003-3 · Storage Shed cripple studs above door header (2x4) · 7.5 in · crosscut · pending · source stock inv_7_m3j9#1 · unit node_55f8cd7b:shed-studs-cripples#3</title>
-<rect x="508.07500000000005" y="1288.875" width="31.5" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-studs-cripples#3" data-part-id="node_da2b0e1c:shed-studs-cripples" data-piece-label="P003-3" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P003-3 · Storage Shed cripple studs above door header (2x4) · 7.5 in · crosscut · pending · source stock inv_7_89fc#1 · unit node_da2b0e1c:shed-studs-cripples#3</title>
+<rect x="508.07500000000005" y="1288.875" width="31.5" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="523.825" y="1299.425" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P003-3</text>
 </g>
 <text x="55" y="1284.875" font-size="8.8" font-weight="700" fill="#0f172a">Lumber 2x4 x 10 ft (Rack C) #1 · 12 in 2x4 1.5×3.5 in</text>
 <text x="559" y="1313.575" text-anchor="end" font-size="7.5" fill="#334155">120 in long · 4.5 in remainder</text>
 <rect data-stock-outline="1" x="55" y="1288.875" width="504" height="14.700000000000001" fill="none" stroke="#0b0f14" stroke-width="1.5" pointer-events="none"/>
 </g>
-<g class="ll-item" data-floor-item="stock:lbin-inv-inv_7_m3j9-2" data-item-kind="linear" data-item-source="inventory" data-scaled="1" data-zone="zone-boards-inventory" data-floor-stock="inv_7_m3j9#2" >
-<title>Lumber 2x4 x 10 ft (Rack C) #2 — 120 in · 1.5 × 3.5 in 2x4 lumber · stockId inv_7_m3j9#2</title>
+<g class="ll-item" data-floor-item="stock:lbin-inv-inv_7_89fc-2" data-item-kind="linear" data-item-source="inventory" data-scaled="1" data-zone="zone-boards-inventory" data-floor-stock="inv_7_89fc#2" >
+<title>Lumber 2x4 x 10 ft (Rack C) #2 — 120 in · 1.5 × 3.5 in 2x4 lumber · stockId inv_7_89fc#2</title>
 <rect x="584.2" y="1288.875" width="504" height="14.700000000000001" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="970.075" y="1289.875" width="116.125" height="12.700000000000001" fill="url(#ll-hatch)" stroke="#64748b" stroke-width="0.7" stroke-dasharray="3 2"/>
 <rect data-cut-kind="trim" x="584.2" y="1288.875" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="969.5500000000001" y="1286.875" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="970.075" y1="1288.875" x2="970.075" y2="1303.575" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#3" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-3" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-3 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock inv_7_m3j9#2 · unit node_55f8cd7b:shed-studs-full#3</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#3" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-3" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-3 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock inv_7_89fc#2 · unit node_da2b0e1c:shed-studs-full#3</title>
 <rect x="585.25" y="1288.875" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="777.4" y="1299.425" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-3</text>
 <text x="777.4" y="1309.225" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -359,16 +359,16 @@
 <text x="1088.2" y="1313.575" text-anchor="end" font-size="7.5" fill="#334155">120 in long · 28.13 in remainder</text>
 <rect data-stock-outline="1" x="584.2" y="1288.875" width="504" height="14.700000000000001" fill="none" stroke="#0b0f14" stroke-width="1.5" pointer-events="none"/>
 </g>
-<g class="ll-item" data-floor-item="stock:lbin-inv-inv_6_hx4p-1" data-item-kind="linear" data-item-source="inventory" data-scaled="1" data-zone="zone-boards-inventory" data-floor-stock="inv_6_hx4p#1" >
-<title>Lumber 2x4 x 8 ft (Rack C) #1 — 96 in · 1.5 × 3.5 in 2x4 lumber · stockId inv_6_hx4p#1</title>
+<g class="ll-item" data-floor-item="stock:lbin-inv-inv_6_luwh-1" data-item-kind="linear" data-item-source="inventory" data-scaled="1" data-zone="zone-boards-inventory" data-floor-stock="inv_6_luwh#1" >
+<title>Lumber 2x4 x 8 ft (Rack C) #1 — 96 in · 1.5 × 3.5 in 2x4 lumber · stockId inv_6_luwh#1</title>
 <rect x="1113.4" y="1288.875" width="403.20000000000005" height="14.700000000000001" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="1514.5" y="1289.875" width="0.10000000000000009" height="12.700000000000001" fill="url(#ll-hatch)" stroke="#64748b" stroke-width="0.7" stroke-dasharray="3 2"/>
 <rect data-cut-kind="trim" x="1113.4" y="1288.875" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1513.9750000000001" y="1286.875" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1514.5" y1="1288.875" x2="1514.5" y2="1303.575" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-plate-top-fb#1" data-part-id="node_55f8cd7b:shed-plate-top-fb" data-piece-label="P008-1" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P008-1 · Storage Shed double top plate — front/back · 95.13 in · crosscut · pending · source stock inv_6_hx4p#1 · unit node_55f8cd7b:shed-plate-top-fb#1</title>
-<rect x="1114.45" y="1288.875" width="399.52500000000003" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-plate-top-fb#1" data-part-id="node_da2b0e1c:shed-plate-top-fb" data-piece-label="P008-1" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P008-1 · Storage Shed double top plate — front/back · 95.13 in · crosscut · pending · source stock inv_6_luwh#1 · unit node_da2b0e1c:shed-plate-top-fb#1</title>
+<rect x="1114.45" y="1288.875" width="399.52500000000003" height="14.700000000000001" fill="#d9b37c" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1314.2125" y="1299.425" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P008-1</text>
 <text x="1314.2125" y="1309.225" text-anchor="middle" font-size="7.2" fill="#334155">95.13 in · #1</text>
 </g>
@@ -376,16 +376,16 @@
 <text x="1516.6000000000001" y="1313.575" text-anchor="end" font-size="7.5" fill="#334155">96 in long · 0.5 in remainder</text>
 <rect data-stock-outline="1" x="1113.4" y="1288.875" width="403.20000000000005" height="14.700000000000001" fill="none" stroke="#0b0f14" stroke-width="1.5" pointer-events="none"/>
 </g>
-<g class="ll-item" data-floor-item="stock:lbin-inv-inv_6_hx4p-2" data-item-kind="linear" data-item-source="inventory" data-scaled="1" data-zone="zone-boards-inventory" data-floor-stock="inv_6_hx4p#2" >
-<title>Lumber 2x4 x 8 ft (Rack C) #2 — 96 in · 1.5 × 3.5 in 2x4 lumber · stockId inv_6_hx4p#2</title>
+<g class="ll-item" data-floor-item="stock:lbin-inv-inv_6_luwh-2" data-item-kind="linear" data-item-source="inventory" data-scaled="1" data-zone="zone-boards-inventory" data-floor-stock="inv_6_luwh#2" >
+<title>Lumber 2x4 x 8 ft (Rack C) #2 — 96 in · 1.5 × 3.5 in 2x4 lumber · stockId inv_6_luwh#2</title>
 <rect x="1541.8" y="1288.875" width="403.20000000000005" height="14.700000000000001" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="1942.9" y="1289.875" width="0.10000000000000009" height="12.700000000000001" fill="url(#ll-hatch)" stroke="#64748b" stroke-width="0.7" stroke-dasharray="3 2"/>
 <rect data-cut-kind="trim" x="1541.8" y="1288.875" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1942.375" y="1286.875" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1942.9" y1="1288.875" x2="1942.9" y2="1303.575" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-plate-top-fb#2" data-part-id="node_55f8cd7b:shed-plate-top-fb" data-piece-label="P008-2" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P008-2 · Storage Shed double top plate — front/back · 95.13 in · crosscut · pending · source stock inv_6_hx4p#2 · unit node_55f8cd7b:shed-plate-top-fb#2</title>
-<rect x="1542.85" y="1288.875" width="399.52500000000003" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-plate-top-fb#2" data-part-id="node_da2b0e1c:shed-plate-top-fb" data-piece-label="P008-2" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P008-2 · Storage Shed double top plate — front/back · 95.13 in · crosscut · pending · source stock inv_6_luwh#2 · unit node_da2b0e1c:shed-plate-top-fb#2</title>
+<rect x="1542.85" y="1288.875" width="399.52500000000003" height="14.700000000000001" fill="#d9b37c" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1742.6125" y="1299.425" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P008-2</text>
 <text x="1742.6125" y="1309.225" text-anchor="middle" font-size="7.2" fill="#334155">95.13 in · #1</text>
 </g>
@@ -393,16 +393,16 @@
 <text x="1945" y="1313.575" text-anchor="end" font-size="7.5" fill="#334155">96 in long · 0.5 in remainder</text>
 <rect data-stock-outline="1" x="1541.8" y="1288.875" width="403.20000000000005" height="14.700000000000001" fill="none" stroke="#0b0f14" stroke-width="1.5" pointer-events="none"/>
 </g>
-<g class="ll-item" data-floor-item="stock:lbin-inv-inv_6_hx4p-3" data-item-kind="linear" data-item-source="inventory" data-scaled="1" data-zone="zone-boards-inventory" data-floor-stock="inv_6_hx4p#3" >
-<title>Lumber 2x4 x 8 ft (Rack C) #3 — 96 in · 1.5 × 3.5 in 2x4 lumber · stockId inv_6_hx4p#3</title>
+<g class="ll-item" data-floor-item="stock:lbin-inv-inv_6_luwh-3" data-item-kind="linear" data-item-source="inventory" data-scaled="1" data-zone="zone-boards-inventory" data-floor-stock="inv_6_luwh#3" >
+<title>Lumber 2x4 x 8 ft (Rack C) #3 — 96 in · 1.5 × 3.5 in 2x4 lumber · stockId inv_6_luwh#3</title>
 <rect x="1970.2" y="1288.875" width="403.20000000000005" height="14.700000000000001" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="2371.3" y="1289.875" width="0.10000000000000009" height="12.700000000000001" fill="url(#ll-hatch)" stroke="#64748b" stroke-width="0.7" stroke-dasharray="3 2"/>
 <rect data-cut-kind="trim" x="1970.2" y="1288.875" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="2370.775" y="1286.875" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="2371.3" y1="1288.875" x2="2371.3" y2="1303.575" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-plate-top-fb#3" data-part-id="node_55f8cd7b:shed-plate-top-fb" data-piece-label="P008-3" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P008-3 · Storage Shed double top plate — front/back · 95.13 in · crosscut · pending · source stock inv_6_hx4p#3 · unit node_55f8cd7b:shed-plate-top-fb#3</title>
-<rect x="1971.25" y="1288.875" width="399.52500000000003" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-plate-top-fb#3" data-part-id="node_da2b0e1c:shed-plate-top-fb" data-piece-label="P008-3" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P008-3 · Storage Shed double top plate — front/back · 95.13 in · crosscut · pending · source stock inv_6_luwh#3 · unit node_da2b0e1c:shed-plate-top-fb#3</title>
+<rect x="1971.25" y="1288.875" width="399.52500000000003" height="14.700000000000001" fill="#d9b37c" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="2171.0125" y="1299.425" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P008-3</text>
 <text x="2171.0125" y="1309.225" text-anchor="middle" font-size="7.2" fill="#334155">95.13 in · #1</text>
 </g>
@@ -410,16 +410,16 @@
 <text x="2373.4" y="1313.575" text-anchor="end" font-size="7.5" fill="#334155">96 in long · 0.5 in remainder</text>
 <rect data-stock-outline="1" x="1970.2" y="1288.875" width="403.20000000000005" height="14.700000000000001" fill="none" stroke="#0b0f14" stroke-width="1.5" pointer-events="none"/>
 </g>
-<g class="ll-item" data-floor-item="stock:lbin-inv-inv_6_hx4p-4" data-item-kind="linear" data-item-source="inventory" data-scaled="1" data-zone="zone-boards-inventory" data-floor-stock="inv_6_hx4p#4" >
-<title>Lumber 2x4 x 8 ft (Rack C) #4 — 96 in · 1.5 × 3.5 in 2x4 lumber · stockId inv_6_hx4p#4</title>
+<g class="ll-item" data-floor-item="stock:lbin-inv-inv_6_luwh-4" data-item-kind="linear" data-item-source="inventory" data-scaled="1" data-zone="zone-boards-inventory" data-floor-stock="inv_6_luwh#4" >
+<title>Lumber 2x4 x 8 ft (Rack C) #4 — 96 in · 1.5 × 3.5 in 2x4 lumber · stockId inv_6_luwh#4</title>
 <rect x="55" y="1328.775" width="403.20000000000005" height="14.700000000000001" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="456.1" y="1329.775" width="0.10000000000000009" height="12.700000000000001" fill="url(#ll-hatch)" stroke="#64748b" stroke-width="0.7" stroke-dasharray="3 2"/>
 <rect data-cut-kind="trim" x="55" y="1328.775" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="455.575" y="1326.775" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="456.1" y1="1328.775" x2="456.1" y2="1343.4750000000001" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-plate-top-fb#4" data-part-id="node_55f8cd7b:shed-plate-top-fb" data-piece-label="P008-4" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P008-4 · Storage Shed double top plate — front/back · 95.13 in · crosscut · pending · source stock inv_6_hx4p#4 · unit node_55f8cd7b:shed-plate-top-fb#4</title>
-<rect x="56.05" y="1328.775" width="399.52500000000003" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-plate-top-fb#4" data-part-id="node_da2b0e1c:shed-plate-top-fb" data-piece-label="P008-4" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P008-4 · Storage Shed double top plate — front/back · 95.13 in · crosscut · pending · source stock inv_6_luwh#4 · unit node_da2b0e1c:shed-plate-top-fb#4</title>
+<rect x="56.05" y="1328.775" width="399.52500000000003" height="14.700000000000001" fill="#d9b37c" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="255.8125" y="1339.325" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P008-4</text>
 <text x="255.8125" y="1349.125" text-anchor="middle" font-size="7.2" fill="#334155">95.13 in · #1</text>
 </g>
@@ -427,16 +427,16 @@
 <text x="458.20000000000005" y="1353.4750000000001" text-anchor="end" font-size="7.5" fill="#334155">96 in long · 0.5 in remainder</text>
 <rect data-stock-outline="1" x="55" y="1328.775" width="403.20000000000005" height="14.700000000000001" fill="none" stroke="#0b0f14" stroke-width="1.5" pointer-events="none"/>
 </g>
-<g class="ll-item" data-floor-item="stock:lbin-inv-inv_6_hx4p-5" data-item-kind="linear" data-item-source="inventory" data-scaled="1" data-zone="zone-boards-inventory" data-floor-stock="inv_6_hx4p#5" >
-<title>Lumber 2x4 x 8 ft (Rack C) #5 — 96 in · 1.5 × 3.5 in 2x4 lumber · stockId inv_6_hx4p#5</title>
+<g class="ll-item" data-floor-item="stock:lbin-inv-inv_6_luwh-5" data-item-kind="linear" data-item-source="inventory" data-scaled="1" data-zone="zone-boards-inventory" data-floor-stock="inv_6_luwh#5" >
+<title>Lumber 2x4 x 8 ft (Rack C) #5 — 96 in · 1.5 × 3.5 in 2x4 lumber · stockId inv_6_luwh#5</title>
 <rect x="483.40000000000003" y="1328.775" width="403.20000000000005" height="14.700000000000001" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="881.875" y="1329.775" width="2.7250000000000005" height="12.700000000000001" fill="url(#ll-hatch)" stroke="#64748b" stroke-width="0.7" stroke-dasharray="3 2"/>
 <rect data-cut-kind="trim" x="483.40000000000003" y="1328.775" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="881.35" y="1326.775" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="881.875" y1="1328.775" x2="881.875" y2="1343.4750000000001" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-ridge#1" data-part-id="node_55f8cd7b:shed-ridge" data-piece-label="P016-1" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P016-1 · Storage Shed ridge board (2x4) · 94.5 in · crosscut · pending · source stock inv_6_hx4p#5 · unit node_55f8cd7b:shed-ridge#1</title>
-<rect x="484.45000000000005" y="1328.775" width="396.90000000000003" height="14.700000000000001" fill="#c4a6a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-ridge#1" data-part-id="node_da2b0e1c:shed-ridge" data-piece-label="P016-1" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P016-1 · Storage Shed ridge board (2x4) · 94.5 in · crosscut · pending · source stock inv_6_luwh#5 · unit node_da2b0e1c:shed-ridge#1</title>
+<rect x="484.45000000000005" y="1328.775" width="396.90000000000003" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="682.9000000000001" y="1339.325" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P016-1</text>
 <text x="682.9000000000001" y="1349.125" text-anchor="middle" font-size="7.2" fill="#334155">94.5 in · #1</text>
 </g>
@@ -444,15 +444,15 @@
 <text x="886.6000000000001" y="1353.4750000000001" text-anchor="end" font-size="7.5" fill="#334155">96 in long · 1.13 in remainder</text>
 <rect data-stock-outline="1" x="483.40000000000003" y="1328.775" width="403.20000000000005" height="14.700000000000001" fill="none" stroke="#0b0f14" stroke-width="1.5" pointer-events="none"/>
 </g>
-<g class="ll-item" data-floor-item="stock:lbin-inv-inv_6_hx4p-6" data-item-kind="linear" data-item-source="inventory" data-scaled="1" data-zone="zone-boards-inventory" data-floor-stock="inv_6_hx4p#6" >
-<title>Lumber 2x4 x 8 ft (Rack C) #6 — 96 in · 1.5 × 3.5 in 2x4 lumber · stockId inv_6_hx4p#6</title>
+<g class="ll-item" data-floor-item="stock:lbin-inv-inv_6_luwh-6" data-item-kind="linear" data-item-source="inventory" data-scaled="1" data-zone="zone-boards-inventory" data-floor-stock="inv_6_luwh#6" >
+<title>Lumber 2x4 x 8 ft (Rack C) #6 — 96 in · 1.5 × 3.5 in 2x4 lumber · stockId inv_6_luwh#6</title>
 <rect x="911.8000000000001" y="1328.775" width="403.20000000000005" height="14.700000000000001" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="1297.6750000000002" y="1329.775" width="15.325" height="12.700000000000001" fill="url(#ll-hatch)" stroke="#64748b" stroke-width="0.7" stroke-dasharray="3 2"/>
 <rect data-cut-kind="trim" x="911.8000000000001" y="1328.775" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1297.15" y="1326.775" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1297.6750000000002" y1="1328.775" x2="1297.6750000000002" y2="1343.4750000000001" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#1" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-1" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-1 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock inv_6_hx4p#6 · unit node_55f8cd7b:shed-studs-full#1</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#1" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-1" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-1 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock inv_6_luwh#6 · unit node_da2b0e1c:shed-studs-full#1</title>
 <rect x="912.85" y="1328.775" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1105" y="1339.325" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-1</text>
 <text x="1105" y="1349.125" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -461,8 +461,8 @@
 <text x="1315" y="1353.4750000000001" text-anchor="end" font-size="7.5" fill="#334155">96 in long · 4.13 in remainder</text>
 <rect data-stock-outline="1" x="911.8000000000001" y="1328.775" width="403.20000000000005" height="14.700000000000001" fill="none" stroke="#0b0f14" stroke-width="1.5" pointer-events="none"/>
 </g>
-<g class="ll-item" data-floor-item="stock:lbin-inv-inv_8_bi7w-1" data-item-kind="linear" data-item-source="inventory" data-scaled="1" data-zone="zone-boards-inventory" data-floor-stock="inv_8_bi7w#1" >
-<title>Lumber 2x6 x 8 ft (Rack C) #1 — 96 in · 1.5 × 5.5 in 2x6 lumber · stockId inv_8_bi7w#1</title>
+<g class="ll-item" data-floor-item="stock:lbin-inv-inv_8_983h-1" data-item-kind="linear" data-item-source="inventory" data-scaled="1" data-zone="zone-boards-inventory" data-floor-stock="inv_8_983h#1" >
+<title>Lumber 2x6 x 8 ft (Rack C) #1 — 96 in · 1.5 × 5.5 in 2x6 lumber · stockId inv_8_983h#1</title>
 <rect x="1340.2" y="1328.775" width="403.20000000000005" height="23.1" fill="#f4efe4" stroke="#0b0f14" stroke-width="2"/>
 <rect x="1687.75" y="1329.775" width="53.650000000000006" height="21.1" fill="url(#ll-hatch)" stroke="#64748b" stroke-width="0.7" stroke-dasharray="3 2"/>
 <rect data-cut-kind="trim" x="1340.2" y="1328.775" width="1.2" height="23.1" fill="#f59e0b" opacity="0.55"/>
@@ -470,15 +470,15 @@
 <rect data-cut-kind="trim" x="1513.9750000000001" y="1328.775" width="1.2" height="23.1" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1687.2250000000001" y="1326.775" width="1.2" height="27.1" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1687.75" y1="1328.775" x2="1687.75" y2="1351.875" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-door-header#1" data-part-id="node_55f8cd7b:shed-door-header" data-piece-label="P005-1" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P005-1 · Storage Shed door header — double 2x6 · 41 in · crosscut · pending · source stock inv_8_bi7w#1 · unit node_55f8cd7b:shed-door-header#1</title>
-<rect x="1341.25" y="1328.775" width="172.20000000000002" height="23.1" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-door-header#1" data-part-id="node_da2b0e1c:shed-door-header" data-piece-label="P005-1" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P005-1 · Storage Shed door header — double 2x6 · 41 in · crosscut · pending · source stock inv_8_983h#1 · unit node_da2b0e1c:shed-door-header#1</title>
+<rect x="1341.25" y="1328.775" width="172.20000000000002" height="23.1" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1427.35" y="1343.525" text-anchor="middle" font-size="10.5" font-weight="800" fill="#111827">P005-1</text>
 <text x="1427.35" y="1353.325" text-anchor="middle" font-size="7.2" fill="#334155">41 in · #1</text>
 </g>
-<g data-floor-unit="node_55f8cd7b:shed-door-header#2" data-part-id="node_55f8cd7b:shed-door-header" data-piece-label="P005-2" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P005-2 · Storage Shed door header — double 2x6 · 41 in · crosscut · pending · source stock inv_8_bi7w#1 · unit node_55f8cd7b:shed-door-header#2</title>
-<rect x="1515.025" y="1328.775" width="172.20000000000002" height="23.1" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-door-header#2" data-part-id="node_da2b0e1c:shed-door-header" data-piece-label="P005-2" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P005-2 · Storage Shed door header — double 2x6 · 41 in · crosscut · pending · source stock inv_8_983h#1 · unit node_da2b0e1c:shed-door-header#2</title>
+<rect x="1515.025" y="1328.775" width="172.20000000000002" height="23.1" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1601.125" y="1343.525" text-anchor="middle" font-size="10.5" font-weight="800" fill="#111827">P005-2</text>
 <text x="1601.125" y="1353.325" text-anchor="middle" font-size="7.2" fill="#334155">41 in · #2</text>
 </g>
@@ -493,9 +493,9 @@
 <rect data-cut-kind="trim" x="55" y="1494.675" width="1.2" height="23.1" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="459.25" y="1492.675" width="1.2" height="27.1" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="459.77500000000003" y1="1494.675" x2="459.77500000000003" y2="1517.7749999999999" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-joists#1" data-part-id="node_55f8cd7b:shed-joists" data-piece-label="P011-1" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P011-1 · Storage Shed floor joists (2x6) · 96 in · crosscut · pending · source stock purchase:lumber-2x6-120#1 · unit node_55f8cd7b:shed-joists#1</title>
-<rect x="56.05" y="1494.675" width="403.20000000000005" height="23.1" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-joists#1" data-part-id="node_da2b0e1c:shed-joists" data-piece-label="P011-1" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P011-1 · Storage Shed floor joists (2x6) · 96 in · crosscut · pending · source stock purchase:lumber-2x6-120#1 · unit node_da2b0e1c:shed-joists#1</title>
+<rect x="56.05" y="1494.675" width="403.20000000000005" height="23.1" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="257.65000000000003" y="1509.425" text-anchor="middle" font-size="10.5" font-weight="800" fill="#111827">P011-1</text>
 <text x="257.65000000000003" y="1519.225" text-anchor="middle" font-size="7.2" fill="#334155">96 in · #1</text>
 </g>
@@ -510,9 +510,9 @@
 <rect data-cut-kind="trim" x="584.2" y="1494.675" width="1.2" height="23.1" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="988.45" y="1492.675" width="1.2" height="27.1" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="988.9750000000001" y1="1494.675" x2="988.9750000000001" y2="1517.7749999999999" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-joists#2" data-part-id="node_55f8cd7b:shed-joists" data-piece-label="P011-2" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P011-2 · Storage Shed floor joists (2x6) · 96 in · crosscut · pending · source stock purchase:lumber-2x6-120#2 · unit node_55f8cd7b:shed-joists#2</title>
-<rect x="585.25" y="1494.675" width="403.20000000000005" height="23.1" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-joists#2" data-part-id="node_da2b0e1c:shed-joists" data-piece-label="P011-2" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P011-2 · Storage Shed floor joists (2x6) · 96 in · crosscut · pending · source stock purchase:lumber-2x6-120#2 · unit node_da2b0e1c:shed-joists#2</title>
+<rect x="585.25" y="1494.675" width="403.20000000000005" height="23.1" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="786.85" y="1509.425" text-anchor="middle" font-size="10.5" font-weight="800" fill="#111827">P011-2</text>
 <text x="786.85" y="1519.225" text-anchor="middle" font-size="7.2" fill="#334155">96 in · #1</text>
 </g>
@@ -527,9 +527,9 @@
 <rect data-cut-kind="trim" x="1113.4" y="1494.675" width="1.2" height="23.1" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1517.65" y="1492.675" width="1.2" height="27.1" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1518.1750000000002" y1="1494.675" x2="1518.1750000000002" y2="1517.7749999999999" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-joists#3" data-part-id="node_55f8cd7b:shed-joists" data-piece-label="P011-3" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P011-3 · Storage Shed floor joists (2x6) · 96 in · crosscut · pending · source stock purchase:lumber-2x6-120#3 · unit node_55f8cd7b:shed-joists#3</title>
-<rect x="1114.45" y="1494.675" width="403.20000000000005" height="23.1" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-joists#3" data-part-id="node_da2b0e1c:shed-joists" data-piece-label="P011-3" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P011-3 · Storage Shed floor joists (2x6) · 96 in · crosscut · pending · source stock purchase:lumber-2x6-120#3 · unit node_da2b0e1c:shed-joists#3</title>
+<rect x="1114.45" y="1494.675" width="403.20000000000005" height="23.1" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1316.0500000000002" y="1509.425" text-anchor="middle" font-size="10.5" font-weight="800" fill="#111827">P011-3</text>
 <text x="1316.0500000000002" y="1519.225" text-anchor="middle" font-size="7.2" fill="#334155">96 in · #1</text>
 </g>
@@ -544,9 +544,9 @@
 <rect data-cut-kind="trim" x="1642.6000000000001" y="1494.675" width="1.2" height="23.1" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="2046.8500000000001" y="1492.675" width="1.2" height="27.1" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="2047.3750000000002" y1="1494.675" x2="2047.3750000000002" y2="1517.7749999999999" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-joists#4" data-part-id="node_55f8cd7b:shed-joists" data-piece-label="P011-4" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P011-4 · Storage Shed floor joists (2x6) · 96 in · crosscut · pending · source stock purchase:lumber-2x6-120#4 · unit node_55f8cd7b:shed-joists#4</title>
-<rect x="1643.65" y="1494.675" width="403.20000000000005" height="23.1" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-joists#4" data-part-id="node_da2b0e1c:shed-joists" data-piece-label="P011-4" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P011-4 · Storage Shed floor joists (2x6) · 96 in · crosscut · pending · source stock purchase:lumber-2x6-120#4 · unit node_da2b0e1c:shed-joists#4</title>
+<rect x="1643.65" y="1494.675" width="403.20000000000005" height="23.1" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1845.25" y="1509.425" text-anchor="middle" font-size="10.5" font-weight="800" fill="#111827">P011-4</text>
 <text x="1845.25" y="1519.225" text-anchor="middle" font-size="7.2" fill="#334155">96 in · #1</text>
 </g>
@@ -561,9 +561,9 @@
 <rect data-cut-kind="trim" x="55" y="1542.9750000000001" width="1.2" height="23.1" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="459.25" y="1540.9750000000001" width="1.2" height="27.1" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="459.77500000000003" y1="1542.9750000000001" x2="459.77500000000003" y2="1566.075" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-joists#5" data-part-id="node_55f8cd7b:shed-joists" data-piece-label="P011-5" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P011-5 · Storage Shed floor joists (2x6) · 96 in · crosscut · pending · source stock purchase:lumber-2x6-120#5 · unit node_55f8cd7b:shed-joists#5</title>
-<rect x="56.05" y="1542.9750000000001" width="403.20000000000005" height="23.1" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-joists#5" data-part-id="node_da2b0e1c:shed-joists" data-piece-label="P011-5" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P011-5 · Storage Shed floor joists (2x6) · 96 in · crosscut · pending · source stock purchase:lumber-2x6-120#5 · unit node_da2b0e1c:shed-joists#5</title>
+<rect x="56.05" y="1542.9750000000001" width="403.20000000000005" height="23.1" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="257.65000000000003" y="1557.7250000000001" text-anchor="middle" font-size="10.5" font-weight="800" fill="#111827">P011-5</text>
 <text x="257.65000000000003" y="1567.525" text-anchor="middle" font-size="7.2" fill="#334155">96 in · #1</text>
 </g>
@@ -578,9 +578,9 @@
 <rect data-cut-kind="trim" x="584.2" y="1542.9750000000001" width="1.2" height="23.1" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="988.45" y="1540.9750000000001" width="1.2" height="27.1" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="988.9750000000001" y1="1542.9750000000001" x2="988.9750000000001" y2="1566.075" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-joists#6" data-part-id="node_55f8cd7b:shed-joists" data-piece-label="P011-6" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P011-6 · Storage Shed floor joists (2x6) · 96 in · crosscut · pending · source stock purchase:lumber-2x6-120#6 · unit node_55f8cd7b:shed-joists#6</title>
-<rect x="585.25" y="1542.9750000000001" width="403.20000000000005" height="23.1" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-joists#6" data-part-id="node_da2b0e1c:shed-joists" data-piece-label="P011-6" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P011-6 · Storage Shed floor joists (2x6) · 96 in · crosscut · pending · source stock purchase:lumber-2x6-120#6 · unit node_da2b0e1c:shed-joists#6</title>
+<rect x="585.25" y="1542.9750000000001" width="403.20000000000005" height="23.1" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="786.85" y="1557.7250000000001" text-anchor="middle" font-size="10.5" font-weight="800" fill="#111827">P011-6</text>
 <text x="786.85" y="1567.525" text-anchor="middle" font-size="7.2" fill="#334155">96 in · #1</text>
 </g>
@@ -595,9 +595,9 @@
 <rect data-cut-kind="trim" x="1113.4" y="1542.9750000000001" width="1.2" height="23.1" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1517.65" y="1540.9750000000001" width="1.2" height="27.1" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1518.1750000000002" y1="1542.9750000000001" x2="1518.1750000000002" y2="1566.075" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-joists#7" data-part-id="node_55f8cd7b:shed-joists" data-piece-label="P011-7" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P011-7 · Storage Shed floor joists (2x6) · 96 in · crosscut · pending · source stock purchase:lumber-2x6-120#7 · unit node_55f8cd7b:shed-joists#7</title>
-<rect x="1114.45" y="1542.9750000000001" width="403.20000000000005" height="23.1" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-joists#7" data-part-id="node_da2b0e1c:shed-joists" data-piece-label="P011-7" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P011-7 · Storage Shed floor joists (2x6) · 96 in · crosscut · pending · source stock purchase:lumber-2x6-120#7 · unit node_da2b0e1c:shed-joists#7</title>
+<rect x="1114.45" y="1542.9750000000001" width="403.20000000000005" height="23.1" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1316.0500000000002" y="1557.7250000000001" text-anchor="middle" font-size="10.5" font-weight="800" fill="#111827">P011-7</text>
 <text x="1316.0500000000002" y="1567.525" text-anchor="middle" font-size="7.2" fill="#334155">96 in · #1</text>
 </g>
@@ -612,9 +612,9 @@
 <rect data-cut-kind="trim" x="1642.6000000000001" y="1542.9750000000001" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="2046.8500000000001" y="1540.9750000000001" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="2047.3750000000002" y1="1542.9750000000001" x2="2047.3750000000002" y2="1557.6750000000002" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-skids#1" data-part-id="node_55f8cd7b:shed-skids" data-piece-label="P001-1" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P001-1 · Storage Shed 4x4 floor skids · 96 in · crosscut · pending · source stock purchase:treated-lumber-4x4-120#1 · unit node_55f8cd7b:shed-skids#1</title>
-<rect x="1643.65" y="1542.9750000000001" width="403.20000000000005" height="14.700000000000001" fill="#a7c4bc" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-skids#1" data-part-id="node_da2b0e1c:shed-skids" data-piece-label="P001-1" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P001-1 · Storage Shed 4x4 floor skids · 96 in · crosscut · pending · source stock purchase:treated-lumber-4x4-120#1 · unit node_da2b0e1c:shed-skids#1</title>
+<rect x="1643.65" y="1542.9750000000001" width="403.20000000000005" height="14.700000000000001" fill="#c4a6a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1845.25" y="1553.525" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P001-1</text>
 <text x="1845.25" y="1563.325" text-anchor="middle" font-size="7.2" fill="#334155">96 in · #1</text>
 </g>
@@ -629,9 +629,9 @@
 <rect data-cut-kind="trim" x="55" y="1591.275" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="459.25" y="1589.275" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="459.77500000000003" y1="1591.275" x2="459.77500000000003" y2="1605.9750000000001" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-skids#2" data-part-id="node_55f8cd7b:shed-skids" data-piece-label="P001-2" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P001-2 · Storage Shed 4x4 floor skids · 96 in · crosscut · pending · source stock purchase:treated-lumber-4x4-120#2 · unit node_55f8cd7b:shed-skids#2</title>
-<rect x="56.05" y="1591.275" width="403.20000000000005" height="14.700000000000001" fill="#a7c4bc" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-skids#2" data-part-id="node_da2b0e1c:shed-skids" data-piece-label="P001-2" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P001-2 · Storage Shed 4x4 floor skids · 96 in · crosscut · pending · source stock purchase:treated-lumber-4x4-120#2 · unit node_da2b0e1c:shed-skids#2</title>
+<rect x="56.05" y="1591.275" width="403.20000000000005" height="14.700000000000001" fill="#c4a6a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="257.65000000000003" y="1601.825" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P001-2</text>
 <text x="257.65000000000003" y="1611.625" text-anchor="middle" font-size="7.2" fill="#334155">96 in · #1</text>
 </g>
@@ -646,9 +646,9 @@
 <rect data-cut-kind="trim" x="584.2" y="1591.275" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="988.45" y="1589.275" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="988.9750000000001" y1="1591.275" x2="988.9750000000001" y2="1605.9750000000001" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-skids#3" data-part-id="node_55f8cd7b:shed-skids" data-piece-label="P001-3" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P001-3 · Storage Shed 4x4 floor skids · 96 in · crosscut · pending · source stock purchase:treated-lumber-4x4-120#3 · unit node_55f8cd7b:shed-skids#3</title>
-<rect x="585.25" y="1591.275" width="403.20000000000005" height="14.700000000000001" fill="#a7c4bc" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-skids#3" data-part-id="node_da2b0e1c:shed-skids" data-piece-label="P001-3" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P001-3 · Storage Shed 4x4 floor skids · 96 in · crosscut · pending · source stock purchase:treated-lumber-4x4-120#3 · unit node_da2b0e1c:shed-skids#3</title>
+<rect x="585.25" y="1591.275" width="403.20000000000005" height="14.700000000000001" fill="#c4a6a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="786.85" y="1601.825" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P001-3</text>
 <text x="786.85" y="1611.625" text-anchor="middle" font-size="7.2" fill="#334155">96 in · #1</text>
 </g>
@@ -663,9 +663,9 @@
 <rect data-cut-kind="trim" x="1113.4" y="1591.275" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1513.9750000000001" y="1589.275" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1514.5" y1="1591.275" x2="1514.5" y2="1605.9750000000001" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-plate-bottom-back#1" data-part-id="node_55f8cd7b:shed-plate-bottom-back" data-piece-label="P020-1" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P020-1 · Storage Shed treated bottom plate — back · 95.13 in · crosscut · pending · source stock purchase:treated-lumber-2x4-96#1 · unit node_55f8cd7b:shed-plate-bottom-back#1</title>
-<rect x="1114.45" y="1591.275" width="399.52500000000003" height="14.700000000000001" fill="#c8b3d9" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-plate-bottom-back#1" data-part-id="node_da2b0e1c:shed-plate-bottom-back" data-piece-label="P020-1" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P020-1 · Storage Shed treated bottom plate — back · 95.13 in · crosscut · pending · source stock purchase:treated-lumber-2x4-96#1 · unit node_da2b0e1c:shed-plate-bottom-back#1</title>
+<rect x="1114.45" y="1591.275" width="399.52500000000003" height="14.700000000000001" fill="#a7c4bc" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1314.2125" y="1601.825" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P020-1</text>
 <text x="1314.2125" y="1611.625" text-anchor="middle" font-size="7.2" fill="#334155">95.13 in · #1</text>
 </g>
@@ -680,8 +680,8 @@
 <rect data-cut-kind="trim" x="1541.8" y="1591.275" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1912.975" y="1589.275" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1913.5" y1="1591.275" x2="1913.5" y2="1605.9750000000001" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-plate-bottom-sides#1" data-part-id="node_55f8cd7b:shed-plate-bottom-sides" data-piece-label="P023-1" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P023-1 · Storage Shed treated bottom plate — sides · 88.13 in · crosscut · pending · source stock purchase:treated-lumber-2x4-96#2 · unit node_55f8cd7b:shed-plate-bottom-sides#1</title>
+<g data-floor-unit="node_da2b0e1c:shed-plate-bottom-sides#1" data-part-id="node_da2b0e1c:shed-plate-bottom-sides" data-piece-label="P023-1" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P023-1 · Storage Shed treated bottom plate — sides · 88.13 in · crosscut · pending · source stock purchase:treated-lumber-2x4-96#2 · unit node_da2b0e1c:shed-plate-bottom-sides#1</title>
 <rect x="1542.85" y="1591.275" width="370.125" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1727.9125" y="1601.825" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P023-1</text>
 <text x="1727.9125" y="1611.625" text-anchor="middle" font-size="7.2" fill="#334155">88.13 in · #1</text>
@@ -697,8 +697,8 @@
 <rect data-cut-kind="trim" x="1970.2" y="1591.275" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="2341.375" y="1589.275" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="2341.9" y1="1591.275" x2="2341.9" y2="1605.9750000000001" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-plate-bottom-sides#2" data-part-id="node_55f8cd7b:shed-plate-bottom-sides" data-piece-label="P023-2" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P023-2 · Storage Shed treated bottom plate — sides · 88.13 in · crosscut · pending · source stock purchase:treated-lumber-2x4-96#3 · unit node_55f8cd7b:shed-plate-bottom-sides#2</title>
+<g data-floor-unit="node_da2b0e1c:shed-plate-bottom-sides#2" data-part-id="node_da2b0e1c:shed-plate-bottom-sides" data-piece-label="P023-2" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P023-2 · Storage Shed treated bottom plate — sides · 88.13 in · crosscut · pending · source stock purchase:treated-lumber-2x4-96#3 · unit node_da2b0e1c:shed-plate-bottom-sides#2</title>
 <rect x="1971.25" y="1591.275" width="370.125" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="2156.3125" y="1601.825" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P023-2</text>
 <text x="2156.3125" y="1611.625" text-anchor="middle" font-size="7.2" fill="#334155">88.13 in · #1</text>
@@ -716,14 +716,14 @@
 <rect data-cut-kind="trim" x="176.53750000000002" y="1631.175" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="297.55" y="1629.175" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="298.07500000000005" y1="1631.175" x2="298.07500000000005" y2="1645.875" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-plate-bottom-front-l#1" data-part-id="node_55f8cd7b:shed-plate-bottom-front-l" data-piece-label="P021-1" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P021-1 · Storage Shed treated bottom plate — front left of door · 28.56 in · crosscut · pending · source stock purchase:treated-lumber-2x4-96#4 · unit node_55f8cd7b:shed-plate-bottom-front-l#1</title>
-<rect x="56.05" y="1631.175" width="119.9625" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-plate-bottom-front-l#1" data-part-id="node_da2b0e1c:shed-plate-bottom-front-l" data-piece-label="P021-1" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P021-1 · Storage Shed treated bottom plate — front left of door · 28.56 in · crosscut · pending · source stock purchase:treated-lumber-2x4-96#4 · unit node_da2b0e1c:shed-plate-bottom-front-l#1</title>
+<rect x="56.05" y="1631.175" width="119.9625" height="14.700000000000001" fill="#c4a6a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="116.03125" y="1641.725" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P021-1</text>
 </g>
-<g data-floor-unit="node_55f8cd7b:shed-plate-bottom-front-r#1" data-part-id="node_55f8cd7b:shed-plate-bottom-front-r" data-piece-label="P022-1" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P022-1 · Storage Shed treated bottom plate — front right of door · 28.56 in · crosscut · pending · source stock purchase:treated-lumber-2x4-96#4 · unit node_55f8cd7b:shed-plate-bottom-front-r#1</title>
-<rect x="177.5875" y="1631.175" width="119.9625" height="14.700000000000001" fill="#c4a6a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-plate-bottom-front-r#1" data-part-id="node_da2b0e1c:shed-plate-bottom-front-r" data-piece-label="P022-1" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P022-1 · Storage Shed treated bottom plate — front right of door · 28.56 in · crosscut · pending · source stock purchase:treated-lumber-2x4-96#4 · unit node_da2b0e1c:shed-plate-bottom-front-r#1</title>
+<rect x="177.5875" y="1631.175" width="119.9625" height="14.700000000000001" fill="#a7c4bc" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="237.56875000000002" y="1641.725" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P022-1</text>
 </g>
 <text x="55" y="1627.175" font-size="8.8" font-weight="700" fill="#0f172a">2x4 x 8 ft ground-contact pressure-treated #4 · 96 in 2x4 1.5×3.5 in</text>
@@ -737,8 +737,8 @@
 <rect data-cut-kind="trim" x="483.40000000000003" y="1631.175" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="868.75" y="1629.175" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="869.2750000000001" y1="1631.175" x2="869.2750000000001" y2="1645.875" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#4" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-4" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-4 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#1 · unit node_55f8cd7b:shed-studs-full#4</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#4" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-4" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-4 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#1 · unit node_da2b0e1c:shed-studs-full#4</title>
 <rect x="484.45000000000005" y="1631.175" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="676.6" y="1641.725" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-4</text>
 <text x="676.6" y="1651.5249999999999" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -754,8 +754,8 @@
 <rect data-cut-kind="trim" x="911.8000000000001" y="1631.175" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1297.15" y="1629.175" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1297.6750000000002" y1="1631.175" x2="1297.6750000000002" y2="1645.875" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#13" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-13" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-13 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#10 · unit node_55f8cd7b:shed-studs-full#13</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#13" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-13" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-13 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#10 · unit node_da2b0e1c:shed-studs-full#13</title>
 <rect x="912.85" y="1631.175" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1105" y="1641.725" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-13</text>
 <text x="1105" y="1651.5249999999999" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -771,8 +771,8 @@
 <rect data-cut-kind="trim" x="1340.2" y="1631.175" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1725.5500000000002" y="1629.175" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1726.075" y1="1631.175" x2="1726.075" y2="1645.875" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#14" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-14" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-14 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#11 · unit node_55f8cd7b:shed-studs-full#14</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#14" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-14" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-14 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#11 · unit node_da2b0e1c:shed-studs-full#14</title>
 <rect x="1341.25" y="1631.175" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1533.4" y="1641.725" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-14</text>
 <text x="1533.4" y="1651.5249999999999" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -788,8 +788,8 @@
 <rect data-cut-kind="trim" x="1768.6000000000001" y="1631.175" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="2153.9500000000003" y="1629.175" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="2154.4750000000004" y1="1631.175" x2="2154.4750000000004" y2="1645.875" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#15" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-15" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-15 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#12 · unit node_55f8cd7b:shed-studs-full#15</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#15" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-15" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-15 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#12 · unit node_da2b0e1c:shed-studs-full#15</title>
 <rect x="1769.65" y="1631.175" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1961.8000000000002" y="1641.725" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-15</text>
 <text x="1961.8000000000002" y="1651.5249999999999" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -805,8 +805,8 @@
 <rect data-cut-kind="trim" x="55" y="1671.075" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="440.35" y="1669.075" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="440.875" y1="1671.075" x2="440.875" y2="1685.775" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#16" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-16" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-16 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#13 · unit node_55f8cd7b:shed-studs-full#16</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#16" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-16" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-16 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#13 · unit node_da2b0e1c:shed-studs-full#16</title>
 <rect x="56.05" y="1671.075" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="248.2" y="1681.625" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-16</text>
 <text x="248.2" y="1691.425" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -822,8 +822,8 @@
 <rect data-cut-kind="trim" x="483.40000000000003" y="1671.075" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="868.75" y="1669.075" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="869.2750000000001" y1="1671.075" x2="869.2750000000001" y2="1685.775" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#17" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-17" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-17 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#14 · unit node_55f8cd7b:shed-studs-full#17</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#17" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-17" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-17 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#14 · unit node_da2b0e1c:shed-studs-full#17</title>
 <rect x="484.45000000000005" y="1671.075" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="676.6" y="1681.625" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-17</text>
 <text x="676.6" y="1691.425" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -839,8 +839,8 @@
 <rect data-cut-kind="trim" x="911.8000000000001" y="1671.075" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1297.15" y="1669.075" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1297.6750000000002" y1="1671.075" x2="1297.6750000000002" y2="1685.775" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#18" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-18" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-18 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#15 · unit node_55f8cd7b:shed-studs-full#18</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#18" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-18" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-18 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#15 · unit node_da2b0e1c:shed-studs-full#18</title>
 <rect x="912.85" y="1671.075" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1105" y="1681.625" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-18</text>
 <text x="1105" y="1691.425" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -856,8 +856,8 @@
 <rect data-cut-kind="trim" x="1340.2" y="1671.075" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1725.5500000000002" y="1669.075" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1726.075" y1="1671.075" x2="1726.075" y2="1685.775" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#19" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-19" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-19 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#16 · unit node_55f8cd7b:shed-studs-full#19</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#19" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-19" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-19 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#16 · unit node_da2b0e1c:shed-studs-full#19</title>
 <rect x="1341.25" y="1671.075" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1533.4" y="1681.625" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-19</text>
 <text x="1533.4" y="1691.425" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -873,8 +873,8 @@
 <rect data-cut-kind="trim" x="1768.6000000000001" y="1671.075" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="2153.9500000000003" y="1669.075" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="2154.4750000000004" y1="1671.075" x2="2154.4750000000004" y2="1685.775" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#20" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-20" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-20 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#17 · unit node_55f8cd7b:shed-studs-full#20</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#20" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-20" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-20 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#17 · unit node_da2b0e1c:shed-studs-full#20</title>
 <rect x="1769.65" y="1671.075" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1961.8000000000002" y="1681.625" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-20</text>
 <text x="1961.8000000000002" y="1691.425" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -890,8 +890,8 @@
 <rect data-cut-kind="trim" x="55" y="1710.9750000000001" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="440.35" y="1708.9750000000001" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="440.875" y1="1710.9750000000001" x2="440.875" y2="1725.6750000000002" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#21" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-21" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-21 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#18 · unit node_55f8cd7b:shed-studs-full#21</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#21" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-21" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-21 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#18 · unit node_da2b0e1c:shed-studs-full#21</title>
 <rect x="56.05" y="1710.9750000000001" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="248.2" y="1721.525" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-21</text>
 <text x="248.2" y="1731.325" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -907,8 +907,8 @@
 <rect data-cut-kind="trim" x="483.40000000000003" y="1710.9750000000001" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="868.75" y="1708.9750000000001" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="869.2750000000001" y1="1710.9750000000001" x2="869.2750000000001" y2="1725.6750000000002" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#22" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-22" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-22 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#19 · unit node_55f8cd7b:shed-studs-full#22</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#22" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-22" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-22 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#19 · unit node_da2b0e1c:shed-studs-full#22</title>
 <rect x="484.45000000000005" y="1710.9750000000001" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="676.6" y="1721.525" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-22</text>
 <text x="676.6" y="1731.325" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -924,8 +924,8 @@
 <rect data-cut-kind="trim" x="911.8000000000001" y="1710.9750000000001" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1297.15" y="1708.9750000000001" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1297.6750000000002" y1="1710.9750000000001" x2="1297.6750000000002" y2="1725.6750000000002" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#5" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-5" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-5 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#2 · unit node_55f8cd7b:shed-studs-full#5</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#5" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-5" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-5 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#2 · unit node_da2b0e1c:shed-studs-full#5</title>
 <rect x="912.85" y="1710.9750000000001" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1105" y="1721.525" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-5</text>
 <text x="1105" y="1731.325" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -941,8 +941,8 @@
 <rect data-cut-kind="trim" x="1340.2" y="1710.9750000000001" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1725.5500000000002" y="1708.9750000000001" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1726.075" y1="1710.9750000000001" x2="1726.075" y2="1725.6750000000002" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#23" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-23" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-23 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#20 · unit node_55f8cd7b:shed-studs-full#23</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#23" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-23" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-23 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#20 · unit node_da2b0e1c:shed-studs-full#23</title>
 <rect x="1341.25" y="1710.9750000000001" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1533.4" y="1721.525" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-23</text>
 <text x="1533.4" y="1731.325" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -958,8 +958,8 @@
 <rect data-cut-kind="trim" x="1768.6000000000001" y="1710.9750000000001" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="2153.9500000000003" y="1708.9750000000001" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="2154.4750000000004" y1="1710.9750000000001" x2="2154.4750000000004" y2="1725.6750000000002" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#24" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-24" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-24 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#21 · unit node_55f8cd7b:shed-studs-full#24</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#24" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-24" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-24 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#21 · unit node_da2b0e1c:shed-studs-full#24</title>
 <rect x="1769.65" y="1710.9750000000001" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1961.8000000000002" y="1721.525" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-24</text>
 <text x="1961.8000000000002" y="1731.325" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -975,8 +975,8 @@
 <rect data-cut-kind="trim" x="55" y="1750.875" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="440.35" y="1748.875" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="440.875" y1="1750.875" x2="440.875" y2="1765.575" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#25" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-25" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-25 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#22 · unit node_55f8cd7b:shed-studs-full#25</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#25" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-25" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-25 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#22 · unit node_da2b0e1c:shed-studs-full#25</title>
 <rect x="56.05" y="1750.875" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="248.2" y="1761.425" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-25</text>
 <text x="248.2" y="1771.225" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -992,9 +992,9 @@
 <rect data-cut-kind="trim" x="483.40000000000003" y="1750.875" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="854.575" y="1748.875" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="855.1" y1="1750.875" x2="855.1" y2="1765.575" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-plate-top-sides#1" data-part-id="node_55f8cd7b:shed-plate-top-sides" data-piece-label="P009-1" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P009-1 · Storage Shed double top plate — sides · 88.13 in · crosscut · pending · source stock purchase:lumber-2x4-96#23 · unit node_55f8cd7b:shed-plate-top-sides#1</title>
-<rect x="484.45000000000005" y="1750.875" width="370.125" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-plate-top-sides#1" data-part-id="node_da2b0e1c:shed-plate-top-sides" data-piece-label="P009-1" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P009-1 · Storage Shed double top plate — sides · 88.13 in · crosscut · pending · source stock purchase:lumber-2x4-96#23 · unit node_da2b0e1c:shed-plate-top-sides#1</title>
+<rect x="484.45000000000005" y="1750.875" width="370.125" height="14.700000000000001" fill="#e0b48f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="669.5125" y="1761.425" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P009-1</text>
 <text x="669.5125" y="1771.225" text-anchor="middle" font-size="7.2" fill="#334155">88.13 in · #1</text>
 </g>
@@ -1009,9 +1009,9 @@
 <rect data-cut-kind="trim" x="911.8000000000001" y="1750.875" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1282.9750000000001" y="1748.875" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1283.5" y1="1750.875" x2="1283.5" y2="1765.575" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-plate-top-sides#2" data-part-id="node_55f8cd7b:shed-plate-top-sides" data-piece-label="P009-2" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P009-2 · Storage Shed double top plate — sides · 88.13 in · crosscut · pending · source stock purchase:lumber-2x4-96#24 · unit node_55f8cd7b:shed-plate-top-sides#2</title>
-<rect x="912.85" y="1750.875" width="370.125" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-plate-top-sides#2" data-part-id="node_da2b0e1c:shed-plate-top-sides" data-piece-label="P009-2" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P009-2 · Storage Shed double top plate — sides · 88.13 in · crosscut · pending · source stock purchase:lumber-2x4-96#24 · unit node_da2b0e1c:shed-plate-top-sides#2</title>
+<rect x="912.85" y="1750.875" width="370.125" height="14.700000000000001" fill="#e0b48f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1097.9125" y="1761.425" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P009-2</text>
 <text x="1097.9125" y="1771.225" text-anchor="middle" font-size="7.2" fill="#334155">88.13 in · #1</text>
 </g>
@@ -1026,9 +1026,9 @@
 <rect data-cut-kind="trim" x="1340.2" y="1750.875" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1711.375" y="1748.875" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1711.9" y1="1750.875" x2="1711.9" y2="1765.575" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-plate-top-sides#3" data-part-id="node_55f8cd7b:shed-plate-top-sides" data-piece-label="P009-3" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P009-3 · Storage Shed double top plate — sides · 88.13 in · crosscut · pending · source stock purchase:lumber-2x4-96#25 · unit node_55f8cd7b:shed-plate-top-sides#3</title>
-<rect x="1341.25" y="1750.875" width="370.125" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-plate-top-sides#3" data-part-id="node_da2b0e1c:shed-plate-top-sides" data-piece-label="P009-3" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P009-3 · Storage Shed double top plate — sides · 88.13 in · crosscut · pending · source stock purchase:lumber-2x4-96#25 · unit node_da2b0e1c:shed-plate-top-sides#3</title>
+<rect x="1341.25" y="1750.875" width="370.125" height="14.700000000000001" fill="#e0b48f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1526.3125" y="1761.425" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P009-3</text>
 <text x="1526.3125" y="1771.225" text-anchor="middle" font-size="7.2" fill="#334155">88.13 in · #1</text>
 </g>
@@ -1043,9 +1043,9 @@
 <rect data-cut-kind="trim" x="1768.6000000000001" y="1750.875" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="2139.775" y="1748.875" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="2140.3" y1="1750.875" x2="2140.3" y2="1765.575" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-plate-top-sides#4" data-part-id="node_55f8cd7b:shed-plate-top-sides" data-piece-label="P009-4" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P009-4 · Storage Shed double top plate — sides · 88.13 in · crosscut · pending · source stock purchase:lumber-2x4-96#26 · unit node_55f8cd7b:shed-plate-top-sides#4</title>
-<rect x="1769.65" y="1750.875" width="370.125" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-plate-top-sides#4" data-part-id="node_da2b0e1c:shed-plate-top-sides" data-piece-label="P009-4" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P009-4 · Storage Shed double top plate — sides · 88.13 in · crosscut · pending · source stock purchase:lumber-2x4-96#26 · unit node_da2b0e1c:shed-plate-top-sides#4</title>
+<rect x="1769.65" y="1750.875" width="370.125" height="14.700000000000001" fill="#e0b48f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1954.7125" y="1761.425" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P009-4</text>
 <text x="1954.7125" y="1771.225" text-anchor="middle" font-size="7.2" fill="#334155">88.13 in · #1</text>
 </g>
@@ -1060,8 +1060,8 @@
 <rect data-cut-kind="trim" x="55" y="1790.775" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="385.75" y="1788.775" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="386.27500000000003" y1="1790.775" x2="386.27500000000003" y2="1805.4750000000001" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-jacks#1" data-part-id="node_55f8cd7b:shed-studs-jacks" data-piece-label="P006-1" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P006-1 · Storage Shed door jack studs (2x4) · 78.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#27 · unit node_55f8cd7b:shed-studs-jacks#1</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-jacks#1" data-part-id="node_da2b0e1c:shed-studs-jacks" data-piece-label="P006-1" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P006-1 · Storage Shed door jack studs (2x4) · 78.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#27 · unit node_da2b0e1c:shed-studs-jacks#1</title>
 <rect x="56.05" y="1790.775" width="329.7" height="14.700000000000001" fill="#d9b37c" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="220.89999999999998" y="1801.325" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P006-1</text>
 <text x="220.89999999999998" y="1811.125" text-anchor="middle" font-size="7.2" fill="#334155">78.5 in · #1</text>
@@ -1077,8 +1077,8 @@
 <rect data-cut-kind="trim" x="483.40000000000003" y="1790.775" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="814.1500000000001" y="1788.775" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="814.6750000000001" y1="1790.775" x2="814.6750000000001" y2="1805.4750000000001" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-jacks#2" data-part-id="node_55f8cd7b:shed-studs-jacks" data-piece-label="P006-2" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P006-2 · Storage Shed door jack studs (2x4) · 78.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#28 · unit node_55f8cd7b:shed-studs-jacks#2</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-jacks#2" data-part-id="node_da2b0e1c:shed-studs-jacks" data-piece-label="P006-2" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P006-2 · Storage Shed door jack studs (2x4) · 78.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#28 · unit node_da2b0e1c:shed-studs-jacks#2</title>
 <rect x="484.45000000000005" y="1790.775" width="329.7" height="14.700000000000001" fill="#d9b37c" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="649.3000000000001" y="1801.325" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P006-2</text>
 <text x="649.3000000000001" y="1811.125" text-anchor="middle" font-size="7.2" fill="#334155">78.5 in · #1</text>
@@ -1094,9 +1094,9 @@
 <rect data-cut-kind="trim" x="911.8000000000001" y="1790.775" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1172.6056544139128" y="1788.775" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1173.1306544139127" y1="1790.775" x2="1173.1306544139127" y2="1805.4750000000001" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-rafters#1" data-part-id="node_55f8cd7b:shed-rafters" data-piece-label="P018-1" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P018-1 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#29 · unit node_55f8cd7b:shed-rafters#1</title>
-<rect x="912.85" y="1790.775" width="259.7556544139126" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-rafters#1" data-part-id="node_da2b0e1c:shed-rafters" data-piece-label="P018-1" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P018-1 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#29 · unit node_da2b0e1c:shed-rafters#1</title>
+<rect x="912.85" y="1790.775" width="259.7556544139126" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1042.7278272069564" y="1801.325" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P018-1</text>
 <text x="1042.7278272069564" y="1811.125" text-anchor="middle" font-size="7.2" fill="#334155">61.85 in · #1</text>
 </g>
@@ -1111,8 +1111,8 @@
 <rect data-cut-kind="trim" x="1340.2" y="1790.775" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1725.5500000000002" y="1788.775" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1726.075" y1="1790.775" x2="1726.075" y2="1805.4750000000001" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#6" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-6" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-6 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#3 · unit node_55f8cd7b:shed-studs-full#6</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#6" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-6" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-6 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#3 · unit node_da2b0e1c:shed-studs-full#6</title>
 <rect x="1341.25" y="1790.775" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1533.4" y="1801.325" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-6</text>
 <text x="1533.4" y="1811.125" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -1128,9 +1128,9 @@
 <rect data-cut-kind="trim" x="1768.6000000000001" y="1790.775" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="2029.4056544139128" y="1788.775" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="2029.9306544139126" y1="1790.775" x2="2029.9306544139126" y2="1805.4750000000001" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-rafters#2" data-part-id="node_55f8cd7b:shed-rafters" data-piece-label="P018-2" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P018-2 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#30 · unit node_55f8cd7b:shed-rafters#2</title>
-<rect x="1769.65" y="1790.775" width="259.7556544139126" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-rafters#2" data-part-id="node_da2b0e1c:shed-rafters" data-piece-label="P018-2" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P018-2 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#30 · unit node_da2b0e1c:shed-rafters#2</title>
+<rect x="1769.65" y="1790.775" width="259.7556544139126" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1899.5278272069563" y="1801.325" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P018-2</text>
 <text x="1899.5278272069563" y="1811.125" text-anchor="middle" font-size="7.2" fill="#334155">61.85 in · #1</text>
 </g>
@@ -1145,9 +1145,9 @@
 <rect data-cut-kind="trim" x="55" y="1830.6750000000002" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="315.80565441391263" y="1828.6750000000002" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="316.3306544139126" y1="1830.6750000000002" x2="316.3306544139126" y2="1845.3750000000002" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-rafters#3" data-part-id="node_55f8cd7b:shed-rafters" data-piece-label="P018-3" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P018-3 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#31 · unit node_55f8cd7b:shed-rafters#3</title>
-<rect x="56.05" y="1830.6750000000002" width="259.7556544139126" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-rafters#3" data-part-id="node_da2b0e1c:shed-rafters" data-piece-label="P018-3" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P018-3 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#31 · unit node_da2b0e1c:shed-rafters#3</title>
+<rect x="56.05" y="1830.6750000000002" width="259.7556544139126" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="185.9278272069563" y="1841.2250000000001" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P018-3</text>
 <text x="185.9278272069563" y="1851.025" text-anchor="middle" font-size="7.2" fill="#334155">61.85 in · #1</text>
 </g>
@@ -1162,9 +1162,9 @@
 <rect data-cut-kind="trim" x="483.40000000000003" y="1830.6750000000002" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="744.2056544139127" y="1828.6750000000002" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="744.7306544139126" y1="1830.6750000000002" x2="744.7306544139126" y2="1845.3750000000002" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-rafters#4" data-part-id="node_55f8cd7b:shed-rafters" data-piece-label="P018-4" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P018-4 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#32 · unit node_55f8cd7b:shed-rafters#4</title>
-<rect x="484.45000000000005" y="1830.6750000000002" width="259.7556544139126" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-rafters#4" data-part-id="node_da2b0e1c:shed-rafters" data-piece-label="P018-4" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P018-4 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#32 · unit node_da2b0e1c:shed-rafters#4</title>
+<rect x="484.45000000000005" y="1830.6750000000002" width="259.7556544139126" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="614.3278272069564" y="1841.2250000000001" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P018-4</text>
 <text x="614.3278272069564" y="1851.025" text-anchor="middle" font-size="7.2" fill="#334155">61.85 in · #1</text>
 </g>
@@ -1179,9 +1179,9 @@
 <rect data-cut-kind="trim" x="911.8000000000001" y="1830.6750000000002" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1172.6056544139128" y="1828.6750000000002" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1173.1306544139127" y1="1830.6750000000002" x2="1173.1306544139127" y2="1845.3750000000002" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-rafters#5" data-part-id="node_55f8cd7b:shed-rafters" data-piece-label="P018-5" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P018-5 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#33 · unit node_55f8cd7b:shed-rafters#5</title>
-<rect x="912.85" y="1830.6750000000002" width="259.7556544139126" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-rafters#5" data-part-id="node_da2b0e1c:shed-rafters" data-piece-label="P018-5" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P018-5 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#33 · unit node_da2b0e1c:shed-rafters#5</title>
+<rect x="912.85" y="1830.6750000000002" width="259.7556544139126" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1042.7278272069564" y="1841.2250000000001" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P018-5</text>
 <text x="1042.7278272069564" y="1851.025" text-anchor="middle" font-size="7.2" fill="#334155">61.85 in · #1</text>
 </g>
@@ -1196,9 +1196,9 @@
 <rect data-cut-kind="trim" x="1340.2" y="1830.6750000000002" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1601.0056544139127" y="1828.6750000000002" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1601.5306544139125" y1="1830.6750000000002" x2="1601.5306544139125" y2="1845.3750000000002" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-rafters#6" data-part-id="node_55f8cd7b:shed-rafters" data-piece-label="P018-6" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P018-6 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#34 · unit node_55f8cd7b:shed-rafters#6</title>
-<rect x="1341.25" y="1830.6750000000002" width="259.7556544139126" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-rafters#6" data-part-id="node_da2b0e1c:shed-rafters" data-piece-label="P018-6" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P018-6 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#34 · unit node_da2b0e1c:shed-rafters#6</title>
+<rect x="1341.25" y="1830.6750000000002" width="259.7556544139126" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1471.1278272069562" y="1841.2250000000001" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P018-6</text>
 <text x="1471.1278272069562" y="1851.025" text-anchor="middle" font-size="7.2" fill="#334155">61.85 in · #1</text>
 </g>
@@ -1213,9 +1213,9 @@
 <rect data-cut-kind="trim" x="1768.6000000000001" y="1830.6750000000002" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="2029.4056544139128" y="1828.6750000000002" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="2029.9306544139126" y1="1830.6750000000002" x2="2029.9306544139126" y2="1845.3750000000002" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-rafters#7" data-part-id="node_55f8cd7b:shed-rafters" data-piece-label="P018-7" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P018-7 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#35 · unit node_55f8cd7b:shed-rafters#7</title>
-<rect x="1769.65" y="1830.6750000000002" width="259.7556544139126" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-rafters#7" data-part-id="node_da2b0e1c:shed-rafters" data-piece-label="P018-7" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P018-7 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#35 · unit node_da2b0e1c:shed-rafters#7</title>
+<rect x="1769.65" y="1830.6750000000002" width="259.7556544139126" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1899.5278272069563" y="1841.2250000000001" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P018-7</text>
 <text x="1899.5278272069563" y="1851.025" text-anchor="middle" font-size="7.2" fill="#334155">61.85 in · #1</text>
 </g>
@@ -1230,9 +1230,9 @@
 <rect data-cut-kind="trim" x="55" y="1870.575" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="315.80565441391263" y="1868.575" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="316.3306544139126" y1="1870.575" x2="316.3306544139126" y2="1885.275" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-rafters#8" data-part-id="node_55f8cd7b:shed-rafters" data-piece-label="P018-8" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P018-8 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#36 · unit node_55f8cd7b:shed-rafters#8</title>
-<rect x="56.05" y="1870.575" width="259.7556544139126" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-rafters#8" data-part-id="node_da2b0e1c:shed-rafters" data-piece-label="P018-8" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P018-8 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#36 · unit node_da2b0e1c:shed-rafters#8</title>
+<rect x="56.05" y="1870.575" width="259.7556544139126" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="185.9278272069563" y="1881.125" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P018-8</text>
 <text x="185.9278272069563" y="1890.925" text-anchor="middle" font-size="7.2" fill="#334155">61.85 in · #1</text>
 </g>
@@ -1247,9 +1247,9 @@
 <rect data-cut-kind="trim" x="483.40000000000003" y="1870.575" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="744.2056544139127" y="1868.575" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="744.7306544139126" y1="1870.575" x2="744.7306544139126" y2="1885.275" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-rafters#9" data-part-id="node_55f8cd7b:shed-rafters" data-piece-label="P018-9" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P018-9 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#37 · unit node_55f8cd7b:shed-rafters#9</title>
-<rect x="484.45000000000005" y="1870.575" width="259.7556544139126" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-rafters#9" data-part-id="node_da2b0e1c:shed-rafters" data-piece-label="P018-9" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P018-9 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#37 · unit node_da2b0e1c:shed-rafters#9</title>
+<rect x="484.45000000000005" y="1870.575" width="259.7556544139126" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="614.3278272069564" y="1881.125" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P018-9</text>
 <text x="614.3278272069564" y="1890.925" text-anchor="middle" font-size="7.2" fill="#334155">61.85 in · #1</text>
 </g>
@@ -1264,9 +1264,9 @@
 <rect data-cut-kind="trim" x="911.8000000000001" y="1870.575" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1172.6056544139128" y="1868.575" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1173.1306544139127" y1="1870.575" x2="1173.1306544139127" y2="1885.275" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-rafters#10" data-part-id="node_55f8cd7b:shed-rafters" data-piece-label="P018-10" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P018-10 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#38 · unit node_55f8cd7b:shed-rafters#10</title>
-<rect x="912.85" y="1870.575" width="259.7556544139126" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-rafters#10" data-part-id="node_da2b0e1c:shed-rafters" data-piece-label="P018-10" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P018-10 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#38 · unit node_da2b0e1c:shed-rafters#10</title>
+<rect x="912.85" y="1870.575" width="259.7556544139126" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1042.7278272069564" y="1881.125" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P018-10</text>
 <text x="1042.7278272069564" y="1890.925" text-anchor="middle" font-size="7.2" fill="#334155">61.85 in · #1</text>
 </g>
@@ -1281,9 +1281,9 @@
 <rect data-cut-kind="trim" x="1340.2" y="1870.575" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1601.0056544139127" y="1868.575" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1601.5306544139125" y1="1870.575" x2="1601.5306544139125" y2="1885.275" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-rafters#11" data-part-id="node_55f8cd7b:shed-rafters" data-piece-label="P018-11" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P018-11 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#39 · unit node_55f8cd7b:shed-rafters#11</title>
-<rect x="1341.25" y="1870.575" width="259.7556544139126" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-rafters#11" data-part-id="node_da2b0e1c:shed-rafters" data-piece-label="P018-11" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P018-11 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#39 · unit node_da2b0e1c:shed-rafters#11</title>
+<rect x="1341.25" y="1870.575" width="259.7556544139126" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1471.1278272069562" y="1881.125" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P018-11</text>
 <text x="1471.1278272069562" y="1890.925" text-anchor="middle" font-size="7.2" fill="#334155">61.85 in · #1</text>
 </g>
@@ -1298,8 +1298,8 @@
 <rect data-cut-kind="trim" x="1768.6000000000001" y="1870.575" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="2153.9500000000003" y="1868.575" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="2154.4750000000004" y1="1870.575" x2="2154.4750000000004" y2="1885.275" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#7" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-7" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-7 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#4 · unit node_55f8cd7b:shed-studs-full#7</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#7" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-7" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-7 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#4 · unit node_da2b0e1c:shed-studs-full#7</title>
 <rect x="1769.65" y="1870.575" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1961.8000000000002" y="1881.125" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-7</text>
 <text x="1961.8000000000002" y="1890.925" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -1315,9 +1315,9 @@
 <rect data-cut-kind="trim" x="55" y="1910.4750000000001" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="315.80565441391263" y="1908.4750000000001" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="316.3306544139126" y1="1910.4750000000001" x2="316.3306544139126" y2="1925.1750000000002" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-rafters#12" data-part-id="node_55f8cd7b:shed-rafters" data-piece-label="P018-12" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P018-12 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#40 · unit node_55f8cd7b:shed-rafters#12</title>
-<rect x="56.05" y="1910.4750000000001" width="259.7556544139126" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-rafters#12" data-part-id="node_da2b0e1c:shed-rafters" data-piece-label="P018-12" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P018-12 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#40 · unit node_da2b0e1c:shed-rafters#12</title>
+<rect x="56.05" y="1910.4750000000001" width="259.7556544139126" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="185.9278272069563" y="1921.025" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P018-12</text>
 <text x="185.9278272069563" y="1930.825" text-anchor="middle" font-size="7.2" fill="#334155">61.85 in · #1</text>
 </g>
@@ -1332,9 +1332,9 @@
 <rect data-cut-kind="trim" x="483.40000000000003" y="1910.4750000000001" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="744.2056544139127" y="1908.4750000000001" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="744.7306544139126" y1="1910.4750000000001" x2="744.7306544139126" y2="1925.1750000000002" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-rafters#13" data-part-id="node_55f8cd7b:shed-rafters" data-piece-label="P018-13" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P018-13 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#41 · unit node_55f8cd7b:shed-rafters#13</title>
-<rect x="484.45000000000005" y="1910.4750000000001" width="259.7556544139126" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-rafters#13" data-part-id="node_da2b0e1c:shed-rafters" data-piece-label="P018-13" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P018-13 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#41 · unit node_da2b0e1c:shed-rafters#13</title>
+<rect x="484.45000000000005" y="1910.4750000000001" width="259.7556544139126" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="614.3278272069564" y="1921.025" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P018-13</text>
 <text x="614.3278272069564" y="1930.825" text-anchor="middle" font-size="7.2" fill="#334155">61.85 in · #1</text>
 </g>
@@ -1349,9 +1349,9 @@
 <rect data-cut-kind="trim" x="911.8000000000001" y="1910.4750000000001" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1172.6056544139128" y="1908.4750000000001" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1173.1306544139127" y1="1910.4750000000001" x2="1173.1306544139127" y2="1925.1750000000002" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-rafters#14" data-part-id="node_55f8cd7b:shed-rafters" data-piece-label="P018-14" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P018-14 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#42 · unit node_55f8cd7b:shed-rafters#14</title>
-<rect x="912.85" y="1910.4750000000001" width="259.7556544139126" height="14.700000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-rafters#14" data-part-id="node_da2b0e1c:shed-rafters" data-piece-label="P018-14" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P018-14 · Storage Shed roof rafters (2x4) · 61.85 in · crosscut · pending · source stock purchase:lumber-2x4-96#42 · unit node_da2b0e1c:shed-rafters#14</title>
+<rect x="912.85" y="1910.4750000000001" width="259.7556544139126" height="14.700000000000001" fill="#d6c38f" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1042.7278272069564" y="1921.025" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P018-14</text>
 <text x="1042.7278272069564" y="1930.825" text-anchor="middle" font-size="7.2" fill="#334155">61.85 in · #1</text>
 </g>
@@ -1366,8 +1366,8 @@
 <rect data-cut-kind="trim" x="1340.2" y="1910.4750000000001" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1725.5500000000002" y="1908.4750000000001" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1726.075" y1="1910.4750000000001" x2="1726.075" y2="1925.1750000000002" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#8" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-8" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-8 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#5 · unit node_55f8cd7b:shed-studs-full#8</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#8" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-8" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-8 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#5 · unit node_da2b0e1c:shed-studs-full#8</title>
 <rect x="1341.25" y="1910.4750000000001" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1533.4" y="1921.025" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-8</text>
 <text x="1533.4" y="1930.825" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -1383,8 +1383,8 @@
 <rect data-cut-kind="trim" x="1768.6000000000001" y="1910.4750000000001" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="2153.9500000000003" y="1908.4750000000001" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="2154.4750000000004" y1="1910.4750000000001" x2="2154.4750000000004" y2="1925.1750000000002" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#9" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-9" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-9 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#6 · unit node_55f8cd7b:shed-studs-full#9</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#9" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-9" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-9 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#6 · unit node_da2b0e1c:shed-studs-full#9</title>
 <rect x="1769.65" y="1910.4750000000001" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1961.8000000000002" y="1921.025" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-9</text>
 <text x="1961.8000000000002" y="1930.825" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -1400,8 +1400,8 @@
 <rect data-cut-kind="trim" x="55" y="1950.375" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="440.35" y="1948.375" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="440.875" y1="1950.375" x2="440.875" y2="1965.075" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#10" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-10" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-10 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#7 · unit node_55f8cd7b:shed-studs-full#10</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#10" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-10" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-10 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#7 · unit node_da2b0e1c:shed-studs-full#10</title>
 <rect x="56.05" y="1950.375" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="248.2" y="1960.925" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-10</text>
 <text x="248.2" y="1970.725" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -1417,8 +1417,8 @@
 <rect data-cut-kind="trim" x="483.40000000000003" y="1950.375" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="868.75" y="1948.375" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="869.2750000000001" y1="1950.375" x2="869.2750000000001" y2="1965.075" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#11" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-11" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-11 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#8 · unit node_55f8cd7b:shed-studs-full#11</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#11" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-11" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-11 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#8 · unit node_da2b0e1c:shed-studs-full#11</title>
 <rect x="484.45000000000005" y="1950.375" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="676.6" y="1960.925" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-11</text>
 <text x="676.6" y="1970.725" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -1434,8 +1434,8 @@
 <rect data-cut-kind="trim" x="911.8000000000001" y="1950.375" width="1.2" height="14.700000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1297.15" y="1948.375" width="1.2" height="18.700000000000003" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1297.6750000000002" y1="1950.375" x2="1297.6750000000002" y2="1965.075" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-studs-full#12" data-part-id="node_55f8cd7b:shed-studs-full" data-piece-label="P013-12" data-link-method="ambiguous" data-supplier-cut="0">
-<title>P013-12 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#9 · unit node_55f8cd7b:shed-studs-full#12</title>
+<g data-floor-unit="node_da2b0e1c:shed-studs-full#12" data-part-id="node_da2b0e1c:shed-studs-full" data-piece-label="P013-12" data-link-method="ambiguous" data-supplier-cut="0">
+<title>P013-12 · Storage Shed full-height wall studs &amp; kings (2x4) · 91.5 in · crosscut · pending · source stock purchase:lumber-2x4-96#9 · unit node_da2b0e1c:shed-studs-full#12</title>
 <rect x="912.85" y="1950.375" width="384.3" height="14.700000000000001" fill="#b9c9a6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="1105" y="1960.925" text-anchor="middle" font-size="8.2" font-weight="800" fill="#111827">P013-12</text>
 <text x="1105" y="1970.725" text-anchor="middle" font-size="7.2" fill="#334155">91.5 in · #1</text>
@@ -1451,9 +1451,9 @@
 <rect data-cut-kind="trim" x="55" y="2107.875" width="1.2" height="6.300000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="392.05" y="2105.875" width="1.2" height="10.3" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="392.575" y1="2107.875" x2="392.575" y2="2114.175" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-door-jambs#1" data-part-id="node_55f8cd7b:shed-door-jambs" data-piece-label="P007-1" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P007-1 · Storage Shed door side trim / jamb boards (1x2) · 80 in · crosscut · pending · source stock purchase:lumber-1x2-96#1 · unit node_55f8cd7b:shed-door-jambs#1</title>
-<rect x="56.05" y="2107.875" width="336" height="6.300000000000001" fill="#a7c4bc" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-door-jambs#1" data-part-id="node_da2b0e1c:shed-door-jambs" data-piece-label="P007-1" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P007-1 · Storage Shed door side trim / jamb boards (1x2) · 80 in · crosscut · pending · source stock purchase:lumber-1x2-96#1 · unit node_da2b0e1c:shed-door-jambs#1</title>
+<rect x="56.05" y="2107.875" width="336" height="6.300000000000001" fill="#c8b3d9" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="224.05" y="2114.225" text-anchor="middle" font-size="7.5" font-weight="800" fill="#111827">P007-1</text>
 <text x="224.05" y="2124.025" text-anchor="middle" font-size="7.2" fill="#334155">80 in · #1</text>
 </g>
@@ -1468,9 +1468,9 @@
 <rect data-cut-kind="trim" x="483.40000000000003" y="2107.875" width="1.2" height="6.300000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="820.45" y="2105.875" width="1.2" height="10.3" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="820.975" y1="2107.875" x2="820.975" y2="2114.175" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-door-jambs#2" data-part-id="node_55f8cd7b:shed-door-jambs" data-piece-label="P007-2" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P007-2 · Storage Shed door side trim / jamb boards (1x2) · 80 in · crosscut · pending · source stock purchase:lumber-1x2-96#2 · unit node_55f8cd7b:shed-door-jambs#2</title>
-<rect x="484.45000000000005" y="2107.875" width="336" height="6.300000000000001" fill="#a7c4bc" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-door-jambs#2" data-part-id="node_da2b0e1c:shed-door-jambs" data-piece-label="P007-2" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P007-2 · Storage Shed door side trim / jamb boards (1x2) · 80 in · crosscut · pending · source stock purchase:lumber-1x2-96#2 · unit node_da2b0e1c:shed-door-jambs#2</title>
+<rect x="484.45000000000005" y="2107.875" width="336" height="6.300000000000001" fill="#c8b3d9" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="652.45" y="2114.225" text-anchor="middle" font-size="7.5" font-weight="800" fill="#111827">P007-2</text>
 <text x="652.45" y="2124.025" text-anchor="middle" font-size="7.2" fill="#334155">80 in · #1</text>
 </g>
@@ -1485,9 +1485,9 @@
 <rect data-cut-kind="trim" x="911.8000000000001" y="2107.875" width="1.2" height="6.300000000000001" fill="#f59e0b" opacity="0.55"/>
 <rect data-cut-kind="kerf" x="1076.65" y="2105.875" width="1.2" height="10.3" fill="#b91c1c" opacity="0.55"/>
 <line data-cut-kind="leftover" x1="1077.1750000000002" y1="2107.875" x2="1077.1750000000002" y2="2114.175" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
-<g data-floor-unit="node_55f8cd7b:shed-door-head-trim#1" data-part-id="node_55f8cd7b:shed-door-head-trim" data-piece-label="P004-1" data-link-method="deterministic-order" data-supplier-cut="0">
-<title>P004-1 · Storage Shed door head trim (1x2) · 39 in · crosscut · pending · source stock purchase:lumber-1x2-96#3 · unit node_55f8cd7b:shed-door-head-trim#1</title>
-<rect x="912.85" y="2107.875" width="163.8" height="6.300000000000001" fill="#d9b37c" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
+<g data-floor-unit="node_da2b0e1c:shed-door-head-trim#1" data-part-id="node_da2b0e1c:shed-door-head-trim" data-piece-label="P004-1" data-link-method="deterministic-order" data-supplier-cut="0">
+<title>P004-1 · Storage Shed door head trim (1x2) · 39 in · crosscut · pending · source stock purchase:lumber-1x2-96#3 · unit node_da2b0e1c:shed-door-head-trim#1</title>
+<rect x="912.85" y="2107.875" width="163.8" height="6.300000000000001" fill="#9ec5d6" fill-opacity="0.9" stroke="#111111" stroke-width="1.1"/>
 <text x="994.75" y="2114.225" text-anchor="middle" font-size="7.5" font-weight="800" fill="#111827">P004-1</text>
 <text x="994.75" y="2124.025" text-anchor="middle" font-size="7.2" fill="#334155">39 in · #1</text>
 </g>
@@ -1875,5 +1875,5 @@
 </g>
 <text x="34" y="3190.5750000000003" font-size="8.8" fill="#475569">DRAFT — planning view, not a construction approval.</text>
 <text x="34" y="3202.5750000000003" font-size="8.8" fill="#475569">Deterministic layout from the same revision allocation shown in the BOM view, cut list and 3D model; hiding or moving cards on screen never edits cut geometry.</text>
-<text x="34" y="3214.5750000000003" font-size="8.8" fill="#475569">Revision 5 · fingerprint 8f64333e33aba519 · all assigned physical stock copies included exactly once.</text>
+<text x="34" y="3214.5750000000003" font-size="8.8" fill="#475569">Revision 5 · fingerprint b050669e399934bd · all assigned physical stock copies included exactly once.</text>
 </svg>

@@ -136,7 +136,7 @@ const passed = record.filter((r) => r.ok).length;
 const md = [
   `# BuildWorks acceptance evidence — ${now.toISOString()}`,
   '',
-  `**Host:** ${os.platform()} ${os.release()} (${process.arch}) · Node ${process.version} · Desktop path: \`${process.env.USERPROFILE ? '' : ''}C:\\Users\\Owner\\Desktop\\BuildWorks\``,
+  `**Host:** ${os.platform()} ${os.release()} (${process.arch}) · Node ${process.version} · Workspace path omitted for publication`,
   '',
   `**Result:** ${passed}/${record.length} acceptance checks passed${record.some((r) => !r.ok) ? ' — **SOME FAILED**' : ''}. Automated Vitest: ${testSummary}.`,
   '',

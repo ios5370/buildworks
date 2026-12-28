@@ -2,7 +2,7 @@
 
 ## Launch
 
-Double-click **`BuildWorks.cmd`** in `C:\Users\Owner\Desktop\BuildWorks` (or the **BuildWorks** shortcut on your Desktop; **`Start BuildWorks.cmd`** also works when opened from Explorer — avoid typing `cmd /c Start BuildWorks.cmd`, because `start` is a cmd builtin).
+Double-click **`BuildWorks.cmd`** in the repository folder (or the **BuildWorks** shortcut on your Desktop; **`Start BuildWorks.cmd`** also works when opened from Explorer — avoid typing `cmd /c Start BuildWorks.cmd`, because `start` is a cmd builtin).
 
 > Note: earlier the launcher scripts contained a UTF-8 em dash that Windows PowerShell 5.1 misread, breaking parsing; they are now ASCII-only and tested. `BuildWorks.cmd` is the unambiguous double-click/command alias.
 
