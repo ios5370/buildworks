@@ -1,6 +1,10 @@
 # AGENTS.md — BuildWorks workspace instructions
 
-Read this file, `STATUS.md`, and `REMAINING-WORK.md` before changing the project. On context reset: read those files, inspect actual files, rerun the last smoke/acceptance command, and continue. Do not trust prior chat summaries over the filesystem and tests.
+Read this file, `STATUS.md`, `REMAINING-WORK.md`, `docs/TIMELINE.md` and **`ROUND-9-ROADMAP.md`** before changing the project. On context reset: read those files, inspect actual files, rerun the last smoke/acceptance command, and continue. Do not trust prior chat summaries over the filesystem and tests.
+
+## Project paused — Round 9 is on the to-do list, not started
+
+The project was paused after Round 8 qualification/cleanup on 2026-12-28. The next campaign is saved in **`ROUND-9-ROADMAP.md`**: “BuildWorks Round 9 — from a conversation to a believable shop rehearsal”, including the six Round 8 review findings (support versus proximity, under-stair rev 5 support, twin-wing collision attribution, physical assembly completeness/runners, money identity/unknown prices, screen usability), the storage-bench conversation acceptance journey, practical shop/manufacturer requirements and release evidence. When resuming, confirm the current canonical state first, then begin Round 9 on an in-place `round-9` branch here with isolated `data/round-9-candidate/` and `exports/round-9-candidate/` directories. Do not treat the preserved Round 8 build as the completed Round 9 work.
 
 ## Mission
 

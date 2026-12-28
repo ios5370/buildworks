@@ -1,6 +1,19 @@
 # Remaining work / holds
 
-Historical rounds are in `docs/TIMELINE.md` and Git history. Current state and evidence are in `docs/QUALIFICATION.md` and `docs/round-8/qualification/`.
+## NEXT CAMPAIGN — Round 9 (saved in `ROUND-9-ROADMAP.md`, NOT STARTED)
+
+The project is paused. **Start here when resuming:** read `ROUND-9-ROADMAP.md` in full. Round 9 is the comprehensive implementation campaign to investigate and correct the six Round 8 review findings and make ordinary conversation design genuinely useful:
+
+1. **Support versus proximity:** two touching unsupported boards can evade the singleton isolation check; measure finite contact/load paths, not just 1-inch AABB proximity.
+2. **Under-stair rev 5:** small bin/access-panel/floor/shelf datums, why the large bin escaped; model installed/stored/parked/removed states and real supports.
+3. **Twin-wing bench rev 8:** separate actual contacting solids from motions tested; drawer/wing/door collision attribution, adaptive/refined motion checks, valid ordered sequence.
+4. **Physical completeness:** Drawer 2 front+bottom missing sides/back; 18 in runners vs 14/15 in bottom depth; deployed stands vs parked, panel seams, insert support, hinge/caster/shelf/racking completeness.
+5. **Money and identity:** reconcile $161.61 / $146.92 / 9 lines / 8 purchase vs 9 hardware and four unpriced items; budget conditional on unknowns everywhere.
+6. **Screen usability:** fit the real workbench/selection/issues in a room-context viewport; guided path, grouped warnings, one-click detail, responsive/125%/phone/keyboard checks.
+
+It also requires the garage storage-bench primary conversation acceptance journey (three approaches, elicitation, follow-ups, external-agent bridge or explicitly authorized hosted provider), real manufacturer hinge/runner/drill evidence, Lowe’s/Home Depot evidence where accessible, shed/deck/masonry continuity, full regression/Windows qualification and a private review archive. **Do not push or merge during Round 9 unless explicitly authorized.** Use the canonical folder in place (`round-9` branch, isolated `data/round-9-candidate/` and `exports/round-9-candidate/`, port 8792+).
+
+Historical rounds are in `docs/TIMELINE.md` and Git history. Current Round 8 state and evidence are in `docs/QUALIFICATION.md` and `docs/round-8/qualification/`.
 
 ## Active holds / blockers (not construction or release approval)
 

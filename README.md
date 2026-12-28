@@ -59,7 +59,8 @@ Last qualified Windows results: **244/244 tests**, **21/21 acceptance**, **220/2
 
 ## Documentation
 
-- `docs/TIMELINE.md` — append-only operations history (Round 1 through current cleanup/GitHub sync).
+- **`ROUND-9-ROADMAP.md` — saved NEXT campaign (on the to-do list, NOT STARTED): Round 9 conversation-to-shop-rehearsal assignment, six review findings, acceptance journey, shop evidence and handback.** Read this first when resuming after the pause.
+- `docs/TIMELINE.md` — append-only operations history (Round 1 through current cleanup/GitHub sync and project pause).
 - `docs/QUALIFICATION.md` — compact current (Round 8) qualification report.
 - `docs/round-8/qualification/WINDOWS-QUALIFICATION.md` — detailed Round 8 report; compact machine-readable evidence in `docs/round-8/qualification/evidence/`.
 - `docs/round-8/` — current Round 8 handback and implementation reports.
