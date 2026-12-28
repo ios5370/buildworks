@@ -4,76 +4,44 @@
  * Primitives are added/edited only through typed operations (addComposedPrimitive / updateComposedPrimitive /
  * removeComposedPrimitive / reorderComposedPrimitive); no arbitrary code or hand-authored project JSON is needed.
  */
-import type { BuildResult, LocalSolid, Vec3 } from '../types';
+import type { BuildResult, LocalSolid, LinearMaterial, SheetMaterial, StockQualification, Vec3 } from '../types';
 import { Builder, type GenContext } from './helpers';
-import { nominalSection, RAFTER_SECTIONS, MATERIAL_PROPS } from '../catalog';
+import { rotateY } from '../geometry';
+import { resolvePrimitiveGeometry, primitiveStockDimensions, primitiveMaterial, instanceConflict, locatePrimitiveInstance, canonicalNominal } from './composedGeometry';
 import type { ParamField } from './fields';
 
 export type PrimitiveKind = 'board' | 'panel' | 'bought' | 'reference';
 export interface ComposedMotionSpec {
   kind: 'drawer' | 'door' | 'slide' | 'container' | 'access';
   name?: string; travelIn?: number; direction?: [number, number, number];
-  pivotOffsetIn?: [number, number, number]; angleDeg?: number; hingeSign?: 1 | -1; note?: string;
+  pivotOffsetIn?: [number, number, number]; pivotAxisIn?: Vec3; angleDeg?: number; hingeSign?: 1 | -1; note?: string;
 }
 export interface ComposedPrimitive {
   id: string; name: string; kind: PrimitiveKind;
   /** board: nominal lumber section (e.g. 2x4) + lengthIn + lengthAxis; panel: material + thicknessIn + lengthIn + widthIn + lengthAxis(optional) */
   nominal?: string; material?: string; thicknessIn?: number; lengthIn?: number; widthIn?: number;
-  /** explicit solid bounds [x,y,z] in inches (overrides derived size) */
+  /** explicit solid bounds [x,y,z] in inches; must agree with declared stock and axes */
   sizeIn?: [number, number, number];
   lengthAxis?: 'x' | 'y' | 'z';
+  thicknessAxis?: 'x'|'y'|'z'; orientation?: 'flat'|'edge'; grain?: 'length'|'width'|'none'; canRotate?: boolean; stockQualification?: StockQualification;
   /** center relative to the component origin; ignored when attach is present */
   centerIn?: [number, number, number];
   rotY?: number;
   role?: LocalSolid['role'];
   group?: string;
-  attach?: { to: string; face: 'top' | 'bottom' | 'front' | 'back' | 'left' | 'right'; offsetIn?: [number, number, number] };
+  attach?: { to: string; instance?: number; face: 'top' | 'bottom' | 'front' | 'back' | 'left' | 'right'; offsetIn?: [number, number, number] };
   pattern?: { axis: 'x' | 'y' | 'z'; count: number; pitchIn: number };
   part?: boolean; partNote?: string; cutOps?: string[];
   itemKey?: string; qty?: number; unit?: string;
   /** hardware mounting/access metadata for drill-approach screening (local inches; axis points from mount toward driver body) */
   mountPointIn?: [number, number, number]; drillAxis?: [number, number, number]; mountNote?: string;
+  fastenerLengthIn?: number; fastenerHeadDiameterIn?: number; mountTarget?: string;
   motion?: ComposedMotionSpec;
   placeholder?: boolean; notes?: string; visualOnly?: boolean; permitContact?: boolean; color?: string; weightLb?: number;
   installOrder?: number;
 }
 
 export const COMPOSED_FIELDS: ParamField[] = [];
-
-type Box = { center: Vec3; size: Vec3 };
-
-function nominalActual(nominal: string): { thickness: number; width: number } | null {
-  if (RAFTER_SECTIONS[nominal]) return { thickness: RAFTER_SECTIONS[nominal].thickness, width: RAFTER_SECTIONS[nominal].width };
-  try { const s = nominalSection(nominal); return { thickness: s.thickness, width: s.width }; } catch { return null; }
-}
-function derivedSize(p: ComposedPrimitive): Vec3 | null {
-  if (p.sizeIn) { const s = p.sizeIn; return [Number(s[0]), Number(s[1]), Number(s[2])]; }
-  if (p.kind === 'board') {
-    const sec = nominalActual(String(p.nominal ?? '')); const L = Number(p.lengthIn);
-    if (!sec || !Number.isFinite(L) || L <= 0) return null;
-    const axis = p.lengthAxis ?? 'x'; const t = sec.thickness, w = sec.width;
-    return axis === 'x' ? [L, w, t] : axis === 'y' ? [t, L, w] : [t, w, L];
-  }
-  if (p.kind === 'panel') {
-    const L = Number(p.lengthIn), W = Number(p.widthIn), T = Number(p.thicknessIn ?? 0.75);
-    if (![L, W, T].every((x) => Number.isFinite(x) && x > 0)) return null;
-    const axis = p.lengthAxis ?? 'x';
-    return axis === 'x' ? [L, T, W] : axis === 'y' ? [T, L, W] : [T, W, L];
-  }
-  return null;
-}
-function faceCenter(target: Box, face: string): Vec3 {
-  const [x, y, z] = target.center; const [sx, sy, sz] = target.size;
-  switch (face) {
-    case 'top': return [x, y + sy / 2, z];
-    case 'bottom': return [x, y - sy / 2, z];
-    case 'left': return [x - sx / 2, y, z];
-    case 'right': return [x + sx / 2, y, z];
-    case 'front': return [x, y, z - sz / 2];
-    default: return [x, y, z + sz / 2];
-  }
-}
-function axisVec(axis: 'x' | 'y' | 'z'): Vec3 { return axis === 'x' ? [1, 0, 0] : axis === 'y' ? [0, 1, 0] : [0, 0, 1]; }
 
 export function buildComposed(params: Record<string, unknown>, ctx: GenContext): BuildResult {
   const b = new Builder(ctx);
@@ -83,72 +51,42 @@ export function buildComposed(params: Record<string, unknown>, ctx: GenContext):
     b.check('composed.empty', 'warning', 'geometry', 'Composed assembly is empty', 'Add validated primitives (boards, panels, hardware, references) through typed operations. Nothing is purchased or fabricated until primitives exist.');
     return b.result();
   }
-  const primById = new Map<string, ComposedPrimitive>();
-  for (const pr of primsRaw) if (pr && pr.id && !primById.has(pr.id)) primById.set(pr.id, pr);
-
-  // Resolve base center/size for one primitive (attach resolves recursively to the target's primary instance).
-  const resolving = new Set<string>();
-  const resolveBase = (pr: ComposedPrimitive): { box: Box | null; error?: string } => {
-    const size = derivedSize(pr);
-    if (pr.kind === 'bought') return { box: null };
-    if (pr.kind === 'reference') {
-      if (!size) return { box: null, error: 'Reference primitive needs sizeIn' };
-      const c = (pr.centerIn ?? [0, 0, 0]) as Vec3; return { box: { center: c, size } };
-    }
-    if (!size) return { box: null, error: `Primitive ${pr.id} has invalid dimensions` };
-    if (pr.attach) {
-      if (resolving.has(pr.id)) return { box: null, error: `Attachment cycle at ${pr.id}` };
-      const target = primById.get(pr.attach.to);
-      if (!target) return { box: null, error: `Attachment target "${pr.attach.to}" not found for ${pr.id}` };
-      resolving.add(pr.id);
-      const tb = resolveBase(target);
-      resolving.delete(pr.id);
-      if (!tb.box) return { box: null, error: tb.error ?? `Attachment target ${target.id} has no solid` };
-      const fc = faceCenter(tb.box, pr.attach.face);
-      const off = pr.attach.offsetIn ?? [0, 0, 0];
-      const axis = pr.attach.face === 'left' || pr.attach.face === 'right' ? 'x' : pr.attach.face === 'front' || pr.attach.face === 'back' ? 'z' : 'y';
-      const halfTarget = (axis === 'x' ? tb.box.size[0] : axis === 'y' ? tb.box.size[1] : tb.box.size[2]) / 2;
-      const halfChild = (axis === 'x' ? size[0] : axis === 'y' ? size[1] : size[2]) / 2;
-      const sign = pr.attach.face === 'top' || pr.attach.face === 'right' || pr.attach.face === 'back' ? 1 : -1;
-      const c: Vec3 = [fc[0] + Number(off[0] ?? 0), fc[1] + Number(off[1] ?? 0), fc[2] + Number(off[2] ?? 0)];
-      if (axis === 'x') c[0] = fc[0] + sign * (halfChild + halfTarget) + Number(off[0] ?? 0);
-      else if (axis === 'y') c[1] = fc[1] + sign * (halfChild + halfTarget) + Number(off[1] ?? 0);
-      else c[2] = fc[2] + sign * (halfChild + halfTarget) + Number(off[2] ?? 0);
-      return { box: { center: c, size } };
-    }
-    const c = (pr.centerIn ?? [0, 0, 0]) as Vec3;
-    return { box: { center: c, size } };
-  };
-
-  const resolved = new Map<string, { box: Box | null; instances: Array<{ instId: string; center: Vec3; size: Vec3 }> }>();
+  const conflict = instanceConflict(primsRaw);
+  if (conflict) {
+    b.check('composed.invalid-instance', 'error', 'geometry', 'Ambiguous instance identity', conflict);
+    return b.result();
+  }
+  // The generator and fit checks must resolve every chained attachment identically.
+  const resolved = new Map(resolvePrimitiveGeometry(primsRaw).map(r => [r.primId, r]));
   for (const pr of primsRaw) {
-    const r = resolveBase(pr);
-    if (r.error) { b.check('composed.invalid-primitive', 'error', 'geometry', 'Invalid composed primitive', `${pr.name || pr.id}: ${r.error}`, { primitiveId: pr.id }); resolved.set(pr.id, { box: null, instances: [] }); continue; }
-    if (!r.box) { resolved.set(pr.id, { box: null, instances: [] }); continue; }
-    const count = pr.pattern && Number.isFinite(Number(pr.pattern.count)) ? Math.max(1, Math.min(200, Math.round(Number(pr.pattern.count)))) : 1;
-    const pitch = Number(pr.pattern?.pitchIn ?? 0); const av = axisVec(pr.pattern?.axis ?? 'x');
-    const instances: Array<{ instId: string; center: Vec3; size: Vec3 }> = [];
-    for (let k = 0; k < count; k++) {
-      const instId = k === 0 ? pr.id : `${pr.id}-${k + 1}`;
-      const center: Vec3 = [r.box.center[0] + av[0] * pitch * k, r.box.center[1] + av[1] * pitch * k, r.box.center[2] + av[2] * pitch * k];
-      instances.push({ instId, center, size: r.box.size });
-    }
-    if (pr.placeholder) b.check('composed.placeholder', 'error', 'geometry', 'Placeholder component blocks readiness', `${pr.name || pr.id} is marked placeholder; replace with measured dimensions before fabrication, purchasing or construction readiness.`, { primitiveId: pr.id });
-    resolved.set(pr.id, { box: r.box, instances });
+    const r = resolved.get(pr.id);
+    if (r?.contactNote) b.check('composed.oblique-contact', 'warning','geometry','Full face bearing unverified',r.contactNote,{primitiveId:pr.id});
+    if (r?.error) b.check('composed.invalid-primitive', 'error', 'geometry', 'Invalid composed primitive', r.error, { primitiveId: pr.id });
+    if (pr.placeholder) b.check('composed.placeholder', 'error', 'geometry', 'Placeholder blocks readiness', pr.name, { primitiveId: pr.id });
+    if ((pr.kind === 'panel' || pr.kind === 'board') && (pr.part === false || pr.visualOnly))
+      b.check('composed.untracked', 'error', 'geometry', 'Physical member excluded from fabrication or collisions', pr.name, { primitiveId: pr.id });
   }
 
   // Build parts, solids, items, motions and steps in installOrder.
-  const ordered = [...primsRaw].sort((a, c) => (a.installOrder ?? 0) - (c.installOrder ?? 0));
+  // Stable topological order: a child cannot be installed before the solid it attaches to.
+  const pending = [...primsRaw].sort((a,c)=>(a.installOrder??0)-(c.installOrder??0));
+  const ordered:ComposedPrimitive[]=[];
+  while(pending.length){
+    const parentOf=(pr:ComposedPrimitive)=>pr.attach?locatePrimitiveInstance(primsRaw,pr.attach.to,pr.attach.instance)?.primitive.id:pr.mountTarget?locatePrimitiveInstance(primsRaw,pr.mountTarget)?.primitive.id:null;
+    const index=pending.findIndex(pr=>!pending.some(other=>other.id===parentOf(pr)));
+    if(index<0){ ordered.push(...pending);break; }
+    ordered.push(...pending.splice(index,1));
+  }
   const solidIdsByGroup = new Map<string, string[]>();
   const solidIdsByPrim = new Map<string, string[]>();
   const motionByGroup = new Map<string, ComposedMotionSpec>();
   for (const pr of ordered) {
-    const r = resolved.get(pr.id); if (!r || !r.instances.length) {
+    const r = resolved.get(pr.id); if(r?.error)continue; if (!r || !r.instances.length) {
       if (pr.kind === 'bought') {
         const qty = Math.max(0, Math.min(999, Math.round(Number(pr.qty ?? 1))));
         if (!pr.itemKey) { b.check('composed.missing-item', 'error', 'geometry', 'Purchased primitive has no catalog item', `${pr.name || pr.id} is a bought primitive without itemKey.`, { primitiveId: pr.id }); continue; }
         b.addItem({ itemKey: pr.itemKey, qty, description: pr.name || pr.itemKey, moduleId: ctx.componentId });
-        b.addStep({ id: p(`step-${pr.id}`), title: `Install ${pr.name || pr.itemKey}`, instruction: pr.notes || `Install ${qty} x ${pr.name || pr.itemKey}. Verify manufacturer instructions and actual product before ordering.`, tools: pr.cutOps ?? ['drill-driver', 'tape-measure'], hardware: [pr.itemKey], partIds: [], dependsOn: [], checkMeasurement: 'Confirm product identity, pack quantity, mounting positions and fastener schedule.', caution: 'Planning item only; confirm current manufacturer instructions and local requirements.' });
+        b.addStep({ id: p(`step-${pr.id}`), title: `Install ${pr.name || pr.itemKey}`, instruction: pr.notes || `Install ${qty} x ${pr.name || pr.itemKey}. Verify manufacturer instructions and actual product before ordering.`, tools: pr.cutOps ?? ['drill-driver', 'tape-measure'], hardware: [pr.itemKey], partIds: [], dependsOn: pr.mountTarget ? (()=>{const t=locatePrimitiveInstance(primsRaw,pr.mountTarget)?.primitive;return t&&(t.kind==='board'||t.kind==='panel')&&t.part!==false?[p(`step-${t.id}`)]:[];})() : [], checkMeasurement: 'Confirm product identity, pack quantity, mounting positions and fastener schedule.', caution: 'Planning item only; confirm current manufacturer instructions and local requirements.' });
       }
       continue;
     }
@@ -163,38 +101,33 @@ export function buildComposed(params: Record<string, unknown>, ctx: GenContext):
       const suffix = count > 1 ? ` (${k + 1} of ${count})` : '';
       let partId: string | undefined;
       if (makeParts) {
+        const d=primitiveStockDimensions(pr);
+        if(!d){ b.check('composed.stock-mismatch','error','geometry','Physical member does not match declared stock/axes',baseName,{primitiveId:pr.id});continue; }
         if (pr.kind === 'board') {
-          const axis = pr.lengthAxis ?? 'x'; const sec = nominalActual(String(pr.nominal ?? ''));
-          const L = axis === 'x' ? inst.size[0] : axis === 'y' ? inst.size[1] : inst.size[2];
-          if (!sec || !(L > 0)) { b.check('composed.invalid-primitive', 'error', 'geometry', 'Board primitive has invalid stock section or length', `${baseName}: nominal=${String(pr.nominal)} length=${L}.`, { primitiveId: pr.id }); continue; }
-          partId = b.linearPart(`${baseName}${suffix}`, (pr.material as any) ?? 'lumber', String(pr.nominal), L, 1, { id: p(`part-${inst.instId}`), installStepId: p(`step-${pr.id}`), cutOps: (pr.cutOps ?? ['crosscut']) as any, note: pr.partNote, requiresTools: pr.partNote ? undefined : undefined });
-        } else if (pr.kind === 'panel') {
-          const axis = pr.lengthAxis ?? 'x';
-          let L: number, W: number, T: number;
-          if (pr.sizeIn) {
-            const d = [...inst.size].sort((a, b) => b - a);
-            L = d[0]; W = d[1]; T = d[2];
-          } else {
-            L = axis === 'x' ? inst.size[0] : axis === 'z' ? inst.size[2] : inst.size[1];
-            W = axis === 'y' ? inst.size[2] : inst.size[2];
-            T = pr.thicknessIn ?? (axis === 'x' ? inst.size[1] : inst.size[0]);
-          }
-          const mat = (pr.material as any) ?? 'plywood';
-          if (!(L > 0) || !(W > 0) || !(T > 0)) { b.check('composed.invalid-primitive', 'error', 'geometry', 'Panel primitive has invalid dimensions', `${baseName}: L=${L} W=${W} T=${T}.`, { primitiveId: pr.id }); continue; }
-          partId = b.sheetPart(`${baseName}${suffix}`, mat, T, L, W, 1, { id: p(`part-${inst.instId}`), installStepId: p(`step-${pr.id}`), cutOps: (pr.cutOps ?? ['crosscut']) as any, canRotate: true, note: pr.partNote });
+          partId=b.linearPart(`${baseName}${suffix}`,primitiveMaterial(pr) as LinearMaterial,canonicalNominal(String(pr.nominal))!,d.length,1,{id:p(`part-${inst.instId}`),installStepId:p(`step-${pr.id}`),cutOps:(pr.cutOps??['crosscut']) as any,note:pr.partNote});
+        }else if (pr.kind === 'panel') {
+          const grain=pr.grain??pr.stockQualification?.strengthAxis??'none';
+          partId=b.sheetPart(`${baseName}${suffix}`,primitiveMaterial(pr) as SheetMaterial,d.thickness,d.width,d.length,1,{id:p(`part-${inst.instId}`),installStepId:p(`step-${pr.id}`),cutOps:(pr.cutOps??['crosscut']) as any,grain,canRotate:grain==='none'&&pr.canRotate!==false,note:pr.partNote});
         }
       }
-      if (partId) partIds.push(partId);
+      if (partId) {
+        const part=b.parts.find(x=>x.id===partId);
+        if(part){
+          Object.assign(part.stock,pr.stockQualification??{});
+          if(pr.kind==='panel'&&pr.grain&&pr.grain!=='none')part.stock.strengthAxis=pr.grain;
+        }
+        partIds.push(partId);
+      }
       const sid = b.addSolid({
         id: p(`s-${inst.instId}`), name: `${baseName}${suffix}`, role, center: inst.center, size: inst.size,
-        materialId: pr.material && MATERIAL_PROPS[pr.material] ? pr.material : pr.kind === 'board' ? 'lumber' : pr.kind === 'panel' ? (pr.material ?? 'plywood') : undefined,
-        partIds: partId ? [partId] : [], ...(pr.rotY ? { rotY: pr.rotY } : {}), ...(pr.visualOnly ? { visualOnly: true } : {}), ...(pr.permitContact !== undefined ? { permitContact: pr.permitContact } : {}), ...(pr.color ? { color: pr.color } : {}), ...(pr.weightLb !== undefined ? { weightLb: pr.weightLb } : {}),
+        materialId: primitiveMaterial(pr)??undefined,
+        partIds: partId ? [partId] : [], ...(inst.rotY ? { rotY: inst.rotY } : {}), ...(pr.visualOnly ? { visualOnly: true } : {}), ...(pr.permitContact !== undefined ? { permitContact: pr.permitContact } : {}), ...(pr.color ? { color: pr.color } : {}), ...(pr.weightLb !== undefined ? { weightLb: pr.weightLb } : {}),
       });
       const arr = solidIdsByPrim.get(pr.id) ?? []; arr.push(sid); solidIdsByPrim.set(pr.id, arr);
       if (pr.group) { const g = solidIdsByGroup.get(pr.group) ?? []; g.push(sid); solidIdsByGroup.set(pr.group, g); }
     }
     if (makeParts && partIds.length) {
-      b.addStep({ id: p(`step-${pr.id}`), title: `Fabricate and install ${baseName}`, instruction: pr.notes || `Cut ${partIds.length} ${pr.kind === 'board' ? `${pr.nominal} board length(s)` : `${pr.material ?? 'plywood'} panel(s)`} to the modeled dimensions and install at the attached/typed position. Verify dimensions against the measured space and manufacturer hardware instructions before cutting.`, tools: pr.cutOps ?? ['circular-saw', 'tape-measure', 'square', 'drill-driver'], hardware: [], partIds, dependsOn: [], checkMeasurement: `Install ${partIds.length} component(s) at the modeled positions; verify square, level, clearances and attachment to supports.`, caution: 'Planning geometry only; verify loads, connections, supports and local code before construction.' });
+      b.addStep({ id: p(`step-${pr.id}`), title: `Fabricate and install ${baseName}`, instruction: pr.notes || `Cut ${partIds.length} ${pr.kind === 'board' ? `${pr.nominal} board length(s)` : `${pr.material ?? 'plywood'} panel(s)`} to the modeled dimensions and install at the attached/typed position. Verify dimensions against the measured space and manufacturer hardware instructions before cutting.`, tools: pr.cutOps ?? ['circular-saw', 'tape-measure', 'square', 'drill-driver'], hardware: [], partIds, dependsOn: pr.attach ? (()=>{const target=locatePrimitiveInstance(primsRaw,pr.attach.to,pr.attach.instance)?.primitive;return target && (target.kind==='board'||target.kind==='panel')&&target.part!==false?[p(`step-${target.id}`)]:[];})() : [], checkMeasurement: `Install ${partIds.length} component(s) at the modeled positions; verify square, level, clearances and attachment to supports.`, caution: 'Planning geometry only; verify loads, connections, supports and local code before construction.' });
     }
     if (pr.motion) motionByGroup.set(pr.group ?? pr.id, pr.motion);
   }
@@ -204,7 +137,10 @@ export function buildComposed(params: Record<string, unknown>, ctx: GenContext):
     if (!moving.length) continue;
     const boxes = moving.map((id) => b.solids.find((s) => s.id === id)!).filter(Boolean);
     const min: Vec3 = [Infinity, Infinity, Infinity], max: Vec3 = [-Infinity, -Infinity, -Infinity];
-    for (const s of boxes) for (let a = 0; a < 3; a++) { min[a] = Math.min(min[a], s.center[a] - s.size[a] / 2); max[a] = Math.max(max[a], s.center[a] + s.size[a] / 2); }
+    for(const s of boxes) for(const dx of [-1,1]) for(const dy of [-1,1]) for(const dz of [-1,1]){
+      const off=rotateY([s.size[0]*dx/2,s.size[1]*dy/2,s.size[2]*dz/2],s.rotY??0);
+      for(let a=0;a<3;a++){const q=s.center[a]+off[a];min[a]=Math.min(min[a],q);max[a]=Math.max(max[a],q);}
+    }
     const center: Vec3 = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2];
     const size: Vec3 = [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
     const travel = Number(spec.travelIn ?? 0), angle = Number(spec.angleDeg ?? 0);
@@ -218,9 +154,20 @@ export function buildComposed(params: Record<string, unknown>, ctx: GenContext):
       base.envelopes = [{ center: envCenter, size: envSize }];
     } else if (spec.kind === 'door' || spec.kind === 'access') {
       const piv = spec.pivotOffsetIn ?? [size[0] / 2, 0, size[2] / 2]; const pivot: Vec3 = [center[0] + piv[0], center[1] + piv[1], center[2] + piv[2]];
-      base.pivotLocal = pivot; base.hingeSign = spec.hingeSign ?? 1; base.maxAngleDeg = Math.max(0, angle); base.angleDeg = Math.max(0, angle);
+      base.pivotLocal = pivot; base.poseKind=spec.pivotAxisIn?'rotateAxis':'rotateY';
+      if(spec.pivotAxisIn){
+        const norm=Math.hypot(...spec.pivotAxisIn);
+        if(!Number.isFinite(norm)||norm<1e-9){b.check('composed.invalid-motion','error','geometry','Invalid pivot axis','Pivot axis must be finite and nonzero.');continue;}
+        base.pivotAxisLocal=spec.pivotAxisIn.map(n=>n/norm);
+      }
+      base.hingeSign = spec.hingeSign ?? 1; base.maxAngleDeg = Math.max(0, angle); base.angleDeg = Math.max(0, angle);
       const r = Math.max(size[0], size[2]); const envCenter: Vec3 = [pivot[0], center[1], pivot[2]];
-      base.envelopes = [{ center: envCenter, size: [2 * r, size[1], 2 * r] }];
+      if(spec.pivotAxisIn){
+        const radii=[0,1,2].map(a=>Math.max(Math.abs(min[a]-pivot[a]),Math.abs(max[a]-pivot[a])));
+        const radius=Math.hypot(...radii);
+        base.envelopes=[{center:pivot,size:[2*radius,2*radius,2*radius]}];
+        base.description+=' · broad spherical bound; sampled poses required for clearance.';
+      }else base.envelopes = [{ center: envCenter, size: [2 * r, size[1], 2 * r] }];
     }
     b.addMotion(base);
   }

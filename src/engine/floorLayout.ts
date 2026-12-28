@@ -1,3 +1,4 @@
+import { releaseSummary } from './readiness';
 /**
  * Master Floor Layout — one deterministic, true-scale, top-down picture of ALL assigned physical
  * materials for a project revision.
@@ -139,6 +140,7 @@ export interface FloorLayout {
   unusedInventory: UnusedInventoryLine[];
   legend: string[];
   verification: string[];
+  readinessNotice?: string;
 }
 
 const PIECE_COLORS = ['#d9b37c', '#b9c9a6', '#c8b3d9', '#9ec5d6', '#e0b48f', '#a7c4bc', '#d6c38f', '#c4a6a6'];
@@ -371,7 +373,7 @@ export function buildFloorLayout(project: Project, analysis: Analysis, inventory
   ];
   return {
     format: 'buildworks-floor-layout', version: 1, projectId: project.id, projectName: project.name, revisionNumber: project.revisionNumber,
-    generatedAt: new Date().toISOString(), fingerprint: fingerprintProject(project), units: 'inch', oneTrueScale: true, maxRowWidthIn,
+    generatedAt: new Date().toISOString(), fingerprint: fingerprintProject(project), readinessNotice: releaseSummary(analysis), units: 'inch', oneTrueScale: true, maxRowWidthIn,
     measured: { widthIn: measuredW, heightIn: measuredH, areaSqFt: (measuredW * measuredH) / 144 },
     total: { widthIn: totalW, heightIn: totalH }, zones, items: placedItems, measuredItems, unscaledItems, counts, unusedInventory, legend, verification,
   };
@@ -419,14 +421,14 @@ export function renderFloorLayoutSvg(layout: FloorLayout, opts: FloorSvgOptions 
   const out: string[] = [];
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI, Arial, Helvetica, sans-serif" role="img" aria-label="Master floor layout — one true scale picture of all assigned materials" data-format="buildworks-floor-layout" data-revision="${layout.revisionNumber}" data-fingerprint="${esc(layout.fingerprint)}" data-measured-items="${layout.counts.measuredItems}" data-unscaled-items="${layout.counts.unscaledItems}" data-total-items="${layout.counts.totalItems}">`);
   out.push(`<title>BuildWorks master floor layout — ${esc(layout.projectName)} rev ${layout.revisionNumber}</title>`);
-  out.push(`<desc>One true-scale top-down drawing of every assigned physical material for revision ${layout.revisionNumber}. Unscaled package strip is explicitly marked. Draft — not construction-ready.</desc>`);
+  out.push(`<desc>One true-scale top-down drawing of every assigned physical material for revision ${layout.revisionNumber}. Unscaled package strip is explicitly marked. ${esc(layout.readinessNotice ?? "Draft — no fabrication or verified shopping release.")}</desc>`);
   out.push(`<defs>
     <pattern id="ll-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#64748b" stroke-width="1.5" opacity="0.55"/></pattern>
     <pattern id="ll-grid" width="${12 * scale}" height="${12 * scale}" patternUnits="userSpaceOnUse"><path d="M ${12 * scale} 0 L 0 0 0 ${12 * scale}" fill="none" stroke="#e2e8f0" stroke-width="0.6"/></pattern>
   </defs>`);
   out.push(`<rect width="${W}" height="${H}" fill="#fbfaf7"/>`);
   out.push(`<text x="${margin}" y="30" font-size="21" font-weight="800" fill="#0f172a">${esc(layout.projectName)} — MASTER FLOOR LAYOUT (all assigned materials)</text>`);
-  out.push(`<text x="${margin}" y="50" font-size="12" fill="#475569">Revision ${layout.revisionNumber} · fingerprint ${esc(layout.fingerprint)} · Units: inches · ONE true scale (1 in = ${scale} px) · Measured footprint ${fmt(layout.measured.widthIn / 12, 2)} × ${fmt(layout.measured.heightIn / 12, 2)} ft · DRAFT — not construction-ready</text>`);
+  out.push(`<text x="${margin}" y="50" font-size="12" fill="#475569">Revision ${layout.revisionNumber} · fingerprint ${esc(layout.fingerprint)} · Units: inches · ONE true scale (1 in = ${scale} px) · Measured footprint ${fmt(layout.measured.widthIn / 12, 2)} × ${fmt(layout.measured.heightIn / 12, 2)} ft · DRAFT — not construction-ready; no fabrication release</text>`);
   out.push(`<text x="${margin}" y="68" font-size="11" fill="#475569">${layout.counts.measuredItems} measured item(s) (${layout.counts.shopStockCopies} shop-stock + ${layout.counts.purchasedStockCopies} purchased stock copies, ${layout.counts.doors} door/assembly, ${layout.counts.cutPieces} cut pieces) · ${layout.counts.unscaledItems} unscaled package icon(s) · all active materials included exactly once</text>`);
   out.push(`<rect x="${margin}" y="${margin + headerH}" width="${layout.total.widthIn * scale}" height="${layout.measured.heightIn * scale}" fill="url(#ll-grid)" stroke="#cbd5e1" stroke-width="1"/>`);
   // Zones

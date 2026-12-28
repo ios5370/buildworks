@@ -207,7 +207,7 @@ try {
   check('Envelope shows whole-assembly R distinct from clear-cavity R and framing-path R (parallel-path arithmetic, not averaged R)', /whole R/.test(wallRText0) && /clear-cavity R/.test(wallRText0) && /framing-path R/.test(wallRText0) && /U 0\.\d+/.test(wallRText0), wallRText0.replace(/\n/g, ' ').slice(0, 180));
   await shot('43-workshop-water-insulation.png');
   // Repair missing corner insulation -> its issue disappears, wall whole R increases, other defects remain.
-  await page.locator('.r3-defect[data-defect="missing-corner-insulation"] input').click(); await page.waitForTimeout(1600); await settle(650);
+  await page.locator('.r3-defect[data-defect="missing-corner-insulation"] input').click(); await page.waitForFunction(() => document.querySelector('.r3-defect[data-defect="missing-corner-insulation"]')?.getAttribute('data-active') === '0', null, { timeout: 60000 }); await settle(650);
   const envText1 = await page.locator('.r3-envelope').innerText();
   const wallRText1 = await wallCard.locator('.r3-system-head').innerText();
   const stillOn = await page.locator('.r3-defect.on').count();

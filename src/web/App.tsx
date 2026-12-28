@@ -1,3 +1,5 @@
+import { Readiness } from './Readiness';
+import { analysisInputFingerprint } from '../engine/readiness';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Plus, Hammer, Boxes, Table2, Leaf, Archive, Warehouse, Cpu, Wrench, Home, Package, Library as LibraryIcon, FolderOutput,
@@ -439,7 +441,7 @@ function SelectionInspector({ selection, project, analysis, onSelect, setInspect
 // ---------------------------------------------------------------------------
 // Inspector tabs
 // ---------------------------------------------------------------------------
-function DesignTab({ project, analysis, selectedNodeId, setSelectedNodeId, runOps, onOpenAdd, onOpenSave, onInsertLibrary, onSelectSolid, library }: any) {
+function DesignTab({ project, analysis, selectedNodeId, setSelectedNodeId, runOps, onOpenAdd, onOpenSave, onInsertLibrary, onSelectSolid, onFocusNode, library }: any) {
   const nodes: DesignNode[] = project.design.nodes;
   const node = nodes.find((n) => n.id === selectedNodeId);
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -478,6 +480,7 @@ function DesignTab({ project, analysis, selectedNodeId, setSelectedNodeId, runOp
               {isSel && (
                 <div className="module-body">
                   <div className="module-tools">
+                    <button className="btn btn-ghost btn-sm" onClick={() => onFocusNode(n.id)} title="Focus this module in the 3D view"><Search size={13} /> Focus</button>
                     <button className="btn btn-ghost btn-sm" onClick={() => { setRenamingId(n.id); setRenameText(n.name); }}><Pencil size={13} /> Rename</button>
                     <button className="btn btn-ghost btn-sm" onClick={() => runOps([{ op: 'duplicateNode', nodeId: n.id, dx: 10, dz: 0 }], 'Duplicate')}><Copy size={13} /> Duplicate</button>
                     <button className="btn btn-ghost btn-sm" onClick={() => onOpenSave(n.id)}><Save size={13} /> Save to library</button>
@@ -751,7 +754,7 @@ function ObjectsTab({ project, runOps, selectedObjectId, setSelectedObjectId }: 
 // ---------------------------------------------------------------------------
 // Results dock
 // ---------------------------------------------------------------------------
-function CutListTab({ project, analysis, onSelectPart }: { project: Project; analysis: Analysis; onSelectPart: (id: string) => void }) {
+function CutListTab({ project, analysis, onSelectPart, previewing = false }: { project: Project; analysis: Analysis; onSelectPart: (id: string) => void; previewing?: boolean }) {
   const rows = analysis.inventory.cutList;
   const [kind, setKind] = useState<'all' | 'sheet' | 'linear'>('all');
   const [module, setModule] = useState('all');
@@ -763,15 +766,17 @@ function CutListTab({ project, analysis, onSelectPart }: { project: Project; ana
   const rearrangedSheets = sheetBins.filter((b) => b.cutPlan?.source === 'alternative-layout').length;
   return (
     <div className="dock-body">
+      <Readiness analysis={analysis} />
       <div className="dock-toolbar">
         <div className="seg">{(['all', 'sheet', 'linear'] as const).map((k) => <button key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{k === 'all' ? 'All parts' : k === 'sheet' ? 'Sheet goods' : 'Dimensional lumber'}</button>)}</div>
         <select value={module} onChange={(e) => setModule(e.target.value)}><option value="all">All modules</option>{modules.map((m) => <option key={m} value={m}>{m}</option>)}</select>
         <span className="muted">{filtered.reduce((s, r) => s + r.qty, 0)} part units · {filtered.length} rows · {analysis.cutExceptions.totalFieldSheetCuts} field sheet cut(s), {analysis.cutExceptions.ripSheet} rip(s)</span>
         <span className="flex-spacer" />
-        <a className="btn btn-ghost btn-sm" href={`/api/projects/${project.id}/labels`} target="_blank" rel="noreferrer" title="Printable cut labels for every cut unit"><Download size={13} /> Cut labels</a>
-        <a className="btn btn-ghost btn-sm" href={`/api/projects/${project.id}/cut-workflow`} target="_blank" rel="noreferrer" title="Phone-friendly guillotine cut order and unit checklist"><Download size={13} /> Phone cut workflow</a>
-        <a className="btn btn-ghost btn-sm" href={`/api/projects/${project.id}/floor-layout/tiled`} target="_blank" rel="noreferrer" title="Tiled letter pages of the master floor layout"><Download size={13} /> Tiled pages</a>
-        <a className="btn btn-ghost btn-sm" href={`/api/projects/${project.id}/cutlist.csv`}><Download size={13} /> CSV</a>
+        {previewing && <small>PREVIEW — commit or discard before exporting cut instructions.</small>}
+        {!previewing && <a className="btn btn-ghost btn-sm" href={`/api/projects/${project.id}/labels?revision=${project.revisionNumber}&inputFingerprint=${encodeURIComponent(analysis.inputFingerprint ?? "")}`} target="_blank" rel="noreferrer" title="Printable cut labels for every cut unit"><Download size={13} /> Cut labels</a>}
+        {!previewing && <a className="btn btn-ghost btn-sm" href={`/api/projects/${project.id}/cut-workflow?revision=${project.revisionNumber}&inputFingerprint=${encodeURIComponent(analysis.inputFingerprint ?? "")}`} target="_blank" rel="noreferrer" title="Phone-friendly guillotine cut order and unit checklist"><Download size={13} /> Phone cut workflow</a>}
+        {!previewing && <a className="btn btn-ghost btn-sm" href={`/api/projects/${project.id}/floor-layout/tiled?revision=${project.revisionNumber}&inputFingerprint=${encodeURIComponent(analysis.inputFingerprint ?? "")}`} target="_blank" rel="noreferrer" title="Tiled letter pages of the master floor layout"><Download size={13} /> Tiled pages</a>}
+        {!previewing && <a className="btn btn-ghost btn-sm" href={`/api/projects/${project.id}/cutlist.csv?revision=${project.revisionNumber}&inputFingerprint=${encodeURIComponent(analysis.inputFingerprint ?? "")}`}><Download size={13} /> CSV</a>}
       </div>
       {kind !== 'linear' && <details className="r4-guillotine-summary" open data-guillotine-sheets={sheetBins.length} data-guillotine-feasible={guillotineFeasible} data-guillotine-blocked={guillotineBlocked.length}>
         <summary><b>Physical sheet cutting order (full straight cuts / guillotine): {guillotineFeasible} of {sheetBins.length} sheet(s) producible by full straight cuts</b>{rearrangedSheets > 0 ? <span className="pill subtle"> {rearrangedSheets} re-arranged from interlocked placement</span> : null}{guillotineBlocked.length > 0 ? <span className="pill warn"> {guillotineBlocked.length} blocked as allocated</span> : <span className="pill good"> all clear</span>}</summary>
@@ -806,16 +811,18 @@ function CutListTab({ project, analysis, onSelectPart }: { project: Project; ana
   );
 }
 
-function PurchasesTab({ project, analysis, catalog, runOps, onSelectPurchase, onApplyInventory, onReconcile, toast }: { project: Project; analysis: Analysis; catalog: PurchaseCatalogItem[]; runOps: (ops: any[], label?: string) => Promise<any>; onSelectPurchase: (key: string) => void; onApplyInventory: () => Promise<void>; onReconcile: (ticks: Record<string, any>) => Promise<any>; toast: (m: string, k?: string) => void }) {
+function PurchasesTab({ project, analysis, catalog, runOps, onSelectPurchase, onApplyInventory, onReconcile, toast, previewing = false }: { project: Project; analysis: Analysis; catalog: PurchaseCatalogItem[]; runOps: (ops: any[], label?: string) => Promise<any>; onSelectPurchase: (key: string) => void; onApplyInventory: () => Promise<void>; onReconcile: (ticks: Record<string, any>) => Promise<any>; toast: (m: string, k?: string) => void; previewing?: boolean }) {
   const plan = analysis.inventory; const t = plan.totals;
   const missingTools = analysis.toolReport.required.filter((r) => !r.owned);
   const tickFileRef = useRef<HTMLInputElement>(null);
-  const [frozenHtml, setFrozenHtml] = useState<string | null>(null);
+  const [frozen, setFrozen] = useState<{ href: string; binding: string; rev: number } | null>(null);
+  const frozenHtml = !previewing && frozen?.binding === analysis.inputFingerprint && frozen?.rev === project.revisionNumber ? frozen?.href : null;
+  useEffect(()=> { setFrozen(null); }, [project.id, project.revisionNumber, analysis.inputFingerprint, previewing]);
   const freezeShopping = async () => {
     try {
-      const r = await api(`/api/projects/${project.id}/shopping/freeze`, { method: 'POST', body: {} });
-      setFrozenHtml(`/api/shopping-revisions/${r.htmlFile}`);
-      toast(`Frozen shopping revision r${r.revisionNumber} (${r.lines} lines, fingerprint ${r.fingerprint}). Saved HTML+JSON under data/shopping-revisions.`, 'ok');
+      const r = await api(`/api/projects/${project.id}/shopping/freeze`, { method: 'POST', body: { expectedRevision: project.revisionNumber, expectedInputFingerprint: analysis.inputFingerprint } });
+      if (r.inputFingerprint === analysis.inputFingerprint && r.revisionNumber === project.revisionNumber) setFrozen({ href: `/api/shopping-revisions/${r.htmlFile}`, binding: r.inputFingerprint, rev: r.revisionNumber });
+      toast(`Frozen shopping draft (release held) r${r.revisionNumber} (${r.lines} lines, fingerprint ${r.fingerprint}). Saved HTML+JSON under data/shopping-revisions; not an approved order.`, 'ok');
     } catch (e) { toast((e as Error).message, 'err'); }
   };
   const reconcileTicks = async (file: File) => {
@@ -838,13 +845,14 @@ function PurchasesTab({ project, analysis, catalog, runOps, onSelectPurchase, on
   };
   return (
     <div className="dock-body">
+      <Readiness analysis={analysis} />
       <div className="dock-toolbar purchase-tools">
-        <a className="btn btn-ghost btn-sm" href={`/api/projects/${project.id}/checklist-portable`} target="_blank" rel="noreferrer"><ExternalLink size={13} /> Portable phone/offline checklist</a>
-        <button className="btn btn-ghost btn-sm" onClick={() => void freezeShopping()}><Save size={13} /> Freeze shopping revision</button>
+        {!previewing && <a className="btn btn-ghost btn-sm" href={`/api/projects/${project.id}/checklist-portable?revision=${project.revisionNumber}&inputFingerprint=${encodeURIComponent(analysis.inputFingerprint ?? '')}`} target="_blank" rel="noreferrer"><ExternalLink size={13} /> Portable phone/offline checklist</a>}
+        <button className="btn btn-ghost btn-sm" disabled={previewing || !analysis.inputFingerprint} onClick={() => void freezeShopping()}><Save size={13} /> Freeze shopping revision (draft)</button>
         {frozenHtml && <a className="btn btn-ghost btn-sm" href={frozenHtml} target="_blank" rel="noreferrer"><FileText size={13} /> Open frozen copy</a>}
-        <button className="btn btn-ghost btn-sm" onClick={() => tickFileRef.current?.click()}><Upload size={13} /> Reconcile ticks JSON</button>
+        <button className="btn btn-ghost btn-sm" disabled={previewing} onClick={() => tickFileRef.current?.click()}><Upload size={13} /> Reconcile ticks JSON</button>
         <input ref={tickFileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; if (f) void reconcileTicks(f); e.target.value = ''; }} />
-        <span className="muted">Freeze a named shopping revision before the trip; reconcile offline ticks as a new revision without changing design or inventory.</span>
+        <span className="muted">Freeze a named draft for review; no verified shopping release is implied. Commit or discard previews before freezing or reconciling actual ticks.</span>
       </div>
       <div className="metric-row">
         <div className="metric"><span>Priced subtotal</span><strong>{money(t.purchaseSubtotal)}</strong><small>{plan.purchases.filter((p) => p.unitPrice === null).length ? `${plan.purchases.filter((p) => p.unitPrice === null).length} unknown-price line(s) excluded` : 'all lines priced'}</small></div>
@@ -1058,6 +1066,7 @@ function ValidationTab({ analysis, filter, setFilter, onFocusIssue }: { analysis
   const btn = (key: string, label: string, n: number) => <button className={f === key ? 'on' : ''} onClick={() => setFilter(key)}>{label} <span>{n}</span></button>;
   return (
     <div className="dock-body validation-body">
+      <Readiness analysis={analysis} onFocusIssue={onFocusIssue} />
       <div className="status-grid">
         {analysis.statuses.map((st) => (
           <div key={st.id} className={`status-card ${statusClass(st.state)}`} title={st.details.join('\n')}>
@@ -1441,7 +1450,8 @@ export default function App() {
   useEffect(() => { void refresh(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const project: Project | undefined = state?.projects.find((p: Project) => p.id === activeId);
-  const freshAnalysis = analysis && project && analysis.projectId === project.id ? analysis : null;
+  const currentBinding = useMemo(() => project && state ? analysisInputFingerprint(project, state.inventory, state.catalog) : null, [project, state?.inventory, state?.catalog]);
+  const freshAnalysis = analysis && project && analysis.projectId === project.id && analysis.revisionNumber === project.revisionNumber && analysis.inputFingerprint === currentBinding ? analysis : null;
   const viewProject: Project | undefined = preview?.project ?? project;
   const viewAnalysis: Analysis | null = preview?.analysis ?? freshAnalysis;
   const layerModel = useMemo(() => viewProject && viewAnalysis ? buildLayerModel(viewProject, viewAnalysis, layerGroupBy) : null, [viewProject, viewAnalysis, layerGroupBy]);
@@ -1600,7 +1610,7 @@ export default function App() {
     if (!project) return null;
     if (preview) { toast('You are previewing a non-committed option. Commit or discard the preview before editing the live revision.', 'info'); return null; }
     try {
-      const res = await api(`/api/projects/${project.id}/operations`, { body: { operations: ops, label } });
+      const res = await api(`/api/projects/${project.id}/operations`, { body: { operations: ops, label, baseRevision: project.revisionNumber, expectedInputFingerprint: currentBinding } });
       updateProjectInState(res.project, res.analysis);
       if (res.added?.nodeId) setSelectedNodeId(res.added.nodeId);
       if (res.changes?.length) toast(res.changes[0] + (res.changes.length > 1 ? ` (+${res.changes.length - 1} more)` : ''), 'ok');
@@ -1609,15 +1619,17 @@ export default function App() {
       toast((e as Error).message, 'err');
       return null;
     }
-  }, [project, toast, preview]);
+  }, [project, toast, preview, currentBinding]);
 
   const undo = async () => {
     if (!project) return;
-    try { const res = await api(`/api/projects/${project.id}/undo`, { method: 'POST', body: {} }); updateProjectInState(res.project, res.analysis); setSelection(null); setSelectedSolidId(null); toast(res.message, 'ok'); } catch (e) { toast((e as Error).message, 'info'); }
+    if (preview) { toast('Commit or discard the preview before changing revisions.', 'info'); return; }
+    try { const res = await api(`/api/projects/${project.id}/undo`, { method: 'POST', body: { expectedRevision: project.revisionNumber, expectedInputFingerprint: currentBinding } }); updateProjectInState(res.project, res.analysis); setSelection(null); setSelectedSolidId(null); toast(res.message, 'ok'); } catch (e) { toast((e as Error).message, 'info'); }
   };
   const redo = async () => {
     if (!project) return;
-    try { const res = await api(`/api/projects/${project.id}/redo`, { method: 'POST', body: {} }); updateProjectInState(res.project, res.analysis); setSelection(null); setSelectedSolidId(null); toast(res.message, 'ok'); } catch (e) { toast((e as Error).message, 'info'); }
+    if (preview) { toast('Commit or discard the preview before changing revisions.', 'info'); return; }
+    try { const res = await api(`/api/projects/${project.id}/redo`, { method: 'POST', body: { expectedRevision: project.revisionNumber, expectedInputFingerprint: currentBinding } }); updateProjectInState(res.project, res.analysis); setSelection(null); setSelectedSolidId(null); toast(res.message, 'ok'); } catch (e) { toast((e as Error).message, 'info'); }
   };
 
   const createProject = async (bp: BlueprintDefinition, name?: string) => {
@@ -1642,8 +1654,9 @@ export default function App() {
 
   const restoreRevision = async (revId: string) => {
     if (!project) return;
+    if (preview) { toast('Commit or discard the preview before changing revisions.', 'info'); return; }
     try {
-      const res = await api(`/api/projects/${project.id}/revisions/${encodeURIComponent(revId)}/restore`, { body: {} });
+      const res = await api(`/api/projects/${project.id}/revisions/${encodeURIComponent(revId)}/restore`, { body: { expectedRevision: project.revisionNumber, expectedInputFingerprint: currentBinding } });
       updateProjectInState(res.project, res.analysis);
       toast(`Restored revision content as new revision ${res.project.revisionNumber}.`, 'ok');
     } catch (e) { toast((e as Error).message, 'err'); }
@@ -1652,12 +1665,12 @@ export default function App() {
   const startPreview = useCallback(async (ops: any[], label: string) => {
     if (!project) return;
     try {
-      const res = await api(`/api/projects/${project.id}/preview`, { body: { operations: ops, label, baseRevision: project.revisionNumber } });
+      const res = await api(`/api/projects/${project.id}/preview`, { body: { operations: ops, label, baseRevision: project.revisionNumber, expectedInputFingerprint: currentBinding } });
       setPreview({ token: res.token, project: res.project, analysis: res.analysis, label: res.label, baseRevision: res.baseRevision, changes: res.changes, diff: res.diff });
       setSelection(null); setSelectedSolidId(null); setShowConversation(false); setModal(null); setMechanismPose(null);
       toast(`Previewing "${res.label}" based on revision ${res.baseRevision}. Nothing is committed yet — inspect the full 3D/analysis/compare, then Commit preview or Discard.`, 'info');
-    } catch (e) { toast(`Preview failed: ${(e as Error).message}`, 'err'); }
-  }, [project, toast]);
+    } catch (e) { setPreview(null); toast(`Preview failed: ${(e as Error).message}`, 'err'); }
+  }, [project, toast, currentBinding]);
 
   const discardPreview = useCallback(async () => {
     if (!preview || !project) return;
@@ -1685,12 +1698,12 @@ export default function App() {
     if (!node) return;
     const seq = ++pitchSeqRef.current;
     try {
-      const res = await api(`/api/projects/${project.id}/preview`, { body: { operations: [{ op: 'setNodeParam', nodeId: node.id, key: 'pitch', value }], label: `Roof pitch ${value}:12`, baseRevision: project.revisionNumber } });
+      const res = await api(`/api/projects/${project.id}/preview`, { body: { operations: [{ op: 'setNodeParam', nodeId: node.id, key: 'pitch', value }], label: `Roof pitch ${value}:12`, baseRevision: project.revisionNumber, expectedInputFingerprint: currentBinding } });
       if (seq !== pitchSeqRef.current) return; // a newer drag or commit superseded this response
       setPreview({ token: res.token, project: res.project, analysis: res.analysis, label: res.label, baseRevision: res.baseRevision, changes: res.changes, diff: res.diff });
       setShowConversation(false); setModal(null);
     } catch (e) { setPreview(null); toast(`Roof pitch preview failed: ${(e as Error).message}. Previous accepted revision kept; invalid preview cleared.`, 'err'); }
-  }, [project, toast]);
+  }, [project, toast, currentBinding]);
   const commitPitchValue = useCallback(async (value: number) => {
     if (!project) return;
     const node = project.design.nodes.find((n) => n.kind === 'component' && n.type === 'shed.gable');
@@ -1703,14 +1716,14 @@ export default function App() {
       return;
     }
     try {
-      const res = await api(`/api/projects/${project.id}/preview`, { body: { operations: [{ op: 'setNodeParam', nodeId: node.id, key: 'pitch', value }], label: `Roof pitch ${value}:12`, baseRevision: project.revisionNumber } });
+      const res = await api(`/api/projects/${project.id}/preview`, { body: { operations: [{ op: 'setNodeParam', nodeId: node.id, key: 'pitch', value }], label: `Roof pitch ${value}:12`, baseRevision: project.revisionNumber, expectedInputFingerprint: currentBinding } });
       const cres = await api(`/api/projects/${project.id}/preview/${res.token}/commit`, { body: {} });
       setPreview(null);
       updateProjectInState(cres.project, cres.analysis);
       toast(`Committed roof pitch ${value}:12 as revision ${cres.project.revisionNumber}. Geometry, sections, cut list, evidence and auditor checks recalculated.`, 'ok');
       await refresh();
     } catch (e) { toast(`Roof pitch commit failed: ${(e as Error).message}. Previous accepted geometry kept.`, 'err'); }
-  }, [project, preview, toast, refresh]);
+  }, [project, preview, toast, refresh, currentBinding]);
 
   const reconcileTicks = useCallback(async (ticks: Record<string, any>) => {
     if (!project) throw new Error('No project selected.');
@@ -1803,7 +1816,7 @@ export default function App() {
     if (preview) { toast('Export uses the committed revision. Commit or discard the preview first.', 'info'); return; }
     setExporting(true);
     try {
-      const res = await api(`/api/projects/${project.id}/export`, { method: 'POST', body: {} });
+      const res = await api(`/api/projects/${project.id}/export`, { method: 'POST', body: { expectedRevision: project.revisionNumber, expectedInputFingerprint: currentBinding } });
       toast(`Exported bundle ${res.folder} (${res.files.length} files, ZIP ${(res.sizeBytes / 1024).toFixed(1)} KB).`, 'ok');
     } catch (e) { toast((e as Error).message, 'err'); } finally { setExporting(false); }
   };
@@ -1897,7 +1910,7 @@ export default function App() {
                 <div className="top-title">
                   <div className="title-line"><strong>{dp.name}</strong>{(() => { if (!a) return null; const r = a.roof; const sh = dp.design.nodes.find((n) => n.type === 'shed.gable'); if (r && sh) { const p: any = sh.params ?? {}; return <span className="tag live-dim-summary" data-live-dim-summary="1" title="Live dimensions from the displayed revision/preview (the project name is an immutable user label)">{Number(p.width ?? 96) / 12}×{Number(p.depth ?? 96) / 12} ft · {Number(r.pitchRisePerRun).toFixed(3)}:12 ({r.angleDeg.toFixed(3)}°) · {r.rafter.nominal} rafters on {r.ridge.nominal} ridge · walls {Number(p.wallHeight ?? 96)} in{preview ? ' · PREVIEW' : ''}</span>; } if (sh) { const p: any = sh.params ?? {}; return <span className="tag live-dim-summary" data-live-dim-summary="1">{Number(p.width ?? 0)} × {Number(p.depth ?? 0)} × {Number(p.wallHeight ?? 0)} in</span>; } return null; })()}<span className="tag subtle">{categoryName(dp.category)}</span><span className="tag subtle">rev {dp.revisionNumber}</span>{dp.locked && <span className="tag lock"><Lock size={11} /> locked</span>}{dp.forkedFrom && <span className="tag subtle">fork</span>}{computing && <span className="recomputing"><Loader2 size={12} className="spin" /> recomputing…</span>}</div>
                   <div className="status-pills">
-                    {(state as any).buildInfo && <span className="tag build-stamp" data-build-stamp="1" title="Build label, commit and URL of this running candidate">{(state as any).buildInfo.label} · commit {(state as any).buildInfo.commit} · {window.location.origin}</span>}
+                    {(state as any).buildInfo && <span className="tag build-stamp" data-build-stamp="1" title={`${(state as any).buildInfo.label} · commit ${(state as any).buildInfo.commit} · ${window.location.origin}`} data-commit={(state as any).buildInfo.commit}>{(state as any).buildInfo.label} · commit {String((state as any).buildInfo.commit).slice(0,12)}</span>}
                     {counts && <><span className={`status-pill ${counts.errors ? 'bad' : 'ok'}`}><AlertTriangle size={12} /> {counts.errors} error{counts.errors === 1 ? '' : 's'}</span><span className={`status-pill ${counts.warnings ? 'warn' : 'ok'}`}><TriangleAlert size={12} /> {counts.warnings} warning{counts.warnings === 1 ? '' : 's'}</span><span className="status-pill ok"><CheckCircle2 size={12} /> {counts.passes} pass</span></>}
                     <button className="link-btn primary" title="Estimated subtotal including configured contingency/tax. Prices are sample estimates/dated snapshots unless marked verified; unpriced lines are excluded and still need confirmation — not a checkout guarantee." onClick={() => { setResultsTab('purchases'); setShowConversation(false); }}><ShoppingCart size={12} /> {a ? `Est. ${money(a.totals.grandTotal)} · ${a.inventory.purchases.length} line${a.inventory.purchases.length === 1 ? '' : 's'}${a.inventory.purchases.some((p) => p.unitPrice === null) ? ` · ${a.inventory.purchases.filter((p) => p.unitPrice === null).length} unpriced` : ''}` : '…'}</button>
                   </div>
@@ -1910,7 +1923,7 @@ export default function App() {
                 </div>
                 <button className="btn btn-ghost btn-sm" title={dp.locked ? 'Unlock project' : 'Lock project against edits'} onClick={() => runOps([{ op: 'setLocked', locked: !dp.locked }], dp.locked ? 'Unlock' : 'Lock')}>{dp.locked ? <Lock size={14} /> : <LockOpen size={14} />} {dp.locked ? 'Unlock' : 'Lock'}</button>
                 <button className="btn btn-ghost btn-sm" title="Fork this project" onClick={() => void forkProject()}><GitFork size={14} /> Fork</button>
-                <button className="btn btn-ghost btn-sm" title="Open print-ready drawings in a new tab" onClick={() => window.open(`/api/projects/${dp.id}/print`, '_blank')}><Printer size={14} /> Print</button>
+                <button className="btn btn-ghost btn-sm" title="Print drawings from the committed planning draft" disabled={!!preview || !a?.inputFingerprint} onClick={() => window.open(`/api/projects/${dp.id}/print?revision=${dp.revisionNumber}&inputFingerprint=${encodeURIComponent(a?.inputFingerprint ?? '')}`, '_blank')}><Printer size={14} /> Print</button>
                 <button className="btn btn-ghost btn-sm" title="Export complete revision-stamped bundle" onClick={() => void createExport()} disabled={exporting}>{exporting ? <Loader2 size={14} className="spin" /> : <FolderOutput size={14} />} Export bundle</button>
                 <button className="icon-btn collapse-btn" title={inspectorCollapsed ? 'Show inspector' : 'Hide inspector (more canvas)'} onClick={() => setInspectorCollapsed((v) => !v)}><PanelRight size={17} /></button>
                 <button className={`btn btn-sm ${showConversation ? 'btn-primary' : 'btn-ghost'} conv-toggle`} onClick={() => setShowConversation(!showConversation)}><MessageSquare size={15} /> Conversation <span className={`mode-dot ${provider.hasKey && provider.enabled ? 'live' : 'local'}`} /></button>
@@ -1963,7 +1976,7 @@ export default function App() {
                 <div className="inspector-scroll">
                   {!a ? <div className="empty-note big"><Loader2 className="spin" size={18} /> Computing geometry, clearances, stock plan and checks…</div> : (
                     <>
-                      {inspectorTab === 'design' && <DesignTab project={dp} analysis={a} selectedNodeId={selectedNodeId} setSelectedNodeId={setSelectedNodeId} runOps={runOps} onOpenAdd={() => setModal({ type: 'add-component' })} onOpenSave={(id?: string) => openSaveAssembly(id)} onInsertLibrary={insertLibrary} library={state.library} />}
+                      {inspectorTab === 'design' && <DesignTab project={dp} analysis={a} selectedNodeId={selectedNodeId} setSelectedNodeId={setSelectedNodeId} runOps={runOps} onOpenAdd={() => setModal({ type: 'add-component' })} onOpenSave={(id?: string) => openSaveAssembly(id)} onInsertLibrary={insertLibrary} onFocusNode={(id: string) => zoomLayer(boundsForSolids(a.scene.solids.filter(s => s.rootNodeId === id)) ?? undefined)} library={state.library} />}
                       {inspectorTab === 'layers' && <LayerTreePanel project={dp} analysis={a} layerState={layerState} setLayerState={setLayerState} groupBy={layerGroupBy} setGroupBy={setLayerGroupBy} onZoom={zoomLayer} selectedSolidIds={selectedLayerSolidIds} onRevealSelection={() => { if (selectedLayerSolidIds.length) { setStageMode('3d'); toast(`Revealed ${selectedLayerSolidIds.length} selected solid(s) temporarily; dismiss the selection to restore the prior hidden state. Hidden solids still count in checks and quantities.`, 'info'); } else toast('Select a solid in 3D, Floor Layout, BOM or Cut list first.', 'info'); }} />}
                       {inspectorTab === 'palette' && <PalettePanel project={dp} analysis={a} state={state} onPlace={placeFromPalette} toast={toast} />}
                       {inspectorTab === 'requirements' && <RequirementsTab project={dp} analysis={a} runOps={runOps} toast={toast} />}
@@ -1998,7 +2011,7 @@ export default function App() {
                         <div className="plan-view" onClick={() => setStageMode('3d')} onDragOver={(e) => { if (e.dataTransfer.types.includes('application/x-buildworks-palette')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }} onDrop={(e) => { e.stopPropagation(); void onPlanDrop(e); }} title="Drop palette cards here to place at the pointer; click to return to 3D"><div className="plan-svg" dangerouslySetInnerHTML={{ __html: renderPlanSvg(dp!, a, { width: 1200, hiddenSolidIds: effectiveHiddenSolidIds, hiddenExistingIds: layerRender.hiddenExistingIds, opacityBySolid: layerRender.opacityBySolid, revealSolidIds: planRevealIds }) }} /></div>
                       )}
                       {stageMode === 'floor' && (
-                        <FloorLayoutPanel key={`${dp.id}-${dp.revisionNumber}`} project={dp} analysis={a} inventory={state.inventory} selectedUnitIds={selection?.kind === 'unit' ? (selection.unitIds?.length ? selection.unitIds : [selection.id]) : []} selectedSolidId={selection?.kind === 'solid' ? selectedSolidId : null} selectedPartId={selection?.kind === 'part' ? selection.id : null} onSelectUnit={selectUnit} onSelectStock={selectStock} onSelectPurchase={selectPurchase} toast={toast} defaultSplit={dp.envelope?.use === 'intermittent-workshop'} render3D={() => (
+                        <FloorLayoutPanel key={`${dp.id}-${dp.revisionNumber}`} project={dp} analysis={a} previewing={!!preview} inventory={state.inventory} selectedUnitIds={selection?.kind === 'unit' ? (selection.unitIds?.length ? selection.unitIds : [selection.id]) : []} selectedSolidId={selection?.kind === 'solid' ? selectedSolidId : null} selectedPartId={selection?.kind === 'part' ? selection.id : null} onSelectUnit={selectUnit} onSelectStock={selectStock} onSelectPurchase={selectPurchase} toast={toast} defaultSplit={dp.envelope?.use === 'intermittent-workshop'} render3D={() => (
                           <Viewport3D project={dp} analysis={a} selectedSolidId={selectedSolidId} selectedPartId={selection?.kind === 'part' ? selection.id : null} selectedUnitSolidIds={unitSolidIds} selectedPartContext={selection?.kind === 'unit' ? partIdFromUnit(selection.id) : null} hiddenSolidIds={effectiveHiddenSolidIds} opacityBySolid={layerRender.opacityBySolid} zoomRequest={zoomRequest} pose={mechanismPose} poseConflict={poseConflictNow} explode={explode} setExplode={setExplode} onPaletteDrop={onPaletteDrop3D} onSelectSolid={selectSolid} showClearances={showClearances} xray={xray} isolate={isolate} clipX={clipX} clipY={clipY} setShowClearances={setShowClearances} setXray={setXray} setIsolate={setIsolate} setClipX={setClipX} setClipY={setClipY} />
                         )} />
                       )}
@@ -2016,12 +2029,12 @@ export default function App() {
                 </div>
                 <div className="results-dock">
                   <div className="results-tabs">
-                    {([['validation', 'Validation', <ShieldAlert key="i" size={14} />, a ? a.counts.errors + a.counts.warnings : 0], ['bom', 'BOM view', <Layers key="i" size={14} />, a ? a.inventory.sheetBins.length + a.inventory.linearBins.length : 0], ['cutlist', 'Cut list', <ListChecks key="i" size={14} />, a?.inventory.totals.partsCount ?? 0], ['purchases', 'Purchases', <ShoppingCart key="i" size={14} />, a?.inventory.purchases.length ?? 0], ['stock', 'Stock plan', <Layers key="i" size={14} />, a ? a.inventory.sheetBins.length + a.inventory.linearBins.length : 0], ['assembly', 'Assembly', <ClipboardList key="i" size={14} />, a?.scene.steps.length ?? 0], ['operate', 'Operate', <Play key="i" size={14} />, a ? a.scene.motions.filter((m) => m.movingSolidIds?.length > 0 && (m.poseKind === 'translate' || m.poseKind === 'rotateY')).length : 0], ...(a?.roof ? [['roof', 'Roof joint', <Ruler key="i" size={14} />, a.issues.filter((i) => /^roof\./.test(i.code) && i.severity === 'error').length] as [ResultsTab, string, ReactNode, number]] : []),
+                    {([['validation', 'Validation', <ShieldAlert key="i" size={14} />, a ? a.counts.errors + a.counts.warnings : 0], ['bom', 'BOM view', <Layers key="i" size={14} />, a ? a.inventory.sheetBins.length + a.inventory.linearBins.length : 0], ['cutlist', 'Cut list', <ListChecks key="i" size={14} />, a?.inventory.totals.partsCount ?? 0], ['purchases', 'Purchases', <ShoppingCart key="i" size={14} />, a?.inventory.purchases.length ?? 0], ['stock', 'Stock plan', <Layers key="i" size={14} />, a ? a.inventory.sheetBins.length + a.inventory.linearBins.length : 0], ['assembly', 'Assembly', <ClipboardList key="i" size={14} />, a?.scene.steps.length ?? 0], ['operate', 'Operate', <Play key="i" size={14} />, a ? a.scene.motions.filter((m) => m.movingSolidIds?.length > 0 && (m.poseKind === 'translate' || m.poseKind === 'rotateY' || m.poseKind === 'rotateAxis')).length : 0], ...(a?.roof ? [['roof', 'Roof joint', <Ruler key="i" size={14} />, a.issues.filter((i) => /^roof\./.test(i.code) && i.severity === 'error').length] as [ResultsTab, string, ReactNode, number]] : []),
                     ...(a?.envelope ? [['envelope', 'Water & Heat', <Droplets key="i" size={14} />, a.envelope.issues.filter((i) => i.severity === 'error').length] as [ResultsTab, string, ReactNode, number]] : []), ['audit', 'Audit', <BadgeCheck key="i" size={14} />, 0], ...(hasShed ? [['shed', 'Shed solver', <Warehouse key="i" size={14} />, a?.shed?.candidates.length ?? 0] as [ResultsTab, string, ReactNode, number]] : []), ...(a?.connections?.length ? [['connections', 'Connections', <Wrench key="i" size={14} />, a.connections.length] as [ResultsTab, string, ReactNode, number]] : []), ...(a?.buildUp ? [['buildup', 'Build-up', <Layers key="i" size={14} />, 1] as [ResultsTab, string, ReactNode, number]] : []), ['buildlog', 'Build log', <ClipboardList key="i" size={14} />, journalCount], ['compare', 'Compare', <Sparkles key="i" size={14} />, 0], ['revisions', 'Revisions', <RotateCcw key="i" size={14} />, dp.revisionNumber]] as Array<[ResultsTab, string, ReactNode, number]>).map(([id, label, icon, count]) => (
                       <button key={id} className={resultsTab === id ? 'on' : ''} onClick={() => setResultsTab(id)}>{icon}<span>{label}</span><em className={id === 'validation' && a && a.counts.errors > 0 ? 'err' : ''}>{count}</em></button>
                     ))}
                     <span className="flex-spacer" />
-                    {a && <button className="btn btn-ghost btn-sm deliverables-btn" title={a.deliverables.headline} onClick={() => toast(`${a.deliverables.headline} Suitable for: viewing=${a.deliverables.canView ? 'yes' : 'no'}, shopping draft=${a.deliverables.canShop ? 'yes' : 'no'}, engineering review=${a.deliverables.engineeringReview}, construction=NO.`, a.deliverables.canShop ? 'info' : 'err')}><Info size={13} /> Draft — not construction-ready</button>}
+                    {a && <button className="btn btn-ghost btn-sm deliverables-btn" title={a.deliverables.headline} onClick={() => toast(`${a.deliverables.headline} Suitable for: viewing=${a.deliverables.canView ? 'yes' : 'no'}, shopping draft=${a.deliverables.canDraftShopping ? 'yes' : 'no'}, verified shopping release=NO, fabrication release=NO, engineering review=${a.deliverables.engineeringReview}, construction=NO.`, 'info')}><Info size={13} /> Draft — not construction-ready</button>}
                   </div>
                   <div className="results-content">
                     {!a ? <div className="empty-note">Analysis pending…</div> : (
@@ -2031,9 +2044,9 @@ export default function App() {
                         {resultsTab === 'operate' && <MechanismsPanel project={dp} analysis={a} pose={mechanismPose} setPose={setMechanismPose} toast={toast} />}
                         {resultsTab === 'envelope' && <EnvelopePanel project={dp} analysis={a} runOps={runOps} startPreview={startPreview} toast={toast} />}
                         {resultsTab === 'roof' && <RoofJointPanel project={project!} analysis={freshAnalysis ?? a!} preview={preview} activePreset={roofViewPreset} onPreviewPitch={previewPitchValue} onCommitPitch={commitPitchValue} onDiscardPreview={discardPreview} onOps={runOps} onPreview={startPreview} onViewPreset={(preset) => applyRoofPreset(preset)} onSelectSide={(side, zoomRafter) => { if (zoomRafter) applyRoofPreset(side === 'left' ? 'rafter-left' : 'rafter-right'); }} toast={toast} />}
-                        {resultsTab === 'audit' && <AuditPanel project={dp} analysis={a} onSelectUnit={(id) => { selectUnit(id); setInspectorCollapsed(false); }} onSelectPart={(id) => { selectPart(id); setInspectorCollapsed(false); }} onPreview={startPreview} toast={toast} />}
-                        {resultsTab === 'cutlist' && <CutListTab project={dp} analysis={a} onSelectPart={selectPart} />}
-                        {resultsTab === 'purchases' && <PurchasesTab project={dp} analysis={a} catalog={state.catalog} runOps={runOps} onSelectPurchase={selectPurchase} onApplyInventory={applyInventory} onReconcile={reconcileTicks} toast={toast} />}
+                        {resultsTab === 'audit' && <AuditPanel project={dp} analysis={a} previewing={!!preview} onFocusIssue={focusIssue} onSelectUnit={(id) => { selectUnit(id); setInspectorCollapsed(false); }} onSelectPart={(id) => { selectPart(id); setInspectorCollapsed(false); }} onPreview={startPreview} toast={toast} />}
+                        {resultsTab === 'cutlist' && <CutListTab project={dp} analysis={a} previewing={!!preview} onSelectPart={selectPart} />}
+                        {resultsTab === 'purchases' && <PurchasesTab project={dp} analysis={a} previewing={!!preview} catalog={state.catalog} runOps={runOps} onSelectPurchase={selectPurchase} onApplyInventory={applyInventory} onReconcile={reconcileTicks} toast={toast} />}
                         {resultsTab === 'stock' && <StockTab project={dp} analysis={a} onSelectBin={selectBin} selectedBinId={selection?.kind === 'bin' ? selection.id : null} />}
                         {resultsTab === 'assembly' && <AssemblyTab project={dp} analysis={a} runOps={runOps} onSelectPart={selectPart} />}
                         {resultsTab === 'shed' && <ShedTab project={dp} analysis={a} runOps={runOps} toast={toast} />}
@@ -2057,7 +2070,7 @@ export default function App() {
         {view === 'inventory' && <InventoryPage state={state} refresh={refresh} toast={toast} onOpenModal={setModal} />}
         {view === 'catalog' && <CatalogPage state={state} refresh={refresh} toast={toast} onOpenModal={setModal} />}
         {view === 'library' && <LibraryPage state={state} activeProject={dp} insertLibrary={insertLibrary} refresh={refresh} toast={toast} onOpenSave={() => openSaveAssembly()} />}
-        {view === 'exports' && <ExportsPage state={state} activeProject={dp} onCreateExport={createExport} exporting={exporting} onOpenFolder={async (folder) => { try { await api(`/api/exports/${encodeURIComponent(folder)}/open`, { method: 'POST', body: {} }); } catch (e) { toast((e as Error).message, 'err'); } }} toast={toast} />}
+        {view === 'exports' && <ExportsPage state={state} activeProject={preview ? undefined : project} onCreateExport={createExport} exporting={exporting} onOpenFolder={async (folder) => { try { await api(`/api/exports/${encodeURIComponent(folder)}/open`, { method: 'POST', body: {} }); } catch (e) { toast((e as Error).message, 'err'); } }} toast={toast} />}
       </main>
 
       {modal?.type === 'new' && <NewDesignModal onClose={() => setModal(null)} onCreate={createProject} />}

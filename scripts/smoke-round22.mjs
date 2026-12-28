@@ -163,10 +163,10 @@ try {
   const vpAttrs = await page.locator('.viewport3d-wrap').evaluate((el) => ({ motion: el.getAttribute('data-pose-motion'), t: el.getAttribute('data-pose-t'), conflict: el.getAttribute('data-pose-conflict'), explode: el.getAttribute('data-explode') }));
   check('scrubbing the mechanism slider drives the 3D moving-solid pose (and reports conflict state separately)', !!vpAttrs.motion && vpAttrs.t === '0.500', JSON.stringify(vpAttrs));
   const mechText = await page.locator('.r22-mech-result').innerText();
-  check('pose evaluation reports attempted position, max verified travel, limiting object or clear result, method and fidelity scope', /attempted pose/i.test(mechText) && /max verified/i.test(mechText) && /limiting object/i.test(mechText) && /sampled at 60 intervals/.test(mechText) && /kinematic fidelity/i.test(mechText) && /not verified|Illustrative|Straight linear/i.test(mechText), mechText.slice(0, 220).replace(/\n/g, ' | '));
+  check('pose evaluation reports attempted position, max verified travel, limiting object or clear result, method and fidelity scope', /attempted pose/i.test(mechText) && /max screened/i.test(mechText) && /limiting object/i.test(mechText) && /sampled at 60 intervals/.test(mechText) && /kinematic fidelity/i.test(mechText) && /not verified|Illustrative|Straight linear/i.test(mechText), mechText.slice(0, 220).replace(/\n/g, ' | '));
   // Check state changed only pose, no revision change from operating.
   const beforeRev = (await activeProject()).revisionNumber;
-  await page.locator('.r22-mech-controls button', { hasText: 'Hold at max safe' }).click();
+  await page.locator('.r22-mech-controls button', { hasText: 'Hold at screened limit' }).click();
   await page.waitForTimeout(500);
   const afterMech = await apiState();
   check('operating a mechanism never mutates project quantities or revisions', afterMech.projects.find((p) => p.id === afterMech.activeProjectId).revisionNumber === beforeRev);

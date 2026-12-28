@@ -87,6 +87,7 @@ export function differencePolygon(subject: Pt[], clip: Pt[]): { polygon: Pt[] | 
 export type RoofAssemblyMethod = 'ridge-board' | 'structural-ridge-beam' | 'rafter-pair-direct' | 'beam-supported' | 'engineered-truss';
 export type RafterSeatDetail = 'birdsmouth' | 'unnotched';
 export type TailCutType = 'plumb' | 'square';
+export type RoofSeamSupport = 'regular' | 'align-seams';
 
 export interface RoofGeometryInput {
   W: number; D: number; frameW: number; frameD: number;
@@ -103,6 +104,8 @@ export interface RoofGeometryInput {
   sawKerfIn?: number; trimAllowanceIn?: number;
   /** Round 6: panel span/overhang semantics. requestedEndOverhangIn is the user's requested per-gable projection. */
   requestedEndOverhangIn?: number; roofPanelWidthIn?: number; roofPanelGapIn?: number;
+  /** Explicit redesign: framing stations move to support full-width panel seams. */
+  roofSeamSupport?: RoofSeamSupport;
 }
 
 export interface RoofDeckOption {
@@ -113,7 +116,10 @@ export interface RoofDeckOption {
 export interface RoofDeckModel {
   panelWidthIn: number; gapIn: number; nStrips: number; panelsTotal: number; wallDepthIn: number; requestedPerEndIn: number; targetDepthIn: number;
   actualRoofDepthIn: number; achievedPerEndIn: number; extraBeyondTargetPerEndIn: number; deltaPerEndIn: number; spanEquation: string;
-  panelCentersZIn: number[]; seamPositionsZIn: number[]; panelMaterialAreaSqIn: number; coveredPlanAreaSqIn: number; seamGapAreaSqIn: number;
+  panelCentersZIn: number[]; seamPositionsZIn: number[]; seamSupport: RoofSeamSupport;
+  /** Actual centers supporting both panel edges; null means a reviewed support is still required. */
+  seamBacking: Array<{ seamZIn: number; nearestRafterZIn: number; offsetIn: number; allowedOffsetIn: number; supportedByRafter: boolean }>;
+  panelMaterialAreaSqIn: number; coveredPlanAreaSqIn: number; seamGapAreaSqIn: number;
   options: RoofDeckOption[];
 }
 export interface RoofReadiness {
@@ -358,8 +364,43 @@ function getOsbSamplePrice(): number | null {
   return osbPriceCache ?? null;
 }
 
+let ridgeCatalog: ReturnType<typeof buildDefaultCatalog> | undefined;
+/** Dimensional screening only, against actual section and length data in the built-in catalog.
+ * A sample catalog record is not evidence of available, graded or approved stock. */
+export function getRidgeStockCandidate(requiredFace: number, requiredBlankLength: number) {
+  const entries = (ridgeCatalog ??= buildDefaultCatalog()).filter(c =>
+    c.kind === 'linear' && c.material === 'lumber' && c.nominal && Object.prototype.hasOwnProperty.call(RAFTER_SECTIONS, c.nominal)
+    && (c.actualThickness ?? c.thickness) === 1.5
+    && Number(c.width) >= requiredFace - 1e-9 && Number(c.length) >= requiredBlankLength - 1e-9);
+  entries.sort((a, b) => Number(a.width) - Number(b.width) || Number(a.length) - Number(b.length));
+  const c = entries[0];
+  return c ? { nominal: c.nominal!, stockKey: c.itemKey, depthIn: Number(c.width), stockLengthIn: Number(c.length) } : null;
+}
+
 /** Compute the complete roof model from explicit input. Pure/deterministic; no UI/viewer state. */
 export function computeRoofModel(inp: RoofGeometryInput): RoofModel {
+  // Fail before polygon operations or unbounded allocations on malformed imported geometry.
+  for (const [label, value] of Object.entries({
+    W: inp.W, D: inp.D, frameW: inp.frameW, frameD: inp.frameD, pitchPer12: inp.pitchPer12,
+    rafterDepth: inp.rafterDepthIn, rafterThickness: inp.rafterThicknessIn, ridgeDepth: inp.ridgeDepthIn,
+    ridgeThickness: inp.ridgeThicknessIn, sheathingThickness: inp.sheathingThicknessIn,
+    deckDepth: inp.roofDeckDepthIn, rafterSpacing: inp.rafterSpacingIn,
+  })) if (!Number.isFinite(value) || value <= 0) throw new RangeError('Invalid roof ' + label);
+  if (![inp.floorTop, inp.wallTop, inp.sideOverhangIn].every(Number.isFinite)
+      || inp.wallTop <= inp.floorTop || inp.sideOverhangIn < 0 || inp.frameW > inp.W || inp.frameD > inp.D)
+    throw new RangeError('Invalid roof extent or datum');
+  const panelWidth = inp.roofPanelWidthIn ?? ROOF_SHEET_WIDTH_IN;
+  const panelGap = inp.roofPanelGapIn ?? ROOF_PANEL_GAP_IN;
+  if (!Number.isFinite(panelWidth) || panelWidth <= 0 || !Number.isFinite(panelGap) || panelGap < 0)
+    throw new RangeError('Invalid roof panel dimensions or open seam width');
+  const nStrips = Math.max(1, Math.round((inp.roofDeckDepthIn + panelGap) / (panelWidth + panelGap)));
+  if (nStrips > 12) throw new RangeError('Roof needs more than 12 full strips per slope');
+  // The physical span is the sum of individual panel widths and open gaps. Never use a rounded
+  // requested envelope as evidence of actual material (including old direct callers of this function).
+  const panelCentersZ = Array.from({ length: nStrips }, (_, i) => (i - (nStrips - 1) / 2) * (panelWidth + panelGap));
+  const seamPositionsZ = panelCentersZ.slice(0, -1).map((z, i) => (z + panelCentersZ[i + 1]) / 2);
+  const seamSupport = inp.roofSeamSupport ?? 'regular';
+  if (seamSupport !== 'regular' && seamSupport !== 'align-seams') throw new RangeError('Invalid roof seam support mode');
   const assembly = inp.roofAssembly ?? 'ridge-board';
   const assemblySupported = assembly === 'ridge-board';
   const pitchPer12 = inp.pitchPer12;
@@ -375,6 +416,7 @@ export function computeRoofModel(inp: RoofGeometryInput): RoofModel {
   const ridgeThickness = inp.ridgeThicknessIn;
   const ridgeFaceX = ridgeThickness / 2;
   const ridgeDepth = inp.ridgeDepthIn;
+  const ridgeLengthNeeded = Math.max(1, inp.D - 2 * T_S);
   const seatDetail = inp.rafterSeat ?? 'birdsmouth';
   const tailCut = inp.tailCut ?? 'plumb';
   const plateWidth = inp.plateWidthIn ?? 3.5;
@@ -406,7 +448,7 @@ export function computeRoofModel(inp: RoofGeometryInput): RoofModel {
   const ridgeBottomY = ridgeTopY - ridgeDepth;
   const ridgeApexTopY = topLineY(0);
   const eaveX = W / 2 + inp.sideOverhangIn;
-  const roofDeckDepth = inp.roofDeckDepthIn;
+  const roofDeckDepth = nStrips * panelWidth + (nStrips - 1) * panelGap;
 
   // Installed rafter polygons (right slope, then mirror x for left).
   const right: Pt[] = [];
@@ -485,7 +527,10 @@ export function computeRoofModel(inp: RoofGeometryInput): RoofModel {
   const rafterThicknessZ = inp.rafterThicknessIn;
   const zStart = -innerGableZ + rafterThicknessZ / 2;
   const zEnd = innerGableZ - rafterThicknessZ / 2;
-  const zPositions = rafterStations(zStart, zEnd, rafterThicknessZ, inp.rafterSpacingIn);
+  const regularPositions = rafterStations(zStart, zEnd, rafterThicknessZ, inp.rafterSpacingIn);
+  const zPositions = seamSupport === 'align-seams'
+    ? seamAlignedRafterStations(zStart, zEnd, rafterThicknessZ, inp.rafterSpacingIn, seamPositionsZ, panelGap)
+    : regularPositions;
   const ridgeLength = Math.max(1, inp.D - 2 * T_S);
   const ridgeBottomFinal = ridgeTopY - ridgeDepth;
   void ridgeBottomFinal;
@@ -530,9 +575,13 @@ export function computeRoofModel(inp: RoofGeometryInput): RoofModel {
     checks.push({ code: 'roof.bearing-insufficient', severity: 'error', category: 'structural', title: 'Unnotched rafter has no verified bearing seat', message: 'Unnotched detail places the rafter bottom through the outer plate corner only (line contact, zero bearing area). A listed hanger/engineered seat or birdsmouth detail is required; the connection is NOT modeled.', data: { bearingWidthIn: 0, requiredBearingIn: minBearing } });
   }
   if (!notchOk) checks.push({ code: 'roof.notch-too-deep', severity: 'error', category: 'structural', title: 'Birdsmouth notch exceeds section-loss limit', message: `Notch depth ${notchDepthPerp.toFixed(3)} in perpendicular exceeds the ${(maxNotchFraction * 100).toFixed(0)}% rafter-depth planning limit (${(D * maxNotchFraction).toFixed(3)} in). Select a different support detail; the model does not carve further away.`, data: { notchDepthPerpIn: +notchDepthPerp.toFixed(4), maxNotchDepthIn: +(D * maxNotchFraction).toFixed(4) } });
-  if (faceDeficit > 1e-4) {
+  if (faceDeficit > 1e-5) {
     const sev: RoofCheck['severity'] = contactRatio < 0.5 ? 'error' : 'warning';
-    checks.push({ code: 'roof.ridge-face-insufficient', severity: sev, category: 'structural', title: 'Ridge board face depth is less than the rafter plumb face', message: `Ridge ${inp.ridgeNominal} face depth ${ridgeDepth.toFixed(3)} in vs required rafter plumb-face depth ${requiredFace.toFixed(3)} in: contact ${contactDepth.toFixed(3)} in (${(contactRatio * 100).toFixed(1)}%), deficit ${faceDeficit.toFixed(3)} in at pitch ${pitchPer12.toFixed(2)}:12. Use a deeper ridge member (or an engineered detail) — the member selection is not changed silently.`, data: { ridgeDepthIn: +ridgeDepth.toFixed(4), requiredFaceDepthIn: +requiredFace.toFixed(4), contactDepthIn: +contactDepth.toFixed(4), deficitIn: +faceDeficit.toFixed(4), contactRatio: +contactRatio.toFixed(4), severity: sev } });
+    const candidate = getRidgeStockCandidate(requiredFace, ridgeLengthNeeded + kerfIn + trimAllowance);
+    const candidateText = candidate
+      ? ` Preview ridgeNominal=${candidate.nominal}: actual ${candidate.depthIn} in face and ${candidate.stockLengthIn} in catalog blank cover the modeled face and length. This is dimensional fit, not a verified grade, price, availability or engineered connection.`
+      : ' No matching single-board catalog blank covers both face and length; obtain a reviewed detail.';
+    checks.push({ code: 'roof.ridge-face-insufficient', severity: sev, category: 'structural', title: 'Ridge board face depth is less than the rafter plumb face', message: `Ridge ${inp.ridgeNominal} face depth ${ridgeDepth.toFixed(3)} in vs required rafter plumb-face depth ${requiredFace.toFixed(3)} in: contact ${contactDepth.toFixed(3)} in (${(contactRatio * 100).toFixed(1)}%), deficit ${faceDeficit.toFixed(3)} in at pitch ${pitchPer12.toFixed(2)}:12. Ordering and roof fabrication held; the member selection is not changed silently.` + candidateText, data: { ridgeDepthIn: +ridgeDepth.toFixed(4), requiredFaceDepthIn: +requiredFace.toFixed(4), contactDepthIn: +contactDepth.toFixed(4), deficitIn: +faceDeficit.toFixed(4), contactRatio: +contactRatio.toFixed(4), severity: sev, ...(candidate ? { suggestedNominal: candidate.nominal, suggestedStockKey: candidate.stockKey, suggestedStockLengthIn: candidate.stockLengthIn, suggestedActualDepthIn: candidate.depthIn } : {}) } });
   }
   const ridgeGapCheck: RoofCheck = { code: 'roof.ridge-gap', severity: 'info', category: 'geometry', title: 'Roof deck ridge gap (square-cut panels)', message: `Left/right roof sheathing panels are square-cut perpendicular to the roof plane; underside edges stop ${ridgeGap.toFixed(3)} in apart at x=±${(ridgeGap / 2).toFixed(3)} in and the top edges are ${ridgeGapTop.toFixed(3)} in apart at x=±${((ridgeGap + 2 * T_S * sinA) / 2).toFixed(3)} in. Ridge board top is flush with rafter tops at the board faces. Confirm ridge vent/closure detail at this gap.`, data: { ridgeGapIn: ridgeGap, ridgeGapTopIn: +ridgeGapTop.toFixed(4), panelEndCut: 'square' } };
   checks.push(ridgeGapCheck);
@@ -552,19 +601,14 @@ export function computeRoofModel(inp: RoofGeometryInput): RoofModel {
   }
 
   // Round 6: panel span, overhang accounting, seams and exact-span options (all derived from explicit dimensions).
-  const panelWidth = Number.isFinite(Number(inp.roofPanelWidthIn)) && Number(inp.roofPanelWidthIn) > 0 ? Number(inp.roofPanelWidthIn) : ROOF_SHEET_WIDTH_IN;
-  const panelGap = Number.isFinite(Number(inp.roofPanelGapIn)) && Number(inp.roofPanelGapIn) >= 0 ? Number(inp.roofPanelGapIn) : ROOF_PANEL_GAP_IN;
-  const nStrips = Math.max(1, Math.round((roofDeckDepth + panelGap) / (panelWidth + panelGap)));
-  const panelCentersZ = Array.from({ length: nStrips }, (_, i) => (i - (nStrips - 1) / 2) * (panelWidth + panelGap));
-  const seamPositionsZ = panelCentersZ.slice(0, -1).map((z, i) => (z + panelCentersZ[i + 1]) / 2);
-  const requestedPerEnd = Number.isFinite(Number(inp.requestedEndOverhangIn)) ? Number(inp.requestedEndOverhangIn) : (roofDeckDepth - inp.D) / 2;
+  const requestedPerEnd = Number.isFinite(Number(inp.requestedEndOverhangIn)) ? Number(inp.requestedEndOverhangIn) : (inp.roofDeckDepthIn - inp.D) / 2;
   const targetDepth = inp.D + 2 * requestedPerEnd;
   const achievedPerEnd = (roofDeckDepth - inp.D) / 2;
   const deltaPerEnd = (roofDeckDepth - targetDepth) / 2;
   const seamBacking = seamPositionsZ.map((seamZ) => {
     let nearest = zPositions[0] ?? 0, best = Infinity;
     for (const rz of zPositions) { const d = Math.abs(rz - seamZ); if (d < best) { best = d; nearest = rz; } }
-    const allowed = Math.max(0, inp.rafterThicknessIn / 2 - panelGap / 2);
+    const allowed = inp.rafterThicknessIn / 2 - panelGap / 2;
     return { seamZIn: +seamZ.toFixed(6), nearestRafterZIn: +nearest.toFixed(6), offsetIn: +(seamZ - nearest).toFixed(6), allowedOffsetIn: +allowed.toFixed(6), supportedByRafter: best <= allowed + 1e-9 };
   });
   const unsupportedSeams = seamBacking.filter((x) => !x.supportedByRafter);
@@ -573,7 +617,7 @@ export function computeRoofModel(inp: RoofGeometryInput): RoofModel {
     const need = Math.abs(first.offsetIn) - first.allowedOffsetIn;
     checks.push({
       code: 'roof.seam-backing', severity: 'warning', category: 'structural', title: 'Panel seam not backed by a rafter',
-      message: `${unsupportedSeams.length} of ${seamBacking.length} roof panel seam(s) have no rafter directly under both panel edges. First seam z=${first.seamZIn.toFixed(4)} in; nearest rafter center z=${first.nearestRafterZIn.toFixed(4)} in (offset ${Math.abs(first.offsetIn).toFixed(4)} in vs allowed ${first.allowedOffsetIn.toFixed(4)} in; short by ${need.toFixed(4)} in). Add full-depth seam blocking between rafters, adjust depth/spacing, or shift the panel layout; the spacing limit alone does not prove edge support.`,
+      message: `${unsupportedSeams.length} of ${seamBacking.length} roof panel seam(s) have no rafter directly under both panel edges. First seam z=${first.seamZIn.toFixed(4)} in; nearest rafter center z=${first.nearestRafterZIn.toFixed(4)} in (offset ${Math.abs(first.offsetIn).toFixed(4)} in vs allowed ${first.allowedOffsetIn.toFixed(4)} in; short by ${need.toFixed(4)} in). Use the explicit seam-aligned rafter layout where possible, or obtain a reviewed edge support detail; the spacing limit alone does not prove panel edge support.`,
       data: { seamCount: seamBacking.length, unsupportedSeams: unsupportedSeams.length, firstSeamZIn: first.seamZIn, nearestRafterZIn: first.nearestRafterZIn, offsetIn: first.offsetIn, allowedOffsetIn: first.allowedOffsetIn, shortByIn: +need.toFixed(4) },
     });
   }
@@ -629,9 +673,9 @@ export function computeRoofModel(inp: RoofGeometryInput): RoofModel {
   if (deltaPerEnd < -1e-8) {
     deckOptions.push({
       id: 'reduce-depth', label: `Reduce wall depth to ${roofDeckDepth.toFixed(4)} in with zero end overhang (only if the footprint boundary is not hard)`,
-      nStrips, panelsTotal: 2 * nStrips, spanIn: +roofDeckDepth.toFixed(6), projectionPerEndIn: +achievedPerEnd.toFixed(6), deltaPerEndIn: 0, exact: true,
-      addedPanels: 0, removedPanels: 0, sheetCostDeltaEstimate: 0, cutNote: 'No extra cuts; changes the building footprint/depth and all wall, floor and foundation quantities.',
-      toolingNote: 'No extra tooling.', constraintNote: 'Requires explicit redesign and confirmation that the extra 0.0625 in per end does not conflict with a hard footprint boundary; not applied silently.', requiresExplicitAcceptance: true, available: true,
+      nStrips, panelsTotal: 2 * nStrips, spanIn: +roofDeckDepth.toFixed(6), projectionPerEndIn: 0, deltaPerEndIn: 0, exact: true,
+      addedPanels: 0, removedPanels: 0, sheetCostDeltaEstimate: 0, cutNote: 'No extra roof cuts; changes the building footprint/depth and all wall, floor and foundation quantities.',
+      toolingNote: 'No extra tooling.', constraintNote: 'Requires explicit redesign and confirmation that reducing wall depth does not conflict with a hard footprint boundary; not applied silently.', requiresExplicitAcceptance: true, available: true,
     });
   }
   deckOptions.push({
@@ -643,12 +687,20 @@ export function computeRoofModel(inp: RoofGeometryInput): RoofModel {
   const deckCostOption = deckOptions.find((o) => o.exact);
   if (deckCostOption) deckCostOption.recommended = false;
 
-  const geometricChecks = checks.filter((c) => !['roof.seam-backing', 'roof.deck-short', 'roof.deck-excess'].includes(c.code));
+  // Other roof-edge/finish details may not be inferred from a geometric fit. Positive gable
+  // projection extends outside the wall framing; no outriggers/fly rafters are modeled here.
+  if (achievedPerEnd > 1e-8) checks.push({
+    code: 'roof.gable-edge-support', severity: 'warning', category: 'structural',
+    title: 'Gable roof projection support is unresolved',
+    message: `Roof panels project ${achievedPerEnd.toFixed(4)} in beyond each wall. No fly rafter/outrigger load path or fastening detail is modeled. Review a supported rake projection before ordering or cutting.`,
+    data: { projectionIn: achievedPerEnd, supportedByModel: false },
+  });
+  const geometricChecks = checks.filter((c) => !['roof.seam-backing', 'roof.deck-short', 'roof.deck-excess', 'roof.gable-edge-support'].includes(c.code));
   const hasError = geometricChecks.some((c) => c.severity === 'error');
   const hasWarn = geometricChecks.some((c) => c.severity === 'warning');
   const status: RoofModel['joint']['status'] = !assemblySupported ? 'unsupported' : hasError ? 'failed' : hasWarn ? 'verified-with-warning' : 'verified';
   const readinessBlocks: Array<{ code: string; message: string }> = [];
-  for (const c of checks) if (c.severity === 'error') readinessBlocks.push({ code: c.code, message: c.message });
+  for (const c of checks) if (c.severity === 'error' || ['roof.ridge-face-insufficient', 'roof.gable-edge-support'].includes(c.code)) readinessBlocks.push({ code: c.code, message: c.message });
   if (deckDeviation) readinessBlocks.push({ code: deltaPerEnd < 0 ? 'roof.deck-short' : 'roof.deck-excess', message: `Panel span deviation ${deltaPerEnd.toFixed(4)} in per gable is unresolved; choose and explicitly accept an option before ordering or cutting.` });
   if (unsupportedSeams.length) readinessBlocks.push({ code: 'roof.seam-backing', message: `${unsupportedSeams.length} panel seam(s) lack rafter backing; add blocking, adjust layout, or obtain a reviewed edge detail.` });
   const readiness: RoofReadiness = {
@@ -711,10 +763,10 @@ export function computeRoofModel(inp: RoofGeometryInput): RoofModel {
     ridgePolygon: ridgePoly,
     deck: {
       panelWidthIn: panelWidth, gapIn: panelGap, nStrips, panelsTotal: 2 * nStrips, wallDepthIn: inp.D, requestedPerEndIn: +requestedPerEnd.toFixed(6),
-      targetDepthIn: +targetDepth.toFixed(6), actualRoofDepthIn: +roofDeckDepth.toFixed(6), achievedPerEndIn: +achievedPerEnd.toFixed(6),
+      targetDepthIn: +targetDepth.toFixed(6), actualRoofDepthIn: roofDeckDepth, achievedPerEndIn: +achievedPerEnd.toFixed(6),
       extraBeyondTargetPerEndIn: +deltaPerEnd.toFixed(6), deltaPerEndIn: +deltaPerEnd.toFixed(6),
       spanEquation: `${nStrips} x ${panelWidth.toFixed(4)} in + ${nStrips - 1} x ${panelGap.toFixed(4)} in open seam(s) = ${roofDeckDepth.toFixed(4)} in`,
-      panelCentersZIn: panelCentersZ, seamPositionsZIn: seamPositionsZ,
+      panelCentersZIn: panelCentersZ, seamPositionsZIn: seamPositionsZ, seamSupport, seamBacking,
       panelMaterialAreaSqIn: +(2 * nStrips * panelWidth * slopePanelLength).toFixed(4), coveredPlanAreaSqIn: +(2 * slopePanelLength * roofDeckDepth).toFixed(4),
       seamGapAreaSqIn: +(2 * slopePanelLength * (nStrips - 1) * panelGap).toFixed(4), options: deckOptions,
     },
@@ -800,6 +852,34 @@ export function rafterStations(start: number, end: number, thickness: number, sp
   return result;
 }
 
+/**
+ * Explicit seam alignment is a real change to the paired rafters, not a virtual backing flag.
+ * Keep flush end rafters. Use feasible seam centers as intermediate anchors, and solve each
+ * interval independently to respect spacing and physical member width. Seams outside the
+ * wall framing or too close to another anchor stay held by the ordinary support check.
+ */
+export function seamAlignedRafterStations(start: number, end: number, thickness: number, spacing: number, seams: number[], panelGap: number): number[] {
+  const base = rafterStations(start, end, thickness, spacing);
+  if (panelGap >= thickness || !seams.length) return base;
+  const allowed = (thickness - panelGap) / 2;
+  const anchors = [start, end];
+  for (const seam of [...seams].sort((a, b) => a - b)) {
+    if (!Number.isFinite(seam) || anchors.some(z => Math.abs(z - seam) <= allowed + 1e-9)) continue;
+    if (seam <= start || seam >= end || anchors.some(z => Math.abs(z - seam) < thickness - 1e-9)) continue;
+    anchors.push(seam);
+  }
+  anchors.sort((a, b) => a - b);
+  const out = [anchors[0]];
+  for (let i = 1; i < anchors.length; i++) {
+    const a = anchors[i - 1], b = anchors[i];
+    const bays = Math.ceil((b - a) / spacing);
+    if (bays < 1 || bays * thickness > b - a + 1e-9) return base;
+    // Equal intervals on each anchored bay avoid the last pair being crowded together.
+    for (let k = 1; k <= bays; k++) out.push(k === bays ? b : a + (b - a) * k / bays);
+  }
+  return out;
+}
+
 /** Open seams add span. The planning tolerance selects a candidate only, never adds material. */
 export function roofDeckDepthFor(depth: number, actualWidth = ROOF_SHEET_WIDTH_IN, wallDepth = depth) {
   if (![depth, actualWidth, wallDepth].every(Number.isFinite) || actualWidth <= 0 || wallDepth <= 0 || depth < wallDepth)
@@ -837,6 +917,7 @@ export function roofInputFromShedParams(params: Record<string, unknown>, project
     sheathingThicknessIn: sheathing.thickness, sideOverhangIn: num('roofOverhangSide', 12), roofDeckDepthIn: deck.actualRoofDepth, rafterSpacingIn: num('rafterSpacing', 16),
     requestedEndOverhangIn: ovEndTarget, roofPanelWidthIn: sheathing.actualWidth, roofPanelGapIn: ROOF_PANEL_GAP_IN,
     roofAssembly: str('roofAssembly', 'ridge-board') as RoofAssemblyMethod,
+    roofSeamSupport: str('roofSeamSupport', 'regular') as RoofSeamSupport,
     rafterSeat: str('rafterSeat', 'birdsmouth') as RafterSeatDetail,
     tailCut: str('tailCut', 'plumb') as TailCutType,
     sheathingCoverThicknessIn: 0.12,

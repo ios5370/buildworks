@@ -2,8 +2,9 @@ import type { BuildResult, CutClass } from '../types';
 import { Builder, GenContext, addAccessZone, boxFromExtents, doorSweepEnvelope, defaultSheetOps } from './helpers';
 import type { ParamField } from './fields';
 import { RAFTER_SECTIONS, sheetSpec, nominalSection } from '../catalog';
-import { computeRoofModel, roofDeckDepthFor, polyBBox, type RoofGeometryInput, type RafterSeatDetail, type TailCutType, type RoofAssemblyMethod } from '../roofGeometry';
+import { computeRoofModel, roofDeckDepthFor, polyBBox, type RoofGeometryInput, type RafterSeatDetail, type TailCutType, type RoofAssemblyMethod, type RoofSeamSupport } from '../roofGeometry';
 import { clamp } from '../units';
+import { planShedRearWindow, addShedWindowFraming, addWindowSheathing, addShedWindowFinish } from './shedWindow';
 
 export const SHED_FIELDS: ParamField[] = [
   { key: 'width', label: 'Outer width', type: 'number', unit: 'in', min: 72, max: 192, step: 1, group: 'Footprint & height' },
@@ -18,6 +19,7 @@ export const SHED_FIELDS: ParamField[] = [
   { key: 'rafterSeat', label: 'Rafter support detail', type: 'select', options: [{ value: 'birdsmouth', label: 'Birdsmouth seat + heel notch on plate top (derived)' }, { value: 'unnotched', label: 'Unnotched / hanger bearing (UNRESOLVED without listed hanger)' }], group: 'Roof' },
   { key: 'tailCut', label: 'Rafter tail cut', type: 'select', options: [{ value: 'plumb', label: 'Plumb tail cut (vertical fascia face)' }, { value: 'square', label: 'Square tail cut (perpendicular to rafter edges)' }], group: 'Roof' },
   { key: 'rafterSpacing', label: 'Rafter spacing', type: 'number', unit: 'in o.c.', min: 12, max: 24, step: 4, group: 'Roof' },
+  { key: 'roofSeamSupport', label: 'Panel seam support layout', type: 'select', options: [{value:'regular',label:'Regular rafter stations (check seam backing)'},{value:'align-seams',label:'Align paired rafters to panel seams'}], group: 'Roof', help: 'Explicit redesign: materialize actual rafters at supportable seams and recalculate spacing, stock and fastening allowances. Unsupported seams remain held.' },
   { key: 'roofOverhangSide', label: 'Eave overhang (each side)', type: 'number', unit: 'in', min: 0, max: 24, step: 1, group: 'Roof' },
   { key: 'roofOverhangEnd', label: 'Rake overhang target (front/back)', type: 'number', unit: 'in', min: 0, max: 36, step: 0.25, group: 'Roof', help: 'Requested projection per gable; open-seam panel span may differ from the target and is reported explicitly before acceptance. 0 requests a flush gable. Larger values may force a rip or add a full-width strip overhang.' },
   { key: 'floorSystem', label: 'Foundation / floor', type: 'select', options: [{ value: 'framed', label: 'Framed wood floor on skids' }, { value: 'slab', label: 'Concrete slab on grade (conceptual)' }], group: 'Floor & framing' },
@@ -29,6 +31,11 @@ export const SHED_FIELDS: ParamField[] = [
   { key: 'doorOffset', label: 'Door center offset from middle', type: 'number', unit: 'in', min: -60, max: 60, step: 1, group: 'Door' },
   { key: 'doorHingeSide', label: 'Door hinge side (viewed from outside)', type: 'select', options: [{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }], group: 'Door' },
   { key: 'doorSwingAngle', label: 'Door opening angle', type: 'number', unit: 'deg', min: 85, max: 110, step: 5, group: 'Door' },
+  { key: 'windowProduct', label: 'Rear wall window (documented size, installation held)', type:'select', options:[{value:'none',label:'No rear window'},{value:'andersen-100-sh-2030',label:'Andersen 100 single-hung 2030 (24 × 36 in minimum R.O.)'},{value:'andersen-100-sh-3030',label:'Andersen 100 single-hung 3030 (36 × 36 in minimum R.O.)'}],group:'Rear window' },
+  { key: 'windowOffsetIn', label: 'Window center offset from middle', type:'number', unit:'in', min:-90,max:90,step:1,group:'Rear window' },
+  { key: 'windowSillIn', label: 'Rough sill above floor', type:'number',unit:'in',min:12,max:60,step:.25,group:'Rear window' },
+  { key: 'windowAllowanceIn',label:'Additional rough opening width and height (per product detail)',type:'number',unit:'in',min:0,max:2,step:.125,group:'Rear window' },
+  { key:'windowHeaderNominal',label:'Provisional header section (load review required)',type:'select',options:[{value:'2x6',label:'Double 2x6 (NOT load verified)'},{value:'2x8',label:'Double 2x8 (NOT load verified)'},{value:'2x10',label:'Double 2x10 (NOT load verified)'}],group:'Rear window' },
 ];
 
 const T_DECK = 0.75;
@@ -114,6 +121,7 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   const rafterSeat = b.str(params, 'rafterSeat', 'birdsmouth', ['birdsmouth', 'unnotched'] as const) as RafterSeatDetail;
   const tailCut = b.str(params, 'tailCut', 'plumb', ['plumb', 'square'] as const) as TailCutType;
   const rafterSpacing = b.num(params, 'rafterSpacing', 16, 12, 24);
+  const roofSeamSupport = b.str(params, 'roofSeamSupport', 'regular', ['regular', 'align-seams'] as const) as RoofSeamSupport;
   const ovSide = b.num(params, 'roofOverhangSide', 12, 0, 24);
   const ovEndTarget = b.num(params, 'roofOverhangEnd', 0, 0, 36);
   const floorSystem = b.str(params, 'floorSystem', 'framed', ['framed', 'slab'] as const);
@@ -340,7 +348,10 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   const fbPositions = linearPositions(-frameW / 2 + 0.75, frameW / 2 - 0.75, studSpacing);
   const inDoorZone = (x: number) => x > dX0 - 3.0 && x < dX1 + 3.0;
   const frontRegular = fbPositions.filter((x) => !inDoorZone(x));
-  const backRegular = fbPositions;
+  const windowPlanResult = planShedRearWindow(params, frameW, floorTop, studTop, fbPositions);
+  const rearWindow = windowPlanResult.plan;
+  if (windowPlanResult.error) b.check('shed.window-fit','error','geometry','Rear window opening cannot be modeled',windowPlanResult.error);
+  const backRegular = rearWindow?.regularXs ?? fbPositions;
   const sidePositionsAll = linearPositions(-frameD / 2 + 0.75, frameD / 2 - 0.75, studSpacing);
   const sideRegular = sidePositionsAll.filter((z) => Math.abs(z - (-frameD / 2 + 0.75)) > 2.2 && Math.abs(z - (frameD / 2 - 0.75)) > 2.2);
   const jackH = Math.max(1, doorTop - 1.5);
@@ -368,13 +379,14 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   const cripplePart = cripplePositions.length ? b.linearPart(`${ctxName} cripple studs above door header (2x4)`, 'lumber', '2x4', crippleH, cripplePositions.length, { id: p('studs-cripples'), installStepId: p('walls') }) : undefined;
   const headerPart = b.linearPart(`${ctxName} door header — double 2x6`, 'lumber', '2x6', headerLen, 2, { id: p('door-header'), installStepId: p('walls') });
 
-  const wallPartIds = [bottomBackPart, bottomSidesPart, ...bottomFrontLParts, ...bottomFrontRParts, topFBPart, topSidePart, fullStudPart, jackPart, ...(cripplePart ? [cripplePart] : []), headerPart];
+  const windowFramingParts = rearWindow ? addShedWindowFraming(b, rearWindow, wallBottomTop, studTop, frameD / 2 - 1.75) : [];
+  const wallPartIds = [bottomBackPart, bottomSidesPart, ...bottomFrontLParts, ...bottomFrontRParts, topFBPart, topSidePart, fullStudPart, jackPart, ...(cripplePart ? [cripplePart] : []), headerPart, ...windowFramingParts];
 
   // Step
   const wallsStep = b.addStep({
     id: p('walls'),
     title: 'Frame shed walls',
-    instruction: `Snap chalk lines on the deck for the ${frameW.toFixed(3)} x ${frameD.toFixed(3)} in frame. Assemble four walls flat: treated bottom plates, double top plates, studs at ${studSpacing} in o.c.; frame the ${doorWidth} x ${doorHeight} in door rough opening with king and jack studs and a double 2x6 header. Raise and brace walls plumb, square, and with matching diagonals. Fasten bottom plates to the floor/deck.`,
+    instruction: `Snap chalk lines on the deck for the ${frameW.toFixed(3)} x ${frameD.toFixed(3)} in frame. Assemble four walls flat: treated bottom plates, double top plates, studs at ${studSpacing} in o.c.; frame the ${doorWidth} x ${doorHeight} in door rough opening with king and jack studs and a double 2x6 header. Raise and brace walls plumb, square, and with matching diagonals. Fasten bottom plates to the floor/deck.${rearWindow ? ' Rear window framing is included as draft stock only; resolve header load, bracing and opening support before assembly.' : ''}`,
     tools: ['circular-saw', 'drill-driver', 'hammer', 'square', 'level', 'tape-measure', 'chalk line', 'ladder', 'sawhorses'],
     hardware: ['structural-screws-50', 'exterior-screws-5lb', 'wood-glue-16oz', 'framing-nails-16d-1lb'],
     partIds: wallPartIds,
@@ -445,7 +457,7 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
     rafterNominal, rafterDepthIn: rafterSec.width, rafterThicknessIn: 1.5,
     ridgeNominal, ridgeDepthIn: ridgeSec.width, ridgeThicknessIn: ridgeThickness,
     sheathingThicknessIn: T_SHEATH, sideOverhangIn: ovSide, roofDeckDepthIn: actualRoofDepth, rafterSpacingIn: rafterSpacing,
-    roofAssembly, rafterSeat, tailCut, sheathingCoverThicknessIn: 0.12,
+    roofAssembly, rafterSeat, tailCut, roofSeamSupport, sheathingCoverThicknessIn: 0.12,
     requestedEndOverhangIn: ovEndTarget, roofPanelWidthIn: fullW, roofPanelGapIn: GAP,
     sawKerfIn: Math.max(0, ctx.project.preferences.kerfIn ?? 0.125), trimAllowanceIn: Math.max(0, ctx.project.preferences.trimAllowanceIn ?? 0),
   });
@@ -517,7 +529,13 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
 
   const frontCovW = W - 2 * T_SHEATH;
   const planFront = planWall('front', 'front wall', frontCovW, wallHeight, { x0: dX0, x1: dX1 });
-  const planBack = planWall('back', 'back wall', frontCovW, wallHeight);
+  if (rearWindow) {
+    const windowSheathing = addWindowSheathing(b, rearWindow,
+      { width:frontCovW,floorTop,wallTop,z:D/2-T_SHEATH/2 },
+      { width:fullW,length:fullL,thickness:T_SHEATH,material:autoOsbSpec.material,purchaseKey:osb.purchaseKey });
+    wallSheathingPartIds.push(...windowSheathing.parts);
+    wallSheathingFastenerCount += windowSheathing.fasteners;
+  } else planWall('back', 'back wall', frontCovW, wallHeight);
   const planLeft = planWall('left', 'left wall', D, wallHeight);
   const planRight = planWall('right', 'right wall', D, wallHeight);
 
@@ -525,7 +543,8 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   const ySheathC = floorTop + wallHeight / 2;
   const frontX0 = -frontCovW / 2;
   const frontX1 = frontCovW / 2;
-  const frontSheathParts = wallSheathingPartIds.slice(0, 6);
+  const legacyWallSheathingParts = wallSheathingPartIds.filter(id => !id.startsWith('shed-window-sheathing-'));
+  const frontSheathParts = legacyWallSheathingParts.slice(0, 6);
   // left and right of door
   if (dX0 > frontX0 + 0.05) {
     b.addSolid({ id: p('s-sheath-front-l'), name: 'Front wall sheathing (left of door)', role: 'sheathing', center: [(frontX0 + dX0) / 2, ySheathC, -D / 2 + T_SHEATH / 2], size: [dX0 - frontX0, wallHeight, T_SHEATH], materialId: 'osb', partIds: frontSheathParts });
@@ -537,9 +556,9 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   if (headerBandH > 0.05) {
     b.addSolid({ id: p('s-sheath-front-h'), name: 'Front wall sheathing (above door)', role: 'sheathing', center: [doorOffset, floorTop + doorTop + headerBandH / 2, -D / 2 + T_SHEATH / 2], size: [dX1 - dX0, headerBandH, T_SHEATH], materialId: 'osb', partIds: frontSheathParts });
   }
-  b.addSolid({ id: p('s-sheath-back'), name: 'Back wall sheathing', role: 'sheathing', center: [0, ySheathC, D / 2 - T_SHEATH / 2], size: [frontCovW, wallHeight, T_SHEATH], materialId: 'osb', partIds: wallSheathingPartIds });
-  addPrismSolid(p('s-sheath-left'), 'Left wall sheathing', 'sheathing', roof.sideWallSheathing.left, 0, D, 'osb', wallSheathingPartIds);
-  addPrismSolid(p('s-sheath-right'), 'Right wall sheathing', 'sheathing', roof.sideWallSheathing.right, 0, D, 'osb', wallSheathingPartIds);
+  if (!rearWindow) b.addSolid({ id: p('s-sheath-back'), name: 'Back wall sheathing', role: 'sheathing', center: [0, ySheathC, D / 2 - T_SHEATH / 2], size: [frontCovW, wallHeight, T_SHEATH], materialId: 'osb', partIds: wallSheathingPartIds });
+  addPrismSolid(p('s-sheath-left'), 'Left wall sheathing', 'sheathing', roof.sideWallSheathing.left, 0, D, 'osb', legacyWallSheathingParts);
+  addPrismSolid(p('s-sheath-right'), 'Right wall sheathing', 'sheathing', roof.sideWallSheathing.right, 0, D, 'osb', legacyWallSheathingParts);
 
   b.addStep({
     id: p('sheathing'),
@@ -802,7 +821,7 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   const roofStep = b.addStep({
     id: p('roof'),
     title: 'Build gable roof framing, sheathing and covering',
-    instruction: ridgeThickness !== 1.5 || roofDeckInfo.deltaPerEnd < -1e-8 || roof.joint.status === 'failed' ? 'HOLD roof fabrication. Resolve ridge, panel extent and joint findings first.' : `Cut ${roof.metrics.rafterQty} rafters from ${rafterNominal} blanks ${roof.metrics.rafterBlankLengthIn.toFixed(3)} in long (finished profile: ridge plumb cut ${roof.rafterFabrication.right.cuts.find((c) => c.id === 'ridge-plumb')?.angleFromSquareDeg.toFixed(2)}° from square, tail cut ${tailCut}, ${rafterSeat === 'birdsmouth' ? `birdsmouth seat bearing ${roof.seat.bearingWidthIn.toFixed(3)} in / heel` : 'UNNOTCHED bearing — unresolved without a listed hanger'}). Left and right rafters terminate on opposite faces of the ${ridgeNominal} ridge board (${ridgeThickness.toFixed(2)} in actual thick, top flush with rafter tops at the board faces); never run a rafter through the board. Install the ridge board on temporary props, then rafters at the modeled stations (maximum ${rafterSpacing} in on center) with a ridge/rafter connector at each rafter. Sheathe each slope with ${nStrips} full-width OSB strips (square-cut ends, slope length ${slopeLen.toFixed(3)} in) stopping at the ridge gap, keeping panel gaps. Cover with underlayment, drip edge, and architectural shingles in accordance with the shingle manufacturer's installation instructions for a ${pitchPer12.toFixed(1)}:12 slope.`,
+    instruction: !roof.readiness.ready ? 'HOLD roof fabrication. These are draft quantities only. Resolve: ' + roof.readiness.blocks.map(r => r.message).join(' ') : `Cut ${roof.metrics.rafterQty} rafters from ${rafterNominal} blanks ${roof.metrics.rafterBlankLengthIn.toFixed(3)} in long (finished profile: ridge plumb cut ${roof.rafterFabrication.right.cuts.find((c) => c.id === 'ridge-plumb')?.angleFromSquareDeg.toFixed(2)}° from square, tail cut ${tailCut}, ${rafterSeat === 'birdsmouth' ? `birdsmouth seat bearing ${roof.seat.bearingWidthIn.toFixed(3)} in / heel` : 'UNNOTCHED bearing — unresolved without a listed hanger'}). Left and right rafters terminate on opposite faces of the ${ridgeNominal} ridge board (${ridgeThickness.toFixed(2)} in actual thick, top flush with rafter tops at the board faces); never run a rafter through the board. Install the ridge board on temporary props, then rafters at the modeled stations (maximum ${rafterSpacing} in on center) with a ridge/rafter connector at each rafter. Sheathe each slope with ${nStrips} full-width OSB strips (square-cut ends, slope length ${slopeLen.toFixed(3)} in) stopping at the ridge gap, keeping panel gaps. Cover with underlayment, drip edge, and architectural shingles in accordance with the shingle manufacturer's installation instructions for a ${pitchPer12.toFixed(1)}:12 slope.`,
     tools: ['circular-saw', 'drill-driver', 'hammer', 'tape-measure', 'square', 'level', 'ladder', 'chalk line', 'sawhorses', 'caulk-gun'],
     hardware: ['structural-screws-50', 'exterior-screws-5lb', 'architectural-shingles-bundle', 'roofing-underlayment-roll', 'drip-edge-10ft', 'exterior-caulk-tube', 'framing-nails-10d-1lb', 'sheathing-nails-8d-1lb', 'roofing-nails-1lb'],
     partIds: [roofPanelPart, rafterPart, ...ridgePartIds],
@@ -883,6 +902,8 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
     caution: 'Catalog door is a 36 x 80 sample item. If you change the door size, select a matching product and confirm the rough opening and header. Local wind/uplift requirements for door anchorage remain unresolved.',
   });
 
+  if (rearWindow) addShedWindowFinish(b, rearWindow, D);
+
   addAccessZone(b, p('m-access'), 'Door approach clearance', 'Required 36 in deep clear landing/approach outside the shed door', doorOffset - doorWidth / 2 - 4, doorOffset + doorWidth / 2 + 4, floorTop + 0.05, floorTop + doorHeight, doorZ0, 36);
 
   b.addModel({
@@ -931,7 +952,7 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
     checkMeasurement: 'Punch list complete; no unresolved structural or jurisdictional items are marked ready.',
   });
 
-  void planFront; void planBack; void planLeft; void planRight; void roofStyle;
+  void planFront; void planLeft; void planRight; void roofStyle;
   return b.result();
 }
 

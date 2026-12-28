@@ -1,3 +1,4 @@
+import { releaseSummary } from './readiness';
 import type { Analysis, Project, PurchaseLine, ValidationIssue } from './types';
 import { triangulatePolygon } from './roofGeometry';
 import { rotateYXZ as rotYXZ } from './geometry';
@@ -22,10 +23,12 @@ function statusLine(project: Project, analysis: Analysis): string[] {
   const d = analysis.deliverables;
   return [
     `**Viewing / interactive inspection:** ${d.canView ? 'ready — 3D model, plan, elevations and cut maps generated from the same revision.' : 'not ready — no geometry.'}`,
-    `**Drafted store trip / shopping:** ${d.canShop ? 'ready as a DRAFT one-trip list; unresolved store stock and estimate-vs-verified pricing are flagged line by line.' : 'not ready — resolve red errors and missing prices first.'}`,
+    `**Draft shopping quantities:** ${d.canDraftShopping ? 'available for comparison; not approved to order.' : 'no quantity basis yet.'}`,
+    `**Verified shopping / fabrication release:** WITHHELD. ${releaseSummary(analysis)}`,
     `**Engineering review:** ${d.engineeringReview === 'draft-for-review' ? 'DRAFT ONLY for a qualified reviewer — implemented gravity checks pass/fail are shown separately; wind uplift, connections, site loads and sealed review are not done.' : 'not ready for review — resolve red errors.'}`,
     `**Construction:** NOT approved. Local jurisdiction/site review, exterior envelope details and (where applicable) qualified engineering sign-off remain required.`,
     `**Headline:** ${d.headline}`,
+    ...(analysis.readiness ?? []).flatMap(r => [`- **${r.label} · ${r.state.toUpperCase()}** ${r.reasons.join(' ')} Scope: ${r.scope}`, ...r.findings.flatMap(g => g.issues.map(i => `  - ${g.code}: ${i.message}`))]),
   ];
 }
 
@@ -500,13 +503,14 @@ export function buildReportMarkdown(project: Project, analysis: Analysis, opts: 
 export function shoppingChecklistMarkdown(project: Project, analysis: Analysis): string {
   const lines: string[] = [];
   lines.push(`# One-trip store checklist — ${project.name} (rev ${project.revisionNumber})`, '', `Store: ${project.preferences.store} · DRAFT — confirm prices and stock before travel.`, '');
+  lines.push(...statusLine(project, analysis), '');
   const byDept = new Map<string, PurchaseLine[]>();
   for (const p of analysis.inventory.purchases) {
     const arr = byDept.get(p.department) ?? [];
     arr.push(p);
     byDept.set(p.department, arr);
   }
-  if (!byDept.size) lines.push('**Nothing to buy — shop inventory covers the design.**', '');
+  if (!byDept.size) lines.push('**No purchase lines in the calculated draft.** Check unresolved allocation/quantity and physical holds; an empty list is not proof of a complete design.', '');
   for (const [dept, list] of byDept) {
     lines.push(`## ${dept}`, '');
     for (const p of list) {
@@ -525,13 +529,13 @@ export function shoppingChecklistMarkdown(project: Project, analysis: Analysis):
 }
 
 export function cutListCsv(analysis: Analysis): string {
-  const header = ['part_id', 'module', 'description', 'stock_kind', 'material', 'thickness_in', 'nominal', 'width_in', 'length_in', 'qty', 'cut_ops', 'from_stock', 'from_purchase', 'purchase_key', 'stock_region_ids', 'notes'];
-  const rows = analysis.inventory.cutList.map((r) => [r.partId, r.componentName, r.description, r.kind, r.material, r.thickness ?? '', r.nominal ?? '', r.width, r.length, r.qty, r.cutOps.join('+'), r.fromStock, r.fromPurchase, r.purchaseKey, r.bins.join('|'), r.note ?? '']);
+  const header = ['part_id', 'module', 'description', 'stock_kind', 'material', 'thickness_in', 'nominal', 'width_in', 'length_in', 'qty', 'cut_ops', 'from_stock', 'from_purchase', 'purchase_key', 'stock_region_ids', 'notes', 'revision', 'release_status'];
+  const rows = analysis.inventory.cutList.map((r) => [r.partId, r.componentName, r.description, r.kind, r.material, r.thickness ?? '', r.nominal ?? '', r.width, r.length, r.qty, r.cutOps.join('+'), r.fromStock, r.fromPurchase, r.purchaseKey, r.bins.join('|'), r.note ?? '', analysis.revisionNumber, 'DRAFT - NO FABRICATION RELEASE']);
   return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
 }
 
 export function shoppingCsv(project: Project, analysis: Analysis): string {
-  const header = ['department', 'item_key', 'requested_key', 'name', 'supplier', 'product_number', 'source_url', 'price_each', 'price_confidence', 'qty_needed', 'stock_used', 'own_shortfall_after_stock_owned', 'shortfall', 'pack_qty', 'packs_to_buy', 'units_bought', 'extended', 'availability', 'availability_checked', 'owned', 'packed', 'unavailable', 'substituted', 'modules', 'supplies_parts', 'notes', 'sourcing'];
+  const header = ['department', 'item_key', 'requested_key', 'name', 'supplier', 'product_number', 'source_url', 'price_each', 'price_confidence', 'qty_needed', 'stock_used', 'own_shortfall_after_stock_owned', 'shortfall', 'pack_qty', 'packs_to_buy', 'units_bought', 'extended', 'availability', 'availability_checked', 'owned', 'packed', 'unavailable', 'substituted', 'modules', 'supplies_parts', 'notes', 'sourcing', 'revision', 'release_status'];
   const rows: unknown[][] = analysis.inventory.purchases.map((p) => {
     const prog = project.progress.shopping[p.requestedKey] ?? {};
     return [p.department, p.catalogKey, p.requestedKey, p.name, p.supplier, p.productNumber ?? '', p.sourceUrl ?? '', p.unitPrice ?? '', p.priceConfidence, p.qtyNeeded, p.stockUsed, p.ownedApplied ?? 0, p.shortfall, p.packQty, p.packsToBuy, p.unitsBought, p.extended ?? '', p.availability, p.availabilityCheckedAt ?? '', !!prog.owned, !!prog.packed, !!prog.unavailable, !!prog.substituted || !!p.substitution, p.moduleNames.join('; '), p.suppliedParts.map((s) => `${s.label} x${s.qty}`).join('; '), (p.notes ?? []).join(' '), p.substitution ? 'purchase (substituted)' : p.stockUsed > 0 ? 'purchase + shop stock' : 'purchase'];
@@ -548,15 +552,15 @@ export function shoppingCsv(project: Project, analysis: Analysis): string {
     if (it.stockUsed <= 0 && (it.ownedApplied ?? 0) <= 0) continue;
     rows.push(['Stock/owned-covered hardware', it.itemKey, it.itemKey, it.name, 'Shop inventory / owned', '', '', '', 'n/a', it.qtyNeeded, it.stockUsed, it.ownedApplied ?? 0, 0, 1, 0, 0, 0, 'n/a', '', false, false, false, false, it.moduleNames.join('; '), it.suppliedParts.join('; '), `No purchase needed: ${it.stockUsed} from shop stock${(it.ownedApplied ?? 0) > 0 ? ` and ${it.ownedApplied} from explicitly owned quantity` : ''}.`, 'stock/owned-covered hardware (no buy)']);
   }
-  return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
+  return [header, ...rows.map(r => [...r, project.revisionNumber, 'DRAFT - NO SHOPPING RELEASE'])].map((r) => r.map(csvCell).join(',')).join('\r\n');
 }
 
 export function cutMapCsv(analysis: Analysis): string {
-  const header = ['stock_region_id', 'source', 'stock_label', 'stock_kind', 'stock_width_in', 'stock_length_in', 'material', 'order', 'cut_unit_id', 'part_id', 'description', 'module', 'x_in', 'y_in', 'width_in', 'height_in', 'rotated', 'length_in', 'cut_ops'];
+  const header = ['stock_region_id', 'source', 'stock_label', 'stock_kind', 'stock_width_in', 'stock_length_in', 'material', 'order', 'cut_unit_id', 'part_id', 'description', 'module', 'x_in', 'y_in', 'width_in', 'height_in', 'rotated', 'length_in', 'cut_ops', 'revision', 'release_status'];
   const rows: unknown[][] = [];
   for (const b of analysis.inventory.sheetBins) b.placements.forEach((p, i) => rows.push([b.id, b.source, b.label, 'sheet', b.width, b.length, b.material, i + 1, p.itemId, p.partId, p.label, p.componentName, p.x, p.y, p.w, p.h, p.rotated, '', p.cutOps.join('+')]));
   for (const b of analysis.inventory.linearBins) b.cuts.forEach((c, i) => rows.push([b.id, b.source, b.label, 'linear', '', b.length, b.material, i + 1, c.itemId, c.partId, c.label, c.componentName, '', '', '', '', '', c.length, '']));
-  return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
+  return [header, ...rows.map(r => [...r, analysis.revisionNumber, 'DRAFT - NO FABRICATION RELEASE'])].map((r) => r.map(csvCell).join(',')).join('\r\n');
 }
 
 export function buildProjectJson(project: Project, analysis: Analysis): string {
@@ -572,6 +576,8 @@ export function buildProjectJson(project: Project, analysis: Analysis): string {
         counts: analysis.counts,
         statuses: analysis.statuses,
         deliverables: analysis.deliverables,
+        readiness: analysis.readiness,
+        inputFingerprint: analysis.inputFingerprint,
         totals: analysis.totals,
         cutExceptions: analysis.cutExceptions,
         toolReport: { ...analysis.toolReport, required: analysis.toolReport.required.filter((r) => !r.owned) },
@@ -589,7 +595,7 @@ export function buildProjectJson(project: Project, analysis: Analysis): string {
 
 /** Lightweight Wavefront OBJ export (boxes only; roof slabs use their rotated bounding boxes). */
 export function buildObj(project: Project, analysis: Analysis): string {
-  const lines: string[] = ['# BuildWorks OBJ export', `# project: ${project.name}`, `# revision: ${project.revisionNumber}`, '# units: inches; y-up; box approximations for rotated slabs and gables', 'o buildworks'];
+  const lines: string[] = ['# BuildWorks OBJ export', `# project: ${project.name}`, `# revision: ${project.revisionNumber}`, `# ${releaseSummary(analysis)}`, '# units: inches; y-up; box approximations for rotated slabs and gables', 'o buildworks'];
   let vi = 1;
   const addBox = (cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, rotY = 0, rotZ = 0) => {
     const a = (rotY * Math.PI) / 180, b = (rotZ * Math.PI) / 180;

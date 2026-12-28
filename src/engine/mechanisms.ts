@@ -4,13 +4,13 @@
  * Where manufacturer-specific linkage data is absent the motion is labeled illustrative, not verified.
  */
 import type { Motion, Project, Scene, Solid, Vec3 } from './types';
-import { boundsOvershoot, obbOverlap, rotateY } from './geometry';
+import { boundsOvershoot, obbOverlap, rotateY, rotateYXZ } from './geometry';
 import { existingObjectSolid } from './evaluate';
 
 export interface MotionPose {
   motionId: string;
   t: number; // 0..1
-  kind: 'translate' | 'rotateY' | 'none';
+  kind: 'translate' | 'rotateY' | 'rotateAxis' | 'none';
   travelIn: number;
   angleDeg: number;
   label: string;
@@ -49,17 +49,38 @@ export interface PoseEvaluation {
   limitingReason: string;
 }
 
+export const isRotating = (m: Pick<Motion, 'poseKind'>): boolean => m.poseKind === 'rotateY' || m.poseKind === 'rotateAxis';
+
 export function motionMax(m: Motion): number {
-  if (m.poseKind === 'rotateY') return Math.max(0, m.maxAngleDeg ?? m.angleDeg ?? 0);
+  if (isRotating(m)) return Math.max(0, m.maxAngleDeg ?? m.angleDeg ?? 0);
   if (m.poseKind === 'translate') return Math.max(0, m.maxTravelIn ?? m.travelIn ?? 0);
   return 0;
 }
 
 export function poseOf(m: Motion, t: number): MotionPose {
   const tt = Math.max(0, Math.min(1, t));
-  if (m.poseKind === 'rotateY') { const a = motionMax(m) * tt; return { motionId: m.id, t: tt, kind: 'rotateY', travelIn: 0, angleDeg: a, label: `${a.toFixed(1)}°` }; }
+  if (isRotating(m)) { const a = motionMax(m) * tt; return { motionId: m.id, t: tt, kind: m.poseKind === 'rotateAxis' ? 'rotateAxis' : 'rotateY', travelIn: 0, angleDeg: a, label: `${a.toFixed(1)}°` }; }
   if (m.poseKind === 'translate') { const d = motionMax(m) * tt; return { motionId: m.id, t: tt, kind: 'translate', travelIn: d, angleDeg: 0, label: `${d.toFixed(2)} in` }; }
   return { motionId: m.id, t: tt, kind: 'none', travelIn: 0, angleDeg: 0, label: 'static / envelope only' };
+}
+
+/** Rodrigues rotation around a measured, fixed axis. No linkage or load rating is implied. */
+export function rotateAroundAxis(v: Vec3, axis: Vec3, degrees: number): Vec3 {
+  const length = Math.hypot(...axis);
+  if (!Number.isFinite(length) || length < 1e-9 || !Number.isFinite(degrees)) throw new Error('Invalid fixed motion axis or angle');
+  const [x,y,z] = axis.map(n => n / length);
+  const [a,b,c] = v, t = degrees * Math.PI / 180, co = Math.cos(t), si = Math.sin(t);
+  const dot = x*a + y*b + z*c;
+  return [a*co+(y*c-z*b)*si+x*dot*(1-co), b*co+(z*a-x*c)*si+y*dot*(1-co), c*co+(x*b-y*a)*si+z*dot*(1-co)];
+}
+/** Inverse of the renderer's YXZ convention, including the singular pole.
+ * Reconstruct orientation from actual rotated local basis vectors, rather than
+ * adding an Euler angle about the wrong frame. */
+function eulerYXZFromBasis(ex: Vec3, ey: Vec3, ez: Vec3): {rotX:number;rotY:number;rotZ:number} {
+  const x=Math.asin(Math.max(-1,Math.min(1,-ez[1])));
+  const y=Math.abs(ez[1])<0.9999999?Math.atan2(ez[0],ez[2]):Math.atan2(-ex[2],ex[0]);
+  const z=Math.abs(ez[1])<0.9999999?Math.atan2(ex[1],ey[1]):0;
+  const k=180/Math.PI; return {rotX:x*k,rotY:y*k,rotZ:z*k};
 }
 
 /** Transform one solid by a motion pose. */
@@ -75,6 +96,16 @@ export function poseSolid(s: Solid, m: Motion, t: number): Solid {
     const rel: Vec3 = [s.center[0] - m.pivotWorld[0], s.center[1] - m.pivotWorld[1], s.center[2] - m.pivotWorld[2]];
     const r = rotateY(rel, a);
     return { ...s, center: [m.pivotWorld[0] + r[0], m.pivotWorld[1] + r[1], m.pivotWorld[2] + r[2]] as Vec3, rotY: s.rotY + a };
+  }
+  if (m.poseKind === 'rotateAxis') {
+    if (!m.pivotWorld || !m.pivotAxisWorld || !m.pivotWorld.every(Number.isFinite) || !m.pivotAxisWorld.every(Number.isFinite) || Math.hypot(...m.pivotAxisWorld)<1e-9) throw new Error('Fixed-axis motion is missing a valid pivot/axis');
+    if (tt === 0) return s;
+    const angle=motionMax(m)*tt*(m.hingeSign ?? 1);
+    const pivot=m.pivotWorld, axis=m.pivotAxisWorld;
+    const rel:Vec3=[s.center[0]-pivot[0],s.center[1]-pivot[1],s.center[2]-pivot[2]];
+    const r=rotateAroundAxis(rel,axis,angle);
+    const basis=(v:Vec3)=>rotateAroundAxis(rotateYXZ(v,s.rotX??0,s.rotY??0,s.rotZ??0),axis,angle);
+    return {...s,center:[pivot[0]+r[0],pivot[1]+r[1],pivot[2]+r[2]],...eulerYXZFromBasis(basis([1,0,0]),basis([0,1,0]),basis([0,0,1]))};
   }
   return s;
 }
@@ -163,13 +194,13 @@ export function evaluateMotionPose(project: Project, scene: Scene, motionId: str
   }
   const uniq = Array.from(worst.values()).sort((a, b) => b.depthIn - a.depthIn);
   const resolution = 1 / 60;
-  const uncertainty = `sampled at 60 intervals (t resolution ${resolution.toFixed(4)} ≈ ${(motionMax(m) / 60).toFixed(2)} ${m.poseKind === 'rotateY' ? 'deg' : 'in'}) + 6 bisection refinement steps; 3D SAT exact per pose`;
+  const uncertainty = `sampled at 60 intervals (t resolution ${resolution.toFixed(4)} ≈ ${(motionMax(m) / 60).toFixed(2)} ${isRotating(m) ? 'deg' : 'in'}) + 6 bisection refinement steps; 3D SAT exact per pose`;
   return {
     motionId, name: m.name, otherMotionId: opts.otherMotionId, t: Math.max(0, Math.min(1, t)), pose, clear: uniq.length === 0, strikes: uniq,
     method: '3D separating-axis test per posed solid against all static module solids, non-reference existing objects and room boundaries. Does not include envelope-only access zones.',
     resolution, uncertaintyLabel: uncertainty,
     fidelity: m.fidelity ?? 'Envelope-only motion; no separate moving solid transforms are defined for this item (pose view not available).',
-    maxVerifiedT: 1, maxVerifiedTravelIn: motionMax(m), maxVerifiedAngleDeg: m.poseKind === 'rotateY' ? motionMax(m) : 0,
+    maxVerifiedT: 1, maxVerifiedTravelIn: m.poseKind === 'translate' ? motionMax(m) : 0, maxVerifiedAngleDeg: isRotating(m) ? motionMax(m) : 0,
     limitingReason: 'No contact found in the sampled range',
   };
 }
@@ -182,6 +213,8 @@ export function findMaxVerifiedPose(project: Project, scene: Scene, motionId: st
   const evalAt = (t: number) => evaluateMotionPose(project, scene, motionId, t, { eps: opts.eps, otherMotionId: opts.otherMotionId });
   // Always scan from t=0 upward. A clear full-travel endpoint does NOT prove intermediate poses are clear
   // (e.g., a mid-swing obstacle hit only around 45 degrees). Non-monotonic paths are handled by first-failure scan.
+  const initial=evalAt(0);
+  if(!initial.clear) return {...initial,clear:false,maxVerifiedT:0,maxVerifiedTravelIn:0,maxVerifiedAngleDeg:0,firstContact:initial.strikes[0],limitingObject:initial.strikes[0]?.otherName,limitingReason:'Contact already present at the starting pose. Correct the closed geometry before relying on travel screening.'};
   let failT = -1;
   let failEv: PoseEvaluation | null = null;
   for (let i = 1; i <= N; i++) {
@@ -191,7 +224,7 @@ export function findMaxVerifiedPose(project: Project, scene: Scene, motionId: st
   }
   if (failT < 0) {
     const full = evalAt(1);
-    return { ...full, maxVerifiedT: 1, maxVerifiedTravelIn: motionMax(m), maxVerifiedAngleDeg: m.poseKind === 'rotateY' ? motionMax(m) : 0, firstContact: undefined, limitingReason: 'No contact detected through the full modeled travel at the sampled poses. This is sampled (60 intervals), not a continuous proof; hardware stops and unmodeled objects still govern.' };
+    return { ...full, maxVerifiedT: 1, maxVerifiedTravelIn: m.poseKind === 'translate' ? motionMax(m) : 0, maxVerifiedAngleDeg: isRotating(m) ? motionMax(m) : 0, firstContact: undefined, limitingReason: 'No contact detected through the full modeled travel at the sampled poses. This is sampled (60 intervals), not a continuous proof; hardware stops and unmodeled objects still govern.' };
   }
   let lo = Math.max(0, failT - 1 / N);
   let hi = failT;
@@ -214,7 +247,7 @@ export function findMaxVerifiedPose(project: Project, scene: Scene, motionId: st
     firstContact: firstStrike ? { ...firstStrike, atT: hi, atTravelIn: poseOf(m, hi).travelIn, atAngleDeg: poseOf(m, hi).angleDeg } : undefined,
     limitingObject: firstStrike?.otherName,
     limitingReason: firstStrike ? `First contact at t=${hi.toFixed(4)} (${poseOf(m, hi).label}) with ${firstStrike.otherName}: ${firstStrike.message}` : 'Contact detected; limiting object could not be isolated.',
-    uncertaintyLabel: `sampled at ${N} intervals + 6 bisection refinement steps; located first contact in [${lo.toFixed(4)}, ${hi.toFixed(4)}] t (≈ ${(motionMax(m) * (hi - lo)).toFixed(2)} ${m.poseKind === 'rotateY' ? 'deg' : 'in'} bracket). Exact 3D SAT per pose. Non-monotonic paths are scanned from t=0 upward.`,
+    uncertaintyLabel: `sampled at ${N} intervals + 6 bisection refinement steps; located first contact in [${lo.toFixed(4)}, ${hi.toFixed(4)}] t (≈ ${(motionMax(m) * (hi - lo)).toFixed(2)} ${isRotating(m) ? 'deg' : 'in'} bracket). Exact 3D SAT per pose. Non-monotonic paths are scanned from t=0 upward.`,
   };
 }
 
@@ -224,8 +257,13 @@ export function evaluateSequencedAccess(project: Project, scene: Scene, primaryM
   if (doorMotionId) {
     const door = findMaxVerifiedPose(project, scene, doorMotionId);
     stages.push({ name: 'Open door (or hold at max verified angle)', motionId: doorMotionId, t: 1, result: door });
-    const cross = evaluateMotionPose(project, scene, primaryMotionId, 1, { otherMotionId: doorMotionId, otherT: 1 });
-    stages.push({ name: 'Fully pull out with door held open', motionId: primaryMotionId, t: 1, result: cross });
+    // A clear endpoint is not a clear path. Hold the door at its full
+    // screened pose and check the entire primary path, including t=0.
+    let cross = evaluateMotionPose(project, scene, primaryMotionId, 0, { otherMotionId: doorMotionId, otherT: 1 });
+    if (door.clear) for (let step=1;step<=60 && cross.clear;step++) {
+      cross=evaluateMotionPose(project,scene,primaryMotionId,step/60,{otherMotionId:doorMotionId,otherT:1});
+    }
+    stages.push({ name: cross.clear?'Pull out with door held open (60 samples)':'First sampled contact with door held open', motionId: primaryMotionId, t: cross.t, result: cross });
     const ok = door.clear && cross.clear;
     return { stages, sequenceExists: ok, note: ok ? 'Door-first sequence is clear in sampled poses; confirm hand access and that the user actually opens the door first (no automatic interlock is invented).' : 'Door-first sequence still has a contact or limited opening in sampled poses; try a different hinge side, filler or pull-out.' };
   }

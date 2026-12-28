@@ -1,3 +1,4 @@
+import { releaseSummary } from './readiness';
 import type { Analysis, Project } from './types';
 import { formatMoney } from './units';
 
@@ -7,6 +8,11 @@ const esc = (s: string) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'
 export function shoppingFingerprint(project: Project, analysis: Analysis): string {
   const payload = JSON.stringify({
     rev: project.revisionNumber,
+    inputFingerprint: analysis.inputFingerprint ?? null,
+    design: project.design,
+    constraints: project.constraints,
+    unknowns: project.unknowns,
+    store: project.preferences.store,
     inventory: project.preferences.useInventory ? 'use' : 'ignore',
     kerf: project.preferences.kerfIn,
     trim: project.preferences.trimAllowanceIn,
@@ -14,7 +20,10 @@ export function shoppingFingerprint(project: Project, analysis: Analysis): strin
     contingency: project.preferences.contingencyPct,
     tax: project.preferences.taxRatePct,
     substitutes: project.preferences.substitutes ?? {},
-    purchases: analysis.inventory.purchases.map((p) => ({ k: p.requestedKey, c: p.catalogKey, packs: p.packsToBuy, price: p.unitPrice })),
+    purchases: analysis.inventory.purchases,
+    readiness: analysis.readiness,
+    requirements: analysis.inventory.itemRequirements,
+    cutList: analysis.inventory.cutList,
     totals: analysis.inventory.totals,
   });
   let h = 2166136261;
@@ -49,6 +58,7 @@ export function buildPortableChecklistHtml(project: Project, analysis: Analysis,
   const unconfirmed = plan.purchases.filter((p) => p.availability === 'unknown' || !p.availabilityCheckedAt).length;
   const data = {
     projectId: project.id, projectName: project.name, revisionNumber: project.revisionNumber, frozen: !!opts.frozen, frozenAt: opts.frozenAt ?? new Date().toISOString(), fingerprint: fp,
+    release: { draft: true, canReleaseShopping: false, canReleaseFabrication: false, readiness: analysis.readiness, inputFingerprint: analysis.inputFingerprint },
     store: project.preferences.store, lines, totals: t, toolsMissing, stockUsage: plan.stockUsage.map((u) => ({ name: u.name, used: u.usedQty, unit: u.unit, remainingAfter: u.afterQty })), notes: { missingPrice, unverified, unconfirmed, contingencyPct: project.preferences.contingencyPct, taxRatePct: project.preferences.taxRatePct },
   };
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
@@ -74,6 +84,9 @@ details{margin-top:8px}summary{cursor:pointer;font-weight:650;font-size:12.5px}u
 </style></head><body><main>
 <header><h1>${esc(project.name)} — shopping checklist</h1><p>Revision ${project.revisionNumber} · ${opts.frozen ? 'FROZEN shopping revision' : 'live draft checklist'} · fingerprint ${esc(fp)}${opts.frozenAt ? ' · frozen ' + esc(opts.frozenAt) : ''}</p><p><span class="draft">DRAFT — NOT CONSTRUCTION-APPROVED</span> · Store: ${esc(project.preferences.store)} · No live stock guarantee</p></header>
 <section class="panel">
+  <p class="warnbox" data-release="held"><strong>${esc(releaseSummary(analysis))}</strong></p>
+  <p>${esc(analysis.deliverables.headline)}</p>
+  <details open><summary>Before buying or cutting · review holds</summary>${(analysis.readiness ?? []).map(r => `<p><b>${esc(r.label)} · ${esc(r.state)}</b> ${esc(r.reasons.join(' '))} ${esc(r.scope)}${r.findings.length ? `<br>${r.findings.map(g => `<b>${esc(g.code)}</b>: ${g.issues.map(i => esc(i.message)).join(' · ')}`).join('<br>')}` : ''}</p>`).join('')}</details>
   <div class="metrics">
     <div class="metric"><span>Priced subtotal</span><b>${formatMoney(t.purchaseSubtotal)}</b></div>
     <div class="metric"><span>Est. checkout (incl. contingency + tax)</span><b>${formatMoney(t.grandTotal)}</b></div>
@@ -95,7 +108,7 @@ details{margin-top:8px}summary{cursor:pointer;font-weight:650;font-size:12.5px}u
 <script>
 const DATA = ${json};
 const TICKS_KEY = 'bw-checklist-' + DATA.projectId + '-r' + DATA.revisionNumber + '-' + DATA.fingerprint;
-const raw = ${JSON.stringify(lines)};
+const raw = DATA.lines;
 const DEPTS = [];
 for (const l of raw) if (!DEPTS.includes(l.department)) DEPTS.push(l.department);
 function esc(s){return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}

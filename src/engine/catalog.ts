@@ -244,6 +244,7 @@ export const NOMINAL_SECTIONS: Record<string, { thickness: number; width: number
   '2x10': { thickness: 1.5, width: 9.25 },
   '2x12': { thickness: 1.5, width: 11.25 },
   '4x4': { thickness: 3.5, width: 3.5 },
+  '6x6': { thickness: 5.5, width: 5.5 },
 };
 
 export const LINEAR_LENGTHS_BY_MATERIAL: Record<LinearMaterial, Record<string, number[]>> = {
@@ -264,6 +265,9 @@ export const LINEAR_LENGTHS_BY_MATERIAL: Record<LinearMaterial, Record<string, n
   'treated-lumber': {
     '2x4': [96, 120, 144, 192],
     '2x6': [96, 120, 144, 192],
+    '2x8': [96, 120, 144, 192],
+    '2x10': [96, 120, 144, 192],
+    '6x6': [96, 120, 144],
     '4x4': [96, 120, 144, 192],
   },
   cedar: {
@@ -384,6 +388,9 @@ const VERIFIED_DATE = '2026-12-27';
 const SEARCH = (q: string) => `https://www.lowes.com/search?searchTerm=${encodeURIComponent(q)}`;
 const LOWES_SAMPLE = "Lowe's — sample estimate";
 const SAMPLES = 'Sample catalog estimate (not live stock)';
+const BLUM_HINGE_DOC = 'https://d2.blum.com/services/BEC003/concealedhinges_ep_dok_bus_%24sen-us_%24aof_%24v18.pdf';
+const BLUM_RUNNER_DOC = 'https://d2.blum.com/services/BEC003/tdm563h_ma_dok_bus_%24sen-us_%24aof_%24v4.pdf';
+const BLUM_LOCK_DOC = 'https://d2.blum.com/services/BEC003/tdmbmn_ep_dok_bus_%24sen-us_%24aof_%24v15.pdf';
 
 function sheetItem(
   itemKey: string,
@@ -585,7 +592,7 @@ export function buildDefaultCatalog(): PurchaseCatalogItem[] {
       const base = byNominal[nominal] ?? 6;
       for (const len of lengths) {
         const factor = len === 96 ? 1 : len === 120 ? 1.42 : len === 144 ? 1.78 : 2.55;
-        items.push(linearItem(material as LinearMaterial, nominal, len, Math.round(base * factor * 100) / 100));
+        items.push(linearItem(material as LinearMaterial, nominal, len, Math.round(base * factor * 100) / 100, material === 'treated-lumber' && ['2x8','2x10','6x6'].includes(nominal) ? { price:null, priceConfidence:'unknown', grade:'Unverified — confirm exact grade and species', notes:'Planning stock size only; not a verified listing or availability.' } : {}));
       }
     }
   }
@@ -638,32 +645,58 @@ export function buildDefaultCatalog(): PurchaseCatalogItem[] {
       item(`drawer-slide-${l}`, `${l} in full-extension ball-bearing drawer slide pair (100 lb class)`, 'Hardware', 'pair', slidePrices[l], {
         capacityLb: 100,
         substitutionGroup: 'drawer-slide',
+        motionHardware: { role: 'runner', family: 'generic-ball-bearing-slide', sellUnit: 'pair', handedness: 'left-right', nominalLengthIn: l, evidence: 'planning-reference' },
         notes: `${SAMPLES}. Verify load class, side-mount/undermount type and cabinet depth before buying.`,
       }),
     );
   }
   items.push(
     item('drawer-pull', 'Drawer pull, 3 in center-to-center', 'Hardware', 'each', 5.5, { substitutionGroup: 'drawer-pull' }),
-    item('cabinet-hinge-pair', 'Soft-close overlay cabinet hinge pair', 'Hardware', 'pair', 11.5, { substitutionGroup: 'cabinet-hinge' }),
+    item('cabinet-hinge-pair', 'Soft-close overlay cabinet hinge pair', 'Hardware', 'pair', 11.5, { substitutionGroup: 'cabinet-hinge', motionHardware: { role: 'hinge', family: 'generic-overlay-hinge', sellUnit: 'pair', handedness: 'universal', evidence: 'planning-reference' } }),
     item('blum-clip-top-155-71b7550', 'Blum CLIP top BLUMOTION 155 deg concealed hinge 71B7550 (planning reference pair)', 'Hardware', 'pair', 16.98, {
       substitutionGroup: 'cabinet-hinge',
+      productNumber: '71B7550',
+      motionHardware: { role: 'hinge', family: 'blum-clip-top-155', sellUnit: 'pair', handedness: 'universal', evidence: 'manufacturer-identity',
+        document: { url: BLUM_HINGE_DOC + '#page=13', title: 'Blum Concealed Hinges (US, 2025, v18)', page: '13', retrievedAt: '2026-12-28', model: '71B7550', scope: 'Identity, zero protrusion / mounting plate family only. Configuration and hole schedule not approved.' },
+        requires: [{ role: 'mounting-plate', family: 'blum-clip-top-155', sellUnit: 'each', handedness: 'universal', qtyPerUnit: 2 }] },
       notes: 'PLANNING REFERENCE ONLY - values summarized as 155 deg opening, concealed 35 mm cup, overlay mounting; sample estimate. Current manufacturer installation instructions, drilling pattern, door thickness/weight limits, overlay table and fastener schedule have NOT been verified in this build. Verify the actual product label/instructions before drilling, ordering or claiming fit.',
     }),
     item('side-mount-runner-18', '18 in side-mount ball-bearing drawer runner pair, 100 lb class (planning reference)', 'Hardware', 'pair', 17.98, {
       capacityLb: 100,
       substitutionGroup: 'drawer-slide',
+      motionHardware: { role: 'runner', family: 'generic-side-mount-18', sellUnit: 'pair', handedness: 'left-right', nominalLengthIn: 18, evidence: 'planning-reference' },
       notes: 'PLANNING REFERENCE ONLY - 18 in nominal length, side-mount, 100 lb class full-extension claim summarized from generic listings; sample estimate. Verify current manufacturer instructions, screw pattern, side clearance (typically 1/2 in each side class), travel and load/cycle ratings before machining or ordering.',
     }),
     item('blum-tandem-563h-18', 'Blum TANDEM 563H 18 in full-extension undermount runner pair, 100 lb class (planning reference)', 'Hardware', 'pair', 42.0, {
       capacityLb: 100,
       substitutionGroup: 'drawer-slide',
+      productNumber: '563H4570B',
+      motionHardware: { role: 'runner', family: 'blum-tandem-563h', sellUnit: 'pair', handedness: 'left-right', nominalLengthIn: 18, evidence: 'manufacturer-identity',
+        document: { url: BLUM_RUNNER_DOC + '#page=4', title: 'TANDEM plus BLUMOTION 563H/563 US installation instructions (v4, ©2016)', page: '4', retrievedAt: '2026-12-28', model: '563H4570B', scope: 'Runner identity, frameless mounting and distinct left/right locking devices; actual cabinet substrate, hole schedule and clearance remain unverified.' },
+        requires: [{ role: 'locking-device', family: 'blum-tandem-563h', sellUnit: 'each', handedness: 'left', qtyPerUnit: 1 }, { role: 'locking-device', family: 'blum-tandem-563h', sellUnit: 'each', handedness: 'right', qtyPerUnit: 1 }] },
       notes: 'PLANNING REFERENCE ONLY - 18 in nominal length, undermount, 100 lb class full-extension reference; sample estimate. Current manufacturer instructions, locking-device drilling positions, drawer bottom groove/notch dimensions, side clearance and load/cycle ratings have NOT been verified in this build. Verify before machining or ordering.',
+    }),
+    item('blum-clip-plate-173h7100', 'Blum CLIP 0 mm cam-adjustable wing mounting plate 173H7100 (each)', 'Hardware', 'each', null, {
+      productNumber: '173H7100', sourceUrl: BLUM_HINGE_DOC + '#page=49',
+      motionHardware: { role: 'mounting-plate', family: 'blum-clip-top-155', sellUnit: 'each', handedness: 'universal', plateHeightMm: 0, evidence: 'manufacturer-identity',
+        document: { url: BLUM_HINGE_DOC + '#page=49', title: 'Blum Concealed Hinges (US, 2025, v18)', page: '49', retrievedAt: '2026-12-28', model: '173H7100', scope: 'Catalog plate identity only; actual overlay, setback and screw selection remain held.' } },
+      notes: 'Manufacturer catalog identity, not a verified retailer pack or price. Confirm exact overlay/plate height, substrate and mounting instructions before ordering or drilling.',
+    }),
+    ...(['left', 'right'] as const).map(handedness => {
+      const model = handedness === 'left' ? 'T51.1801L' : 'T51.1801R';
+      return item(`blum-tandem-lock-${handedness}`, `Blum TANDEM 563 standard locking device ${model} (each)`, 'Hardware', 'each', null, {
+        productNumber: model, sourceUrl: BLUM_LOCK_DOC + '#page=29',
+        motionHardware: { role: 'locking-device', family: 'blum-tandem-563h', sellUnit: 'each', handedness, evidence: 'manufacturer-identity',
+          document: { url: BLUM_LOCK_DOC + '#page=29', title: 'Blum TANDEM plus BLUMOTION (US, v15)', page: '29', retrievedAt: '2026-12-28', model, scope: 'Standard left/right locking-device identity; cabinet fit and full fastening specification not verified.' } },
+        notes: 'Manufacturer catalog identity only; price and local availability unknown. Confirm actual fit and complementary runner/locking device.',
+      });
     }),
     item('leveling-foot-set4', 'Adjustable leveling feet / glides, set of 4 (planning reference, approx. 1 in adjust range)', 'Hardware', 'set', 18.98, {
       capacityLb: 250,
+      motionHardware: { role: 'leveling-foot', family: 'generic-adjustable-foot', sellUnit: 'set', handedness: 'universal', evidence: 'planning-reference' },
       notes: 'PLANNING REFERENCE ONLY - sample estimate for four adjustable feet/glides; actual thread, base diameter, adjustment range and load rating must be confirmed against the product purchased and the measured floor slope.',
     }),
-    item('utility-hinge-pair', 'Exterior utility hinge pair', 'Hardware', 'pair', 8.5, { substitutionGroup: 'utility-hinge' }),
+    item('utility-hinge-pair', 'Exterior utility hinge pair', 'Hardware', 'pair', 8.5, { substitutionGroup: 'utility-hinge', motionHardware: { role: 'hinge', family: 'generic-utility-hinge', sellUnit: 'pair', handedness: 'universal', evidence: 'planning-reference' } }),
     item('lid-stay-pair', 'Lid support stay pair', 'Hardware', 'pair', 16.0),
     item('hasp-latch', 'Zinc hasp latch', 'Hardware', 'each', 9.5),
     item('utility-pull', 'Utility handle, 4 in', 'Hardware', 'each', 6.5, { substitutionGroup: 'utility-pull' }),
@@ -674,6 +707,7 @@ export function buildDefaultCatalog(): PurchaseCatalogItem[] {
       notes: `${SAMPLES}. Bin size is adjusted to fit the bay; confirm actual bin dimensions before buying.`,
     }),
     item('caster-3in-swivel-lock', '3 in swivel locking caster set (4 casters, 220 lb each)', 'Hardware', 'set', 27.98, {
+      motionHardware: { role: 'caster', family: 'generic-caster-set-3in', sellUnit: 'set', handedness: 'universal', evidence: 'planning-reference' },
       capacityLb: 220,
       casterHeightIn: 4.0,
       wheelDiameterIn: 3.0,
@@ -681,6 +715,7 @@ export function buildDefaultCatalog(): PurchaseCatalogItem[] {
       substitutionGroup: 'caster-set',
     }),
     item('caster-4in-swivel-lock', '4 in swivel locking caster set (4 casters, 330 lb each)', 'Hardware', 'set', 39.98, {
+      motionHardware: { role: 'caster', family: 'generic-caster-set-4in', sellUnit: 'set', handedness: 'universal', evidence: 'planning-reference' },
       capacityLb: 330,
       casterHeightIn: 5.0,
       wheelDiameterIn: 4.0,
@@ -688,6 +723,7 @@ export function buildDefaultCatalog(): PurchaseCatalogItem[] {
       substitutionGroup: 'caster-set',
     }),
     item('caster-5in-heavy', '5 in heavy-duty swivel locking caster set (4 casters, 500 lb each)', 'Hardware', 'set', 74.0, {
+      motionHardware: { role: 'caster', family: 'generic-caster-set-5in', sellUnit: 'set', handedness: 'universal', evidence: 'planning-reference' },
       capacityLb: 500,
       casterHeightIn: 6.5,
       wheelDiameterIn: 5.0,
@@ -719,6 +755,34 @@ export function buildDefaultCatalog(): PurchaseCatalogItem[] {
       substitutionGroup: 'shed-door',
       notes: `${SAMPLES}. Confirm rough opening, handing, threshold/flashing and local wind-rated door requirements. Door is purchased, not cut from sheet goods.`,
     }),
+    item('andersen-100-sh-2030', 'Andersen 100 Series single-hung window 2030 (size reference; frame option not selected)', 'Doors & Windows', 'each', null, {
+      supplier: 'Andersen Windows (manufacturer sizing reference)', retailer: undefined, store: undefined,
+      sourceUrl: 'https://www.andersenwindows.com/-/media/Project/AndersenCorporation/AndersenWindows/AndersenWindows/files/technical-docs/sizing/sizing-windows--100series-hung.pdf',
+      notes: '2024–25 sizing guide pp. 1, 3, retrieved 2026-12-28. Frame 23.5 × 35.5 in, min RO 24 × 36 in for flange frame configurations. No exact SKU/finish/glazing, store listing, price, availability, fastener or application approval verified. No substitute without opening review.',
+    }),
+    item('andersen-100-sh-3030', 'Andersen 100 Series single-hung window 3030 (size reference; frame option not selected)', 'Doors & Windows', 'each', null, {
+      supplier: 'Andersen Windows (manufacturer sizing reference)', retailer: undefined, store: undefined,
+      sourceUrl: 'https://www.andersenwindows.com/-/media/Project/AndersenCorporation/AndersenWindows/AndersenWindows/files/technical-docs/sizing/sizing-windows--100series-hung.pdf',
+      notes: '2024–25 sizing guide pp. 1, 3, retrieved 2026-12-28. Frame 35.5 × 35.5 in, min RO 36 × 36 in for flange frame configurations. No exact SKU/finish/glazing, store listing, price, availability, fastener or application approval verified. No substitute without opening review.',
+    }),
+    item('fox-icf-6-straight', 'Fox Blocks 6-in core straight form (size reference)', 'Building Materials', 'each', null, {
+      supplier:'Fox Blocks (manufacturer reference)', retailer:undefined, store:undefined,
+      sourceUrl:'https://www.foxblocks.com/products/series', notes:'Manufacturer series page retrieved 2026-12-28. Form width 11.25 in, length 48 in, nominal course 16 in. Price, stock, closure, tie details and field cuts unresolved.',
+    }),
+    item('fox-icf-6-corner', 'Fox Blocks 6-in core 90-degree corner form (size reference)', 'Building Materials', 'each', null, {
+      supplier:'Fox Blocks (manufacturer reference)', retailer:undefined, store:undefined,
+      sourceUrl:'https://www.foxblocks.com/products/series', notes:'Manufacturer series page retrieved 2026-12-28. 38 in long leg, 22 in return, form width 11.25 in. Confirm selected corner orientation, exact SKU, price and stock; no capacity asserted.',
+    }),
+    item('basalite-cmu-8x8x16', 'Basalite 8 x 8 x 16 nominal standard hollow CMU (size reference)', 'Building Materials', 'each', null, {
+      supplier: 'Basalite (manufacturer size reference)', retailer: undefined, store: undefined,
+      sourceUrl: 'https://basalite.com/resources/washington-oregon-concrete-products-catalog/#page=33',
+      weightLb:40, notes: '2025 WA/OR catalog pp. 62–63: 15.625 × 7.625 × 7.625 in actual; nominal 40 lb/unit. Regional availability, exact local SKU, end detail, price and site suitability unverified.',
+    }),
+    item('basalite-cmu-8x8x8', 'Basalite 8 x 8 x 8 nominal half hollow CMU (size reference)', 'Building Materials', 'each', null, {
+      supplier: 'Basalite (manufacturer size reference)', retailer: undefined, store: undefined,
+      sourceUrl: 'https://basalite.com/resources/washington-oregon-concrete-products-catalog/#page=33',
+      weightLb:22, notes: '2025 WA/OR catalog pp. 62–63: 7.625 × 7.625 × 7.625 in actual; nominal 22 lb/unit. Regional availability, exact local SKU, end detail, price and site suitability unverified.',
+    }),
     item('concrete-mix-80lb', 'Concrete mix, 80 lb bag (approx. 0.6 cu ft yield)', 'Building Materials', 'bag', 6.98, {
       notes: `${SAMPLES}. Bag yield is approximate; follow bag instructions and local slab/footing requirements. Ready-mix delivery may be more practical for larger slabs.`,
     }),
@@ -729,6 +793,7 @@ export function buildDefaultCatalog(): PurchaseCatalogItem[] {
       sourceUrl: undefined,
     }),
     item('caster-4.5in-owned', '4.5 in casters already owned (garage journey fixture — not for purchase)', 'Hardware', 'set', 0.0, {
+      motionHardware: { role: 'caster', family: 'synthetic-owned-caster-set', sellUnit: 'set', handedness: 'universal', evidence: 'planning-reference' },
       capacityLb: 350,
       casterHeightIn: 4.5,
       wheelDiameterIn: 3.5,

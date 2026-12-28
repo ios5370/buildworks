@@ -1,3 +1,4 @@
+import { analysisInputFingerprint, releaseSummary } from '../engine/readiness';
 import type { Analysis, ChatMessage, DesignNode, Project, PurchaseCatalogItem } from '../engine/types';
 import { analyzeProject } from '../engine/analyze';
 import { applyOperations, OperationError, type Operation } from '../engine/operations';
@@ -33,6 +34,7 @@ function analysisSummary(a: Analysis, shedDetail = true): Record<string, unknown
     revision: a.revisionNumber,
     counts: a.counts,
     deliverables: a.deliverables,
+    readiness: (a.readiness ?? []).map(r => ({ label: r.label, applicable: r.applicable, state: r.state, reasons: r.reasons, scope: r.scope })),
     statuses: a.statuses.map((s) => ({ id: s.id, state: s.state, summary: s.summary })),
     issues: compactIssues(a, 10),
     totals: a.totals,
@@ -108,10 +110,12 @@ Rules:
 3. For sheds, use run_analysis to get the bounded candidate list, verdicts, rejected reasons and quantified relaxations. Distinguish "ideal zero sheet cuts" (not achievable in this engine's module layouts) from "hard zero sheet cuts" (infeasible infeasibility you must preserve and report). Never quietly allow a prohibited cut. Use apply_shed_candidate to choose a feasible candidate; use apply_operations adjustShedSize for size follow-ups so the no-rip rule is retained.
 4. When the user says "show only what changed", make the actual change, then summarize only the diff categories that changed and list unresolved checks; unchanged inputs remain. The app also renders a machine diff.
 5. The local parser is limited; you are a live configured provider. If a tool fails, read the error and do not invent success. If you make no changes, say so.
-6. Keep replies concise and practical: what changed, current statuses, any infeasibility/relaxations, and the exactly unresolved review inputs. Do not use markdown tables unless asked.
+6. Readiness is separate from computed quantities: never claim a shopping, fabrication or construction release. Report applicable physical, product, load, tool or site holds even if a packet audit, fit screen or estimated subtotal succeeds. A candidate can be a useful draft while these remain unresolved.
+7. Keep replies concise and practical: what changed, current statuses, any infeasibility/relaxations, and the exactly unresolved review inputs. Do not use markdown tables unless asked.
 
 Tool usage cheat-sheet:
 - apply_operations.operations is an array of {"op": ...} objects. Examples: {"op":"setNodeParam","nodeId":"...","key":"bayLayout","value":"DCC"} ; {"op":"setLoads","patch":{"topLoadLb":350}} ; {"op":"setConstraintByKey","key":"sheetCutPolicy","value":"hard-zero"} ; {"op":"adjustShedSize","deltaDepth":24} ; {"op":"setSite","patch":{"municipality":"...","county":"..."}} ; {"op":"setTools","owned":["tape-measure","circular-saw","drill-driver","square"]} ; {"op":"addExistingObject","preset":"water-heater","x":40,"z":80} ; {"op":"insertAssemblyById","libraryItemId":"...","x":120,"z":80,"rotY":0}.
+- For novel designs that do not fit a knowledge preset, use addComponent{type:"composed.assembly",name,placement:{x,y,z,rotY}} on the current project, then read its exact node id. Use addComposedPrimitive{nodeId,primitive:{id,name,kind:"board"|"panel"|"reference"|"bought",...}}. Board: nominal, material, lengthIn, lengthAxis x/y/z, orientation flat/edge as appropriate. Panel: lengthIn,widthIn,thicknessIn,lengthAxis,thicknessAxis (choose distinct axes), material and grain; never infer ambiguous axes by sorting. Reference: sizeIn[x,y,z] and centerIn; bought: exact catalog itemKey, whole qty and exact group. Physical pieces use centerIn or attach:{to,face,offsetIn,instance?}; face in target local frame. Pattern:{axis,count,pitchIn}; exact group/instance IDs, stable occurrence IDs. Motion may be group-based with kind door/drawer/slide/container/access, direction and travelIn for translation, or pivotOffsetIn,pivotAxisIn,hingeSign,angleDeg for fixed-axis rotation; do not claim linkage certification. Edit via updateComposedPrimitive{nodeId,primitiveId,patch,instance?}, removeComposedPrimitive or reorderComposedPrimitive. Use explicit addUnknown for missing measurements, hardware, loads, tool constraints and unavailable stock. Do not use a preset when it cannot represent the requested design. Read actual analysis after edits; user may explicitly request a preview or choose the external preview/commit workflow.
 - Prefer targeted operations; never set arbitrary fields not accepted by the engine.`;
 
 function outcomeLines(project: Project, a: Analysis): string[] {
@@ -153,6 +157,7 @@ function outcomeLines(project: Project, a: Analysis): string[] {
       for (const p of passesOfInterest.filter((x) => x.code === 'bay.tote-fit')) out.push(`• ${p.title}: ${p.message.slice(0, 240)}`);
     }
   }
+  out.push(releaseSummary(a));
   return out;
 }
 
@@ -217,14 +222,14 @@ export async function handleChatMessage(store: Store, requestedProjectId: string
       const nextAnalysis = analyzeProject(res.project, inventory, catalog);
       const diff = diffStates({ project: current, analysis: prevAnalysis }, { project: res.project, analysis: nextAnalysis });
       const um = store.addChatMessage({ projectId: current.id, role: 'user', content: messageText, mode: 'local-parser' });
-      const content = `${res.message}\n\n${formatDiffMessage(diff, true)}`;
+      const content = `${res.message}\n\n${formatDiffMessage(diff, true)}\n\n${releaseSummary(nextAnalysis)}`;
       const am = store.addChatMessage({ projectId: current.id, role: 'assistant', content, mode: 'local-parser', toolTrace: [{ tool: parse.action, ok: true, summary: res.message }] });
       return { projectId: current.id, project: res.project, analysis: nextAnalysis, userMessage: um, assistantMessage: am, changed: true, mode: 'local-parser', showOnlyChanged: true };
     }
 
     if (!parse.parsed) {
       const um = store.addChatMessage({ projectId: current.id, role: 'user', content: messageText });
-      const am = store.addChatMessage({ projectId: current.id, role: 'assistant', content: parse.reply, mode: 'local-parser', toolTrace: trace });
+      const am = store.addChatMessage({ projectId: current.id, role: 'assistant', content: `${parse.reply}\n\n${releaseSummary(prevAnalysis)}`, mode: 'local-parser', toolTrace: trace });
       return { projectId: current.id, project: current, analysis: prevAnalysis, userMessage: um, assistantMessage: am, changed: false, mode: 'local-parser' };
     }
 
@@ -249,7 +254,7 @@ export async function handleChatMessage(store: Store, requestedProjectId: string
       const nextProjectRaw = { ...applied.project, lastChangeSummary: [...applied.changes] };
       const nextAnalysis = analyzeProject(nextProjectRaw, inventory, catalog);
       const committed = store.commitProject(nextProjectRaw, { expectedBaseRevision: baseProject.revisionNumber, label, summary: applied.changes, analysis: nextAnalysis });
-      const finalAnalysis = { ...nextAnalysis, revisionNumber: committed.project.revisionNumber };
+      const finalAnalysis = { ...nextAnalysis, revisionNumber: committed.project.revisionNumber, inputFingerprint: analysisInputFingerprint(committed.project, inventory, catalog) };
       const prevState: RevisionLike = { project: baseProject, analysis: baseAnalysis };
       const nextState: RevisionLike = { project: committed.project, analysis: finalAnalysis };
       const diff = diffStates(prevState, nextState);
@@ -338,17 +343,17 @@ export async function handleChatMessage(store: Store, requestedProjectId: string
 
   const userPrompt = `Current BuildWorks project digest and analysis:\n${projectDigest(working, workingAnalysis, store.state.library)}\n\nUser message:\n${messageText}\n\nRespond using tools when changes are needed. Do not claim changes you did not apply via tools.`;
   const run = await runProviderAgent(store.state.provider, SYSTEM_PROMPT, userPrompt, executor);
+  const latest = store.getProject(current.id);
+  if (!latest || analysisInputFingerprint(latest, store.state.inventory, store.state.catalog) !== prevAnalysis.inputFingerprint) {
+    throw new Error('Project, catalog or inventory changed during the provider request. No tool edits were committed; refresh and repeat the request.');
+  }
   const providerLabel = `${store.state.provider.provider} / ${store.state.provider.model} @ ${store.state.provider.baseUrl.replace(/\/+$/, '')}`;
 
   // Chat thread belongs to current project (new shed creation is only supported on the local path; provider can modify existing shed or add a component in blank project).
   if (!run.ok) {
     let content = `**Live provider request failed — no AI response was used and no silent fallback occurred.**\n${run.error ?? 'Unknown provider error.'}\n\nYou can fix the provider key/model/URL in Conversation settings, disable the external provider to use the limited key-free local parser, or use the structured editor.`;
     if (workingDirty) {
-      const committed = store.commitProject({ ...working, lastChangeSummary: changes }, { expectedBaseRevision: current.revisionNumber, label: 'Provider chat edit (partial before error)', summary: changes, analysis: workingAnalysis });
-      content += `\n\nNote: ${changes.length} tool-applied change(s) completed before the error were saved as revision ${committed.project.revisionNumber}.`;
-      const um = store.addChatMessage({ projectId: current.id, role: 'user', content: messageText, mode: 'provider' });
-      const am = store.addChatMessage({ projectId: current.id, role: 'assistant', content, mode: 'provider', providerLabel, error: true, toolTrace: run.trace });
-      return { projectId: current.id, project: committed.project, analysis: { ...workingAnalysis, revisionNumber: committed.project.revisionNumber }, userMessage: um, assistantMessage: am, changed: true, mode: 'provider' };
+      content += `\n\nThe ${changes.length} staged tool change(s) were NOT committed because the provider did not finish. Your previous project revision is unchanged. Retry the complete request or make a deliberate structured preview.`;
     }
     const um = store.addChatMessage({ projectId: current.id, role: 'user', content: messageText, mode: 'provider' });
     const am = store.addChatMessage({ projectId: current.id, role: 'assistant', content, mode: 'provider', providerLabel, error: true, toolTrace: run.trace });
@@ -357,7 +362,7 @@ export async function handleChatMessage(store: Store, requestedProjectId: string
 
   if (!workingDirty) {
     const um = store.addChatMessage({ projectId: current.id, role: 'user', content: messageText, mode: 'provider' });
-    const am = store.addChatMessage({ projectId: current.id, role: 'assistant', content: `${run.content || 'No changes were made.'}\n\n_No project mutations were applied by the provider._`, mode: 'provider', providerLabel, toolTrace: run.trace });
+    const am = store.addChatMessage({ projectId: current.id, role: 'assistant', content: `${run.content || 'No changes were made.'}\n\n_No project mutations were applied by the provider._\n\n**Authoritative analysis:** ${releaseSummary(prevAnalysis)}`, mode: 'provider', providerLabel, toolTrace: run.trace });
     const diff = diffStates({ project: current, analysis: prevAnalysis }, { project: current, analysis: prevAnalysis });
     return { projectId: current.id, project: current, analysis: prevAnalysis, userMessage: um, assistantMessage: am, changed: false, mode: 'provider', showOnlyChanged: /show only what changed/i.test(messageText) && false };
     void diff;
@@ -367,7 +372,7 @@ export async function handleChatMessage(store: Store, requestedProjectId: string
   const nextAnalysis = analyzeProject(committed.project, store.state.inventory, store.state.catalog);
   const diff = diffStates({ project: current, analysis: prevAnalysis }, { project: committed.project, analysis: nextAnalysis });
   const showOnly = /show only (what changed|the changes)/i.test(messageText);
-  const content = `${run.content || 'Changes applied.'}\n\n**Applied ${changes.length} tool-validated change(s):**\n${changes.map((c) => `• ${c}`).join('\n')}\n\n${formatDiffMessage(diff, showOnly)}`;
+  const content = `${run.content || 'Changes applied.'}\n\n**Applied ${changes.length} tool-validated change(s):**\n${changes.map((c) => `• ${c}`).join('\n')}\n\n${formatDiffMessage(diff, showOnly)}\n\n**Authoritative analysis:** ${releaseSummary(nextAnalysis)}`;
   const um = store.addChatMessage({ projectId: current.id, role: 'user', content: messageText, mode: 'provider' });
   const am = store.addChatMessage({ projectId: current.id, role: 'assistant', content, mode: 'provider', providerLabel, toolTrace: run.trace });
   return { projectId: current.id, project: committed.project, analysis: nextAnalysis, userMessage: um, assistantMessage: am, changed: true, mode: 'provider', showOnlyChanged: showOnly };

@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import type { Project } from '../src/engine/types';
 import { createProjectFromBlueprint } from '../src/engine/templates';
 import { defaultInventory, buildDefaultCatalog, EXISTING_OBJECT_PRESETS, existingObjectFromPreset, searchObjectPresets } from '../src/engine/catalog';
@@ -96,16 +99,17 @@ describe('Round 2.2 stocked palette, existing object roles and figures', () => {
     const a3 = analyzeWithoutSearch(p3, INV, CAT);
     expect(a3.issues.some((i) => i.severity === 'error' && /Real toolbox/.test(i.title))).toBe(true);
     // Save/reopen preserves object roles, metadata and instance override in the store.
-    const tmpStoreDir = `${process.env.TEMP ?? '.'}\\bw-r22-store-${Date.now()}`;
-    const store = new Store(tmpStoreDir, { dataDir: `${tmpStoreDir}\\data` });
+    const tmpStoreDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-r22-store-'));
+    const store = new Store(tmpStoreDir, { dataDir: path.join(tmpStoreDir, 'data') });
     const proj = store.state.projects[0];
     const committed = store.commitProject({ ...r.project, id: proj.id }, { label: 'Palette test', expectedBaseRevision: proj.revisionNumber });
-    const reopened = new Store(tmpStoreDir, { dataDir: `${tmpStoreDir}\\data` });
+    const reopened = new Store(tmpStoreDir, { dataDir: path.join(tmpStoreDir, 'data') });
     const saved = reopened.getProject(proj.id)!.existingObjects.find((o) => o.category === 'Person')!;
     expect(saved.height).toBe(64);
     expect(saved.referenceOnly).toBe(true);
     expect(saved.meta?.kind).toBe('figure');
     expect(committed.project.existingObjects.length).toBe(r.project.existingObjects.length);
+    fs.rmSync(tmpStoreDir, {recursive:true,force:true});
   });
 });
 

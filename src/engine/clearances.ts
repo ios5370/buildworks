@@ -302,6 +302,9 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
 
   // Motion / access envelopes
   for (const m of scene.motions) {
+    // Composed pose motions have an independent oriented sampled contact analysis.
+    // Their broad conservative envelope is not a precise contact verdict.
+    const broadOnly = scene.nodeSummaries.some(n=>n.componentId===m.componentId&&n.type==='composed.assembly') && m.movingSolidIds.length>0 && m.poseKind!=='none' && m.kind!=='access';
     // Boundary
     const boundSides = new Map<string, number>();
     for (const env of m.envelopes) {
@@ -326,10 +329,10 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
       const desc = Array.from(boundSides.entries()).map(([s, v]) => `${s} by ${v.toFixed(2)} in`).join(', ');
       push({
         key: `motion-bound-${m.id}`,
-        code: m.kind === 'access' ? 'clearance.access-boundary' : 'clearance.motion-boundary',
-        severity: 'error',
+        code: broadOnly?'clearance.motion-envelope-screen':m.kind === 'access' ? 'clearance.access-boundary' : 'clearance.motion-boundary',
+        severity: broadOnly?'warning':'error',
         category: 'clearance',
-        title: `${MOTION_LABEL[m.kind]} hits the room boundary — ${m.name}`,
+        title: broadOnly?`Broad envelope reaches room boundary — ${m.name}`:`${MOTION_LABEL[m.kind]} hits the room boundary — ${m.name}`,
         message: `${m.description}. The required envelope extends past the ${desc}. Move the component away from the boundary, rotate it, or reduce travel/opening angle.`,
         componentId: m.componentId,
         nodeId: m.rootNodeId,
@@ -365,10 +368,10 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
       const isReference = !!hitObj?.referenceOnly || hitObj?.category === 'Person';
       push({
         key: `motion-obj-${m.id}-${objId}`,
-        code: isReference ? 'clearance.reference-motion' : MOTION_CODE[m.kind],
-        severity: isReference ? 'warning' : 'error',
+        code: isReference ? 'clearance.reference-motion' : broadOnly?'clearance.motion-envelope-screen':MOTION_CODE[m.kind],
+        severity: isReference||broadOnly ? 'warning' : 'error',
         category: 'clearance',
-        title: isReference ? `Working-space check: ${MOTION_LABEL[m.kind]} would intrude on ${hit.name} (${m.name})` : `${MOTION_LABEL[m.kind]} blocked by existing "${hit.name}" — ${m.name}`,
+        title: broadOnly&&!isReference?`Broad envelope intersects ${hit.name} — ${m.name}`:isReference ? `Working-space check: ${MOTION_LABEL[m.kind]} would intrude on ${hit.name} (${m.name})` : `${MOTION_LABEL[m.kind]} blocked by existing "${hit.name}" — ${m.name}`,
         message: `${m.fullName}: ${m.description}. The swept/required envelope overlaps "${hit.name}" by up to ${hit.depth.toFixed(2)} in. Move the ${m.kind === 'access' ? 'component or clear the access zone' : 'existing object or leave more clearance'}.`,
         componentId: m.componentId,
         nodeId: m.rootNodeId,
@@ -379,10 +382,10 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
     for (const [otherComp, hit] of hitModules) {
       push({
         key: `motion-mod-${m.id}-${otherComp}`,
-        code: MOTION_CODE[m.kind],
-        severity: 'error',
+        code: broadOnly?'clearance.motion-envelope-screen':MOTION_CODE[m.kind],
+        severity: broadOnly?'warning':'error',
         category: 'clearance',
-        title: `${MOTION_LABEL[m.kind]} blocked by ${hit.name} — ${m.name}`,
+        title: broadOnly?`Broad envelope intersects ${hit.name} — ${m.name}`:`${MOTION_LABEL[m.kind]} blocked by ${hit.name} — ${m.name}`,
         message: `${m.fullName}: ${m.description}. Envelope overlaps "${hit.solidName}" by up to ${hit.depth.toFixed(2)} in. Separate the components or change the opening/travel of the moving part.`,
         componentId: m.componentId,
         nodeId: m.rootNodeId,

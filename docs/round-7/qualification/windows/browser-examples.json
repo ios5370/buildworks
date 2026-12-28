@@ -1,0 +1,185 @@
+{
+  "startedAt": "2026-12-28T05:10:55.737Z",
+  "base": "http://127.0.0.1:8792",
+  "checks": {
+    "window": {
+      "projectId": "proj_d34c19ef",
+      "rev": 2,
+      "counts": {
+        "errors": 2,
+        "warnings": 15
+      },
+      "windowIssues": [
+        "shed.window-product-install",
+        "shed.window-panel-seams",
+        "shed.window-support"
+      ],
+      "hasWindowParts": [
+        "Window king left",
+        "Window jack left",
+        "Window king right",
+        "Window jack right"
+      ],
+      "ui": {
+        "title": "R7 window check",
+        "pills": "Round 7 qualification (isolated 8792) · commit r7-qual 2 errors 15 warnings 9 pass Est. $1,516.17 · 22 lines · 1 unprice",
+        "hasCanvas": true
+      }
+    },
+    "deck": {
+      "projectId": "proj_e147faa1",
+      "rev": 2,
+      "beforeFreestanding": {
+        "errors": 0,
+        "warnings": 10,
+        "parts": 38,
+        "solids": 38
+      },
+      "afterAttached": {
+        "errors": 0,
+        "warnings": 10,
+        "parts": 33,
+        "solids": 33
+      },
+      "connectorLocations": [
+        "deck.connection-schedule",
+        "deck.site",
+        "deck.access-fall",
+        "deck.gravity-concept"
+      ],
+      "ui": {
+        "title": "R7 deck check",
+        "pills": "Round 7 qualification (isolated 8792) · commit r7-qual 0 errors 10 warnings 1 pass Est. $324.63 · 5 lines · 4 unpriced",
+        "hasCanvas": true
+      }
+    },
+    "cmu": {
+      "projectId": "proj_d3f59c13",
+      "rev": 2,
+      "errors": 2,
+      "warnings": 2,
+      "parts": 0,
+      "solids": 92,
+      "holds": [
+        "masonry.opening-support",
+        "masonry.engineering-hold"
+      ],
+      "ui": {
+        "title": "R7 CMU check",
+        "pills": "Round 7 qualification (isolated 8792) · commit r7-qual 2 errors 2 warnings 1 pass Est. $0.00 · 2 lines · 2 unpriced",
+        "hasCanvas": true
+      }
+    },
+    "icf": {
+      "projectId": "proj_db2fa053",
+      "rev": 2,
+      "errors": 2,
+      "warnings": 2,
+      "parts": 0,
+      "solids": 105,
+      "holds": [
+        "icf.engineering-hold",
+        "icf.opening-support"
+      ],
+      "ui": {
+        "title": "R7 ICF check",
+        "pills": "Round 7 qualification (isolated 8792) · commit r7-qual 2 errors 2 warnings 1 pass Est. $0.00 · 2 lines · 2 unpriced",
+        "hasCanvas": true
+      }
+    },
+    "ridgeSeamAlternatives": {
+      "roofId": "proj_be1d8b4c",
+      "deckOptions": 5,
+      "compareButton": 0,
+      "previewInfo": {},
+      "revisionBefore": 1,
+      "revisionAfter": 1,
+      "noncommitting": true
+    },
+    "zoomAttempt": {
+      "attempted": true,
+      "observed": {
+        "overflow": 0,
+        "dpr": 1,
+        "innerWidth": 1366,
+        "scale": 1.25,
+        "visualWidth": 1092.800048828125
+      },
+      "verified": true
+    },
+    "viewport125Equivalent": {
+      "overflow": 0,
+      "innerWidth": 1093,
+      "innerHeight": 614
+    },
+    "keyboardTabOrder": [
+      {
+        "tag": "BUTTON",
+        "text": "New design",
+        "role": null
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Modular workbench with integrated storage\nWorkbenc",
+        "role": null
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Cedar slat planter box\nPlanters & Garden · r1",
+        "role": null
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Outdoor storage bench / deck box\nOutdoor & Deck Bo",
+        "role": null
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Detached storage shed — Tennessee scenario\nSheds &",
+        "role": null
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Removable-bin storage rack\nStorage Systems · r1",
+        "role": null
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Workshop garage — starter layout\nGarages · r1",
+        "role": null
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Empty garage space\nGarages · r1",
+        "role": null
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Rolling workbench for six lidded totes\nGarages · r",
+        "role": null
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Doorway floor buildup — what-if finishes\nResidenti",
+        "role": null
+      }
+    ],
+    "accessibleNames": {
+      "checked": 142,
+      "missingCount": 0,
+      "missing": []
+    },
+    "phoneTouch": {
+      "layout": {
+        "overflow": 0,
+        "headerRight": 390,
+        "innerWidth": 390
+      },
+      "touchTapped": true,
+      "errors": []
+    },
+    "consoleErrors": [],
+    "pageErrors": 0
+  },
+  "offlineErrors": []
+}

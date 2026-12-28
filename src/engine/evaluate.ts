@@ -130,6 +130,7 @@ function evaluateNode(
       directionWorld: m.directionLocal ? rotateY(m.directionLocal, xf.rotY) : undefined,
       maxTravelIn: m.maxTravelIn ?? m.travelIn,
       pivotWorld: m.pivotLocal ? applyTransform(xf, m.pivotLocal) : undefined,
+      pivotAxisWorld: m.pivotAxisLocal ? rotateY(m.pivotAxisLocal, xf.rotY) : undefined,
       hingeSign: m.hingeSign,
       maxAngleDeg: m.maxAngleDeg ?? m.angleDeg,
       poseKind: m.poseKind ?? (m.kind === 'drawer' || m.kind === 'container' || m.kind === 'slide' ? 'translate' : m.kind === 'door' ? 'rotateY' : 'none'),

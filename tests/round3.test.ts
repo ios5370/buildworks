@@ -354,7 +354,7 @@ describe('Round 3 — independent fabrication manifest and auditor', () => {
     const dir = tmp('audit'); fs.mkdirSync(dir, { recursive: true });
     const bundle = await createExportBundle(p, a, dir);
     expect(bundle.files).toEqual(expect.arrayContaining(['fabrication-manifest.json', 'floor-layout.svg', 'project.json', 'shopping.csv']));
-    const cli = execFileSync(process.execPath, [path.join(process.cwd(), 'node_modules', 'tsx', 'dist', 'cli.mjs'), path.join(process.cwd(), 'scripts', 'audit-fabrication.ts'), bundle.path, '--json', path.join(dir, 'audit.json')], { encoding: 'utf8', cwd: process.cwd() });
+    const cli = execFileSync(process.execPath, ['--import', 'tsx', path.join(process.cwd(), 'scripts', 'audit-fabrication.ts'), bundle.path, '--json', path.join(dir, 'audit.json')], { encoding: 'utf8', cwd: process.cwd() });
     expect(cli).toMatch(/BuildWorks independent fabrication audit — PASS/);
     const report = JSON.parse(fs.readFileSync(path.join(dir, 'audit.json'), 'utf8'));
     expect(report.ok).toBe(true);
@@ -371,7 +371,7 @@ describe('Round 3 — independent fabrication manifest and auditor', () => {
     const badM = clone(manifest); badM.cuts[0].stockId = 'purchase:does-not-exist#99';
     fs.writeFileSync(path.join(badDir, 'fabrication-manifest.json'), JSON.stringify(badM));
     let exit = 0, out = '';
-    try { execFileSync(process.execPath, [path.join(process.cwd(), 'node_modules', 'tsx', 'dist', 'cli.mjs'), path.join(process.cwd(), 'scripts', 'audit-fabrication.ts'), badDir], { encoding: 'utf8', cwd: process.cwd() }); } catch (e: any) { exit = e.status ?? 1; out = String(e.stdout ?? '') + String(e.stderr ?? ''); }
+    try { execFileSync(process.execPath, ['--import', 'tsx', path.join(process.cwd(), 'scripts', 'audit-fabrication.ts'), badDir], { encoding: 'utf8', cwd: process.cwd() }); } catch (e: any) { exit = e.status ?? 1; out = String(e.stdout ?? '') + String(e.stderr ?? ''); }
     expect(exit).toBe(1); expect(out).toMatch(/WRONG_STOCK_ID/);
   });
 

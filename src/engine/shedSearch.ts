@@ -211,6 +211,7 @@ export function searchShedCandidates(project: Project, inventory: InventoryItem[
           const notes: string[] = [];
           const roofInfo = analysis.issues.find((i) => i.code === 'shed.roof-plan');
           if (roofInfo) notes.push(roofInfo.message.split('. ').slice(0, 2).join('. '));
+          if (analysis.roof && !analysis.roof.readiness.ready) notes.push('Planning candidate only — roof fabrication held: ' + [...new Set(analysis.roof.readiness.blocks.map(b => b.code))].join(', ') + '.');
           if (analysis.inventory.totals.cashSavings > 0.01) notes.push(`Uses shop inventory: saves about $${analysis.inventory.totals.cashSavings.toFixed(2)} vs. buying all new.`);
           if (floorSystem === 'slab') notes.push('Slab option is conceptual; frost depth, reinforcement, anchorage and site drainage remain unresolved (local review).');
           if (areaSqFt >= 120 && areaSqFt <= 200) notes.push('At or below the common 200 sq ft IRC R105.2 accessory-structure exemption size, but permit exemptions and zoning still depend on the local jurisdiction and use.');

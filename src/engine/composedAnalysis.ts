@@ -3,32 +3,46 @@
  * hardware planning status and drill approach/installation-order access).
  * Deterministic screening only; not sealed engineering, manufacturer drilling approval or code compliance.
  */
-import type { Analysis, Project, Scene, ValidationIssue } from './types';
+import type { DesignNode, Project, PurchaseCatalogItem, Scene, ValidationIssue } from './types';
+import type { ComposedPrimitive } from './components/composed';
+import { buildDefaultCatalog } from './catalog';
+import { screenMotionHardware } from './composedHardware';
+import { screenDrillAccess } from './drillAccess';
 import { findMaxVerifiedPose, evaluateMotionPose, evaluateSequencedAccess } from './mechanisms';
 import { resolvePrimitiveGeometry } from './components/composedGeometry';
 
+import { composeTransform, IDENTITY_XF, solidAABB, solidCorners, type Transform } from './geometry';
 type Any = any;
 const num = (v: unknown, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
 const constraint = (project: Project, key: string): Any => project.constraints.find((c) => c.key === key)?.value;
 const push = (out: ValidationIssue[], code: string, severity: ValidationIssue['severity'], category: ValidationIssue['category'], title: string, message: string, data?: Any) => { out.push({ id: `composed-${code}-${out.length}`, code, severity, category, title, message, ...(data ? { data } : {}) } as ValidationIssue); };
 
-function rotateYLocal(p: [number, number, number], deg: number): [number, number, number] { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c]; }
-
-export function evaluateComposedAssemblies(project: Project, scene: Scene): ValidationIssue[] {
-  const issues: ValidationIssue[] = [];
-  const nodes = project.design.nodes.filter((n) => n.type === 'composed.assembly');
-  if (!nodes.length) return issues;
-  const cat = (n: Any): Any[] => (Array.isArray(n.params?.primitives) ? n.params.primitives : []);
-  const compIds = nodes.map((n) => n.id);
-  const compSolids = (nodeId: string) => scene.solids.filter((s) => s.rootNodeId === nodeId);
-  const compMotions = (nodeId: string) => scene.motions.filter((m) => m.rootNodeId === nodeId);
-  const nodePlacement = (nodeId: string) => project.design.nodes.find((n) => n.id === nodeId)?.placement ?? { x: 0, y: 0, z: 0, rotY: 0 };
-
+/** Collect nested composed nodes in their actual parent-local placement frames. */
+function collectComposed(nodes: DesignNode[], parent = IDENTITY_XF, rootId?: string, depth = 0): Array<{node: DesignNode; xf: Transform; root: string}> {
+  if (depth > 32) return [];
+  const out: Array<{node: DesignNode; xf: Transform; root: string}> = [];
   for (const node of nodes) {
-    const prims = cat(node);
-    const solids = compSolids(node.id);
-    const motions = compMotions(node.id);
-    const pl = nodePlacement(node.id);
+    const xf = composeTransform(parent, node.placement ?? {x:0,y:0,z:0,rotY:0});
+    const root = rootId ?? node.id;
+    if (node.kind === 'assembly' && Array.isArray(node.assembly?.nodes)) out.push(...collectComposed(node.assembly!.nodes, xf, root, depth + 1));
+    else if (node.type === 'composed.assembly') out.push({node, xf, root});
+  }
+  return out;
+}
+
+export function evaluateComposedAssemblies(project: Project, scene: Scene, catalog: PurchaseCatalogItem[] = buildDefaultCatalog()): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const nodes = collectComposed(project.design.nodes);
+  if (!nodes.length) return issues;
+  const substitutes = project.preferences.substitutes ?? {};
+  for (const {node, xf, root} of nodes) {
+    const issueStart = issues.length;
+    const rawPrims = Array.isArray(node.params?.primitives) ? node.params.primitives : [];
+    const prims = rawPrims.filter(p => p && typeof p === 'object' && typeof p.id === 'string') as ComposedPrimitive[];
+    if (prims.length !== rawPrims.length) push(issues, 'composed.geometry-unknown', 'warning', 'geometry', 'Unknown primitive geometry', 'Malformed composed primitive entries cannot establish clearance or hardware readiness.');
+    const solids = scene.solids.filter(s => s.componentId === node.id && s.rootNodeId === root);
+    const motions = scene.motions.filter(m => m.componentId === node.id && m.rootNodeId === root);
+    const pl = {x:xf.dx,y:xf.dy,z:xf.dz,rotY:xf.rotY};
 
     // 1) Motion collisions / limits and uncertainty (sampled + bisection as implemented in mechanisms.ts)
     const motionSummaries: string[] = [];
@@ -43,13 +57,13 @@ export function evaluateComposedAssemblies(project: Project, scene: Scene): Vali
         // A drawer behind a closed hinged door is an intentional interlock: evaluate the door-first sequence instead of failing blindly.
         const doorMotions = motions.filter((d) => (d.kind === 'door' || d.kind === 'access') && d.id !== m.id);
         let sequencedOk = false; let seqDoorId: string | undefined;
-        if ((m.kind === 'drawer' || m.kind === 'slide') && doorMotions.length) {
+        if ((m.kind === 'drawer' || m.kind === 'slide' || m.kind === 'container') && doorMotions.length) {
           for (const dm of doorMotions) {
             try {
               const seq = evaluateSequencedAccess(project, scene, m.id, dm.id);
               if (seq.sequenceExists) {
                 sequencedOk = true; seqDoorId = dm.id;
-                push(issues, 'composed.sequenced-access-ok', 'pass', 'clearance', 'Door-first sequence permits drawer travel', `${m.name} is blocked while ${dm.name} is closed (intermediate collision), but the door-first sequence opens ${dm.name} then pulls the drawer clear in sampled poses. ${seq.note}`, { motionId: m.id, doorMotionId: dm.id });
+                push(issues, 'composed.sequenced-access-ok', 'pass', 'clearance', 'Door-first sequence permits pull-out travel', `${m.name} is blocked while ${dm.name} is closed (intermediate collision), but the door-first sequence opens ${dm.name} then pulls the drawer clear in sampled poses. ${seq.note}`, { motionId: m.id, doorMotionId: dm.id });
                 motionSummaries.push(`${m.name}: clear only after opening ${dm.name} first`);
                 break;
               }
@@ -101,107 +115,55 @@ export function evaluateComposedAssemblies(project: Project, scene: Scene): Vali
         if (ov.every((x) => x > 0.05)) { overlaps++; pairMsgs.push(`${a.name} vs ${b.name} overlap ${ov.map((x) => x.toFixed(2)).join(' x ')} in`); }
       }
       if (overlaps) push(issues, 'composed.bin-overlap', 'error', 'geometry', 'Tote/bin references overlap', `${overlaps} overlapping pair(s): ${pairMsgs.slice(0, 4).join('; ')}. Adjust measured positions/bay sizes; overlapping totes cannot be extracted or serviced independently.`, { overlaps });
-      else push(issues, 'composed.bin-fit', 'pass', 'geometry', 'Distinct measured totes fit without overlap', `${binBoxes.length} bin reference(s) resolved with ${names.size} distinct identities and ${dims.size} distinct size set(s); no pairwise overlap in the modeled positions. Verify lid lips, handles and actual measured dimensions before building bays.`, { bins: binBoxes.length, distinctSizes: dims.size });
+      else push(issues, 'composed.bin-fit', 'pass', 'geometry', 'Tote boxes do not overlap each other', `${binBoxes.length} bin reference(s) resolved with ${names.size} distinct identities and ${dims.size} distinct size set(s); no pairwise overlap in the modeled positions. Verify lid lips, handles and actual measured dimensions before building bays.`, { bins: binBoxes.length, distinctSizes: dims.size });
     }
 
     // 4) Fixed finished working height + slope/leveling vs rolling states
     const topSolids = solids.filter((s) => s.role === 'top' || s.role === 'countertop');
     if (topSolids.length) {
-      const topY = Math.max(...topSolids.map((s) => s.center[1] + s.size[1] / 2)) - pl.y;
+      const topY = Math.max(...topSolids.map(s => solidAABB(s).max[1])) - pl.y;
       const target = constraint(project, 'workingHeightIn');
       if (target !== undefined && Number.isFinite(Number(target))) {
         const diff = topY - Number(target);
         if (Math.abs(diff) > 0.06) push(issues, 'composed.height-mismatch', 'error', 'geometry', 'Finished working height differs from the fixed requirement', `Modeled top surface at ${topY.toFixed(3)} in above the node base vs required ${Number(target).toFixed(3)} in (difference ${diff.toFixed(3)} in). Adjust frame/top/leveling geometry; do not silently change the requirement.`, { modeledTopY: +topY.toFixed(3), requiredWorkingHeightIn: Number(target), differenceIn: +diff.toFixed(3) });
         else push(issues, 'composed.height-ok', 'pass', 'geometry', 'Finished working height matches the fixed requirement', `Modeled top surface ${topY.toFixed(3)} in vs required ${Number(target).toFixed(3)} in (difference ${diff.toFixed(3)} in).`, { modeledTopY: +topY.toFixed(3), requiredWorkingHeightIn: Number(target) });
       }
-      const slopePct = Number(constraint(project, 'floorSlopePct') ?? 0);
-      if (Number.isFinite(slopePct) && slopePct > 0) {
-        const topMinX = Math.min(...topSolids.map((s) => s.center[0] - s.size[0] / 2)), topMaxX = Math.max(...topSolids.map((s) => s.center[0] + s.size[0] / 2));
-        const topWidth = topMaxX - topMinX;
-        const crossSlopeDelta = topWidth * slopePct / 100;
-        const leveling = prims.some((p) => /level/i.test(String(p.itemKey ?? '')) || /leveling/i.test(String(p.name ?? '')));
-        const casters = prims.some((p) => /caster/i.test(String(p.itemKey ?? '')) || /caster/i.test(String(p.name ?? '')));
+      const slopeXRaw = constraint(project, 'floorSlopeXPct') ?? constraint(project, 'floorSlopePct') ?? 0;
+      const slopeZRaw = constraint(project, 'floorSlopeZPct') ?? 0;
+      const slopeX = Number(slopeXRaw), slopeZ = Number(slopeZRaw);
+      if (!Number.isFinite(slopeX) || !Number.isFinite(slopeZ)) push(issues, 'composed.slope-unverified', 'warning', 'geometry', 'Floor slopes unresolved', 'Both floor axes require finite measured slopes; leveling cannot be inferred.');
+      else if (Math.abs(slopeX) > 0 || Math.abs(slopeZ) > 0) {
+        // A linear floor plane: range at all transformed footprint corners,
+        // not merely width times one positive slope. Top footprint is a
+        // conservative planning envelope, not measured foot contact geometry.
+        const heights = topSolids.flatMap(s => solidCorners(s).map(v => (v[0]*slopeX+v[2]*slopeZ)/100));
+        const crossSlopeDelta = Math.max(...heights)-Math.min(...heights);
+        const hasRole = (role: 'leveling-foot' | 'caster') => prims.some(p => {
+          if (p.kind !== 'bought' || p.placeholder || !Number.isInteger(p.qty ?? 1) || (p.qty ?? 1) < 1 || !p.itemKey) return false;
+          const k = substitutes[p.itemKey] ?? p.itemKey;
+          const items = catalog.filter(c => c.itemKey === k);
+          return items.length === 1 && items[0].motionHardware?.role === role && (!p.unit || p.unit === items[0].unit);
+        });
+        const leveling = hasRole('leveling-foot'), casters = hasRole('caster');
         const range = Number(constraint(project, 'levelingRangeIn') ?? 0);
-        if (!leveling) push(issues, 'composed.slope-missing-leveling', 'error', 'geometry', 'Sloped floor requires adjustable leveling supports', `Floor slope ${slopePct}% across ${topWidth.toFixed(2)} in top width needs ${crossSlopeDelta.toFixed(3)} in side-to-side leveling adjustment; no leveling foot primitive is modeled.`, { slopePct, crossSlopeDeltaIn: +crossSlopeDelta.toFixed(3) });
-        else if (Number.isFinite(range) && range > 0 && crossSlopeDelta > range + 1e-6) push(issues, 'composed.slope-leveling-range', 'error', 'geometry', 'Leveling adjustment exceeds the modeled adjustment range', `Required ${crossSlopeDelta.toFixed(3)} in across the slope exceeds modeled leveling range ${range.toFixed(3)} in. Use a larger range/adjust layout; rolling on the slope is not a level working state.`, { requiredAdjustmentIn: +crossSlopeDelta.toFixed(3), levelingRangeIn: range });
-        else push(issues, 'composed.slope-leveling', 'warning', 'geometry', 'Sloped-floor leveling requirement computed - verify measured slope and product range', `Slope ${slopePct}% across ${topWidth.toFixed(2)} in requires ${crossSlopeDelta.toFixed(3)} in side-to-side leveling adjustment${range > 0 ? ` (modeled range ${range.toFixed(3)} in)` : ' (leveling product range not yet verified)'}${casters ? '; rolling state is for repositioning only - lock casters and engage leveling feet before work' : ''}. Measured/synthetic slope must be confirmed on site.`, { slopePct, crossSlopeDeltaIn: +crossSlopeDelta.toFixed(3), levelingRangeIn: range || null, rollingMode: casters });
+        const data = { slopePct: slopeX, slopeXPct: slopeX, slopeZPct: slopeZ, crossSlopeDeltaIn: +crossSlopeDelta.toFixed(3) };
+        const slopeText = `Floor-plane slope X ${slopeX}%, Z ${slopeZ}% across the modeled top footprint requires ${crossSlopeDelta.toFixed(3)} in leveling range`;
+        if (!leveling) push(issues, 'composed.slope-missing-leveling', 'error', 'geometry', 'Sloped floor requires adjustable leveling supports', `${slopeText}; no catalog leveling-foot family is specified.`, data);
+        else if (Number.isFinite(range) && range > 0 && crossSlopeDelta > range + 1e-6) push(issues, 'composed.slope-leveling-range', 'error', 'geometry', 'Leveling adjustment exceeds the modeled adjustment range', `${slopeText}, over the declared ${range.toFixed(3)} in range. Adjust support layout/product; measure actual foot locations before work.`, { ...data, requiredAdjustmentIn: +crossSlopeDelta.toFixed(3), levelingRangeIn: range });
+        else push(issues, 'composed.slope-leveling', 'warning', 'geometry', 'Sloped-floor leveling requirement computed — verify measured slope and product range', `${slopeText}${range > 0 ? ` (declared ${range.toFixed(3)} in)` : ' (product range unresolved)'}${casters ? '; rolling state is repositioning only — secure casters and obtain stable foot support before work' : ''}. Actual foot contact geometry, brake reach, caster sweep, load/capacity and stability remain unverified.`, { ...data, levelingRangeIn: range || null, rollingMode: casters });
       }
     }
 
-    // 5) Hardware planning status + motion hardware presence
-    const bought = prims.filter((p) => p.kind === 'bought');
-    const planningKeys = new Set<string>();
-    for (const p of bought) {
-      const k = String(p.itemKey ?? '');
-      if (/blum|side-mount-runner|leveling-foot|drawer-slide/i.test(k)) planningKeys.add(k);
-      if (p.group) { /* grouped hardware validated below */ }
+    // 5) Exact catalog motion hardware identity and dependency screen; 6) segmented drill access.
+    const mountRequiredIds = new Set(prims.filter(p => p.kind === 'bought' && !!p.itemKey && catalog.some(c => (c.itemKey === p.itemKey || c.itemKey === substitutes[p.itemKey!]) && !!c.motionHardware && ['hinge','runner','mounting-plate','locking-device','caster','leveling-foot'].includes(c.motionHardware.role))).map(p=>p.id));
+    for (const finding of [...screenMotionHardware(prims, motions, node.id, catalog, substitutes), ...screenDrillAccess(project, scene, node.id, prims, xf, mountRequiredIds)]) {
+      issues.push({ id: `composed-${finding.code}-${issues.length}`, ...finding });
     }
-    if (planningKeys.size) push(issues, 'composed.hardware-planning-reference', 'warning', 'code', 'Hardware entries are planning references, not verified current manufacturer instructions', `Selected hardware (${[...planningKeys].join(', ')}) carries planning-reference limits/notes only. Verify current manufacturer installation instructions, drilling/mounting positions, clearances, load/cycle ratings, door weights and local requirements before machining, ordering or claiming fit. No manufacturer approval is claimed.`, { itemKeys: [...planningKeys].join(',') });
-    for (const m of motions) {
-      if (m.kind === 'drawer' || m.kind === 'slide') {
-        const grp = motions.length ? String(m.id).replace(/^.*cmp-motion-/, '') : '';
-        const hardware = bought.some((p) => p.group && grp.endsWith(String(p.group)) && /slide|runner|tandem/i.test(String(p.itemKey ?? '')));
-        if (!hardware) push(issues, 'composed.motion-hardware-missing', 'error', 'geometry', 'Drawer motion has no paired runner/slide hardware', `${m.name} needs a listed side-mount/undermount runner or slide pair associated with its group; motion hardware is not invented.`, { motionId: m.id });
-      }
-      if (m.kind === 'door' || m.kind === 'access') {
-        const grp = String(m.id).replace(/^.*cmp-motion-/, '');
-        const hardware = bought.some((p) => p.group && grp.endsWith(String(p.group)) && /hinge|blum-clip-top/i.test(String(p.itemKey ?? '') + ' ' + String(p.name ?? '')));
-        if (!hardware) push(issues, 'composed.motion-hardware-missing', 'error', 'geometry', 'Door/wing motion has no hinge hardware', `${m.name} needs listed hinge hardware associated with its group; motion hardware is not invented.`, { motionId: m.id });
-      }
+    for (const issue of issues.slice(issueStart)) {
+      issue.nodeId = root;
+      issue.componentId = node.id;
+      issue.rootNodeId = root;
     }
-
-    // 6) Drill approach with two tool profiles (equal reach, different body size) and installation-order resolution
-    const profiles = constraint(project, 'drillAccessProfiles');
-    const toolProfiles: Array<{ name: string; reachIn: number; bodyLengthIn: number; bodyHeightIn: number; bodyWidthIn?: number }> = Array.isArray(profiles) && profiles.length
-      ? profiles.map((x: any) => ({ name: String(x.name), reachIn: num(x.reachIn, 3), bodyLengthIn: num(x.bodyLengthIn, 6), bodyHeightIn: num(x.bodyHeightIn, 4), bodyWidthIn: num(x.bodyWidthIn, x.bodyHeightIn ?? 4) }))
-      : [];
-    const mountPrims = bought.filter((p) => Array.isArray(p.mountPointIn));
-    if (mountPrims.length && toolProfiles.length) {
-      const geo = resolvePrimitiveGeometry(prims);
-      const orderOf = new Map<string, number>();
-      prims.forEach((p, i) => orderOf.set(String(p.id), p.installOrder ?? i));
-      const solidInfo = (s: any) => { const prim = prims.find((p) => s.id.includes(String(p.id))); return { order: prim ? (prim.installOrder ?? 0) : 0, primId: prim?.id ?? null }; };
-      const summary: string[] = []; let blockedCount = 0;
-      for (const hp of mountPrims) {
-        const mp = hp.mountPointIn as [number, number, number]; const axRaw = (hp.drillAxis ?? [0, 0, 1]) as [number, number, number];
-        const rp = rotateYLocal(mp, pl.rotY ?? 0); const wp: [number, number, number] = [pl.x + rp[0], pl.y + rp[1], pl.z + rp[2]];
-        const rax = rotateYLocal(axRaw, pl.rotY ?? 0); const alen = Math.hypot(...rax) || 1; const ax: [number, number, number] = [rax[0] / alen, rax[1] / alen, rax[2] / alen];
-        const hOrder = hp.installOrder ?? prims.indexOf(hp);
-        const results: Array<{ tool: string; ok: boolean; blocker?: string }> = [];
-        for (const tp of toolProfiles) {
-          const total = Math.max(tp.reachIn, 0) + Math.max(tp.bodyLengthIn, 0);
-          const cx = wp[0] + ax[0] * total / 2, cy = wp[1] + ax[1] * total / 2, cz = wp[2] + ax[2] * total / 2;
-          const halfW = (tp.bodyWidthIn ?? tp.bodyHeightIn) / 2, halfH = tp.bodyHeightIn / 2;
-          const req = { min: [cx - Math.abs(ax[0]) * total / 2 - (ax[0] ? 0.01 : halfW), cy - Math.abs(ax[1]) * total / 2 - (ax[1] ? 0.01 : halfH), cz - Math.abs(ax[2]) * total / 2 - (ax[2] ? 0.01 : halfW)], max: [cx + Math.abs(ax[0]) * total / 2 + (ax[0] ? 0.01 : halfW), cy + Math.abs(ax[1]) * total / 2 + (ax[1] ? 0.01 : halfH), cz + Math.abs(ax[2]) * total / 2 + (ax[2] ? 0.01 : halfW)] };
-          let blocker: string | null = null;
-          for (const s of solids) {
-            if (s.visualOnly) continue;
-            const info = solidInfo(s);
-            // Only solids already installed before this hardware step obstruct the approach. Same-group moving parts are assumed removable/at hand.
-            if (info.order >= hOrder) continue;
-            if (hp.group && info.primId && prims.find((p) => p.id === info.primId)?.group === hp.group) continue;
-            if (s.rotY && Math.abs(s.rotY - (pl.rotY ?? 0)) > 0.1) continue; // skip rotated mock; conservative note below
-            const bmin = [s.center[0] - s.size[0] / 2, s.center[1] - s.size[1] / 2, s.center[2] - s.size[2] / 2];
-            const bmax = [s.center[0] + s.size[0] / 2, s.center[1] + s.size[1] / 2, s.center[2] + s.size[2] / 2];
-            const overlap = req.min.every((v, k) => bmax[k] > v + 0.02) && req.max.every((v, k) => bmin[k] < v - 0.02);
-            if (overlap) { blocker = s.name; break; }
-          }
-          results.push({ tool: tp.name, ok: !blocker, ...(blocker ? { blocker } : {}) });
-        }
-        const anyBlocked = results.some((r) => !r.ok), anyOk = results.some((r) => r.ok);
-        if (anyBlocked) {
-          blockedCount++;
-          const blockedTools = results.filter((r) => !r.ok).map((r) => `${r.tool} blocked by ${r.blocker}`).join('; ');
-          const okTools = results.filter((r) => r.ok).map((r) => r.tool).join(', ');
-          push(issues, anyOk ? 'composed.drill-access-tool-dependent' : 'composed.drill-access-blocked', anyOk ? 'warning' : 'error', 'clearance', anyOk ? 'Drill access depends on which tool is used' : 'Drill approach is blocked at the modeled installation step', `${hp.name || hp.itemKey} at mount (${mp.map((v) => v.toFixed(2)).join(', ')}) with install order ${hOrder}: ${blockedTools}${okTools ? `; clear with ${okTools}` : ''}. Equal reach does not mean equal body clearance. Change the installation order (install this hardware before the enclosing member), use a compact tool/right-angle or offset attachment, or provide a drilled access opening.${hp.mountNote ? ` Note: ${hp.mountNote}` : ''}`, { hardware: hp.name ?? hp.itemId ?? hp.id, results: results as any, installOrder: hOrder });
-        } else {
-          summary.push(`${hp.name || hp.itemKey}: clear for ${results.map((r) => r.tool).join(' & ')}`);
-        }
-      }
-      if (summary.length && !blockedCount) push(issues, 'composed.drill-access-clear', 'pass', 'clearance', 'Drill approach is clear for both modeled tools at the installation step', `${summary.join('; ')}. Screened as an AABB tool-envelope sweep (bit near mount, body extending along the drill axis); real chuck, battery, hand, screw placement and withdrawal still require shop verification.`, { profiles: toolProfiles.map((t) => t.name).join(', ') });
-      push(issues, 'composed.drill-access-uncertainty', 'info', 'clearance', 'Drill approach check scope', 'AABB screening of two tool profiles (reach, body length, body height/width) along the declared drill axis at the modeled installation order. Hand, wrist, battery orientation, trigger clearance, screw length/chuck and withdrawal path are approximated, not measured. Rotated non-node solids are skipped and flagged as uncertainty.', { profileCount: toolProfiles.length });
-    }
-    void compIds;
   }
   return issues;
 }

@@ -1,0 +1,35 @@
+# Round 7 Windows final verification (final working tree before commit)
+## npm run build exit=0 ms=2302
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32mΓ£ô built in 702ms[39m
+## npm test exit=0 ms=29825
+Tests 174/174 passed, failed 0, files 24
+  acceptance.test.ts: 8/8
+  engine.test.ts: 16/16
+  round2.test.ts: 17/17
+  round22.test.ts: 7/7
+  round3.test.ts: 12/12
+  round4.test.ts: 16/16
+  round5.test.ts: 11/11
+  round6-composed.test.ts: 6/6
+  round6.test.ts: 11/11
+  round7-access.test.ts: 14/14
+  round7-axis-motion.test.ts: 4/4
+  round7-deck.test.ts: 2/2
+  round7-envelope.test.ts: 5/5
+  round7-geometry.test.ts: 8/8
+  round7-icf.test.ts: 4/4
+  round7-isolation.test.ts: 1/1
+  round7-masonry.test.ts: 4/4
+  round7-provider-atomic.test.ts: 1/1
+  round7-readiness.test.ts: 3/3
+  round7-roof.test.ts: 8/8
+  round7-stability.test.ts: 2/2
+  round7-transport.test.ts: 1/1
+  round7.test.ts: 3/3
+  v2.test.ts: 10/10
+## npm run acceptance exit=0 ms=67745
+PASS  CLI: undo moves revision stack ΓÇö Undid revision 2; restored revision 1 ("Initial blueprint").
+PASS  Provider key detection by presence only; live AI not claimed without key ΓÇö no API key in environment ΓåÆ key-free local parser tested; live provider path not exercised
+
+Acceptance: 21/21 passed. Evidence written to docs/evidence/acceptance-latest.md

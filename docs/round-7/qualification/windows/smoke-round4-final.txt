@@ -1,0 +1,28 @@
+PASS  seeded workspace includes the Round 4 physical envelope diagnosis/repair example beside existing projects - 13 projects
+PASS  new physical wall example opens on resolved rev 2 with real geometry overlays and no physical errors (only window/door review + qualification warnings) - {"findings":["envelope.window-opening-obligations:warning"],"walls":[{"id":"wall-a","cov":100,"miss":0,"blocked":0,"air":0},{"id":"wall-b","cov":100,"miss":0,"blocked":0,"air":0}],"overlays":5}
+PASS  one obvious active task: Floor Layout is the only emphasized mode on entry (Design is not simultaneously active) - Floor Layout
+PASS  topbar labels price as an estimate and reports unpriced items separately (no false checkout certainty)
+PASS  minimap auto-collapses when Fit All already shows the whole plan
+PASS  minimap appears automatically once zoomed in beyond the fit overview
+PASS  Fit All collapses the minimap again
+PASS  Floor Layout Γåö 3D split is resizable by dragging the separator; canvas reflows without overlap - 3D pane 608 -> 738 px
+PASS  Water & Heat shows geometry-derived physical wall inspection with actual net/installed/missing areas, intentional opening excluded and source labels - Physical envelope inspection ΓÇö geometry-derived findings (no preset defect switches) Derived from actual wall, opening, insulation-piece, obstruction, lap and e
+PASS  physical diagnostic overlays are also present in the 2D Plan SVG - status=200, overlays=5
+PASS  Cut list derives a separate physical full-straight-cut (guillotine) sequence from the placements; every shed-variant sheet is producible - 14/14 sheets feasible
+PASS  a sheet cut plan lists numbered split/trim cuts with fence positions and kerf/factory-edge notes - Purchase: 7/16 in x 4 ft x 8 ft OSB sheathing #8 - 3 full straight cut(s) 3 piece(s) on 47.88 x 95.88 in #1 Crosscut at y = 61.782 in split 
+PASS  Cut list exposes printable cut labels, phone cut workflow and tiled floor-layout pages - /api/projects/proj_93f3e903/labels?revision=2&inputFingerprint=bwi-128519-e30febe0-241d07e0, /api/projects/proj_93f3e903/cut-workflow?revision=2&inputFingerprint=bwi-128519-e30febe0-241d07e0, /api/projects/proj_93f3e903/floor-layout/tiled?revision=2&inputFingerprint=bwi-128519-e30febe0-241d07e0, /api/projects/proj_93f3e903/cutlist.csv?revision=2&inputFingerp
+PASS  printable cut-labels page renders one label per cut unit with stable unit IDs and print CSS
+PASS  tiled floor-layout page splits the master drawing into indexed overlapping letter pages
+PASS  phone cut workflow page has viewport, guillotine steps, unit checklist ticks stored locally only and journal disclaimer
+PASS  in-app independent audit runs on the committed packet and reports categories, readiness, checks and unsupported scope - Quantities and links reconcile. 33 evidence/qualification items need review (16 material evidence). This is not an approval. Revision 2 ┬╖ fingerprint c57381ff76
+PASS  audit splits material qualification evidence (REVIEW) from passing packet/cut/installation/spatial categories
+PASS  clicking an audit finding selects its exact part/unit, shows the measured discrepancy and offers correction-preview (or explicit unsupported) - code=QUALIFICATION_EVIDENCE_MISSING
+PASS  geometry-derived physical envelope findings are surfaced next to packet audit without being mixed into packet PASS/FAIL counts
+PASS  unsupported auto-correction is explicitly refused (no invented grade/evidence, frozen packet unchanged, no preview created) - The packet cannot invent a grade, span rating or treatment. Replace the product with documented compliant stock/catalog evidence, then re-export; no automatic corrected revision is offered.
+PASS  physical example keeps diagnosed rev 1 and repaired rev 2 as explicit revisions - 1:Diagnosed physical defect geometry (preset defect flags off) | 2:Repaired physical envelope comparison
+PASS  audit API returns exact legacy-compatible checks and counts for the live packet - 91 units, 0 errors, 33 warnings
+PASS  1366├ù768: audit panel and workspace fit without horizontal page overflow - overflow 0
+PASS  no live provider claim: provider status is read honestly (key present only if actually configured) - hasKey=false
+PASS  no browser console/page errors during the Round 4 journey
+
+Round 4 UI smoke: 26 passed, 0 failed

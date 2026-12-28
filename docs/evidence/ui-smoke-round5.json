@@ -1,6 +1,6 @@
 {
-  "ranAt": "2026-12-28T02:32:09.119Z",
-  "base": "http://127.0.0.1:8799",
+  "ranAt": "2026-12-28T05:06:53.433Z",
+  "base": "http://127.0.0.1:8792",
   "passed": 22,
   "total": 22,
   "failed": [],
@@ -11,9 +11,9 @@
       "detail": "13 projects"
     },
     {
-      "name": "app clearly stamps build label, commit and candidate URL (distinct from Round 4)",
+      "name": "app clearly stamps the served candidate label and exact build commit",
       "ok": true,
-      "detail": "Round 5 candidate (isolated test 8799) · commit r5-dev · http://127.0.0.1:8799"
+      "detail": "Round 7 qualification (isolated 8792) · commit r7-qual"
     },
     {
       "name": "Roof joint mode opens with the corrected demo at 4.5:12 and verified joint status",
@@ -33,10 +33,10 @@
     {
       "name": "linked transverse ridge section shows actual finished profiles, both rafters, ridge board, cuts, signed gaps and dimensions",
       "ok": true,
-      "detail": "\n\n\nTransverse ridge section — normal to ridge (actual finished profiles, mid-depth)\nGable roof joint — 8×8 shed, 4.5:12, 2×6 rafters on 2×8 "
+      "detail": "\n\n\nTransverse ridge section — normal to ridge (actual finished profiles, mid-depth)\nGable roof joint — 8×8 shed · rev 1 · pitch 4.5:12 (20.5"
     },
     {
-      "name": "ridge section dimensions do not clip outside the SVG and no roof error/warning findings are shown",
+      "name": "ridge section is visible with independently reported fabrication holds (not silently approved)",
       "ok": true,
       "detail": ""
     },
@@ -48,12 +48,12 @@
     {
       "name": "Ridge isolated view selects the ridge board and hides other solids without editing geometry",
       "ok": true,
-      "detail": "node_1a9b57b3:shed-s-ridge"
+      "detail": "node_6f661172:shed-s-ridge"
     },
     {
       "name": "Left rafter view selects and zooms the actual left rafter; fabrication switches to left profile",
       "ok": true,
-      "detail": "node_1a9b57b3:shed-s-rafter-l-0"
+      "detail": "node_6f661172:shed-s-rafter-l-0"
     },
     {
       "name": "Right rafter view selects the actual right rafter",
@@ -93,17 +93,17 @@
     {
       "name": "in-app independent audit replays roof profiles/joints and still reconciles the packet with 0 errors",
       "ok": true,
-      "detail": "16 warnings"
+      "detail": "17 warnings"
     },
     {
       "name": "1366×768: no horizontal overflow; pitch control and linked ridge section are both visible in the viewport",
       "ok": true,
-      "detail": "overflow=0, pitch bottom=659, ridge bottom=761"
+      "detail": "overflow=0, pitch bottom=697, ridge bottom=743"
     },
     {
       "name": "export bundle includes roofEvidence manifest, ridge section, wall seat, both fabrication SVGs and printable templates",
       "ok": true,
-      "detail": "26 files, gable-roof-joint-8-8-shed-4-5-12-2-6-rafters-on-2--r3-20261227-203208"
+      "detail": "26 files, gable-roof-joint-8-8-shed-r3-20261227-230652"
     },
     {
       "name": "exported manifest carries roofEvidence profiles/cuts/joint contract with independent reconstruction marker",

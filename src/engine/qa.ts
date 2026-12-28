@@ -2,6 +2,7 @@
  * Revision-grounded question answering for selected parts and physical/trip questions.
  * Deterministic, key-free, and evidence based: it never invents a live price, stock level or approval.
  */
+import { releaseSummary } from './readiness';
 import type { Analysis, ConnectionEvaluation, PartReq, Project, PurchaseLine, ValidationIssue } from './types';
 import { MATERIAL_PROPS } from './catalog';
 
@@ -281,9 +282,13 @@ function measurementsAnswer(project: Project, analysis: Analysis): QaAnswer {
 }
 
 /** Main entry point for revision-grounded Q&A. */
-export function answerProjectQuestion(project: Project, analysis: Analysis, question: string, ctx: QaContext = {}): QaAnswer {
+function answerProjectQuestionCore(project: Project, analysis: Analysis, question: string, ctx: QaContext = {}): QaAnswer {
   const q = question.trim();
   const lower = q.toLowerCase();
+  if (/\b(ready|release|approval|approve|safe)\b.*\b(buy|order|shop|build|cut|fabricate|assemble|construct)|\b(buy|order|shop|build|cut|fabricate|assemble|construct)\b.*\b(ready|release|approval|approve|safe)\b|\b(what|which).*hold/i.test(lower)) {
+    const rows = (analysis.readiness ?? []).filter(r => r.applicable && (r.state === 'blocked' || r.state === 'unverified'));
+    return { answered: true, intent: 'readiness', answer: ['**No verified release.**', ...rows.map(r => `• ${r.label} (${r.state}): ${r.reasons.join(' ')}`)].join('\n'), sources: ['analysis.readiness', 'analysis.deliverables'] };
+  }
   const part = findPart(q, analysis, ctx);
   const purchase = findPurchase(q, analysis, ctx);
 
@@ -308,6 +313,11 @@ export function answerProjectQuestion(project: Project, analysis: Analysis, ques
   if (/(can i|could i|may i|is it (ok|okay|safe)|would it work|what about).*(use|substitute|swap|replace|instead)|use .* instead|substitute|swap .* for|replace .* with|change .* to (1\/2|3\/8|23\/32|mdf|osb|plywood)/i.test(lower)) return substituteAnswer(q, part, purchase, project, analysis);
 
   return { answered: false, intent: 'unhandled', answer: '', sources: [] };
+}
+
+export function answerProjectQuestion(project: Project, analysis: Analysis, question: string, ctx: QaContext = {}): QaAnswer {
+  const result = answerProjectQuestionCore(project, analysis, question, ctx);
+  return result.answered ? { ...result, answer: `${result.answer}\n\n${releaseSummary(analysis)}`, sources: [...new Set([...result.sources, 'analysis.readiness'])] } : result;
 }
 
 /** Build context for a UI selection. */

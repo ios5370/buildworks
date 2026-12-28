@@ -4,6 +4,8 @@
  * They are local print/phone helpers: ticking an item on the phone page is stored in that browser's
  * localStorage only and never replaces the append-only physical journal.
  */
+import { releaseSummary } from './readiness';
+import { shoppingFingerprint } from './portableChecklist';
 import type { Analysis, Project } from './types';
 import { buildFloorLayout, floorLayoutSvgDims, renderFloorLayoutSvg } from './floorLayout';
 
@@ -76,7 +78,7 @@ function collectCutCards(analysis: Analysis): CutCard[] {
 export function renderCutLabelsHtml(project: Project, analysis: Analysis): string {
   const cards = collectCutCards(analysis);
   const labelHtml = cards.map((c) => `<div class="cut-label" data-cut-label="${esc(c.localLabel)}" data-cut-unit="${esc(c.unitId)}">
-  <div class="cl-top"><strong>${esc(c.localLabel)}</strong><span>${esc(c.cutOps)}</span></div>
+  <div class="cl-top"><strong>${esc(c.localLabel)}</strong><span>DRAFT · ${esc(c.cutOps)}</span></div>
   <div class="cl-desc">${esc(c.description)}</div>
   <div class="cl-dims">${esc(c.finished)} &middot; ${esc(c.material)}</div>
   <div class="cl-stock">${esc(c.stockDesc)}</div>
@@ -102,7 +104,7 @@ export function renderCutLabelsHtml(project: Project, analysis: Analysis): strin
   @page{size:letter;margin:0.35in}
 </style></head><body>
 <h1>Cut labels - ${esc(project.name)} - rev ${project.revisionNumber}</h1>
-<div class="sub">DRAFT - not construction approval. ${cards.length} cut unit label(s), ${fmt(project.preferences.kerfIn, 3)} in kerf. Verify measured piece, material, grade, factory edges and linked step before cutting. Label positions follow the allocator cut order; use the guillotine sheet plan for saw setup. The unit ID is the stable link to the 3D solid, stock copy and journal.</div>
+<div class="sub">DRAFT - not construction approval. ${esc(releaseSummary(analysis))} ${cards.length} cut unit label(s), ${fmt(project.preferences.kerfIn, 3)} in kerf. Verify measured piece, material, grade, factory edges and linked step before cutting. Label positions follow the allocator cut order; use the guillotine sheet plan for saw setup. The unit ID is the stable link to the 3D solid, stock copy and journal.</div>
 <div class="toolbar"><button onclick="window.print()">Print / Save PDF labels</button></div>
 ${cards.length ? `<div class="labels">${labelHtml}</div>` : '<div class="empty">No cut units in this revision.</div>'}
 </body></html>`;
@@ -129,7 +131,7 @@ export function renderFloorLayoutTiledHtml(project: Project, analysis: Analysis,
     const w = Math.min(dims.width, (c + 1) * tileW + overlap) - x;
     const h = Math.min(dims.height, (r + 1) * tileH + overlap) - y;
     tiles.push(`<section class="tile" data-tile-row="${r + 1}" data-tile-col="${c + 1}" data-tile-page="${r * cols + c + 1}">
-  <div class="tile-head">Tile row ${r + 1} of ${rows} &middot; column ${c + 1} of ${cols} &middot; page ${r * cols + c + 1} of ${rows * cols} &middot; source region x=${fmt(x, 0)}..${fmt(x + w, 0)}, y=${fmt(y, 0)}..${fmt(y + h, 0)} px (overlap up to ${overlap} px — align grid/zone edges when taping pages together)</div>
+  <div class="tile-head">DRAFT · NO FABRICATION RELEASE &middot; Tile row ${r + 1} of ${rows} &middot; column ${c + 1} of ${cols} &middot; page ${r * cols + c + 1} of ${rows * cols} &middot; source region x=${fmt(x, 0)}..${fmt(x + w, 0)}, y=${fmt(y, 0)}..${fmt(y + h, 0)} px (overlap up to ${overlap} px — align grid/zone edges when taping pages together)</div>
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="${fmt(x, 2)} ${fmt(y, 2)} ${fmt(w, 2)} ${fmt(h, 2)}" width="100%" role="img" data-format="buildworks-floor-layout-tiled" data-source-fingerprint="${esc(layout.fingerprint)}" data-source-revision="${layout.revisionNumber}" aria-label="Floor layout tile row ${r + 1} column ${c + 1}">${inner}</svg>
 </section>`);
   }
@@ -147,6 +149,7 @@ export function renderFloorLayoutTiledHtml(project: Project, analysis: Analysis,
   @page{size:letter;margin:0.3in}
 </style></head><body>
 <h1>Tiled floor layout - ${esc(project.name)} - rev ${project.revisionNumber}</h1>
+<p class="sub" data-release="held"><b>${esc(releaseSummary(analysis))}</b></p>
 <div class="sub">DRAFT. ${rows * cols} letter page(s) (${rows} row(s) x ${cols} column(s)) cropped from the ONE true-scale master floor layout (${fmt(dims.width, 0)} x ${fmt(dims.height, 0)} px; ${fmt(dims.scale, 3)} px/in); adjacent pages overlap up to ${overlap} px. Full single-page view remains the master floor-layout.svg / in-app Floor Layout. Print at 100% scale; scaling to fit invalidates the true-scale check (use the printed scale bar).</div>
 <div class="toolbar"><button onclick="window.print()">Print / Save PDF tiled pages</button></div>
 ${tiles.join('\n')}
@@ -159,7 +162,7 @@ ${tiles.join('\n')}
  */
 export function renderCutWorkflowHtml(project: Project, analysis: Analysis): string {
   const cards = collectCutCards(analysis);
-  const keyBase = `bw-cut-${project.id}-r${project.revisionNumber}`;
+  const keyBase = `bw-cut-${project.id}-r${project.revisionNumber}-${shoppingFingerprint(project, analysis)}`;
   const sheetSections = analysis.inventory.sheetBins.map((bin) => {
     const plan = bin.cutPlan;
     const stockId = bin.stockId ?? bin.id;
@@ -195,6 +198,7 @@ export function renderCutWorkflowHtml(project: Project, analysis: Analysis): str
   .progress button{background:#fff;color:#18222f;border:0;border-radius:6px;padding:6px 10px;font-weight:700;font-size:12px}
 </style></head><body>
 <h1>Phone cut workflow - ${esc(project.name)} - rev ${project.revisionNumber}</h1>
+<p class="sub" data-release="held"><b>${esc(releaseSummary(analysis))}</b></p>
 <div class="sub">DRAFT. One thumb-friendly list per stock copy: the physical full-straight-cut order comes first, then each cut unit with finished size, material, cut ops and linked install step. Ticks are saved in THIS browser only (${esc(keyBase)}); they are not the BuildWorks journal - record real cuts, shorts and installs in the app.</div>
 <div class="banner"><b>Read before cutting:</b> measure the remaining piece before every cut; verify blade kerf ${fmt(project.preferences.kerfIn, 3)} in, factory edges and grain; stop and record a short cut in the journal instead of forcing a piece.</div>
 ${sheetSections}${linearSections || ''}

@@ -1,5 +1,6 @@
 import type { Analysis, InventoryItem, Project, PurchaseCatalogItem } from './types';
 import { analyzeWithoutSearch } from './analyzeCore';
+import { analysisInputFingerprint } from './readiness';
 import { searchShedCandidates } from './shedSearch';
 
 /**
@@ -10,6 +11,7 @@ export function analyzeProject(project: Project, inventory: InventoryItem[], cat
   const base = analyzeWithoutSearch(project, inventory, catalog);
   const hasShed = project.design.nodes.some((n) => n.kind === 'component' && n.type === 'shed.gable');
   if (hasShed) base.shed = searchShedCandidates(project, inventory, catalog);
+  base.inputFingerprint = analysisInputFingerprint(project, inventory, catalog);
   return base;
 }
 

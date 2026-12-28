@@ -1,0 +1,51 @@
+PASS  seeded workspace exposes the new intermittently heated workshop example beside all existing projects - 13 projects
+PASS  new workshop example opens as a meaningful seeded scenario with specific envelope defects (not a clean bill) - Intermittently heated workshop shed ΓÇö water, air & insulation rev 1 ┬╖ 3 errors ┬╖ env errors envelope.reverse-lap, envelope.closed-vent-path, envelope.blocked-drain
+PASS  workshop example defaults to spacious Floor Layout with linked 3D split visible (inspector collapsed) - stage=viewport mode-floor
+PASS  Floor Layout includes every assigned physical stock copy exactly once, all units exactly once, with stock outlines - {"svgCount":1,"totalItems":148,"measured":83,"unscaled":65,"stockCount":82,"uniqueStockIds":82,"outlines":82,"unitCount":91,"uniqueUnits":91,"zones":["zone-sheets-inventory","zone-sheets-purchase","zone-boards-inventory","zone-boards-purchase","zone-trim-purchase","zone-doors-purchase","zone-unscaled-packages","zone-unscaled-owned","zone-sheets-inventory","z
+PASS  Floor Layout separates measured items from the explicitly unscaled package strip and all key zones
+PASS  Fit All shows the whole project on entry at a readable overview zoom (not a single selected card) - zoom 16%
+PASS  Floor Layout staging check warns that default 20├ù20 ft floor needs multiple batches for this whole-shed purchase - 0 fits ┬╖ 8 batches
+PASS  Actual staging size is editable and immediately re-evaluates one-batch fit
+PASS  Search finds specific packages/pieces and hides non-matches without changing the true-scale layout - 4/148 visible for "drip edge"
+PASS  Clearing search restores all floor items
+PASS  Cursor-centered wheel zoom works, zoom is true-scale (relative geometry fixed) and Fit All restores the overview - 16% -> 18% -> 16%
+PASS  Minimap auto-collapses on the Fit All overview and scale/status information are present
+PASS  Clicking a specific floor piece selects only that cut unit, shows stock ID/segment/parent part/operation, and highlights only it on the drawing - unit=node_0e2de848:shed-deck-48.0000x96.0000#1 selected-on-floor=1 3d-solids=node_0e2de848:shed-s-deck
+PASS  Selected floor piece exposes its linked 3D solid(s) in the side-by-side viewport - solids node_0e2de848:shed-s-deck
+PASS  Clicking a stock outline selects every descendant piece on that exact stock copy (stock ID + all units highlighted) - units=node_0e2de848:shed-deck-48.0000x96.0000#1
+PASS  BOM view lists both identical worktop layers as separate fabricated pieces (P017-1 / P017-2 style labels) - 2 worktop piece rows
+PASS  Clicking worktop layer #1 selects only its exact cut unit and only its own actual 3D solid (not both siblings) - unit=node_4da7d914:wb-worktop#1 solids=node_4da7d914:wb-s-top-0 label=P017-1 rows=1
+PASS  Clicking worktop layer #2 selects the OTHER exact cut unit and the OTHER actual 3D solid, never both - unit=node_4da7d914:wb-worktop#2 solids=node_4da7d914:wb-s-top-1 label=P017-2 rows=1
+PASS  Worktop unit ids match allocator/journal unit IDs and labels differ (P###-1 vs P###-2) - P017-1 -> node_4da7d914:wb-worktop#1, P017-2 -> node_4da7d914:wb-worktop#2
+PASS  Selected worktop piece stays the only highlighted floor-layout piece, with a selected-piece card and its own stock/operation - selected=node_4da7d914:wb-worktop#2 total=41 card=P017-2 ┬╖ Modular Workbench worktop layer24 ├ù 72 in ┬╖ crosscut+rip ┬╖ stock inv_1_1try#2 ┬╖ u
+PASS  Floor Layout side-by-side 3D toggle links the same selected worktop unit to the same single solid - 3d solids=node_4da7d914:wb-s-top-1
+PASS  Reverse-selecting a 3D solid highlights its own floor-layout piece(s), marks its stock and zooms to that sheet/board - worktop 3D hit ┬╖ selected=1 ┬╖ zoom=130% ┬╖ card=P017-2 ┬╖ Modular Workbench worktop layer24 ├ù 72 in ┬╖ crosscut+rip ┬╖ st
+PASS  Layer tree groups by system with mixed-state checkboxes and reveals roof finish/covering as a peelable layer - Roof finish / covering 2 solids ┬╖ Peel-away finish layer 100% ≡ƒöô
+PASS  Hiding roof finish updates 3D visible solids and hidden count while analysis, cost, checks and totals stay IDENTICAL - visible 87->85; counts 3/20/2778.09 -> 3/20/2778.09
+PASS  Layer hiding is synchronized into the 2D Plan view (hidden roof finish solids omitted from plan SVG) - plan solids 64 of 87
+PASS  "Show all" restores every hidden layer and the hidden count returns to 0 (nothing deleted) - visible 87/87; 87 solids | 0 existing object(s) | 0 hidden (still counted in cost/checks) | Hidden rows u
+PASS  Named view "Peel roof finish" hides the finish and "Restore previous" restores the exact prior visibility - 87 solids 0 existing object(s) 2 hidden (still counted in co -> 87 solids 0 existing object(s) 0 hidden (still counted in co
+PASS  Water & Heat panel shows seeded defects, specific issues, routes, missing inputs and scope-limited status - 5 active defects
+PASS  Envelope shows whole-assembly R distinct from clear-cavity R and framing-path R (parallel-path arithmetic, not averaged R) - Walls whole R 10.63 clear-cavity R 16.86 framing-path R 6.54 U 0.0941 dew-point possible
+PASS  Repairing ONE defect removes only its issue and improves wall whole R while unrelated defects/warnings remain - active=4 ┬╖ before "whole R 10.63" -> after "whole R 13.63"
+PASS  Previewing thicker exterior wall insulation (2 in EPS) is non-committing yet shows higher whole R, basket impact and opening/jamb/flashing adjustment - wall "whole R 22.15" ┬╖ banner="PREVIEW ΓÇö NOT COMMITTED Preview wall continuous EPS ΓÇö 2 in based on rev 2 ┬╖ 1 ch"
+PASS  Discard preview restores the live revision exactly (R, basket, errors, checkout unchanged) - rev 2->2 subtotal 2778.09->2778.09
+PASS  Planter asks how it will be used instead of auto-adding liners/insulation; preset cards are offered
+PASS  Free-draining planter reports zero standing reservoir, wet load and three-mode comparison without pond liner purchase - free-draining
+PASS  Switching to intentional water-retaining mode turns on impermeable liner/overflow items, nonzero reservoir volume and overflow/freeboard metrics - water-retaining
+PASS  Simulated clogged overflow produces a specific error (never a clean bill of health)
+PASS  Simulated leak near wood produces a specific error distinct from the clogged overflow
+PASS  Deck box preset is free-draining/rain-shedding (not waterproof) and warns that retained water is undesirable
+PASS  Trying to put retained water in a storage deck box is blocked with a specific error and INCOMPATIBLE label
+PASS  Analytical floor-buildup example opens on a dimensioned section detail by default instead of an empty-room viewport - stage=viewport mode-detail
+PASS  3D room remains one click away for the analytical example
+PASS  Section detail stage can be re-opened and Build-up controls remain linked
+PASS  Floor Layout downloads the SAME scene as standalone SVG, high-resolution PNG and single-page PDF (revision-stamped, no page tiling) - SVG:intermittently-heated-workshop-shed-wate-r2-floor-layout.svg 281.7KB ┬╖ PNG:intermittently-heated-workshop-shed-wate-r2-floor-layout.png 2207.3KB ┬╖ PDF:intermittently-heated-workshop-shed-wate-r2-floor-layout.pdf 3016.8KB
+PASS  1366├ù768: Floor Layout and linked 3D remain visible with working toolbar and no horizontal page overflow - wrap 778x428 overflow 0
+PASS  1920├ù1080: Fit All shows the full floor plan on entry with a larger overview zoom than at 1366├ù768 - zoom 16% (1680) -> 18% (1920x1080)
+PASS  820├ù1180 narrow tablet: Floor Layout remains usable without horizontal page overflow - overflow 0
+PASS  390├ù844 phone: selecting a project closes the overlay project navigation automatically; workspace renders without horizontal page overflow - collapsed=true overflow=0
+PASS  Escape closes the layer drawer predictably (overlay ΓåÆ selection ΓåÆ conversation order)
+PASS  No browser console or page errors during the entire Round 3 UI journey
+
+Round 3 UI smoke: 49 passed, 0 failed

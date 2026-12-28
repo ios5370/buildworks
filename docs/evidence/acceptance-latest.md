@@ -1,12 +1,12 @@
-# BuildWorks acceptance evidence — 2026-12-28T03:43:46.317Z
+# BuildWorks acceptance evidence — 2026-12-28T05:16:01.771Z
 
 **Host:** win32 10.0.19045 (x64) · Node v26.13.1 · Workspace path omitted for publication
 
-**Result:** 21/21 acceptance checks passed. Automated Vitest: 114/114 tests passed.
+**Result:** 21/21 acceptance checks passed. Automated Vitest: 174/174 tests passed.
 
 | Result | Check | Detail |
 |---|---|---|
-| PASS | Automated Vitest suite (engine + acceptance + API/security) | 114/114 tests passed |
+| PASS | Automated Vitest suite (engine + acceptance + API/security) | 174/174 tests passed |
 | PASS | Primary prompt → shed design + bounded search (local parser, no AI key) | rev 2; 61 evaluated; 10 feasible; best: 8 x 8 ft (96 x 96 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters; cuts 10, rips 0, checkout $1396.85 |
 | PASS | No zero-sheet-cut candidate exists in bounds; compromise is quantified, not silently accepted | At least 10 sheet part(s) must be field-cut (minimum 2 opening cutout part(s), 4 diagonal gable cut(s)) — e.g. 8 x 8 ft (96 x 96 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters. |
 | PASS | Jurisdiction, availability, engineering review and construction readiness are not auto-passed | code=unresolved, availability=unresolved, engineering=draft-for-review, construct=false |
@@ -17,8 +17,8 @@
 | PASS | Inventory-aware procurement: shop stock used before purchases, cash savings reported | 20 purchase line(s); stock value used $227.46; cash saved $245.26 vs all-new $1642.10 |
 | PASS | Tools status honestly flags missing non-saw tools without invalidating geometry | not marked owned: level, sawhorses, ladder, jigsaw, clamps, caulk-gun |
 | PASS | Official TN source context present; local jurisdiction remains unresolved | Tennessee, municipality="" county="" jurisdictionResolved=false |
-| PASS | Example export bundle written (folder + ZIP + drawing/cut-map/OBJ/CSV/report/portable checklist) | 26 files; 453.2 KB zip; docs\examples\shed-tennessee-accepted |
-| PASS | Report contains draft banner, solver bounds/rejections, sources, limitations and unresolved review list | 164826 chars |
+| PASS | Example export bundle written (folder + ZIP + drawing/cut-map/OBJ/CSV/report/portable checklist) | 26 files; 477.2 KB zip; docs\examples\shed-tennessee-accepted |
+| PASS | Report contains draft banner, solver bounds/rejections, sources, limitations and unresolved review list | 187802 chars |
 | PASS | CLI: projects --json lists seeded projects | 13 projects |
 | PASS | CLI: create blueprint project | CLI Garage |
 | PASS | CLI: chat with the same local parser/revision pipeline | rev 2; mode local-parser |

@@ -1,3 +1,4 @@
+import { releaseSummary } from './readiness';
 import type { Analysis, Project, Solid } from './types';
 import { zExtrudedPolygon } from './geometry';
 import { formatFtIn, formatInchesSmart, sqft } from './units';
@@ -35,10 +36,11 @@ export function renderPlanSvg(project: Project, analysis: Analysis, opts: { widt
   const visSolid = (s: Solid) => !hiddenSolids.has(s.id) || revealedSolids.has(s.id);
   const opFactor = (s: Solid) => Math.max(0.02, Math.min(1, opts.opacityBySolid?.[s.id] ?? 1));
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Dimensioned plan drawing">`);
+  out.push(`<desc>${esc(releaseSummary(analysis))}</desc>`);
   out.push(`<defs><pattern id="grid" width="${12 * scale}" height="${12 * scale}" patternUnits="userSpaceOnUse"><path d="M ${12 * scale} 0 L 0 0 0 ${12 * scale}" fill="none" stroke="#d9e0e8" stroke-width="0.6"/></pattern><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#b4531b" stroke-width="2" opacity="0.35"/></pattern></defs>`);
   out.push(`<rect width="${W}" height="${H}" fill="#fbfaf7"/>`);
   out.push(`<text x="${left}" y="28" font-size="20" font-weight="700" fill="#18222f">${esc(project.name)} — PLAN</text>`);
-  out.push(`<text x="${left}" y="47" font-size="12" fill="#5a6675">Revision ${project.revisionNumber} • Units: inches (imperial), 1 grid square = 12 in • Scale bar below • DRAFT — not for construction</text>`);
+  out.push(`<text x="${left}" y="47" font-size="12" fill="#5a6675">Revision ${project.revisionNumber} • Units: inches (imperial), 1 grid square = 12 in • Scale bar below • DRAFT — no fabrication release</text>`);
   // floor grid
   out.push(`<rect x="${px(0)}" y="${pz(space.depth)}" width="${sw}" height="${sh}" fill="#f4f1e9" stroke="#273444" stroke-width="2.5"/>`);
   out.push(`<rect x="${px(0)}" y="${pz(space.depth)}" width="${sw}" height="${sh}" fill="url(#grid)" stroke="none"/>`);
@@ -148,9 +150,10 @@ export function renderElevationSvg(project: Project, analysis: Analysis, side: '
   const py = (y: number) => oy + (space.height - y) * scale;
   const out: string[] = [];
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${H}" viewBox="0 0 ${width} ${H}" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="${side} elevation">`);
+  out.push(`<desc>${esc(releaseSummary(analysis))}</desc>`);
   out.push(`<rect width="${width}" height="${H}" fill="#fbfaf7"/>`);
   out.push(`<text x="${left}" y="24" font-size="16" font-weight="700" fill="#18222f">${side.toUpperCase()} ELEVATION — ${esc(project.name)}</text>`);
-  out.push(`<text x="${left}" y="41" font-size="11" fill="#5a6675">Rev ${project.revisionNumber} • inches • scale bar below • DRAFT</text>`);
+  out.push(`<text x="${left}" y="41" font-size="11" fill="#5a6675">Rev ${project.revisionNumber} • inches • scale bar below • DRAFT — no cut release</text>`);
   out.push(`<rect x="${ox}" y="${oy}" width="${sw}" height="${sh}" fill="#f4f1e9" stroke="#273444" stroke-width="2"/>`);
   // floor line
   out.push(`<line x1="${ox}" y1="${py(0)}" x2="${ox + sw}" y2="${py(0)}" stroke="#273444" stroke-width="3"/>`);
@@ -212,9 +215,10 @@ export function renderCutMapsSvg(project: Project, analysis: Analysis): string {
   const linearRows = plan.linearBins.length;
   const H = Math.max(560, yCur + linearRows * linearRowH + 90);
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Cutting maps">`);
+  out.push(`<desc>${esc(releaseSummary(analysis))}</desc>`);
   out.push(`<rect width="${W}" height="${H}" fill="#fbfaf7"/>`);
   out.push(`<text x="34" y="30" font-size="20" font-weight="700" fill="#18222f">Cut maps &amp; stock plan — ${esc(project.name)}</text>`);
-  out.push(`<text x="34" y="49" font-size="12" fill="#5a6675">Rev ${project.revisionNumber} • actual stock dimensions • kerf ${project.preferences.kerfIn} in • trim allowance ${project.preferences.trimAllowanceIn} in • DRAFT; verify factory edges and cut sequence on the saw</text>`);
+  out.push(`<text x="34" y="49" font-size="12" fill="#5a6675">Rev ${project.revisionNumber} • actual stock dimensions • kerf ${project.preferences.kerfIn} in • trim allowance ${project.preferences.trimAllowanceIn} in • DRAFT — no fabrication release; verify actual stock</text>`);
   out.push(`<text x="34" y="68" font-size="12" fill="#354252">Sheet yield ${plan.totals.sheetYieldPct.toFixed(1)}% • Linear yield ${plan.totals.linearYieldPct.toFixed(1)}% • Parts ${plan.totals.partsCount} • Sheet/board stock regions ${plan.sheetBins.length + plan.linearBins.length} • Field-cut sheet parts ${cutoff.totalFieldSheetCuts} (${cutoff.ripSheet} rips)</text>`);
   const palette = ['#d9b37c', '#a8c5a0', '#e3c27a', '#b8c7dd', '#e0a98a', '#c9b6d9', '#9fc9c2', '#d6c29b'];
   // Sheet maps
@@ -449,6 +453,7 @@ export function renderDrawingsHtml(project: Project, analysis: Analysis): string
 <div class="sheet">
   <h1>${esc(project.name)} — Drawing Set</h1>
   <div class="meta">Revision ${project.revisionNumber} • Generated ${new Date(analysis.generatedAt).toLocaleString()} • Units: inches (imperial) • <span class="draft">DRAFT — NOT FOR CONSTRUCTION</span></div>
+  <p class="notes" data-release="held"><b>${esc(releaseSummary(analysis))}</b></p>
   <h2>Dimensioned plan</h2><div class="plan">${plan}</div>
   <h2>Elevations (orthographic projections of the same evaluated model)</h2><div class="elev">${elevations}</div>
   <div class="notes"><p><b>Scale check:</b> every drawing carries its own scale bar and overall dimensions; if a printout is resized, verify the scale bar measures the stated length before using the drawing. Plan uses the same evaluated model as the 3D view, cut list, shopping list and stock maps.</p></div>
@@ -457,8 +462,9 @@ export function renderDrawingsHtml(project: Project, analysis: Analysis): string
   <h1>Cutting maps &amp; stock plan</h1>
   <div class="meta">Revision ${project.revisionNumber} • kerf ${project.preferences.kerfIn} in • trim ${project.preferences.trimAllowanceIn} in • <span class="draft">DRAFT</span></div>
   <div class="cuts">${cuts}</div>
+  <p class="notes" data-release="held"><b>${esc(releaseSummary(analysis))}</b></p>
   <h2>Unresolved items &amp; assumptions carried on this drawing set</h2>
-  <ul class="notes">${unresolved.map((u) => `<li>${esc(u)}</li>`).join('')}</ul>
+  <ul class="notes">${(analysis.readiness ?? []).filter(r => r.state === 'blocked' || r.state === 'unverified').map(r => `<li>${esc(r.label)}: ${esc(r.reasons.join(' '))}</li>`).join('')}${unresolved.map((u) => `<li>${esc(u)}</li>`).join('')}</ul>
   <div class="foot">Prepared with BuildWorks. This drawing set is a planning document. It is not sealed engineering, a permit submission, or a guarantee of code compliance. A qualified local reviewer must confirm site loads, connections, exterior envelope, zoning/setbacks and any required permits before construction.</div>
 </div>
 ${extraSheets}

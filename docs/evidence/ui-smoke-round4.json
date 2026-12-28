@@ -1,6 +1,6 @@
 {
-  "ranAt": "2026-12-28T02:27:59.327Z",
-  "base": "http://127.0.0.1:8799",
+  "ranAt": "2026-12-28T05:04:31.194Z",
+  "base": "http://127.0.0.1:8792",
   "passed": 26,
   "total": 26,
   "failed": [],
@@ -68,7 +68,7 @@
     {
       "name": "Cut list exposes printable cut labels, phone cut workflow and tiled floor-layout pages",
       "ok": true,
-      "detail": "/api/projects/proj_841a7aeb/labels, /api/projects/proj_841a7aeb/cut-workflow, /api/projects/proj_841a7aeb/floor-layout/tiled, /api/projects/proj_841a7aeb/cutlist.csv"
+      "detail": "/api/projects/proj_93f3e903/labels?revision=2&inputFingerprint=bwi-128519-e30febe0-241d07e0, /api/projects/proj_93f3e903/cut-workflow?revision=2&inputFingerprint=bwi-128519-e30febe0-241d07e0, /api/projects/proj_93f3e903/floor-layout/tiled?revision=2&inputFingerprint=bwi-128519-e30febe0-241d07e0, /api/projects/proj_93f3e903/cutlist.csv?revision=2&inputFingerprint=bwi-128519-e30febe0-241d07e0"
     },
     {
       "name": "printable cut-labels page renders one label per cut unit with stable unit IDs and print CSS",
@@ -88,7 +88,7 @@
     {
       "name": "in-app independent audit runs on the committed packet and reports categories, readiness, checks and unsupported scope",
       "ok": true,
-      "detail": "Quantities and links reconcile. 18 evidence/qualification items need review (16 material evidence). This is not an approval.\nRevision 2 · fingerprint 25afa2261d"
+      "detail": "Quantities and links reconcile. 33 evidence/qualification items need review (16 material evidence). This is not an approval.\nRevision 2 · fingerprint c57381ff76"
     },
     {
       "name": "audit splits material qualification evidence (REVIEW) from passing packet/cut/installation/spatial categories",
@@ -118,7 +118,7 @@
     {
       "name": "audit API returns exact legacy-compatible checks and counts for the live packet",
       "ok": true,
-      "detail": "91 units, 0 errors, 18 warnings"
+      "detail": "91 units, 0 errors, 33 warnings"
     },
     {
       "name": "1366×768: audit panel and workspace fit without horizontal page overflow",

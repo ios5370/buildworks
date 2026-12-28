@@ -158,9 +158,12 @@ export interface ManifestSheetCutPlan {
 export interface ManifestRoofEvidence {
   format: 'buildworks-roof-evidence';
   version: 1;
+  /** Round 7: actual per-occurrence stock/cut/solid identity and explicit fabrication hold. */
+  occurrenceContract?: 2;
+  fabricationHold?: { held: boolean; codes: string[] };
   /** Authoritative roof joint/fabrication model emitted by the generator. The auditor independently replays blank + ordered cuts and joint contracts from this data. */
   model: RoofModel;
-  instances: Array<{ solidId: string; partId: string; side: 'left' | 'right'; index: number; zIn: number; localCenter: [number, number, number]; worldCenter: [number, number, number] }>;
+  instances: Array<{ solidId: string; partId: string; unitId?: string; side: 'left' | 'right'; index: number; zIn: number; localCenter: [number, number, number]; worldCenter: [number, number, number] }>;
   /** Round 6: one entry per actual ridge ply (single 1.5 in board or two separate 1.5 in plies). ridgeSolid retained for older readers. */
   ridgeSolids?: Array<{ solidId: string; ply: number; partId: string; unitId?: string; localCenter: [number, number, number]; worldCenter: [number, number, number]; size: [number, number, number]; rotY: number }>;
   ridgeSolid?: { solidId: string; localCenter: [number, number, number]; worldCenter: [number, number, number]; size: [number, number, number]; rotY: number };
@@ -407,18 +410,20 @@ export function buildFabricationManifest(project: Project, analysis: Analysis): 
   const purchaseStockCopies = stocks.filter((s) => s.source === 'purchase').length;
   const inventoryStockCopies = stocks.filter((s) => s.source === 'inventory').length;
   const roofModel = analysis.roof;
+  const roofRoot = project.design.nodes.find(n => n.type === 'shed.gable')?.id;
+  const roofSolids = roofRoot ? analysis.scene.solids.filter(s => s.rootNodeId === roofRoot) : analysis.scene.solids;
   const nodePlacementFor = (solid: { rootNodeId?: string }) => project.design.nodes.find((n) => n.id === solid.rootNodeId)?.placement ?? { x: 0, y: 0, z: 0, rotY: 0 };
   const localCenterOf = (solid: { center: [number, number, number]; rootNodeId?: string }): [number, number, number] => {
     const pl = nodePlacementFor(solid);
     const r = rotateYVec([solid.center[0] - pl.x, solid.center[1] - pl.y, solid.center[2] - pl.z], -(pl.rotY ?? 0));
     return [r[0], r[1], r[2]];
   };
-  const roofInstances = analysis.scene.solids.filter((s) => s.role === 'rafter' && /s-rafter-[lr]-\d+$/.test(s.id)).map((s) => {
+  const roofInstances = roofSolids.filter((s) => s.role === 'rafter' && /s-rafter-[lr]-\d+$/.test(s.id)).map((s) => {
     const m = /s-rafter-([lr])-(\d+)$/.exec(s.id)!;
     const lc = localCenterOf(s);
     return { solidId: s.id, partId: s.partIds[0] ?? '', side: (m[1] === 'l' ? 'left' : 'right') as 'left' | 'right', index: Number(m[2]), zIn: lc[2], localCenter: lc, worldCenter: [s.center[0], s.center[1], s.center[2]] as [number, number, number] };
   });
-  const ridgeSolids = analysis.scene.solids.filter((s) => /s-ridge(-ply-2)?$/.test(s.id));
+  const ridgeSolids = roofSolids.filter((s) => /s-ridge(-ply-2)?$/.test(s.id));
   const ridgeSolidObj = ridgeSolids[0];
   const unitMappings = buildPartUnitMappings(analysis);
   const unitForSolid = (solid: Solid): string | undefined => {
@@ -430,7 +435,7 @@ export function buildFabricationManifest(project: Project, analysis: Analysis): 
     return undefined;
   };
   const ridgeSolidsEv = ridgeSolids.map((s, i) => ({ solidId: s.id, ply: i + 1, partId: s.partIds[0] ?? '', ...(unitForSolid(s) ? { unitId: unitForSolid(s) } : {}), localCenter: localCenterOf(s), worldCenter: [s.center[0], s.center[1], s.center[2]] as [number, number, number], size: [s.size[0], s.size[1], s.size[2]] as [number, number, number], rotY: s.rotY }));
-  const panelObjs = analysis.scene.solids.filter((s) => s.role === 'roof' && /Roof sheathing/i.test(s.name) && /s-roof-(left|right)(-panel-\d+)?$/.test(s.id)).map((s) => {
+  const panelObjs = roofSolids.filter((s) => s.role === 'roof' && /Roof sheathing/i.test(s.name) && /s-roof-(left|right)(-panel-\d+)?$/.test(s.id)).map((s) => {
     const m = /s-roof-(left|right)(?:-panel-(\d+))?$/.exec(s.id)!;
     const index = m[2] ? Number(m[2]) - 1 : 0;
     const lc = localCenterOf(s); const half = s.size[2] / 2;
@@ -442,7 +447,13 @@ export function buildFabricationManifest(project: Project, analysis: Analysis): 
     for (let i = 0; i + 1 < ps.length; i++) seamsEv.push({ side, index: i, zIn: ((ps[i].zEndIn ?? 0) + (ps[i + 1].zStartIn ?? 0)) / 2, gapIn: (ps[i + 1].zStartIn ?? 0) - (ps[i].zEndIn ?? 0), lowerPanelSolidId: ps[i].solidId, upperPanelSolidId: ps[i + 1].solidId });
   }
   const roofEvidence: ManifestRoofEvidence | undefined = roofModel ? {
-    format: 'buildworks-roof-evidence', version: 1, model: roofModel, instances: roofInstances,
+    format: 'buildworks-roof-evidence', version: 1, occurrenceContract: 2, model: roofModel,
+    fabricationHold: { held: !roofModel.readiness.ready, codes: [...new Set(roofModel.readiness.blocks.map(b => b.code))] },
+    instances: roofInstances.map(inst => {
+      const solid = roofSolids.find(s => s.id === inst.solidId);
+      const unitId = solid ? unitForSolid(solid) : undefined;
+      return { ...inst, ...(unitId ? { unitId } : {}) };
+    }),
     ...(ridgeSolidsEv.length ? { ridgeSolids: ridgeSolidsEv } : {}),
     ...(ridgeSolidObj ? { ridgeSolid: { solidId: ridgeSolidObj.id, localCenter: localCenterOf(ridgeSolidObj), worldCenter: [ridgeSolidObj.center[0], ridgeSolidObj.center[1], ridgeSolidObj.center[2]] as [number, number, number], size: [ridgeSolidObj.size[0], ridgeSolidObj.size[1], ridgeSolidObj.size[2]] as [number, number, number], rotY: ridgeSolidObj.rotY } } : {}),
     ...(panelObjs.length ? { panels: panelObjs } : {}),

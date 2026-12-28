@@ -1,3 +1,4 @@
+import { assessReadiness } from './readiness';
 import type {
   Analysis,
   CutExceptionCounts,
@@ -17,6 +18,8 @@ import { attachSheetCutPlans } from './cutSequence';
 import { roofModelForProject } from './roofGeometry';
 import { verifyInstalledRoofContact } from './roofInstalled';
 import { evaluateComposedAssemblies } from './composedAnalysis';
+import { evaluateSupportStability } from './stabilityScreen';
+import { evaluateTransportOpening } from './transportScreen';
 import { TOOL_CATALOG, toolName } from './catalog';
 import { clamp } from './units';
 import { evaluateBuildUp } from './buildUp';
@@ -276,8 +279,27 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
   if (envelope) issues.push(...envelope.issues);
 
   // Round 6: composed assembly motions, sequenced access, tote fit, fixed height, slope/leveling, hardware and drill approach.
-  if (project.design.nodes.some((n) => n.type === 'composed.assembly')) issues.push(...evaluateComposedAssemblies(project, sceneForPlan));
+  issues.push(...evaluateComposedAssemblies(project, sceneForPlan, catalog));
+  issues.push(...evaluateSupportStability(project, sceneForPlan));
+  issues.push(...evaluateTransportOpening(project, sceneForPlan));
 
+  const roof = (() => {
+      const r = roofModelForProject(project);
+      if (!r) return r;
+      const node = project.design.nodes.find((n) => n.type === 'shed.gable');
+      const ic = verifyInstalledRoofContact(r, scene.solids, node?.placement ?? { x: 0, y: 0, z: 0, rotY: 0 }, node?.id);
+      (r as any).installedCheck = ic;
+      if (!ic.ok) {
+        r.joint.status = 'failed';
+        r.readiness.geometricStatus = 'failed';
+        r.readiness.ready = false;
+        for (const msg of ic.issues) {
+          r.readiness.blocks.push({ code: 'roof.installed-contact', message: msg });
+          r.checks.push({ code: 'roof.installed-contact', severity: 'error', category: 'geometry', title: 'Installed roof contact check failed', message: msg });
+        }
+      }
+      return r;
+    })();
   // De-duplicate issue ids and sort by severity
   const seenIds = new Set<string>();
   issues.forEach((issue, idx) => {
@@ -362,7 +384,7 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
   const statuses: StatusItem[] = [
     { id: 'geometry', label: STATUS_LABELS.geometry, state: geometryState, summary: geometryState === 'pass' ? 'Fit and clearances clear' : geometryState === 'warn' ? 'Fit OK with warnings' : `${geoErr.length} fit/clearance error(s)`, details: geometryDetails },
     { id: 'stock', label: STATUS_LABELS.stock, state: stockState, summary: stockState === 'pass' ? 'All parts allocated' : `${stockErr.length} stock problem(s)`, details: stockDetails },
-    { id: 'shopping', label: STATUS_LABELS.shopping, state: shoppingState, summary: shoppingState === 'pass' ? 'Shopping list complete' : shoppingState === 'warn' ? 'Draft pricing / missing details' : 'Shopping list blocked', details: shoppingDetails },
+    { id: 'shopping', label: STATUS_LABELS.shopping, state: shoppingState, summary: shoppingState === 'pass' ? 'Draft quantities and price fields populated' : shoppingState === 'warn' ? 'Draft pricing / missing details' : 'Shopping list blocked', details: shoppingDetails },
     { id: 'availability', label: STATUS_LABELS.availability, state: availabilityState, summary: availabilityState === 'unresolved' ? 'Needs store confirmation' : availabilityState === 'na' ? 'No store items' : 'Availability recorded', details: availabilityDetails },
     { id: 'structural', label: STATUS_LABELS.structural, state: structuralState, summary: structuralState === 'pass' ? 'Implemented checks pass' : structuralState === 'warn' ? 'Checks pass with warnings' : 'Structural/safety failure', details: structuralDetails },
     { id: 'code', label: STATUS_LABELS.code, state: codeState, summary: codeState === 'na' ? 'Not modeled for this project type' : codeState === 'fail' ? 'Code conflict flagged' : 'Local review unresolved', details: codeDetails.length ? codeDetails : ['Local review has not been documented.'] },
@@ -416,20 +438,22 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
   }
 
   const totalWeight = Math.round(scene.solids.reduce((s, x) => s + x.weightLb, 0) * 10) / 10;
-  const canShop = counts.errors === 0 && missingPriceCount === 0;
+  // Keep useful quantities visible as a draft even when physical or sourcing holds block release.
+  const canDraftShopping = scene.parts.length > 0 || scene.items.length > 0 || plan.purchases.length > 0;
+  const canShop = canDraftShopping;
+  const readiness = assessReadiness(project, issues, roof, canDraftShopping, sceneForPlan, plan, toolsWithSupplier);
   const engineeringReview: Analysis['deliverables']['engineeringReview'] = counts.errors === 0 ? 'draft-for-review' : 'not-ready';
   const deliverables: Analysis['deliverables'] = {
     canView: scene.solids.length > 0,
     canShop,
+    canDraftShopping,
+    canReleaseShopping: false,
+    canReleaseFabrication: false,
     engineeringReview,
     canConstruct: false,
-    headline: !canShop
-      ? countErrors(issues) > 0
-        ? 'Not ready for a store trip — resolve red errors or choose a labeled relaxation.'
-        : 'Not ready for a single trip — missing prices must be confirmed.'
-      : !project.site.jurisdictionResolved
-        ? 'Suitable for viewing and a drafted shopping trip; local code/site review remains unresolved.'
-        : 'Suitable for viewing and a drafted shopping trip; construction requires local review and qualified engineering sign-off where applicable.',
+    headline: canDraftShopping
+      ? 'Draft quantities available for comparison. No verified shopping or fabrication release; review applicable holds before buying or cutting.'
+      : 'Draft planning only; no material quantities available yet. No verified shopping or fabrication release.'
   };
 
   return {
@@ -442,22 +466,7 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
     statuses,
     inventory: plan,
     cutExceptions,
-    roof: (() => {
-      const r = roofModelForProject(project);
-      if (!r) return r;
-      const node = project.design.nodes.find((n) => n.type === 'shed.gable');
-      const ic = verifyInstalledRoofContact(r, scene.solids, node?.placement ?? { x: 0, y: 0, z: 0, rotY: 0 });
-      (r as any).installedCheck = ic;
-      if (!ic.ok) {
-        r.joint.status = 'failed';
-        r.readiness.ready = false;
-        for (const msg of ic.issues) {
-          r.readiness.blocks.push({ code: 'roof.installed-contact', message: msg });
-          r.checks.push({ code: 'roof.installed-contact', severity: 'error', category: 'geometry', title: 'Installed roof contact check failed', message: msg });
-        }
-      }
-      return r;
-    })(),
+    roof, readiness,
     shed: undefined,
     buildUp,
     envelope,

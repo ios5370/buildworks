@@ -5,6 +5,7 @@ import net from 'node:net';
 import { spawn } from 'node:child_process';
 import type { Analysis, LibraryItem, Project, PurchaseCatalogItem } from '../engine/types';
 import { analyzeProject } from '../engine/analyze';
+import { analysisInputFingerprint, releaseSummary } from '../engine/readiness';
 import { applyOperations, OperationError, type Operation } from '../engine/operations';
 import { createEmptyProject, createProjectFromBlueprint } from '../engine/templates';
 import { createLibrarySnapshot } from '../engine/library';
@@ -40,9 +41,9 @@ function stamp(d = new Date()): string {
 export function createApp(store: Store) {
   configureStoredProviderKey(() => readStoredProviderKey(store.dataDir));
   const BUILD_INFO = {
-  label: process.env.BUILDWORKS_BUILD_LABEL || 'Round 5 candidate (local build)',
+  label: process.env.BUILDWORKS_BUILD_LABEL || 'Round 7 candidate (local build)',
   commit: process.env.BUILDWORKS_COMMIT || 'working-tree',
-  round: 5,
+  round: Number(process.env.BUILDWORKS_ROUND || 7),
 };
 const app = express();
   app.disable('x-powered-by');
@@ -68,7 +69,7 @@ const app = express();
   });
 
   // Non-committing previews live only in this server process; commit is revision-checked and explicit.
-  const previews = new Map<string, { token: string; projectId: string; baseRevision: number; label: string; project: Project; analysis: Analysis; changes: string[]; diff: ReturnType<typeof diffStates>; createdAt: string }>();
+  const previews = new Map<string, { token: string; projectId: string; baseRevision: number; baseInputFingerprint: string; label: string; project: Project; analysis: Analysis; changes: string[]; diff: ReturnType<typeof diffStates>; createdAt: string }>();
   const previewCtx = () => ({ library: store.state.library, catalog: catalog(), inventory: inventory() });
   const ledgerFor = (p: Project, a: Analysis) => buildPhysicalLedger(p, a, store.state.inventory, store.journalFor(p.id), store.state.journal ?? []);
 
@@ -78,8 +79,9 @@ const app = express();
 // Analysis memo keyed by project revision + inventory/catalog content. Shed candidate search is
 // expensive; repeated operation/preview/diff calls on the same frozen inputs reuse the result.
 const analysisMemo = new Map<string, Analysis>();
-function hashText(s: string): string { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return `${s.length}:${h.toString(16)}`; }
-function analyzeKey(p: Project): string { return `${p.id}|${p.revisionNumber}|${p.updatedAt}|${hashText(JSON.stringify(inventory()))}|${hashText(JSON.stringify(catalog()))}`; }
+// Bind to the actual model as well as revision and sourcing inputs; two previews can share a timestamp.
+function inputBinding(p: Project): string { return analysisInputFingerprint(p, inventory(), catalog()); }
+function analyzeKey(p: Project): string { return crypto.createHash('sha256').update(JSON.stringify([BUILD_INFO.round, p, inventory(), catalog()])).digest('hex'); }
 function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hit = analysisMemo.get(k); if (hit) return hit; const a = analyze(p); analysisMemo.set(k, a); if (analysisMemo.size > 24) { const first = analysisMemo.keys().next().value; if (first) analysisMemo.delete(first); } return a; }
   const getProjectOr404 = (req: Request, res: Response): Project | undefined => {
     const p = store.getProject(String(req.params.id));
@@ -89,6 +91,21 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
     }
     return p;
   };
+  // Optional token preserves CLI/older API callers, while the live UI always supplies it.
+  const requireCurrentAnalysisInput = (req: Request, res: Response, p: Project): boolean => {
+    const expected = req.body?.expectedInputFingerprint ?? req.query.inputFingerprint;
+    if (expected !== undefined && String(expected) !== inputBinding(p)) {
+      res.status(409).json({ error: 'Displayed design, catalog or inventory is stale. Refresh the workspace and retry; no changes or frozen evidence were created.' });
+      return false;
+    }
+    const revision = req.body?.expectedRevision ?? req.query.revision;
+    if (revision !== undefined && Number(revision) !== p.revisionNumber) {
+      res.status(409).json({ error: 'Displayed project revision is stale. Refresh the workspace and retry.' });
+      return false;
+    }
+    return true;
+  };
+
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, app: 'BuildWorks', version: APP_VERSION, time: new Date().toISOString(), activeProjectId: store.state.activeProjectId, dataFile: store.dataFile, build: BUILD_INFO });
@@ -152,11 +169,20 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
+      if (!requireCurrentAnalysisInput(req, res, p)) return;
       if (p.locked) throw new Error('Project is locked. Unlock it before saving edits.');
-      const nextProject = { ...p, ...(req.body?.project ?? {}), locked: false };
+      const patch = req.body?.project;
+      if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new Error('Direct save requires a project object.');
+      const baseRev = Number(req.body?.baseRevision ?? patch.revisionNumber);
+      if (baseRev !== p.revisionNumber) { res.status(409).json({ error: 'Direct save requires the current base revision. Reload and retry.' }); return; }
+      if (patch.id !== undefined && patch.id !== p.id || patch.schemaVersion !== undefined && patch.schemaVersion !== p.schemaVersion) throw new Error('Direct save cannot change project identity or schema version.');
+      const nextProject = { ...p, ...patch, id: p.id, schemaVersion: p.schemaVersion, revisionNumber: p.revisionNumber, locked: false };
+      if (!nextProject.design || !Array.isArray(nextProject.design.nodes)) throw new Error('Invalid project design payload.');
       const analysis = cachedAnalyze(nextProject);
+      const fatal = analysis.issues.find(i => i.severity === 'error' && /^(composed\.invalid|composed\.untracked|composed\.stock|composed\.unknown)/.test(i.code));
+      if (analysis.scene.errors.length || fatal) throw new Error(`Invalid imported model: ${fatal?.message ?? analysis.scene.errors[0].message}`);
       const committed = store.commitProject(nextProject, { expectedBaseRevision: p.revisionNumber, label: 'Direct save', summary: ['Saved project edits'], analysis });
-      res.json({ project: committed.project, revision: committed.revision, analysis: { ...analysis, revisionNumber: committed.project.revisionNumber } });
+      res.json({ project: committed.project, revision: committed.revision, analysis: { ...analysis, revisionNumber: committed.project.revisionNumber, inputFingerprint: inputBinding(committed.project) } });
     } catch (e) {
       next(e);
     }
@@ -186,6 +212,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
+      if (!requireCurrentAnalysisInput(req, res, p)) return;
       const ops = req.body?.operations as Operation[];
       if (!Array.isArray(ops)) throw new Error('operations must be an array.');
       const baseRev = req.body?.baseRevision !== undefined ? Number(req.body.baseRevision) : p.revisionNumber;
@@ -193,7 +220,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
       const nextAnalysis = cachedAnalyze(applied.project);
       const prevAnalysis = cachedAnalyze(p);
       const committed = store.commitProject({ ...applied.project, lastChangeSummary: applied.changes }, { expectedBaseRevision: baseRev, label: req.body?.label || 'Structured edit', summary: applied.changes, analysis: nextAnalysis });
-      const finalAnalysis = nextAnalysis;
+      const finalAnalysis = { ...nextAnalysis, revisionNumber: committed.project.revisionNumber, inputFingerprint: inputBinding(committed.project) };
       analysisMemo.set(analyzeKey(committed.project), finalAnalysis);
       const diff = diffStates({ project: p, analysis: prevAnalysis }, { project: committed.project, analysis: finalAnalysis });
       res.json({ project: committed.project, revision: committed.revision, analysis: finalAnalysis, changes: applied.changes, added: applied.added, diff });
@@ -207,6 +234,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
+      if (!requireCurrentAnalysisInput(req, res, p)) return;
       const ops = req.body?.operations as Operation[];
       if (!Array.isArray(ops)) throw new Error('operations must be an array.');
       const baseRev = req.body?.baseRevision !== undefined ? Number(req.body.baseRevision) : p.revisionNumber;
@@ -222,7 +250,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
     }
       const token = `pv_${crypto.randomUUID().slice(0, 10)}`;
       const label = String(req.body?.label || 'What-if preview');
-      const rec = { token, projectId: p.id, baseRevision: p.revisionNumber, label, project: preview.project, analysis: preview.analysis, changes: preview.changes, diff: preview.diff, createdAt: new Date().toISOString() };
+      const rec = { token, projectId: p.id, baseRevision: p.revisionNumber, baseInputFingerprint: inputBinding(p), label, project: preview.project, analysis: preview.analysis, changes: preview.changes, diff: preview.diff, createdAt: new Date().toISOString() };
       previews.set(token, rec);
       res.status(201).json({ token, projectId: p.id, baseRevision: p.revisionNumber, label, createdAt: rec.createdAt, changes: preview.changes, diff: preview.diff, project: preview.project, analysis: preview.analysis, committed: false });
     } catch (e) {
@@ -247,6 +275,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
       const rec = previews.get(String(req.params.token));
       if (!rec || rec.projectId !== p.id) throw new Error('Preview not found or expired. Create it again before committing.');
       if (p.revisionNumber !== rec.baseRevision) throw new Error(`Preview conflict: it was based on revision ${rec.baseRevision}, but the project is now at revision ${p.revisionNumber}. Nothing was committed; discard and preview again.`);
+      if (inputBinding(p) !== rec.baseInputFingerprint) throw new Error('Preview inputs changed: project/catalog/inventory differs from the displayed preview. Nothing was committed; discard and preview again.');
       const prev = cachedAnalyze(p);
       const committed = store.commitProject({ ...rec.project, lastChangeSummary: rec.changes }, { expectedBaseRevision: rec.baseRevision, label: rec.label, summary: rec.changes, analysis: rec.analysis });
       const analysis = cachedAnalyze(committed.project);
@@ -401,6 +430,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
+      if (!requireCurrentAnalysisInput(req, res, p)) return;
       const before = { project: p, analysis: cachedAnalyze(p) };
       const result = store.undo(p.id);
       if (!result.project) {
@@ -418,6 +448,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
+      if (!requireCurrentAnalysisInput(req, res, p)) return;
       const before = { project: p, analysis: cachedAnalyze(p) };
       const result = store.redo(p.id);
       if (!result.project) {
@@ -446,6 +477,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
+      if (!requireCurrentAnalysisInput(req, res, p)) return;
       const before = { project: p, analysis: cachedAnalyze(p) };
       const target = store.listRevisions(p.id).find((r) => r.id === req.params.rev);
       if (!target) throw new Error('Revision not found.');
@@ -477,14 +509,22 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
   });
 
   // ---------------------------------------------------------------- Round 4: in-app independent fabrication audit
+  app.get('/api/projects/:id/analysis-context', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res); if (!p) return;
+      res.json({ projectId: p.id, revisionNumber: p.revisionNumber, inputFingerprint: inputBinding(p) });
+    } catch (e) { next(e); }
+  });
+
   app.get('/api/projects/:id/audit', (req, res, next) => {
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
+      if (!requireCurrentAnalysisInput(req, res, p)) return;
       const a = cachedAnalyze(p);
       const manifest = buildFabricationManifest(p, a);
       const result = auditFabricationPacket({ manifest, projectJson: { project: p }, shoppingCsv: shoppingCsv(p, a) });
-      res.json({ ...result, revisionNumber: p.revisionNumber, manifestSummary: manifestSummaryText(manifest), projectId: p.id });
+      res.json({ ...result, revisionNumber: p.revisionNumber, manifestSummary: manifestSummaryText(manifest), projectId: p.id, inputFingerprint: inputBinding(p), scope: 'committed-packet-only', readiness: a.readiness, release: { canReleaseShopping: false, canReleaseFabrication: false } });
     } catch (e) {
       next(e);
     }
@@ -494,6 +534,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
+      if (!requireCurrentAnalysisInput(req, res, p)) return;
       const a = cachedAnalyze(p);
       const manifest = buildFabricationManifest(p, a);
       const audit = auditFabricationPacket({ manifest, projectJson: { project: p }, shoppingCsv: shoppingCsv(p, a) });
@@ -669,7 +710,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
   // Exports / reports (all generated from the current persisted project and a fresh analysis)
   const revAnalysis = (req: Request, res: Response): { p: Project; a: Analysis } | undefined => {
     const p = getProjectOr404(req, res);
-    if (!p) return undefined;
+    if (!p || !requireCurrentAnalysisInput(req, res, p)) return undefined;
     return { p, a: cachedAnalyze(p) };
   };
 
@@ -827,16 +868,16 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
       const dir = path.join(store.dataDir, 'shopping-revisions');
       fs.mkdirSync(dir, { recursive: true });
       const fingerprint = shoppingFingerprint(p, a);
-      const base = `shopping-${safeName(p.name)}-r${p.revisionNumber}-${stamp()}`;
+      const base = `shopping-${safeName(p.name)}-r${p.revisionNumber}-${stamp()}-${crypto.randomUUID().slice(0, 8)}`;
       const frozenAt = new Date().toISOString();
       const snapshot = {
-        format: 'buildworks-frozen-shopping-revision', frozenAt, fingerprint, projectId: p.id, projectName: p.name, revisionNumber: p.revisionNumber,
+        format: 'buildworks-frozen-shopping-revision', state: 'draft-held', canReleaseShopping: false, canReleaseFabrication: false, readiness: a.readiness, inputFingerprint: inputBinding(p), releaseNotice: releaseSummary(a), frozenAt, fingerprint, projectId: p.id, projectName: p.name, revisionNumber: p.revisionNumber,
         store: p.preferences.store, lines: a.inventory.purchases, totals: a.inventory.totals, stockUsage: a.inventory.stockUsage,
         progress: p.progress.shopping, toolsMissing: a.toolReport.required.filter((x) => !x.owned), constraints: p.constraints, unknowns: p.unknowns.map((u) => ({ label: u.label, resolved: !!u.resolved })),
       };
       fs.writeFileSync(path.join(dir, `${base}.json`), JSON.stringify(snapshot, null, 2), 'utf8');
       fs.writeFileSync(path.join(dir, `${base}.html`), buildPortableChecklistHtml(p, a, { frozen: true, frozenAt, fingerprint }), 'utf8');
-      res.json({ folder: 'shopping-revisions', base, fingerprint, revisionNumber: p.revisionNumber, frozenAt, path: dir, jsonFile: `${base}.json`, htmlFile: `${base}.html`, lines: a.inventory.purchases.length, totals: a.inventory.totals });
+      res.json({ folder: 'shopping-revisions', base, fingerprint, state: 'draft-held', canReleaseShopping: false, canReleaseFabrication: false, readiness: a.readiness, inputFingerprint: inputBinding(p), revisionNumber: p.revisionNumber, frozenAt, path: dir, jsonFile: `${base}.json`, htmlFile: `${base}.html`, lines: a.inventory.purchases.length, totals: a.inventory.totals });
     } catch (e) {
       next(e);
     }

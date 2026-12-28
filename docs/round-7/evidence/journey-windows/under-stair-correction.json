@@ -1,0 +1,157 @@
+{
+  "counts": {
+    "errors": 0,
+    "warnings": 3,
+    "passes": 4,
+    "infos": 2
+  },
+  "issues": [
+    {
+      "code": "clearance.motion-envelope-screen",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Broad envelope intersects Return wall — Open access door past return wall",
+      "message": "Variable-height storage and removable access panel — Open access door past return wall: Hinged swing 100 deg. The swept/required envelope overlaps \"Return wall\" by up to 6.00 in. Move the existing object or leave more clearance.",
+      "componentId": "n_f31f58ae",
+      "nodeId": "n_f31f58ae",
+      "motionId": "n_f31f58ae:cmp-motion-door",
+      "objectId": "obj_c51fe06f",
+      "id": "clr:motion-obj-n_f31f58ae:cmp-motion-door-existing:obj_c51fe06f"
+    },
+    {
+      "id": "composed-composed.drill-unknown-5",
+      "code": "composed.drill-unknown",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Drill access unresolved",
+      "message": "Provide whole, finite, positive measured tool dimensions. Missing, malformed or contradictory tool profiles cannot establish clearance.",
+      "data": {
+        "componentId": "n_f31f58ae"
+      },
+      "nodeId": "n_f31f58ae",
+      "componentId": "n_f31f58ae",
+      "rootNodeId": "n_f31f58ae"
+    },
+    {
+      "id": "composed-composed.hardware-planning-reference-4",
+      "code": "composed.hardware-planning-reference",
+      "title": "Motion hardware is not a verified mounting and load schedule",
+      "message": "Catalog family identities (utility-hinge-pair) screen count and compatibility only. Verify complete current mounting instructions, drilling positions/setback/overlay, fastener substrate and count, load limits, travel and stops before use. Manufacturer catalog identity is not an approved installation.",
+      "category": "code",
+      "severity": "warning",
+      "data": {
+        "componentId": "n_f31f58ae"
+      },
+      "nodeId": "n_f31f58ae",
+      "componentId": "n_f31f58ae",
+      "rootNodeId": "n_f31f58ae"
+    },
+    {
+      "id": "composed-composed.motion-uncertainty-1",
+      "code": "composed.motion-uncertainty",
+      "severity": "info",
+      "category": "clearance",
+      "title": "Motion checks are sampled approximations",
+      "message": "4 motion(s) checked from t=0 upward. sampled at 60 intervals (t resolution 0.0167 ≈ 1.67 deg) + 6 bisection refinement steps; 3D SAT exact per pose Manufacturer hinge/runner kinematics, stops, deflection and operator hand access remain separate.",
+      "data": {
+        "motionCount": 4
+      },
+      "nodeId": "n_f31f58ae",
+      "componentId": "n_f31f58ae",
+      "rootNodeId": "n_f31f58ae"
+    },
+    {
+      "id": "gen:1",
+      "code": "composed.scope",
+      "severity": "info",
+      "category": "geometry",
+      "title": "Composed assembly scope",
+      "message": "Composed assemblies flow through typed primitives to stock allocation, parts, solids, motions, steps, BOM, exports and the fabrication auditor. Supports, loads, hardware-specific drilling and code compliance remain subject to separate engineering checks; placeholder primitives block readiness.",
+      "componentId": "n_f31f58ae",
+      "nodeId": "n_f31f58ae",
+      "data": {
+        "primitives": 11
+      }
+    },
+    {
+      "id": "composed-composed.sequenced-access-ok-0",
+      "code": "composed.sequenced-access-ok",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door-first sequence permits pull-out travel",
+      "message": "large-bin motion is blocked while Open access door past return wall is closed (intermediate collision), but the door-first sequence opens Open access door past return wall then pulls the drawer clear in sampled poses. Door-first sequence is clear in sampled poses; confirm hand access and that the user actually opens the door first (no automatic interlock is invented).",
+      "data": {
+        "motionId": "n_f31f58ae:cmp-motion-large-bin",
+        "doorMotionId": "n_f31f58ae:cmp-motion-door"
+      },
+      "nodeId": "n_f31f58ae",
+      "componentId": "n_f31f58ae",
+      "rootNodeId": "n_f31f58ae"
+    },
+    {
+      "id": "composed-composed.motion-clear-2",
+      "code": "composed.motion-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Modeled motion travel is clear",
+      "message": "small-bin motion: clear through modeled travel 16.00 in; large-bin motion: clear only after opening Open access door past return wall first; Withdraw removable service panel: clear through modeled travel 16.00 in; Open access door past return wall: clear through modeled travel 100.0 deg",
+      "data": {
+        "clearCount": 4
+      },
+      "nodeId": "n_f31f58ae",
+      "componentId": "n_f31f58ae",
+      "rootNodeId": "n_f31f58ae"
+    },
+    {
+      "id": "composed-composed.bin-fit-3",
+      "code": "composed.bin-fit",
+      "severity": "pass",
+      "category": "geometry",
+      "title": "Tote boxes do not overlap each other",
+      "message": "2 bin reference(s) resolved with 2 distinct identities and 2 distinct size set(s); no pairwise overlap in the modeled positions. Verify lid lips, handles and actual measured dimensions before building bays.",
+      "data": {
+        "bins": 2,
+        "distinctSizes": 2
+      },
+      "nodeId": "n_f31f58ae",
+      "componentId": "n_f31f58ae",
+      "rootNodeId": "n_f31f58ae"
+    },
+    {
+      "id": "budget-ok",
+      "code": "inventory.budget",
+      "severity": "pass",
+      "category": "inventory",
+      "title": "Estimated checkout within budget",
+      "message": "Estimated store checkout $9.35 vs. budget $400.00 (margin $390.65). Cash outlay is lower than buying everything new by about $73.15 thanks to shop inventory.",
+      "data": {
+        "grandTotal": 9.35,
+        "budget": 400,
+        "savings": 73.15
+      }
+    }
+  ],
+  "diff": {
+    "fromRevision": 3,
+    "toRevision": 3,
+    "geometry": [
+      "\"Variable-height storage and removable access panel\" primitives: [object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object] → [object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object]",
+      "Solid count: 10 → 10; moving envelopes: 4 → 4"
+    ],
+    "cost": [
+      "Purchase subtotal: $8.50 → $8.50 (+$0.00)",
+      "Estimated checkout (with contingency/tax): $9.35 → $9.35 (+$0.00)",
+      "Parts: 8 → 8; sheets used/bought: 1 → 1; boards: 2 → 2; sheet yield 32.0% → 31.4%; stock savings $73.15 → $73.15"
+    ],
+    "cuts": [
+      "Field-cut sheet parts: 4 → 4; sheet rips: 0 → 0; intact sheets: 0 → 0; diagonal cuts: 0 → 0; opening cutouts/full-panel cutouts: 0 → 0"
+    ],
+    "tools": [],
+    "checks": [
+      "Checks: errors 2 → 0, warnings 3 → 3, passes 4 → 4, info 2 → 2",
+      "RESOLVED error: Variable-height storage and removable access panel intrudes into required clearance for \"Electrical service box reference — access not approved\"",
+      "RESOLVED error: Internal part clash in Variable-height storage and removable access panel: \"tall-upright\" and \"mid-shelf\""
+    ],
+    "constraints": []
+  }
+}

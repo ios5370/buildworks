@@ -65,6 +65,8 @@ function analysisDigest(a: Analysis) {
     counts: a.counts,
     statuses: a.statuses,
     deliverables: a.deliverables,
+    readiness: a.readiness,
+    inputFingerprint: a.inputFingerprint,
     cutExceptions: { ...a.cutExceptions, byPart: a.cutExceptions.byPart.filter((x) => x.requiresSheetCut) },
     shed: a.shed ? { status: a.shed.status, message: a.shed.message, bounds: a.shed.bounds, evaluated: a.shed.evaluated, candidates: a.shed.candidates.slice(0, 6), feasibleRankings: a.shed.feasibleRankings, relaxations: a.shed.relaxations, rejectedCount: a.shed.rejected.length } : undefined,
     totals: a.totals,
@@ -145,7 +147,7 @@ async function main(): Promise<number> {
         `Counts: ${a.counts.errors} errors, ${a.counts.warnings} warnings, ${a.counts.passes} pass, ${a.counts.infos} info · purchase $${a.totals.purchaseSubtotal.toFixed(2)} · checkout $${a.totals.grandTotal.toFixed(2)} · budget remaining $${a.totals.budgetRemaining.toFixed(2)}`,
         `Top issues:\n${a.issues.filter((i) => i.severity === 'error' || i.severity === 'warning').slice(0, 8).map((i) => `  [${i.severity.toUpperCase()}] ${i.code}: ${i.title}`).join('\n') || '  (none)'}`,
         a.shed ? `Shed search: ${a.shed.status.toUpperCase()} — ${a.shed.candidates.length} feasible of ${a.shed.evaluated} evaluated. ${a.shed.message}` : '',
-        `Deliverables: viewing=${a.deliverables.canView}, shopping=${a.deliverables.canShop}, engineering=${a.deliverables.engineeringReview}, construction=${a.deliverables.canConstruct}`,
+        `Deliverables: viewing=${a.deliverables.canView}, shopping draft=${a.deliverables.canDraftShopping}; verified shopping release=${a.deliverables.canReleaseShopping}; fabrication release=${a.deliverables.canReleaseFabrication}, engineering=${a.deliverables.engineeringReview}, construction=${a.deliverables.canConstruct}`,
       ].filter(Boolean).join('\n'));
       return 0;
     }
@@ -378,9 +380,9 @@ async function main(): Promise<number> {
 }
 
 main()
-  .then((code) => process.exit(code))
+  .then((code) => { process.exitCode = code; })
   .catch((err) => {
     if (JSON_OUT) console.log(JSON.stringify({ ok: false, error: err instanceof Error ? err.message : String(err) }, null, 2));
     else console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
-    process.exit(1);
+    process.exitCode = 1;
   });

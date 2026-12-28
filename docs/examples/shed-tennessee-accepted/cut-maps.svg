@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1240" height="7532" viewBox="0 0 1240 7532" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Cutting maps">
+<desc>PLANNING DRAFT — NO VERIFIED SHOPPING OR FABRICATION RELEASE. Applicable holds/review: Fit: blocked; Cutting: blocked; Assembly: blocked; Operation: unverified; Shopping: blocked; Structure and site: unverified; Build release: blocked.</desc>
 <rect width="1240" height="7532" fill="#fbfaf7"/>
 <text x="34" y="30" font-size="20" font-weight="700" fill="#18222f">Cut maps &amp; stock plan — Detached storage shed — Tennessee scenario</text>
-<text x="34" y="49" font-size="12" fill="#5a6675">Rev 5 • actual stock dimensions • kerf 0.125 in • trim allowance 0.25 in • DRAFT; verify factory edges and cut sequence on the saw</text>
+<text x="34" y="49" font-size="12" fill="#5a6675">Rev 5 • actual stock dimensions • kerf 0.125 in • trim allowance 0.25 in • DRAFT — no fabrication release; verify actual stock</text>
 <text x="34" y="68" font-size="12" fill="#354252">Sheet yield 94.2% • Linear yield 84.1% • Parts 91 • Sheet/board stock regions 82 • Field-cut sheet parts 10 (0 rips)</text>
 <rect x="26" y="86" width="168" height="386" rx="6" fill="#ffffff" stroke="#d6dce3"/>
 <text x="34" y="102" font-size="11" font-weight="700" fill="#18222f">Stock: 3/4 in plywood, 4 x 8 (Rack A) #1</text>

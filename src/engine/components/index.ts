@@ -8,9 +8,12 @@ import { SHELVING_FIELDS, buildShelving } from './shelving';
 import { TABLE_FIELDS, buildTable } from './table';
 import { PLANTER_FIELDS, buildPlanter } from './planter';
 import { DECKBOX_FIELDS, buildDeckBox } from './deckbox';
+import { DECK_DEFAULTS, DECK_FIELDS, buildDeck } from './deck';
 import { SHED_FIELDS, buildShed } from './shed';
 import { ENCLOSURE_FIELDS, buildEnclosure } from './enclosure';
 import { TOOLWALL_FIELDS, buildToolwall } from './toolwall';
+import { ICF_FIELDS, ICF_DEFAULTS, buildIcf } from './icf';
+import { MASONRY_FIELDS, MASONRY_DEFAULTS, buildMasonry } from './masonry';
 import { COMPOSED_FIELDS, buildComposed } from './composed';
 
 export interface ComponentDefinition {
@@ -147,6 +150,16 @@ export const COMPONENTS: ComponentDefinition[] = [
     build: buildDeckBox,
   },
   {
+    type: 'deck.framed',
+    label: 'Framed deck (attached / independent concept)',
+    family: 'Outdoor structures',
+    description: 'Single-level planning comparison of house ledger support versus independent beams and posts with exact boards and framing takeoff. Site, connector products, loads, guard/stair and footing approvals remain held.',
+    icon: 'deckbox',
+    fields: DECK_FIELDS,
+    defaults: DECK_DEFAULTS,
+    build: buildDeck,
+  },
+  {
     type: 'shed.gable',
     label: 'Detached gable storage shed',
     family: 'Sheds & structures',
@@ -172,6 +185,11 @@ export const COMPONENTS: ComponentDefinition[] = [
       doorOffset: 0,
       doorHingeSide: 'left',
       doorSwingAngle: 95,
+      windowProduct: 'none',
+      windowOffsetIn: 0,
+      windowSillIn: 32,
+      windowAllowanceIn: 0,
+      windowHeaderNominal: '2x6',
     },
     build: buildShed,
   },
@@ -198,6 +216,26 @@ export const COMPONENTS: ComponentDefinition[] = [
     build: buildToolwall,
   },
   {
+    type: 'masonry.icf',
+    label: 'ICF wall courses (planning only)',
+    family: 'Sheds & structures',
+    description: 'Editable 6-in concrete core, foam form courses, alternating corner forms and reserved opening. Full donor cuts and geometric core volume; structural and installation design held.',
+    icon: 'warehouse',
+    fields: ICF_FIELDS,
+    defaults: ICF_DEFAULTS,
+    build: buildIcf,
+  },
+  {
+    type: 'masonry.cmu',
+    label: 'CMU wall courses (planning only)',
+    family: 'Sheds & structures',
+    description: 'Editable 8-in modular main wall, return corner, and opening. Separate full/half hollow-unit envelope count; reinforcement, mortar, supports and code review held.',
+    icon: 'warehouse',
+    fields: MASONRY_FIELDS,
+    defaults: MASONRY_DEFAULTS,
+    build: buildMasonry,
+  },
+  {
     type: 'composed.assembly',
     label: 'Composed assembly (typed primitives)',
     family: 'Composed assemblies',
@@ -214,7 +252,8 @@ export function getComponent(type: string): ComponentDefinition | undefined {
 }
 
 export function defaultsFor(type: string): Record<string, unknown> {
-  return { ...(getComponent(type)?.defaults ?? {}) };
+  // Nested defaults (e.g. composed primitive arrays) are instance-owned, never shared.
+  return structuredClone(getComponent(type)?.defaults ?? {});
 }
 
 export function resolvedParams(node: { type: string; params: Record<string, unknown> }): Record<string, unknown> {

@@ -1,0 +1,6 @@
+{
+  "hasKey": false,
+  "enabled": true,
+  "provider": "deepseek",
+  "note": "No provider API key detected. Enter a key in these settings (stored backend-only with Windows DPAPI) or set DEEPSEEK_API_KEY / BUILDWORKS_API_KEY / OPENAI_API_KEY in the server environment before starting BuildWorks. The app remains fully usable with the limited key-free local parser and structured editor."
+}

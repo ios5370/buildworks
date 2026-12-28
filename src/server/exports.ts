@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import JSZip from 'jszip';
+import { releaseSummary } from '../engine/readiness';
 import type { Analysis, Project } from '../engine/types';
 import { buildObj, buildPrintHtml, buildProjectJson, buildReportMarkdown, cutListCsv, cutMapCsv, shoppingChecklistMarkdown, shoppingCsv } from '../engine/reports';
 import { renderCutMapsSvg, renderDrawingsHtml, renderPlanSvg } from '../engine/drawings';
@@ -66,7 +67,9 @@ export async function createExportBundle(project: Project, analysis: Analysis, e
     'README.txt': [
       `BuildWorks export — ${project.name} — revision ${project.revisionNumber}`,
       `Generated: ${new Date().toISOString()}`,
-      'Status: DRAFT — not construction-ready. Local jurisdiction/site review and qualified engineering review remain unresolved.',
+      'Status: DRAFT — not construction-ready.',
+      releaseSummary(analysis),
+      ...((analysis.readiness ?? []).map(r => `${r.label}: ${r.state}: ${r.reasons.join(' ')}`)),
       '',
       'Contents:',
       '  project.json            editable, versioned project + analysis digest',

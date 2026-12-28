@@ -80,8 +80,10 @@ export function RoofJointPanel({
   }
   const checks = roof.checks.filter((c) => c.severity !== 'info' || /ridge-gap/.test(c.code));
   const r = roof.rafterFabrication[fabSide];
-  const openTemplate = () => window.open(`/api/projects/${project.id}/roof/rafter-template?side=${fabSide}`, '_blank', 'noopener');
-  const openSvg = (kind: 'ridge-section' | 'wall-seat' | 'rafter-fabrication') => window.open(`/api/projects/${project.id}/roof/${kind}.svg${kind === 'rafter-fabrication' ? `?side=${fabSide}` : ''}`, '_blank', 'noopener');
+  const binding = new URLSearchParams({ revision: String(project.revisionNumber), inputFingerprint: analysis.inputFingerprint ?? '', side: fabSide }).toString();
+  const mayExport = !preview && !!analysis.inputFingerprint;
+  const openTemplate = () => { if (mayExport && roof.readiness.ready) window.open(`/api/projects/${project.id}/roof/rafter-template?${binding}`, '_blank', 'noopener'); };
+  const openSvg = (kind: 'ridge-section' | 'wall-seat' | 'rafter-fabrication') => { if (mayExport) window.open(`/api/projects/${project.id}/roof/${kind}.svg?${binding}`, '_blank', 'noopener'); };
 
   return (
     <div className="dock-body r5-roof-panel" data-roof-panel="1" data-roof-pitch={fmt(livePitch, 4)} data-roof-angle={fmt(liveAngle, 4)} data-roof-status={roof.joint.status} data-roof-readiness={roof.readiness.ready ? 'ready' : 'hold'} data-roof-preview={preview ? '1' : '0'}>
@@ -92,7 +94,7 @@ export function RoofJointPanel({
         </div>
         <div className="btn-row" style={{ gap: 6, alignItems: 'center' }}>
           <span className={`pill ${roof.joint.status === 'verified' ? 'good' : roof.joint.status === 'verified-with-warning' ? 'warn' : 'bad'}`} data-roof-status-pill="1" title="Geometric joint profile result">{roof.joint.status.replace(/-/g, ' ')}</span>
-          <span className={`pill ${roof.readiness.ready ? 'good' : 'bad'}`} data-roof-readiness-pill="1" title="Build readiness is separate from geometry. Holds block ordering/fabrication.">{roof.readiness.ready ? 'ready to fabricate' : 'build held'}</span>
+          <span className={`pill ${roof.readiness.ready ? 'warn' : 'bad'}`} data-roof-readiness-pill="1" title="Build readiness is separate from geometry. Holds block ordering/fabrication.">{roof.readiness.ready ? 'Roof checks screened' : 'build held'}</span>
         </div>
       </div>
 
@@ -153,7 +155,7 @@ export function RoofJointPanel({
         </div>
         <div className="r5-roof-right">
           <section className="r5-svg-card r5-ridge-live-card">
-            <div className="r5-card-head"><strong>Transverse ridge section — actual finished profiles (linked to live pitch)</strong><div className="btn-row"><button className="btn btn-ghost btn-sm" onClick={() => { setFabSide('right'); onSelectSide('right', false); }}>Highlight right</button><button className="btn btn-ghost btn-sm" onClick={() => { setFabSide('left'); onSelectSide('left', false); }}>Highlight left</button><button className="btn btn-ghost btn-sm" onClick={() => openSvg('ridge-section')}>Open SVG</button></div></div>
+            <div className="r5-card-head"><strong>Transverse ridge section — actual finished profiles (linked to live pitch)</strong><div className="btn-row"><button className="btn btn-ghost btn-sm" onClick={() => { setFabSide('right'); onSelectSide('right', false); }}>Highlight right</button><button className="btn btn-ghost btn-sm" onClick={() => { setFabSide('left'); onSelectSide('left', false); }}>Highlight left</button><button className="btn btn-ghost btn-sm" disabled={!mayExport} onClick={() => openSvg('ridge-section')}>Open SVG</button></div></div>
             <div className="r5-svg-scroll" dangerouslySetInnerHTML={{ __html: renderRidgeSectionSvg(dp, da, { selectedSide: activePreset === 'rafter-left' ? 'left' : activePreset === 'rafter-right' ? 'right' : fabSide, compact: true, width: 760 }) }} />
           </section>
         </div>
@@ -164,13 +166,13 @@ export function RoofJointPanel({
         <div className="metric"><span>Ridge joint</span><strong>{fmt(roof.joint.leftContactDepthIn, 3)} / {fmt(roof.joint.requiredContactDepthIn, 3)} in</strong><small>contact on {roof.ridge.nominal} face ({fmt(roof.joint.contactRatio * 100, 1)}%); face deficit {fmt(roof.ridge.faceDeficitIn, 3)} in; rafter gap across board {fmt(roof.joint.rafterRafterGapIn, 3)} in</small></div>
         <div className="metric"><span>Rafter blank</span><strong>{fmt(roof.metrics.rafterBlankLengthIn, 3)} in</strong><small>{roof.metrics.rafterQty} × {roof.rafter.nominal} {fmt(roof.rafter.depthIn, 2)} in deep; plumb face {fmt(roof.rafter.plumbFaceLengthIn, 3)} in; station diff {fmt(roof.rafter.stationDifferenceIn, 3)} in</small></div>
         <div className="metric"><span>Seat / bearing</span><strong>{roof.seat.detail === 'birdsmouth' ? `${fmt(roof.seat.bearingWidthIn, 3)} in bearing` : 'UNRESOLVED'}</strong><small>notch {fmt(roof.seat.notchDepthPerpIn, 3)} in perp ({fmt(roof.seat.notchFraction * 100, 1)}% ≤ {fmt(roof.seat.maxNotchFraction * 100, 0)}%); heel {fmt(roof.seat.heelHeightVerticalIn, 3)} in above plate; {roof.seat.bearingOk ? 'bearing OK' : 'INSUFFICIENT'}</small></div>
-        <div className="metric"><span>Sheathing / overlap</span><strong>0.000 sq in</strong><small>slope length {fmt(roof.sheathing.slopeLengthIn, 3)} in; ridge gap {fmt(roof.sheathing.ridgeGapIn, 3)} in underside; roof area {fmt(roof.metrics.roofAreaSqFt, 2)} sq ft</small></div>
+        <div className="metric"><span>Sheathing / overlap</span><strong>{fmt(roof.joint.rafterSheathingOverlapAreaLeftSqIn + roof.joint.rafterSheathingOverlapAreaRightSqIn, 3)} sq in</strong><small>slope length {fmt(roof.sheathing.slopeLengthIn, 3)} in; ridge gap {fmt(roof.sheathing.ridgeGapIn, 3)} in underside; roof area {fmt(roof.metrics.roofAreaSqFt, 2)} sq ft</small></div>
       </div>
 
       <section className="r5-svg-card r5-deck-card" data-roof-deck="1">
         <div className="r5-card-head">
           <strong>Roof panels, seams, overhang and build readiness (Round 6)</strong>
-          <div className="btn-row"><span className={`pill ${roof.readiness.ready ? 'good' : 'bad'}`}>{roof.readiness.ready ? 'ready to fabricate' : 'held'}</span><span className="muted small">{roof.readiness.blocks.length} unresolved item(s)</span></div>
+          <div className="btn-row"><span className={`pill ${roof.readiness.ready ? 'warn' : 'bad'}`}>{roof.readiness.ready ? 'Roof checks screened' : 'held'}</span><span className="muted small">{roof.readiness.blocks.length} unresolved item(s)</span></div>
         </div>
         <div className="r5-deck-grid">
           <div><small>Panel span equation</small><b>{roof.deck.spanEquation}</b></div>
@@ -178,8 +180,9 @@ export function RoofJointPanel({
           <div><small>Requested / achieved projection per gable</small><b>{fmt(roof.deck.requestedPerEndIn, 4)} / {fmt(roof.deck.achievedPerEndIn, 4)} in (delta {fmt(roof.deck.deltaPerEndIn, 4)} in)</b></div>
           <div><small>Panel material vs covered plan vs open seams</small><b>{fmt(roof.deck.panelMaterialAreaSqIn, 1)} / {fmt(roof.deck.coveredPlanAreaSqIn, 1)} / {fmt(roof.deck.seamGapAreaSqIn, 1)} sq in</b></div>
           <div><small>Ridge assembly</small><b>{roof.ridge.thicknessIn === 3 ? '2 separate 1.5 in plies (connection schedule unresolved - do not order/fabricate)' : Math.abs(roof.ridge.thicknessIn - 1.5) < 1e-9 ? '1 x 1.5 in actual ridge board' : `UNSUPPORTED ${fmt(roof.ridge.thicknessIn, 2)} in placeholder - no orderable part`}</b></div>
-          <div><small>Panel seams / backing</small><b>{roof.deck.seamPositionsZIn.length ? roof.deck.seamPositionsZIn.map((z) => `${fmt(z, 3)} in`).join(', ') : 'none (single panel layout)'} - {roof.checks.some((c) => c.code === 'roof.seam-backing') ? 'blocking required at unsupported seams' : 'backed by rafters'}</b></div>
+          <div><small>Panel seam framing</small><select value={params.roofSeamSupport ?? "regular"} disabled={!!preview} onChange={e => { void setParam("roofSeamSupport", e.target.value, "Change roof seam framing"); }}><option value="regular">Regular spacing</option><option value="align-seams">Align stations to seams</option></select></div><div><small>Panel seams / backing</small><b>{roof.deck.seamPositionsZIn.length ? roof.deck.seamPositionsZIn.map((z) => `${fmt(z, 3)} in`).join(', ') : 'none (single panel layout)'} - {roof.checks.some((c) => c.code === 'roof.seam-backing') ? 'align rafter stations or provide designed backing' : 'backed by rafters'}</b></div>
         </div>
+        {!preview && onPreview && node && roof.deck.wallDepthIn === 96 && Number(params.width ?? 96) === 96 && roof.deck.panelWidthIn === 47.875 && roof.deck.requestedPerEndIn === 0 && roof.ridge.depthIn === 5.5 && roof.pitchRisePerRun === 3 && <div className="r5-preview-diff"><b>Compare a fully backed roof geometry:</b> explicit 96 × 143.875 in footprint, 2×8 ridge board and seam-aligned rafters. This increases the shed footprint and estimated cost; it does not approve load, site or weather details. The preview recalculates quantities and hard constraints without changing this revision. <button className="btn btn-sm btn-primary" onClick={() => { void onPreview([{op:'setNodeParam',nodeId:node.id,key:'ridgeNominal',value:'2x8'},{op:'setNodeParam',nodeId:node.id,key:'depth',value:143.875},{op:'setNodeParam',nodeId:node.id,key:'roofSeamSupport',value:'align-seams'}], 'Compare physically backed full-panel roof geometry'); }}>Compare geometry</button></div>}
         {roof.readiness.blocks.length > 0 && <ul className="r5-readiness-blocks" data-readiness-blocks="1">{roof.readiness.blocks.map((b, i) => <li key={i}><code>{b.code}</code> {b.message}</li>)}</ul>}
         <details className="r5-field-notes" open={!roof.readiness.ready && Math.abs(roof.deck.deltaPerEndIn) > 1e-8}><summary>Compare exact-span / panel-count / trim alternatives ({roof.deck.options.length}) - preview before accepting; nothing changes silently</summary>
           <table className="data-table compact r5-deck-options"><thead><tr><th>Option</th><th>Panels/slope</th><th>Span (in)</th><th>Projection/gable</th><th>Delta/gable</th><th>Sheet delta$ (sample)</th><th>Cuts / tooling / constraints</th><th /></tr></thead><tbody>
@@ -202,7 +205,7 @@ export function RoofJointPanel({
 
       <div className="r5-section-grid">
         <section className="r5-svg-card r5-seat-card">
-          <div className="r5-card-head"><strong>Wall-seat detail (right eave) — actual finished profiles</strong><div className="btn-row"><button className="btn btn-ghost btn-sm" onClick={() => onViewPreset('wall-seat')}>Show in 3D</button><button className="btn btn-ghost btn-sm" onClick={() => openSvg('wall-seat')}>Open / download SVG</button></div></div>
+          <div className="r5-card-head"><strong>Wall-seat detail (right eave) — actual finished profiles</strong><div className="btn-row"><button className="btn btn-ghost btn-sm" onClick={() => onViewPreset('wall-seat')}>Show in 3D</button><button className="btn btn-ghost btn-sm" disabled={!mayExport} onClick={() => openSvg('wall-seat')}>Open / download SVG</button></div></div>
           <div className="r5-svg-scroll" dangerouslySetInnerHTML={{ __html: renderWallSeatSvg(dp, da) }} />
         </section>
       </div>
@@ -214,8 +217,8 @@ export function RoofJointPanel({
             <button className={`btn btn-sm ${fabSide === 'left' ? 'btn-primary' : 'btn-ghost'}`} data-fab-side="left" onClick={() => { setFabSide('left'); onSelectSide('left', false); }}>Left rafter</button>
             <button className={`btn btn-sm ${fabSide === 'right' ? 'btn-primary' : 'btn-ghost'}`} data-fab-side="right" onClick={() => { setFabSide('right'); onSelectSide('right', false); }}>Right rafter</button>
             <button className="btn btn-ghost btn-sm" onClick={() => onSelectSide(fabSide, true)}>Select &amp; zoom {fabSide} rafter</button>
-            <button className="btn btn-ghost btn-sm" onClick={() => openSvg('rafter-fabrication')}>SVG</button>
-            <button className="btn btn-primary btn-sm" data-open-template="1" onClick={openTemplate}>Printable 1:1 template</button>
+            <button className="btn btn-ghost btn-sm" disabled={!mayExport} onClick={() => openSvg('rafter-fabrication')}>SVG</button>
+            <button className="btn btn-primary btn-sm" data-open-template="1" disabled={!mayExport || !roof.readiness.ready} onClick={openTemplate}>{roof.readiness.ready ? "Geometry-only 1:1 template" : "Template held"}</button>
           </div>
         </div>
         <div className="r5-fab-grid">

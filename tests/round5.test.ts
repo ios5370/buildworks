@@ -257,13 +257,13 @@ describe('Round 5 — production gable roof geometry, pitch sweep and limits', (
     const p = demoProject(); const a = analyzeWithoutSearch(p, INV, CAT);
     const ridgeSvg = renderRidgeSectionSvg(p, a);
     expect(ridgeSvg).toContain('data-roof-section="ridge"'); expect(ridgeSvg).toContain('data-profile="rafter-left"'); expect(ridgeSvg).toContain('data-profile="rafter-right"');
-    expect(ridgeSvg).toContain('data-profile="ridge-board"'); expect(ridgeSvg).toContain('data-profile="roof-sheathing-left"'); expect(ridgeSvg).toContain('RIDGE PLUMB CUT'); expect(ridgeSvg).toContain('SEAT:'); expect(ridgeSvg).toContain('HEEL:'); expect(ridgeSvg).toContain('TAIL PLUMB CUT'); expect(ridgeSvg).toContain('0.000 in') || expect(ridgeSvg).toContain('0.000');
+    expect(ridgeSvg).toContain('data-profile="ridge-board"'); expect(ridgeSvg).toContain('data-profile="roof-sheathing-left"'); expect(ridgeSvg).toContain('RIDGE PLUMB CUT'); expect(ridgeSvg).toContain('SEAT:'); expect(ridgeSvg).toContain('HEEL:'); expect(ridgeSvg).toContain('TAIL PLUMB CUT'); expect(ridgeSvg).toContain('modeled rafter↔ridge X gaps 0 / 0 in');
     const seatSvg = renderWallSeatSvg(p, a);
     expect(seatSvg).toContain('data-roof-section="seat"'); expect(seatSvg).toContain('data-profile="top-plate"'); expect(seatSvg).toContain('data-profile="side-wall-sheathing-right"'); expect(seatSvg).toContain('SEAT:'); expect(seatSvg).toContain('HEEL'); expect(seatSvg).toContain('TAIL');
     const fab = renderRafterFabricationSvg(p, a, 'right');
     expect(fab).toContain('data-rafter-fabrication="right"'); expect(fab).toContain('data-cut-id="ridge-plumb"'); expect(fab).toContain('data-cut-id="tail-plumb"'); expect(fab).toContain('data-cut-id="birdsmouth-notch"'); expect(fab).toContain('data-cut-order="3"');
     const html = renderRafterTemplateHtml(p, a, 'left');
-    expect(html).toContain('Calibration bar = 6 in'); expect(html).toContain('data-rafter-template="left"'); expect(html).toContain('Print at 100% / Actual size');
+    expect(html).toContain('data-rafter-template-held="left"'); expect(html).not.toContain('window.print()'); expect(html).not.toContain('data-rafter-template="left"');
     // draw profiles are the same polygons as the model (not decorative rectangles)
     const rPoly = ridgeSvg.match(/d="([^"]+)"[^>]*data-profile="rafter-right"/)?.[1] ?? '';
     expect(rPoly.split('L').length).toBeGreaterThanOrEqual(a.roof!.installed.right.length);

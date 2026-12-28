@@ -352,7 +352,7 @@ function BomBinCard({ project, bin, selectedPartIds, selectedUnitId, allSegments
 // Interactive mechanism operation
 // ---------------------------------------------------------------------------
 export function MechanismsPanel({ project, analysis, pose, setPose, toast }: { project: Project; analysis: Analysis; pose: { motionId: string; t: number; otherMotionId?: string; otherT?: number } | null; setPose: (p: { motionId: string; t: number; otherMotionId?: string; otherT?: number } | null) => void; toast: (m: string, k?: string) => void }) {
-  const usable = useMemo(() => analysis.scene.motions.filter((m) => (m.poseKind === 'translate' || m.poseKind === 'rotateY') && m.movingSolidIds.length > 0), [analysis]);
+  const usable = useMemo(() => analysis.scene.motions.filter((m) => (m.poseKind === 'translate' || m.poseKind === 'rotateY' || m.poseKind === 'rotateAxis') && m.movingSolidIds.length > 0), [analysis]);
   const [primaryId, setPrimaryId] = useState<string>(usable[0]?.id ?? '');
   const [otherId, setOtherId] = useState<string>('');
   const [maxInfo, setMaxInfo] = useState<PoseEvaluation | null>(null);
@@ -411,7 +411,7 @@ export function MechanismsPanel({ project, analysis, pose, setPose, toast }: { p
         <div className="r22-mech-controls">
           <label>Primary motion
             <select value={primaryId} onChange={(e) => { setPlaying(false); setPrimaryId(e.target.value); setMaxInfo(null); }}>
-              {usable.map((m) => <option key={m.id} value={m.id}>{m.componentName} — {m.name} ({m.kind}{m.poseKind === 'rotateY' ? `, max ${fmt(motionMax(m), 1)}°` : `, max ${fmt(motionMax(m), 2)} in`})</option>)}
+              {usable.map((m) => <option key={m.id} value={m.id}>{m.componentName} — {m.name} ({m.kind}{(m.poseKind === 'rotateY' || m.poseKind === 'rotateAxis') ? `, max ${fmt(motionMax(m), 1)}°` : `, max ${fmt(motionMax(m), 2)} in`})</option>)}
             </select>
           </label>
           {primary && (
@@ -420,7 +420,7 @@ export function MechanismsPanel({ project, analysis, pose, setPose, toast }: { p
               <div className="r22-slider-row"><span>Verified safe</span><input type="range" min="0" max="1" step="0.005" value={maxSafe} disabled readOnly /><b>{(maxSafe * 100).toFixed(0)}%</b></div>
               <div className="btn-row">
                 <button className="btn btn-primary btn-sm" onClick={play}>{playing ? <Pause size={13} /> : <Play size={13} />} {playing ? 'Pause' : 'Play slowly'}</button>
-                <button className="btn btn-ghost btn-sm" onClick={() => { setPlaying(false); update({ t: maxSafe }); }}>Hold at max safe ({primary.poseKind === 'rotateY' ? `${(maxSafe * motionMax(primary)).toFixed(1)}°` : `${(maxSafe * motionMax(primary)).toFixed(2)} in`})</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => { setPlaying(false); update({ t: maxSafe }); }}>Hold at screened limit ({(primary.poseKind === 'rotateY' || primary.poseKind === 'rotateAxis') ? `${(maxSafe * motionMax(primary)).toFixed(1)}°` : `${(maxSafe * motionMax(primary)).toFixed(2)} in`})</button>
                 <button className="btn btn-ghost btn-sm" onClick={reset}>Reset to closed/start</button>
               </div>
               <div className="r22-pose-line"><span className="pill subtle">{primary.componentName}</span><b>{primary.name}</b><span>{primary.description}</span></div>
@@ -444,11 +444,11 @@ export function MechanismsPanel({ project, analysis, pose, setPose, toast }: { p
             <>
               <div className={`r22-status-box ${evalNow.clear ? 'good' : 'bad'}`}>
                 <strong>{evalNow.clear ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />} {evalNow.clear ? 'Pose is clear in sampled check' : `Pose blocked — diagnostic attempted motion (${evalNow.strikes.length} contact${evalNow.strikes.length === 1 ? '' : 's'})`}</strong>
-                <p>Attempted pose: <b>{evalNow.pose.label}</b> ({evalNow.pose.kind === 'rotateY' ? 'fixed-pivot rotation' : 'linear translation'}). {evalNow.clear ? 'No contact with static module solids, non-reference existing objects or room boundaries at this pose.' : evalNow.strikes.slice(0, 3).map((s) => s.message).join(' ')}</p>
-                {!evalNow.clear && <p className="muted small">Normal operation would stop before this pose. Use Reset / Hold at max safe; intervene (open door, move object, add filler/wider clearance) or choose another remedy.</p>}
+                <p>Attempted pose: <b>{evalNow.pose.label}</b> ({(evalNow.pose.kind === 'rotateY' || evalNow.pose.kind === 'rotateAxis') ? 'fixed-pivot rotation' : 'linear translation'}). {evalNow.clear ? 'No contact with static module solids, non-reference existing objects or room boundaries at this pose.' : evalNow.strikes.slice(0, 3).map((s) => s.message).join(' ')}</p>
+                {!evalNow.clear && <p className="muted small">Normal operation would stop before this pose. Use Reset / Hold at screened limit; intervene (open door, move object, add filler/wider clearance) or choose another remedy.</p>}
               </div>
               <div className="r22-mech-metrics">
-                <div><span>Max verified {primary?.poseKind === 'rotateY' ? 'angle' : 'travel'}</span><b>{primary ? (primary.poseKind === 'rotateY' ? `${(maxSafe * motionMax(primary)).toFixed(1)}° of ${fmt(motionMax(primary), 1)}°` : `${(maxSafe * motionMax(primary)).toFixed(2)} of ${fmt(motionMax(primary), 2)} in`) : '—'}</b><small>{evalNow.uncertaintyLabel}</small></div>
+                <div><span>Max screened {(primary?.poseKind === 'rotateY' || primary?.poseKind === 'rotateAxis') ? 'angle' : 'travel'}</span><b>{primary ? ((primary.poseKind === 'rotateY' || primary.poseKind === 'rotateAxis') ? `${(maxSafe * motionMax(primary)).toFixed(1)}° of ${fmt(motionMax(primary), 1)}°` : `${(maxSafe * motionMax(primary)).toFixed(2)} of ${fmt(motionMax(primary), 2)} in`) : '—'}</b><small>{evalNow.uncertaintyLabel}</small></div>
                 <div><span>Limiting object / reason</span><b>{fullRange ? (other ? fullRange.withOther?.limitingObject ?? 'none in sampled range' : fullRange.alone.limitingObject ?? 'none in sampled range') : '—'}</b><small>{other ? fullRange?.withOther?.limitingReason : fullRange?.alone.limitingReason}</small></div>
                 <div><span>Check method</span><b>3D SAT per posed solid</b><small>{evalNow.method}</small></div>
                 <div><span>Kinematic fidelity</span><b>Scope-limited</b><small>{primary?.fidelity}</small></div>

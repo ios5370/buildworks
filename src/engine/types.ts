@@ -973,6 +973,25 @@ export interface InventoryItemRecord {
 
 export type InventoryItem = InventorySheetItem | InventoryLinearItem | InventoryItemRecord;
 
+/** Catalog identity and compatibility for a modeled motion hardware selection. A family
+ * match is an ordering/dependency screen; never a drilling, load or fit approval. */
+export interface MotionHardwareSpec {
+  role: 'hinge' | 'runner' | 'mounting-plate' | 'locking-device' | 'fastener' | 'leveling-foot' | 'caster';
+  family: string;
+  /** Sellable-unit semantics. A pair is two components, not a pack of two pairs. */
+  sellUnit: 'each' | 'pair' | 'set';
+  handedness: 'universal' | 'left' | 'right' | 'left-right';
+  nominalLengthIn?: number;
+  plateHeightMm?: number;
+  evidence: 'planning-reference' | 'manufacturer-identity';
+  document?: { url: string; title: string; page: string; retrievedAt: string; model: string; scope: string };
+  /** Exact required family and role, per sellable unit. No generic screw can satisfy a family. */
+  requires?: Array<{
+    role: MotionHardwareSpec['role']; family: string; sellUnit: MotionHardwareSpec['sellUnit'];
+    handedness: MotionHardwareSpec['handedness']; qtyPerUnit: number;
+  }>;
+}
+
 export interface PurchaseCatalogItem {
   itemKey: string;
   kind: 'sheet' | 'linear' | 'item';
@@ -1005,6 +1024,7 @@ export interface PurchaseCatalogItem {
   /** Supplied thickness when it differs from the nominal/modeled thickness (optional, verify against listing). */
   actualThickness?: number;
   /** hardware / coverage metadata */
+  motionHardware?: MotionHardwareSpec;
   coverageSqFt?: number;
   weightLb?: number;
   capacityLb?: number;
@@ -1111,9 +1131,11 @@ export interface LocalMotion {
   maxTravelIn?: number;
   /** fixed-pivot rotation hinge in local coordinates */
   pivotLocal?: Vec3;
+  /** Fixed rotation axis in component-local coordinates; absent means legacy yaw. */
+  pivotAxisLocal?: Vec3;
   hingeSign?: 1 | -1;
   maxAngleDeg?: number;
-  poseKind?: 'translate' | 'rotateY' | 'none';
+  poseKind?: 'translate' | 'rotateY' | 'rotateAxis' | 'none';
   /** note on kinematic fidelity (e.g., illustrative fixed-pivot vs manufacturer linkage) */
   fidelity?: string;
 }
@@ -1442,9 +1464,10 @@ export interface Motion {
   directionWorld?: Vec3;
   maxTravelIn?: number;
   pivotWorld?: Vec3;
+  pivotAxisWorld?: Vec3;
   hingeSign?: 1 | -1;
   maxAngleDeg?: number;
-  poseKind?: 'translate' | 'rotateY' | 'none';
+  poseKind?: 'translate' | 'rotateY' | 'rotateAxis' | 'none';
   fidelity?: string;
 }
 
@@ -1870,9 +1893,16 @@ export interface Analysis {
     allNewCost: number;
     cashSavings: number;
   };
+  readiness?: import('./readiness').ReadinessRow[];
+  /** Binding to exact model, inventory and catalog input snapshot. */
+  inputFingerprint?: string;
   deliverables: {
     canView: boolean;
+    /** Compatibility alias: quantities for a draft, not approved to order. */
     canShop: boolean;
+    canDraftShopping: boolean;
+    canReleaseShopping: boolean;
+    canReleaseFabrication: boolean;
     engineeringReview: 'not-ready' | 'draft-for-review' | 'reviewed';
     canConstruct: boolean;
     headline: string;

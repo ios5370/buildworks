@@ -1,6 +1,7 @@
 # BuildWorks OBJ export
 # project: Detached storage shed — Tennessee scenario
 # revision: 5
+# PLANNING DRAFT — NO VERIFIED SHOPPING OR FABRICATION RELEASE. Applicable holds/review: Fit: blocked; Cutting: blocked; Assembly: blocked; Operation: unverified; Shopping: blocked; Structure and site: unverified; Build release: blocked.
 # units: inches; y-up; box approximations for rotated slabs and gables
 o buildworks
 v 72.000 0.000 144.012

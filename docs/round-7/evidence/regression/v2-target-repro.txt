@@ -1,0 +1,21 @@
+
+ RUN  v5.1.2 <candidate-root>
+
+ ✓ tests/v2.test.ts > v2 recurring garage workbench journey > parses the garage prompt into a labeled fixture, discovers that 6 totes do not fit at ~36 in, and never shrinks them 129ms
+ ✓ tests/v2.test.ts > v2 recurring garage workbench journey > handles “Leave the top height alone, use the taller casters I already own, and show what stops fitting.” 78ms
+ ✓ tests/v2.test.ts > v2 recurring garage workbench journey > resolves the conflict when height is raised, moves the drawer end, duplicates/flips with independent overrides, and keeps replaceable top/clamp checks 224ms
+ ✓ tests/v2.test.ts > v2 recurring garage workbench journey > handles two independent copies placed cleanly in a larger empty garage (shared component definition, separate overrides) 56ms
+ ✓ tests/v2.test.ts > v2 shed journey — explicit store straight cuts and tradeoff > “Actually I can have the store make two straight cuts. Is that worth it?” makes 8×10 feasible with fee lines, and “No store cuts” restores the original failure 12500ms
+ ✓ tests/v2.test.ts > v2 portable checklist, freeze and reconciliation > generates a self-contained offline checklist with revision fingerprint and tick export 260ms
+ ✓ tests/v2.test.ts > v2 dimensional ranges, failures and substitution > seven 23/32 in dividers occupy 7/32 in less than seven nominal 3/4 in dividers; allocator respects actual thickness 10ms
+ ✓ tests/v2.test.ts > v2 dimensional ranges, failures and substitution > substitution reruns pack size and availability; unavailable supplier stock does not block once a compatible substitute is selected 13ms
+ ✓ tests/v2.test.ts > v2 dimensional ranges, failures and substitution > guards against stale revisions and recovers from a corrupt data file using the backup 96ms
+stderr | tests/v2.test.ts > v2 HTTP: portable checklist, frozen shopping revision, export bundle includes it > serves the offline checklist, freezes shopping revisions, and includes the checklist in export bundles
+[api error] Invalid frozen checklist filename.
+
+ ✓ tests/v2.test.ts > v2 HTTP: portable checklist, frozen shopping revision, export bundle includes it > serves the offline checklist, freezes shopping revisions, and includes the checklist in export bundles 492ms
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  22:35:55
+   Duration  14.73s (tests 96%, transform 2%, import 2%)

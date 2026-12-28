@@ -1,9 +1,10 @@
+import { Readiness } from './Readiness';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Download, Expand, Footprints, Info, Layers, Maximize2, Minus, Plus, Ruler,
   Search, SplitSquareHorizontal, ThermometerSun, Droplets, Wind, X,
 } from 'lucide-react';
-import type { Analysis, EnvelopeConfig, EnvelopeDefectCode, EnvelopeLayer, InventoryItem, Project } from '../engine/types';
+import type { Analysis, EnvelopeConfig, EnvelopeDefectCode, EnvelopeLayer, InventoryItem, Project, ValidationIssue } from '../engine/types';
 import { assessStaging, buildFloorLayout, floorLayoutSvgDims, renderFloorLayoutSvg, type FloorItem } from '../engine/floorLayout';
 import type { EnvelopePresetKey } from '../engine/envelope';
 import { api } from './api';
@@ -54,11 +55,11 @@ function buildSinglePageJpegPdf(jpeg: Uint8Array, imgW: number, imgH: number, ti
 // ---------------------------------------------------------------------------
 // Floor Layout — one interactive true-scale master picture
 // ---------------------------------------------------------------------------
-export function FloorLayoutPanel({ project, analysis, inventory, selectedUnitIds, selectedSolidId, selectedPartId, onSelectUnit, onSelectStock, onSelectPurchase, toast, render3D, defaultSplit }: {
+export function FloorLayoutPanel({ project, analysis, inventory, selectedUnitIds, selectedSolidId, selectedPartId, onSelectUnit, onSelectStock, onSelectPurchase, toast, render3D, defaultSplit, previewing = false }: {
   project: Project; analysis: Analysis; inventory: InventoryItem[];
   selectedUnitIds: string[]; selectedSolidId: string | null; selectedPartId: string | null;
   onSelectUnit: (unitId: string) => void; onSelectStock: (stockId: string, unitIds: string[], partIds: string[]) => void; onSelectPurchase: (itemKey: string) => void;
-  toast: (m: string, k?: string) => void; render3D?: () => React.ReactNode; defaultSplit?: boolean;
+  toast: (m: string, k?: string) => void; render3D?: () => React.ReactNode; defaultSplit?: boolean; previewing?: boolean;
 }) {
   const layout = useMemo(() => buildFloorLayout(project, analysis, inventory), [project.id, project.revisionNumber, analysis, inventory]);
   const scale = 4.2;
@@ -326,7 +327,7 @@ export function FloorLayoutPanel({ project, analysis, inventory, selectedUnitIds
           <button className="btn btn-ghost btn-sm" onClick={exportSvg} title="Download the same scene as one standalone SVG"><Download size={13} /> SVG</button>
           <button className="btn btn-ghost btn-sm" onClick={() => void exportPng()} title="Download a high-resolution PNG of the same scene"><Download size={13} /> PNG</button>
           <button className="btn btn-ghost btn-sm" onClick={() => void exportPdf()} title="Download a single large-format PDF page of the same scene"><Download size={13} /> PDF</button>
-          <a className="btn btn-ghost btn-sm" href={`/api/projects/${project.id}/floor-layout/tiled`} target="_blank" rel="noreferrer" title="Print the same true-scale scene across overlapping letter pages"><Download size={13} /> Tiled pages</a>
+          {!previewing && <a className="btn btn-ghost btn-sm" href={`/api/projects/${project.id}/floor-layout/tiled?revision=${project.revisionNumber}&inputFingerprint=${encodeURIComponent(analysis.inputFingerprint ?? "")}`} target="_blank" rel="noreferrer" title="Print the same true-scale scene across overlapping letter pages"><Download size={13} /> Tiled pages</a>}
         </div>
       </div>
       <div className="ll-filterbar">
@@ -924,7 +925,7 @@ export function LayerTreePanel({ project, analysis, layerState, setLayerState, g
 // Round 4: in-app independent fabrication audit
 // ---------------------------------------------------------------------------
 interface AuditIssueLite { code: string; severity: 'error' | 'warning'; title: string; message: string; partId?: string; unitId?: string; stockId?: string; stepId?: string; label?: string; affected?: string; fixHint?: string }
-interface AuditResultLite { ok: boolean; revisionNumber?: number; manifestSummary?: string; packet?: { projectName?: string; revisionNumber?: number; fingerprint?: string }; counts: { errors: number; warnings: number; stocks: number; demands: number; cuts: number; hardware: number; steps: number; accessories: number }; totals?: { inventoryCopies: number; purchaseCopies: number; purchasedPacks: number }; issues: AuditIssueLite[]; checked: string[]; limits: string[] }
+interface AuditResultLite { ok: boolean; projectId?: string; inputFingerprint?: string; scope?: string; revisionNumber?: number; manifestSummary?: string; packet?: { projectName?: string; revisionNumber?: number; fingerprint?: string }; counts: { errors: number; warnings: number; stocks: number; demands: number; cuts: number; hardware: number; steps: number; accessories: number }; totals?: { inventoryCopies: number; purchaseCopies: number; purchasedPacks: number }; issues: AuditIssueLite[]; checked: string[]; limits: string[] }
 
 const AUDIT_CATEGORY_DEFS: Array<{ id: string; label: string; test: (code: string) => boolean; note: string }> = [
   { id: 'packet', label: 'Packet integrity & revision binding', test: (c) => /^(PACKET_|FINGERPRINT_|ALLOWANCE_PROJECT|CONTRADICTORY_|STALE_|PACKET_REVISION|DEMAND_MALFORMED|DUPLICATE_UNIT|MISSING_UNIT|UNIT_ID_FORMAT|UNIT_QTY_INDEX|ORPHAN_CUT|MISSING_CUT|DUPLICATE_CUT|LABEL_MISMATCH|GEOMETRY_ID)/.test(c), note: 'manifest/project/shopping fingerprints, counts, labels, unit coverage' },
@@ -934,29 +935,56 @@ const AUDIT_CATEGORY_DEFS: Array<{ id: string; label: string; test: (code: strin
   { id: 'spatial', label: 'Spatial fit & contact/support coherence', test: (c) => /^(SPATIAL_|SOLID_OUTSIDE_SPACE)/.test(c), note: 'room bounds, disconnected members, independent whole-system obligations; full structural analysis remains out of scope' },
 ];
 
-export function AuditPanel({ project, analysis, onSelectUnit, onSelectPart, onPreview, toast }: {
-  project: Project; analysis: Analysis;
+export function AuditPanel({ project, analysis, onSelectUnit, onSelectPart, onPreview, toast, previewing = false, onFocusIssue }: {
+  project: Project; analysis: Analysis; previewing?: boolean; onFocusIssue?: (issue: ValidationIssue) => void;
   onSelectUnit: (unitId: string) => void; onSelectPart: (partId: string) => void;
   onPreview: (ops: any[], label: string) => Promise<any>; toast: (m: string, k?: string) => void;
 }) {
-  const [res, setRes] = useState<AuditResultLite | null>(null);
+  const [storedRes, setRes] = useState<AuditResultLite | null>(null);
+  const [auditError, setAuditError] = useState<string | null>(null);
+  const requestEpoch = useRef(0);
+  const binding = analysis.inputFingerprint;
+  const res = !previewing && storedRes?.inputFingerprint === binding && storedRes?.projectId === project.id && storedRes?.revisionNumber === project.revisionNumber ? storedRes : null;
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<AuditIssueLite | null>(null);
   const run = useCallback(async () => {
-    setLoading(true);
-    try { const r = await api(`/api/projects/${project.id}/audit`); setRes(r); setSelected((cur) => cur ? r.issues.find((i: AuditIssueLite) => i.code === cur.code && i.unitId === cur.unitId && i.affected === cur.affected) ?? null : null); }
-    catch (e) { toast(`Audit endpoint failed: ${(e as Error).message}`, 'err'); }
-    finally { setLoading(false); }
-  }, [project.id, project.revisionNumber, toast]);
-  useEffect(() => { setSelected(null); void run(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [project.id, project.revisionNumber]);
+    if (previewing || !binding) return;
+    const epoch = ++requestEpoch.current;
+    setLoading(true); setRes(null); setSelected(null); setAuditError(null);
+    try {
+      const r: AuditResultLite = await api(`/api/projects/${project.id}/audit?revision=${project.revisionNumber}&inputFingerprint=${encodeURIComponent(binding)}`);
+      if (epoch !== requestEpoch.current) return;
+      if (r.scope !== 'committed-packet-only' || r.inputFingerprint !== binding || r.projectId !== project.id || r.revisionNumber !== project.revisionNumber) throw new Error('Server audit is not for the displayed committed inputs. Refresh workspace.');
+      setRes(r);
+    } catch (e) { if (epoch === requestEpoch.current) { setAuditError((e as Error).message); toast(`Audit endpoint failed: ${(e as Error).message}`, 'err'); } }
+    finally { if (epoch === requestEpoch.current) setLoading(false); }
+  }, [project.id, project.revisionNumber, binding, previewing, toast]);
+  useEffect(() => {
+    setRes(null); setSelected(null); setAuditError(null); setLoading(false);
+    if (!previewing) void run();
+    let disposed = false;
+    const checkContext = async () => {
+      if (previewing || !binding) return;
+      try {
+        const live = await api(`/api/projects/${project.id}/analysis-context`);
+        if (!disposed && (live.inputFingerprint !== binding || live.revisionNumber !== project.revisionNumber)) {
+          ++requestEpoch.current; setRes(null); setSelected(null); setLoading(false); setAuditError('Committed design, inventory or catalog changed in another tab. Refresh the workspace before trusting or correcting this packet.');
+        }
+      } catch { if (!disposed) { ++requestEpoch.current; setRes(null); setSelected(null); setLoading(false); setAuditError('Could not confirm current committed inputs. Re-run after reconnecting.'); } }
+    };
+    const timer = !previewing ? window.setInterval(()=>void checkContext(),4000) : null;
+    window.addEventListener('focus', checkContext);
+    return () => { disposed = true; ++requestEpoch.current; if(timer!==null) window.clearInterval(timer); window.removeEventListener('focus', checkContext); };
+  }, [run, project.id, project.revisionNumber, binding, previewing]);
   const selectIssue = (i: AuditIssueLite) => {
     setSelected(i);
     if (i.unitId) onSelectUnit(i.unitId);
     else if (i.partId) onSelectPart(i.partId);
   };
   const previewCorrection = async (i: AuditIssueLite) => {
+    if (previewing || !res || !binding) return;
     try {
-      const r = await api(`/api/projects/${project.id}/audit/correct-preview`, { method: 'POST', body: { code: i.code, unitId: i.unitId, affected: i.affected } });
+      const r = await api(`/api/projects/${project.id}/audit/correct-preview`, { method: 'POST', body: { code: i.code, unitId: i.unitId, affected: i.affected, expectedRevision: project.revisionNumber, expectedInputFingerprint: binding } });
       if (r.supported) await onPreview(r.operations, r.label);
       else toast(r.message, 'info');
     } catch (e) { toast((e as Error).message, 'err'); }
@@ -964,17 +992,18 @@ export function AuditPanel({ project, analysis, onSelectUnit, onSelectPart, onPr
   const envPhysical = analysis.envelope?.physical;
   const errors = res?.counts.errors ?? 0, warnings = res?.counts.warnings ?? 0;
   const qualWarnings = (res?.issues ?? []).filter((i) => /QUALIFICATION_EVIDENCE|MATERIAL_QUALIFICATION/.test(i.code)).length;
-  const readiness = !res ? 'Audit pending…' : errors > 0 ? `Packet FAILS ${errors} independent check${errors === 1 ? '' : 's'}. Do not buy or cut from this packet until corrected.` : warnings > 0 ? `Quantities and links reconcile. ${warnings} evidence/qualification item${warnings === 1 ? '' : 's'} need review (${qualWarnings} material evidence). This is not an approval.` : 'Quantities, links and packet checks reconcile. Independent packet checks never authorize construction, code compliance or sealed engineering.';
+  const readiness = !res ? 'Audit pending…' : errors > 0 ? `Packet FAILS ${errors} independent check${errors === 1 ? '' : 's'}. Do not buy or cut from this packet until corrected.` : warnings > 0 ? `Quantities and links reconcile. ${warnings} evidence/qualification item${warnings === 1 ? '' : 's'} need review (${qualWarnings} material evidence). This is not an approval.` : 'Committed packet only: quantities, links and packet checks reconcile. Physical shopping, cutting and construction release is withheld; review the applicable holds above.';
   return (
     <div className="dock-body r3-audit" data-audit-ready={res ? '1' : '0'} data-audit-ok={res ? (res.ok ? '1' : '0') : ''}>
       <div className="dock-toolbar">
         <div><strong><Layers size={14} /> Independent fabrication audit — what did the packet actually verify?</strong><div className="muted small">Runs the standalone auditor rules on the committed packet (manifest + project snapshot + shopping.csv) without generator/allocation helpers. Frozen originals are never modified; a correction is offered as a preview only.</div></div>
         <span className="flex-spacer" />
-        <button className="btn btn-ghost btn-sm" onClick={() => void run()} disabled={loading}>{loading ? 'Auditing…' : 'Re-run audit'}</button>
+        <button className="btn btn-ghost btn-sm" onClick={() => void run()} disabled={loading || previewing || !binding}>{loading ? 'Auditing…' : 'Re-run audit'}</button>
       </div>
-      {!res ? <div className="empty-note big">Auditing the committed packet…</div> : (
+      <Readiness analysis={analysis} onFocusIssue={onFocusIssue} />
+      {previewing ? <div className="empty-note big" role="status">PREVIEW — this design is not committed. No committed packet result is displayed. Commit or discard to run the independent audit.</div> : !res ? <div className="empty-note big" role="status">{auditError || (loading ? 'Auditing the committed packet…' : 'Awaiting a current committed analysis.')}</div> : (
         <>
-          <div className={`r3-audit-readiness ${errors ? 'bad' : warnings ? 'warn' : 'ok'}`} data-readiness={errors ? 'fail' : warnings ? 'review' : 'pass'} role="status">
+          <div className={`r3-audit-readiness ${errors ? 'bad' : 'warn'}`} data-readiness={errors ? 'fail' : warnings ? 'review' : 'pass'} role="status">
             {errors ? <AlertTriangle size={16} /> : warnings ? <Info size={16} /> : <CheckCircle2 size={16} />}
             <div><strong>{readiness}</strong><small>Revision {res.packet?.revisionNumber ?? project.revisionNumber} · fingerprint {res.packet?.fingerprint ?? '?'} · {res.manifestSummary}</small></div>
           </div>

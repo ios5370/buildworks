@@ -1,5 +1,8 @@
 # STATUS - BuildWorks
 
+**Round 7 cloud candidate (2026-12-27):** isolated implementation from the owner-supplied Round 6 review source; original local Windows ancestry unavailable, no earlier worktree or data modified, no push/merge. See [Round 7 handback](docs/round-7/HANDBACK.md), source registers and regression evidence. It materially expands the editable planning engine, real browser workflows and independent evidence, not construction release. The previous Windows Round 6 status below is retained as historical provenance.
+## Historical Round 6 status
+
 Last verified: 2026-12-28 (local Windows, Node v26.13.1, branch `round-6` in worktree `C:\Users\Owner\Desktop\BuildWorks-Round-6`, base `85258f6` descendant of `56e4f2e`; **not pushed/merged**). **Round 6 integrated** on top of Round 5: packaged roof patch applied and corrected (open-seam panels, deck options/readiness, separate double ridge plies and placeholder blocking, installed finite-face contact live + audit, panel-seam/identity audit), generic typed composed-assembly generator/operations + composed analysis (motions, sequenced access, tote fit, fixed height, slope/leveling, hardware planning status, two-driver drill access with install-order resolution), held-back wall-mounted rack example, cross-sheet guillotine reassignment for former blocked sheets, moving-vs-moving mechanism collision fix, UI deck/readiness/live-dimension summary, tests/docs/evidence.
 
 ## Current state
@@ -27,3 +30,15 @@ Last verified: 2026-12-28 (local Windows, Node v26.13.1, branch `round-6` in wor
 - Roof: only ridge-board assembly; built-up connection held; seam blocking reported/held not auto-added; non-planar/compound cuts, hips/valleys/dormers, loads/span tables, code compliance unresolved; 1:1 template not physically printed.
 - Window/deck/CMU/ICF/envelope continuation not implemented (needs current manufacturer/local code evidence and full framing/flashing/deck/masonry engines); full WCAG/touch/real 125% zoom/print-scale audit incomplete.
 - No push/merge of `round-6`.
+
+
+## Windows qualification addendum (2026-12-28, branch round-7 worktree)
+
+- Integrated supplied `round7-source.diff` once onto actual Windows Round 6 HEAD `1f8cf85` in worktree `C:\Users\Owner\Desktop\BuildWorks-Round-7` (branch `round-7`, local only; not pushed/merged). Applied tree is content-identical to supplied cloud source after line-ending normalization.
+- Fresh Windows `npm ci` exit 0; `npm run build` exit 0 (~2.3 s); `npm test` **174/174** (24 files, ~29.8 s); `npm run acceptance` **21/21** (~67.7 s); CLI piped JSON exit 0.
+- Browser suites on fresh isolated data: broad `smoke-ui` **53/53**, R2.2 **41/41**, R3 **49/49**, R4 **26/26**, R5 **22/22** = **191/191**, zero page/console errors. Cloud residual 3D selection and 8x8 apply passed; 8x8 assertion now waits for durable revision/zero-error status; freeze check validates truthful `Frozen shopping draft (release held)` wording + matching HTML/JSON artifacts.
+- Windows corrections: (1) roof 1366x768 ridge section 6px clipping fixed in <=1400px CSS (SVG max-height 122px); (2) fresh workspace repeated-startup project drift 13->16 fixed by recording migration flags in seed; (3) `scripts/smoke-ui.mjs` timing/wording oracles corrected, original failing logs preserved. No expectations weakened; 3D shed selection check strengthened with settle + member text.
+- External-agent journeys (`node --import tsx scripts/round7-journeys.ts`) PASS (15.5 s): bench rev 8 (0 errors/19 warnings; audit 0/0), under-stair rev 5 (0 errors/3 warnings), provider HOLD/no key (key-free local parser + real HTTP operations).
+- Browser examples/accessibility: window/deck/CMU/ICF examples edited and rendered with holds; ridge/seam compare preview non-committing; CDP page scale 1.25 verified (overflow 0); 1093x614 and 390x844 touch overflow 0; 142 controls with 0 missing accessible-name heuristic; keyboard tab sequence works. Real print scale/full WCAG remain HOLD.
+- Restore/startup: captured synthetic backup restored to separate temp dir; 17/17 common project identities/revisions and bench/stairs quantities match; direct server teardown frees port, second startup stable 13 projects; launcher scripts parse 0 errors/ASCII-only (full `start.ps1` e2e HOLD because discovery would reopen preserved 8788/8789).
+- Candidate: http://127.0.0.1:8790, label `Round 7 candidate`, actual round-7 HEAD, active twin-wing bench, isolated `data/round-7-candidate` and `exports/round-7-candidate`; Round 5 (8788) and Round 6 (8789) untouched; original live data untouched. Full report/evidence: `docs/round-7/qualification/WINDOWS-QUALIFICATION.md` and `docs/round-7/qualification/windows/`.

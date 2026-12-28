@@ -1,0 +1,72 @@
+{
+  "port": 63601,
+  "checks": {
+    "buildStamp": {
+      "label": "Round 7 candidate (local build)",
+      "commit": "working-tree",
+      "round": 7
+    },
+    "created": {
+      "status": 201,
+      "rev": 1,
+      "nodes": 0
+    },
+    "applyValid": {
+      "status": 200,
+      "rev": 2,
+      "hasFingerprint": true
+    },
+    "staleOpsRefused": {
+      "status": 500,
+      "error": "Revision conflict: edit was based on revision 1, but the project is now at revision 2. Reload and reapply.",
+      "revAfter": 2
+    },
+    "staleFreezeRefused": {
+      "status": 409,
+      "error": "Displayed design, catalog or inventory is stale. Refresh the workspace and retry; no changes or frozen evidence were created."
+    },
+    "previewCancelNoncommitting": {
+      "previewStatus": 201,
+      "cancelStatus": 200,
+      "commitAfterCancelStatus": 500,
+      "revAfter": 2,
+      "spaceWidth": 240
+    },
+    "stalePreviewRefused": {
+      "status": 500,
+      "error": "Preview base revision 1 is stale; project is at revision 2. Reload the preview from current state."
+    },
+    "previewCommitUndoRedo": {
+      "commitStatus": 200,
+      "revCommitted": 3,
+      "commitWidth": 230,
+      "undoStatus": 200,
+      "undoRev": 2,
+      "undoWidth": 240,
+      "redoStatus": 200,
+      "redoRev": 3,
+      "redoWidth": 230
+    },
+    "freezeDraft": {
+      "status": 200,
+      "state": "draft-held",
+      "canReleaseShopping": false,
+      "canReleaseFabrication": false,
+      "htmlFile": "shopping-r7-windows-invariants-r3-20261227-230843-4078ad77.html",
+      "revisionNumber": 3,
+      "htmlStatus": 200,
+      "htmlHasHeldWording": true
+    },
+    "corsReject": {
+      "status": 403,
+      "error": "Cross-origin mutation rejected."
+    },
+    "badOriginReject": {
+      "status": 403,
+      "error": "Invalid Origin header."
+    },
+    "traversalReject": {
+      "status": 500
+    }
+  }
+}

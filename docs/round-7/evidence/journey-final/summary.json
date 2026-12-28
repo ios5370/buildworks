@@ -1,0 +1,20 @@
+{
+  "benchId": "proj_a75f4071",
+  "benchRev": 8,
+  "stairsId": "proj_beae3075",
+  "stairsRev": 5,
+  "benchCounts": {
+    "errors": 0,
+    "warnings": 19,
+    "passes": 6,
+    "infos": 8
+  },
+  "stairsCounts": {
+    "errors": 0,
+    "warnings": 3,
+    "passes": 4,
+    "infos": 2
+  },
+  "mode": "actual external agent HTTP operations + key-free conversation, not live hosted provider",
+  "hold": "planning only; no manufacturer load/structural/code release"
+}

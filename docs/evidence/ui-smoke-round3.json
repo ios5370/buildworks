@@ -1,6 +1,6 @@
 {
-  "ranAt": "2026-12-28T02:27:36.140Z",
-  "base": "http://127.0.0.1:8799",
+  "ranAt": "2026-12-28T05:04:09.885Z",
+  "base": "http://127.0.0.1:8792",
   "passed": 49,
   "total": 49,
   "failed": [],
@@ -68,17 +68,17 @@
     {
       "name": "Clicking a specific floor piece selects only that cut unit, shows stock ID/segment/parent part/operation, and highlights only it on the drawing",
       "ok": true,
-      "detail": "unit=node_3461895a:shed-deck-48.0000x96.0000#1 selected-on-floor=1 3d-solids=node_3461895a:shed-s-deck"
+      "detail": "unit=node_0e2de848:shed-deck-48.0000x96.0000#1 selected-on-floor=1 3d-solids=node_0e2de848:shed-s-deck"
     },
     {
       "name": "Selected floor piece exposes its linked 3D solid(s) in the side-by-side viewport",
       "ok": true,
-      "detail": "solids node_3461895a:shed-s-deck"
+      "detail": "solids node_0e2de848:shed-s-deck"
     },
     {
       "name": "Clicking a stock outline selects every descendant piece on that exact stock copy (stock ID + all units highlighted)",
       "ok": true,
-      "detail": "units=node_3461895a:shed-deck-48.0000x96.0000#1"
+      "detail": "units=node_0e2de848:shed-deck-48.0000x96.0000#1"
     },
     {
       "name": "BOM view lists both identical worktop layers as separate fabricated pieces (P017-1 / P017-2 style labels)",
@@ -88,27 +88,27 @@
     {
       "name": "Clicking worktop layer #1 selects only its exact cut unit and only its own actual 3D solid (not both siblings)",
       "ok": true,
-      "detail": "unit=node_bc7deefa:wb-worktop#1 solids=node_bc7deefa:wb-s-top-0 label=P017-1 rows=1"
+      "detail": "unit=node_4da7d914:wb-worktop#1 solids=node_4da7d914:wb-s-top-0 label=P017-1 rows=1"
     },
     {
       "name": "Clicking worktop layer #2 selects the OTHER exact cut unit and the OTHER actual 3D solid, never both",
       "ok": true,
-      "detail": "unit=node_bc7deefa:wb-worktop#2 solids=node_bc7deefa:wb-s-top-1 label=P017-2 rows=1"
+      "detail": "unit=node_4da7d914:wb-worktop#2 solids=node_4da7d914:wb-s-top-1 label=P017-2 rows=1"
     },
     {
       "name": "Worktop unit ids match allocator/journal unit IDs and labels differ (P###-1 vs P###-2)",
       "ok": true,
-      "detail": "P017-1 -> node_bc7deefa:wb-worktop#1, P017-2 -> node_bc7deefa:wb-worktop#2"
+      "detail": "P017-1 -> node_4da7d914:wb-worktop#1, P017-2 -> node_4da7d914:wb-worktop#2"
     },
     {
       "name": "Selected worktop piece stays the only highlighted floor-layout piece, with a selected-piece card and its own stock/operation",
       "ok": true,
-      "detail": "selected=node_bc7deefa:wb-worktop#2 total=41 card=P017-2 · Modular Workbench worktop layer24 × 72 in · crosscut+rip · stock inv_1_u7hd#2 · u"
+      "detail": "selected=node_4da7d914:wb-worktop#2 total=41 card=P017-2 · Modular Workbench worktop layer24 × 72 in · crosscut+rip · stock inv_1_1try#2 · u"
     },
     {
       "name": "Floor Layout side-by-side 3D toggle links the same selected worktop unit to the same single solid",
       "ok": true,
-      "detail": "3d solids=node_bc7deefa:wb-s-top-1"
+      "detail": "3d solids=node_4da7d914:wb-s-top-1"
     },
     {
       "name": "Reverse-selecting a 3D solid highlights its own floor-layout piece(s), marks its stock and zooms to that sheet/board",
@@ -123,22 +123,22 @@
     {
       "name": "Hiding roof finish updates 3D visible solids and hidden count while analysis, cost, checks and totals stay IDENTICAL",
       "ok": true,
-      "detail": "visible 85->83; counts 3/18/2778.09 -> 3/18/2778.09"
+      "detail": "visible 87->85; counts 3/20/2778.09 -> 3/20/2778.09"
     },
     {
       "name": "Layer hiding is synchronized into the 2D Plan view (hidden roof finish solids omitted from plan SVG)",
       "ok": true,
-      "detail": "plan solids 64 of 85"
+      "detail": "plan solids 64 of 87"
     },
     {
       "name": "\"Show all\" restores every hidden layer and the hidden count returns to 0 (nothing deleted)",
       "ok": true,
-      "detail": "visible 85/85; 85 solids | 0 existing object(s) | 0 hidden (still counted in cost/checks) | Hidden rows u"
+      "detail": "visible 87/87; 87 solids | 0 existing object(s) | 0 hidden (still counted in cost/checks) | Hidden rows u"
     },
     {
       "name": "Named view \"Peel roof finish\" hides the finish and \"Restore previous\" restores the exact prior visibility",
       "ok": true,
-      "detail": "85 solids 0 existing object(s) 2 hidden (still counted in co -> 85 solids 0 existing object(s) 0 hidden (still counted in co"
+      "detail": "87 solids 0 existing object(s) 2 hidden (still counted in co -> 87 solids 0 existing object(s) 0 hidden (still counted in co"
     },
     {
       "name": "Water & Heat panel shows seeded defects, specific issues, routes, missing inputs and scope-limited status",
@@ -218,12 +218,12 @@
     {
       "name": "Floor Layout downloads the SAME scene as standalone SVG, high-resolution PNG and single-page PDF (revision-stamped, no page tiling)",
       "ok": true,
-      "detail": "SVG:intermittently-heated-workshop-shed-wate-r2-floor-layout.svg 281.5KB · PNG:intermittently-heated-workshop-shed-wate-r2-floor-layout.png 2207.2KB · PDF:intermittently-heated-workshop-shed-wate-r2-floor-layout.pdf 2994.4KB"
+      "detail": "SVG:intermittently-heated-workshop-shed-wate-r2-floor-layout.svg 281.7KB · PNG:intermittently-heated-workshop-shed-wate-r2-floor-layout.png 2207.3KB · PDF:intermittently-heated-workshop-shed-wate-r2-floor-layout.pdf 3016.8KB"
     },
     {
       "name": "1366×768: Floor Layout and linked 3D remain visible with working toolbar and no horizontal page overflow",
       "ok": true,
-      "detail": "wrap 778x450 overflow 0"
+      "detail": "wrap 778x428 overflow 0"
     },
     {
       "name": "1920×1080: Fit All shows the full floor plan on entry with a larger overview zoom than at 1366×768",

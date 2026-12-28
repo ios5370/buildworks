@@ -113,6 +113,7 @@ try {
   check('assembly tab lists build steps', await page.locator('.step-card').count() >= 4, `${await page.locator('.step-card').count()} steps`);
   const firstCheck = page.locator('.step-check').first();
   await firstCheck.click();
+  await page.waitForFunction(() => /1 of \d+ build steps marked complete/.test(document.querySelector('.assembly-body .dock-toolbar')?.textContent ?? ''), null, { timeout: 60000 });
   await settle(500);
   check('build step advances and persists progress', /1 of \d+ build steps marked complete/.test(await page.locator('.assembly-body .dock-toolbar').innerText()));
   await shot('07-assembly.png');
@@ -207,22 +208,24 @@ try {
   check('shed solver UI shows INFEASIBLE and a relaxation card', /INFEASIBLE/.test(await page.locator('.shed-status').innerText()) && await page.locator('.relax-card').count() > 0);
   await shot('14-shed-infeasible.png');
   await page.locator('.relax-card button').first().click();
-  await page.waitForTimeout(1600);
+  await page.waitForSelector('.cand-card button', {timeout: 60000});
   await settle(700);
   // apply the best candidate (8x8 framed) to clear the 8x10 current-design no-rip error
   const applyBtn = page.locator('.cand-card button', { hasText: 'Apply this candidate' }).first();
-  if (await applyBtn.count()) { await applyBtn.click(); await page.waitForTimeout(1600); await settle(700); }
+  await applyBtn.click(); await page.waitForFunction(() => /0 errors/.test(document.querySelector('.status-pills')?.textContent ?? ''), null, {timeout: 60000}); await settle(700);
   const stat = await page.locator('.status-pills').innerText();
   const shedStatus = await page.locator('.results-content').innerText();
   check('accepting the labeled relaxation and applying the best candidate returns a feasible zero-rip design', /0 errors/.test(stat) && /FEASIBLE/.test(shedStatus) && /Current design/.test(shedStatus), stat.replace(/\n/g, ' '));
   check('accepted relaxation is explicitly recorded', /Accepted relaxations recorded: Accepted: relax zero-sheet-cut rule but keep no-rip/i.test(await page.locator('.inspector-body').innerText()) || (await page.evaluate(async () => { const s = await (await fetch('/api/state')).json(); return JSON.stringify(s.projects.find((p) => p.id === s.activeProjectId).shed.acceptedRelaxations); })).includes('Accepted'));
   await shot('15-shed-feasible-accepted.png');
 
-  // 3D click on the shed after returning to validation tab
+  // 3D click on the shed after returning to validation tab (wait for layout settle and verify a real solid is selected)
   await tab('Validation');
+  await settle(900); await page.waitForTimeout(350);
   const box2 = await page.locator('.viewport3d-canvas canvas').boundingBox();
-  if (box2) { await page.mouse.click(box2.x + box2.width * 0.5, box2.y + box2.height * 0.56); await page.waitForTimeout(450); }
-  check('3D selection also works for the shed', await page.locator('.selection-panel').count() >= 1);
+  if (box2) { await page.mouse.click(box2.x + box2.width * 0.5, box2.y + box2.height * 0.56); await page.waitForTimeout(650); }
+  const shedSelText = await page.locator('.selection-panel').innerText().catch(() => '');
+  check('3D selection also works for the shed', await page.locator('.selection-panel').count() >= 1 && /Shed|sheathing|rafter|plate|stud|panel|solid|part/i.test(shedSelText), shedSelText.slice(0, 120).replace(/\n/g, ' | '));
   await shot('16-shed-selected-board.png');
 
   // ------------------------------------------------ v2 garage rolling workbench journey through the UI
@@ -278,9 +281,21 @@ try {
   check('No store cuts restores the original no-rip violation (option preserved)', /1 error/.test(await page.locator('.status-pills').innerText()) && /no-rip/i.test(await page.locator('.results-content').innerText() || ''), (await page.locator('.status-pills').innerText()).replace(/\n/g, ' '));
   // restore best accepted 8x8 zero-rip candidate via solver Apply button
   await tab('Shed solver');
+  const revBeforeApply = await page.evaluate(async () => { const st = await (await fetch('/api/state')).json(); const p = st.projects.find((x) => x.id === st.activeProjectId); return p ? p.revisionNumber : 0; });
   const applyBest = page.locator('.cand-card button', { hasText: 'Apply this candidate' }).first();
-  if (await applyBest.count()) { await applyBest.click(); await page.waitForTimeout(1600); await settle(800); }
-  check('best 8×8 accepted candidate restored to zero errors after store-cut comparison', /0 errors/.test(await page.locator('.status-pills').innerText()), (await page.locator('.status-pills').innerText()).replace(/\n/g, ' '));
+  if (await applyBest.count()) await applyBest.click();
+  // Wait for the actual committed revision and its matching zero-error analysis/status (not a fixed sleep on the old 8x10 revision).
+  await page.waitForFunction(async (prevRev) => {
+    const st = await (await fetch('/api/state')).json();
+    const p = st.projects.find((x) => x.id === st.activeProjectId);
+    if (!p || p.revisionNumber <= prevRev) return false;
+    const a = await (await fetch('/api/projects/' + p.id + '/analysis')).json();
+    const pill = document.querySelector('.status-pills')?.textContent ?? '';
+    return a.revisionNumber === p.revisionNumber && a.counts.errors === 0 && /0 errors/.test(pill);
+  }, revBeforeApply, { timeout: 60000 });
+  await settle(700);
+  const revAfterApply = await page.evaluate(async () => { const st = await (await fetch('/api/state')).json(); const p = st.projects.find((x) => x.id === st.activeProjectId); const a = await (await fetch('/api/projects/' + p.id + '/analysis')).json(); return { rev: p.revisionNumber, width: p.design.nodes[0].params.width, depth: p.design.nodes[0].params.depth, errors: a.counts.errors }; });
+  check('best 8x8 accepted candidate restored to zero errors after store-cut comparison', revAfterApply.rev > revBeforeApply && revAfterApply.width === 96 && revAfterApply.depth === 96 && revAfterApply.errors === 0 && /0 errors/.test(await page.locator('.status-pills').innerText()), `rev ${revBeforeApply}->${revAfterApply.rev}, ${revAfterApply.width}x${revAfterApply.depth}, ${revAfterApply.errors} errors; ${(await page.locator('.status-pills').innerText()).replace(/\n/g, ' ')}`);
   await page.locator('.top-actions button.conv-toggle').click(); // close conversation for full-width dock
   await page.waitForTimeout(350);
 
@@ -310,7 +325,21 @@ try {
   await page.locator('.purchase-tools button', { hasText: 'Freeze shopping revision' }).click();
   await page.waitForTimeout(900);
   await settle(500);
-  check('freeze shopping revision creates a named frozen snapshot and link', /Frozen shopping revision r\d+/i.test(await page.locator('.toast').innerText().catch(() => '')) && await page.locator('.purchase-tools a', { hasText: 'Open frozen copy' }).count() === 1, await page.locator('.toast').innerText().catch(() => ''));
+  const freezeToast = await page.locator('.toast').innerText().catch(() => '');
+  const freezeMatch = freezeToast.match(/Frozen shopping draft \(release held\) r(\d+)/i);
+  const frozenHref = await page.locator('.purchase-tools a', { hasText: 'Open frozen copy' }).getAttribute('href').catch(() => null);
+  let frozenOk = false; let frozenDetail = freezeToast;
+  if (freezeMatch && frozenHref) {
+    const frozenRev = Number(freezeMatch[1]);
+    const htmlRes = await page.request.get(BASE + frozenHref);
+    const htmlText = await htmlRes.text();
+    const jsonHref = frozenHref.replace(/\.html$/, '.json');
+    const jsonRes = await page.request.get(BASE + jsonHref);
+    const json = await jsonRes.json().catch(() => null);
+    frozenOk = await page.locator('.purchase-tools a', { hasText: 'Open frozen copy' }).count() === 1 && htmlRes.ok() && /FROZEN shopping revision/i.test(htmlText) && new RegExp('Revision ' + frozenRev + '\\b').test(htmlText) && jsonRes.ok() && json?.format === 'buildworks-frozen-shopping-revision' && json?.state === 'draft-held' && json?.canReleaseShopping === false && json?.revisionNumber === frozenRev && /not an approved order/i.test(freezeToast) && new RegExp('-r' + frozenRev + '-').test(frozenHref);
+    frozenDetail = `${freezeToast} | href=${frozenHref} html=${htmlRes.status()} json=${jsonRes.status()} state=${json?.state} rev=${json?.revisionNumber}`;
+  }
+  check('freeze shopping revision creates a truthfully worded held draft snapshot and working HTML/JSON links', frozenOk, frozenDetail);
   const portableHref = await page.locator('.purchase-tools a', { hasText: 'Portable phone/offline checklist' }).getAttribute('href');
   const portable = await ctx.newPage();
   await portable.goto(BASE + portableHref, { waitUntil: 'load', timeout: 30000 });

@@ -178,7 +178,7 @@ function node(type: string, name: string, params: Record<string, unknown>, place
     type,
     name,
     placement: { x: placement.x, y: placement.y ?? 0, z: placement.z, rotY: placement.rotY ?? 0 },
-    params: { ...params },
+    params: structuredClone(params),
   };
 }
 
@@ -286,6 +286,27 @@ export const BLUEPRINTS: BlueprintDefinition[] = [
       }),
   },
   {
+    id: 'deck.framed',
+    name: 'Attached vs freestanding deck concept',
+    category: 'shed',
+    icon: 'deckbox',
+    tagline: 'Same footprint · separate support concepts · approval held',
+    description: 'Editable single-level deck geometry and wood stock comparison. Switch Support concept to compare house ledger versus independent beams; never a permit or fabrication packet.',
+    build: () => draft({
+      name: 'Deck support comparison — Tennessee scenario',
+      category: 'shed', blueprintId: 'deck.framed',
+      description: 'Compare the same finished footprint and site with attached ledger vs independent beams. No approved loads, connections, foundation, stairs or guards modeled.',
+      space: { width:240, depth:240, height:132, label:'Illustrative deck site — not measured' },
+      design: { nodes:[node('deck.framed','Framed deck',{support:'freestanding'},{x:120,z:144})] },
+      site: { state:'Tennessee', municipality:'',county:'',jurisdictionResolved:false,notes:'Illustrative project. Confirm applicable local authority and adopted code before construction.' },
+      unknowns: [...COMMON_UNKNOWNS(),
+        unknown('deck-site','Actual site and dwelling construction','Ground conditions, wall substrate, drainage and adopted local requirements control attachment and foundation options.','Obtain site and local jurisdiction information.'),
+        unknown('deck-loads','Approved load and connector schedule','No actual species/grade, load values, connector SKUs, fastener combinations or uplift/lateral design have been selected.','Obtain site-specific qualified design and manufacturer instructions before purchase.'),
+        unknown('deck-foundation','Footings, stairs, guards and access','The modeled wood skeleton does not include these essential systems.','Design and include these in the final approved construction and quantity packet.')],
+      notes:'Use the structured component editor to change support mode, width, height, full-width board count, gap, joist spacing and post count. Compare resulting model, quantities and unresolved connection positions; no actual connector or footing approval.'
+    }),
+  },
+  {
     id: 'shed.gable',
     name: 'Detached gable storage shed',
     category: 'shed',
@@ -333,6 +354,40 @@ export const BLUEPRINTS: BlueprintDefinition[] = [
         notes: 'Primary acceptance project. Paste the shed prompt into Conversation, then try follow-ups: "Make it two feet longer, retain the no-rip rule and show only what changed." and "Ban every sheet cut, including door cutouts."',
       });
     },
+  },
+  {
+    id: 'masonry.icf',
+    name: 'ICF modular wall and corner (planning only)',
+    category: 'shed',
+    icon: 'warehouse',
+    tagline: 'Foam + concrete-core geometry • editable courses • opening',
+    description: 'Model straight or L-shaped form reservations and geometric core quantity. No structural design or approved site cuts.',
+    build: () => draft({
+      name: 'ICF modular wall and corner (planning only)',
+      category: 'shed',
+      blueprintId: 'masonry.icf',
+      description: 'Planning quantities of individual straight/corner form envelopes, separated EPS panels and concrete-core volumes. Cuts, buck, reinforcement, form bracing and waterproofing unresolved.',
+      space: { width: 480, depth: 480, height: 208, label: 'Synthetic ICF planning area' },
+      design: { nodes: [node('masonry.icf', 'Modular ICF wall', {}, { x: 240, z: 240 })] },
+      notes: 'Planning hold only — no approved construction or pour.',
+    }),
+  },
+  {
+    id: 'masonry.cmu',
+    name: 'CMU modular wall and corner (planning only)',
+    category: 'shed',
+    icon: 'warehouse',
+    tagline: 'Actual full/half unit size • editable courses • opening',
+    description: 'Plan a straight or L-shaped masonry wall using documented nominal module and actual block dimensions. Unit counts only, not a structural design.',
+    build: () => draft({
+      name: 'CMU modular wall and corner (planning only)',
+      category: 'shed',
+      blueprintId: 'masonry.cmu',
+      description: 'Course and opening planning with hollow-unit outer envelopes. Lintel, corner/end selection, grout, reinforcement, mortar, foundation and waterproofing are unresolved.',
+      space: { width: 480, depth: 480, height: 208, label: 'Synthetic masonry planning area' },
+      design: { nodes: [node('masonry.cmu', 'Modular CMU wall', {}, { x: 240, z: 240 })] },
+      notes: 'Planning hold only — no approved construction steps or load calculations.',
+    }),
   },
   {
     id: 'table.simple',
@@ -751,7 +806,7 @@ export const CATEGORIES: CategoryDef[] = [
   { id: 'workbench', name: 'Workbenches', icon: 'hammer', blurb: 'Modular benches with integrated storage and ergonomic checks.', blueprintIds: ['workbench.modular'] },
   { id: 'planter', name: 'Planters & Garden', icon: 'flower', blurb: 'Slat planters, raised beds and wet-soil loads.', blueprintIds: ['planter.box'] },
   { id: 'outdoor', name: 'Outdoor & Deck Boxes', icon: 'deckbox', blurb: 'Deck boxes, storage benches and outdoor storage.', blueprintIds: ['deckbox.outdoor', 'planter.box'] },
-  { id: 'shed', name: 'Sheds & Structures', icon: 'warehouse', blurb: 'Candidate search for sheds and small structures.', blueprintIds: ['shed.gable', 'connection.joist-hanger'] },
+  { id: 'shed', name: 'Sheds & Structures', icon: 'warehouse', blurb: 'Candidate search for sheds and small structures.', blueprintIds: ['shed.gable', 'connection.joist-hanger', 'masonry.cmu', 'masonry.icf'] },
   { id: 'furniture', name: 'Furniture', icon: 'table', blurb: 'Tables, desks, shelving and case furniture.', blueprintIds: ['table.simple', 'shelving.unit', 'cabinet.base', 'workbench.modular'] },
   { id: 'cabinetry', name: 'Cabinetry', icon: 'cabinet', blurb: 'Base, wall and storage cabinets with doors, drawers and shelves.', blueprintIds: ['cabinet.base', 'cabinet.wall'] },
   { id: 'shelving', name: 'Shelving', icon: 'shelves', blurb: 'Shelving towers, racks and bookcases.', blueprintIds: ['shelving.unit', 'storage.bin-rack'] },

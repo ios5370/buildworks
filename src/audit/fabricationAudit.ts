@@ -1,3 +1,4 @@
+import { auditInstalledRearWindows } from './windowAudit';
 /**
  * Independent fabrication auditor.
  *
@@ -544,7 +545,7 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
       const gid = d.expectedSolidId; if (!gid) continue;
       const g = geomById.get(gid); if (!g) { add('UNIT_LINK_MISSING_SOLID', 'Unit references a missing modelled solid', `Unit ${d.unitId} references solid "${gid}" which is absent from manifest geometry.`, { unitId: d.unitId, partId, label: d.labelCode }); continue; }
       if (!g.partIds.includes(partId)) add('UNIT_LINK_WRONG_PART', 'Linked solid belongs to a different part', `Unit ${d.unitId} (${d.labelCode}) links to solid ${gid}, whose partIds are [${g.partIds.join(', ')}].`, { unitId: d.unitId, partId, label: d.labelCode });
-      if (g.shape !== 'box' || !g.axisAligned) continue; // triangles, cylinders and skewed solids are not section-checked by bounding box
+      if (g.shape !== 'box') continue; // size is the local box section/length, including rotated boxes; not a world AABB
       const ext = [...g.size].sort((a, b) => a - b);
       const req = d.stock.kind === 'linear'
         ? [d.stock.thickness ?? 0, d.stock.width, d.stock.length].sort((a, b) => a - b)
@@ -823,6 +824,59 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
       const angle = Math.atan(pitchRatio), cosA = Math.cos(angle), sinA = Math.sin(angle);
       const geomById = new Map(geometry.map((g) => [g.solidId, g]));
       const instsAll: any[] = Array.isArray(roofEv.instances) ? roofEv.instances : [];
+      const occurrenceContract = roofEv.occurrenceContract === 2 || model.deck?.seamSupport !== undefined || shedParams?.roofSeamSupport === 'align-seams';
+      const stationModel: number[] = Array.isArray(model.rafter?.positionsZIn) ? model.rafter.positionsZIn.map(Number) : [];
+      const expectedRafterCount = stationModel.length * 2;
+      const roofScopeId = project?.design?.nodes?.find((n: any) => n?.type === 'shed.gable')?.id;
+      const inRoofScope = (g: any) => !roofScopeId || !g.rootNodeId || g.rootNodeId === roofScopeId;
+      const actualRafters = geometry.filter(g => inRoofScope(g) && /s-rafter-[lr]-\d+$/.test(String(g.solidId)));
+      if (expectedRafterCount > 0 && (actualRafters.length !== expectedRafterCount || instsAll.length !== expectedRafterCount))
+        add('ROOF_RAFTER_OCCURRENCE_COUNT', 'Rafter occurrence count disagrees', `Expected ${expectedRafterCount} rafters; ${actualRafters.length} emitted solids and ${instsAll.length} declared occurrences. Missing/duplicate members cannot prove support.`);
+      const seenRafterSolid = new Set<string>(), seenRafterStation = new Set<string>(), seenRafterUnit = new Set<string>();
+      for (const inst of instsAll) {
+        const id = String(inst?.solidId), side = String(inst?.side), index = Number(inst?.index);
+        if (seenRafterSolid.has(id) || seenRafterStation.has(side + ':' + index))
+          add('ROOF_RAFTER_OCCURRENCE_DUPLICATE', 'Rafter occurrence or station identity duplicated', `Repeated solid ${id} or ${side} station ${index}.`, {affected:id});
+        seenRafterSolid.add(id); seenRafterStation.add(side + ':' + index);
+        const geometrySolid = geomById.get(id);
+        if (!geometrySolid) continue;
+        const actualLocal = rotateYLocal([geometrySolid.center[0] - Number(nodePlacement.x ?? 0), geometrySolid.center[1] - Number(nodePlacement.y ?? 0), geometrySolid.center[2] - Number(nodePlacement.z ?? 0)], -Number(nodePlacement.rotY ?? 0));
+        const match = /s-rafter-([lr])-(\d+)$/.exec(id);
+        if (!match || (match[1] === 'l' ? 'left' : 'right') !== side || Number(match[2]) !== index || !Number.isInteger(index) || index < 0 || index >= stationModel.length
+            || !Number.isFinite(stationModel[index]) || Math.abs(actualLocal[2] - stationModel[index]) > 1e-5 || Math.abs(Number(geometrySolid.size[2]) - Number(model.rafter?.thicknessIn)) > 1e-5)
+          add('ROOF_RAFTER_STATION', 'Rafter station or width differs from the modeled occurrence', `${id}: actual z=${actualLocal[2].toFixed(4)}, width=${geometrySolid.size[2]}, expected station ${index} at z=${stationModel[index]}.`, {affected:id});
+        if (occurrenceContract) {
+          const yawError = Math.abs((((Number(geometrySolid.rotY ?? 0) - Number(nodePlacement.rotY ?? 0)) % 360 + 540) % 360)-180);
+          if (yawError > 1e-5 || Math.abs(Number(geometrySolid.rotX ?? 0)) > 1e-5 || Math.abs(Number(geometrySolid.rotZ ?? 0)) > 1e-5)
+            add('ROOF_INSTALLED_CONTACT_UNVERIFIED','Installed rafter orientation differs from assembly', `${id}: local prism profile no longer lies in the transverse roof plane.`, {affected:id});
+          const unit = String(inst.unitId ?? ''), part = String(inst.partId ?? '');
+          const dm = demands.find(d => d.unitId === unit), cut = cuts.find(c => c.unitId === unit);
+          const fab = model.rafterFabrication?.[side];
+          const blank = Number(fab?.blank?.lengthIn);
+          if (!unit || seenRafterUnit.has(unit) || !dm || !cut || dm.partId !== part || cut.partId !== part || dm.expectedSolidId !== id || !(geometrySolid.partIds ?? []).includes(part) || dm.assignedStockId !== cut.stockId)
+            add('ROOF_RAFTER_STOCK_LINK', 'Rafter solid is not uniquely linked to its physical stock/cut unit', `${id}: part ${part || '(none)'}, unit ${unit || '(none)'}; verify the occurrence, demand, cut and assigned stock links.`, {affected:id});
+          if (unit) seenRafterUnit.add(unit);
+          const st = dm?.stock;
+          if (!st || st.kind !== 'linear' || st.nominal !== model.rafter?.nominal || !Number.isFinite(blank)
+              || !near(Number(st.length), blank, 1e-5) || !near(Number(st.width), Number(model.rafter?.depthIn), 1e-5)
+              || !near(Number(st.thickness), Number(model.rafter?.thicknessIn), 1e-5) || !near(Number(cut?.lengthIn), blank, 1e-5))
+            add('ROOF_RAFTER_STOCK_DIMENSIONS', 'Rafter cut and required blank dimensions disagree', `${id}: demand/cut must represent ${blank} × ${model.rafter?.depthIn} × ${model.rafter?.thicknessIn} in ${model.rafter?.nominal} stock, not a merely matching part count.`, {affected:id});
+        }
+      }
+      if (stationModel.length) {
+        const thickness = Number(model.rafter?.thicknessIn), spacing = Number(model.rafter?.spacingIn);
+        const edge = Number(model.buildingDepthIn) / 2 - Number(model.sheathing?.thicknessIn) - thickness / 2;
+        if (!stationModel.every(Number.isFinite) || !near(stationModel[0], -edge, 1e-5) || !near(stationModel[stationModel.length - 1], edge, 1e-5)
+          || stationModel.slice(1).some((z: number, i: number) => z - stationModel[i] < thickness - 1e-5 || z - stationModel[i] > spacing + 1e-5))
+          add('ROOF_RAFTER_STATION', 'Rafter grid violates physical spacing or flush end stations', 'Check actual member width, station positions and wall/ridge support boundaries.');
+      }
+      if (occurrenceContract) {
+        const declared = roofEv.fabricationHold;
+        const reasons = model.readiness?.blocks;
+        if (!declared || !Array.isArray(declared.codes) || !Array.isArray(reasons)
+            || declared.held !== !model.readiness?.ready || reasons.some((b: any) => !declared.codes.includes(b.code)))
+          add('ROOF_FABRICATION_HOLD_EVIDENCE', 'Roof fabrication hold evidence is missing or inconsistent', 'The packet does not preserve the measured roof readiness/ordering holds.');
+      }
       const faceX = Number(model.ridge?.faceXIn ?? (Number(model.ridge?.thicknessIn) / 2));
       const ridgeTopY = Number(model.ridge?.topY);
       // independent replay result per side + installed local polygon reconstructed from cuts/pitch/handedness
@@ -893,7 +947,7 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
       const pliesEv: any[] = Array.isArray(roofEv.ridgeSolids) && roofEv.ridgeSolids.length
         ? roofEv.ridgeSolids
         : (roofEv.ridgeSolid ? [{ ...roofEv.ridgeSolid, ply: 1 }] : []);
-      const geomRidgeCandidates = geometry.filter((g) => /s-ridge(-ply-2)?$/.test(String(g.solidId)) || /^Ridge (board|ply|placeholder)/i.test(String(g.name)));
+      const geomRidgeCandidates = geometry.filter((g) => inRoofScope(g) && (/s-ridge(-ply-2)?$/.test(String(g.solidId)) || /^Ridge (board|ply|placeholder)/i.test(String(g.name))));
       const tol = 0.03;
       const expectedPlyCount = Math.abs(modelRidgeThickness - 3) < 0.01 ? 2 : 1;
       const ridgeShiftCode = expectedPlyCount === 2 ? 'ROOF_RIDGE_PLY_SHIFTED' : 'ROOF_RIDGE_SHIFTED';
@@ -1035,7 +1089,7 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
           measuredContactL = overlapY(fl); measuredContactR = overlapY(fr);
           for (const [side, depth] of [['left', measuredContactL], ['right', measuredContactR]] as Array<[string, number]>) {
             if (depth <= 0.02) add('ROOF_PHANTOM_BEARING', 'Rafter has no physical bearing on the ridge board face', `${side} rafter face has zero measured vertical overlap with the ridge board face (phantom bearing).`, { affected: `${side} rafter/ridge face` });
-            else if (depth < reqPlumb - 0.05) {
+            else if (depth < reqPlumb - 1e-5) {
               const ratio = depth / reqPlumb;
               add('ROOF_RIDGE_FACE_INSUFFICIENT', 'Ridge board face does not cover the rafter plumb face', `${side} rafter contact on ridge board is ${depth.toFixed(3)} in vs required plumb face ${reqPlumb.toFixed(3)} in (${(ratio * 100).toFixed(1)}%); measured from emitted profile, not just the stated number.`, { affected: `${side} rafter/ridge face` }, ratio < 0.5 ? 'error' : 'warning');
             }
@@ -1065,7 +1119,7 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
         }
       }
       // sheathing/rafter and sheathing pair contacts from emitted prisms (local polygons)
-      const roofGeomByRole = geometry.filter((g) => g.shape === 'prism' && Array.isArray((g as any).profile) && ['roof', 'rafter'].includes(String(g.role)));
+      const roofGeomByRole = geometry.filter((g) => inRoofScope(g) && g.shape === 'prism' && Array.isArray((g as any).profile) && ['roof', 'rafter'].includes(String(g.role)));
       const localPolyWorld = (g: any): Array<[number, number]> => ((g as any).profile as any[]).map(([px, py]) => { const r = rotateYLocal([Number(px), Number(py), 0], Number(g.rotY ?? 0)); return [r[0] + g.center[0], r[1] + g.center[1]] as [number, number]; });
       const localPolyOfG = (g: any): Array<[number, number]> => { const pl = nodePlacement; const rel: [number, number, number] = [g.center[0] - Number(pl.x ?? 0), g.center[1] - Number(pl.y ?? 0), g.center[2] - Number(pl.z ?? 0)]; const lc = rotateYLocal(rel, -Number(pl.rotY ?? 0)); return ((g as any).profile as any[]).map(([px, py]) => [lc[0] + Number(px), lc[1] + Number(py)] as [number, number]); };
       void localPolyWorld;
@@ -1100,6 +1154,19 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
           if (!dm) add('ROOF_PANEL_LINK', 'Roof panel unit is missing from manifest demands', `Panel unit ${pe.unitId} has no demand line.`, { affected: String(pe.unitId) });
           const pc = cuts.find((c: any) => String(c.unitId) === String(pe.unitId));
           if (!pc) add('ROOF_PANEL_LINK', 'Roof panel unit has no cut row', `Panel unit ${pe.unitId} has no scheduled cut.`, { affected: String(pe.unitId) });
+          const g = geomById.get(pe.solidId);
+          if (occurrenceContract && dm && pc && g) {
+            const yawError = Math.abs((((Number(g.rotY ?? 0) - Number(nodePlacement.rotY ?? 0)) % 360 + 540) % 360)-180);
+            if (yawError > 1e-5 || Math.abs(Number(g.rotX ?? 0)) > 1e-5 || Math.abs(Number(g.rotZ ?? 0)) > 1e-5)
+              add('ROOF_PANEL_ORIENTATION','Panel orientation differs from the roof assembly', `Panel ${g.solidId}: cannot assume physical seam/backing coordinates for this orientation.`, {affected:String(g.solidId)});
+            const edges = (g.profile ?? []).map((v: any, i: number, a: any[]) => Math.hypot(v[0]-a[(i+1)%a.length][0], v[1]-a[(i+1)%a.length][1]));
+            const slopeLen = Math.max(...edges);
+            if (dm.expectedSolidId !== g.solidId || !g.partIds.includes(dm.partId) || pc.partId !== dm.partId || dm.assignedStockId !== pc.stockId
+                || !near(dm.stock.width, slopeLen, 1e-5) || !near(dm.stock.length, g.size[2], 1e-5)
+                || !near(pc.dimensions.widthIn, dm.stock.width, 1e-5) || !near(pc.dimensions.lengthIn, dm.stock.length, 1e-5)
+                || !near(pc.dimensions.thicknessIn ?? 0, dm.stock.thickness ?? 0, 1e-5))
+              add('ROOF_PANEL_LINK', 'Panel cut, demand and physical geometry disagree', `Panel ${g.solidId}: exact stock/cut/occurrence identity or dimensions do not match emitted panel.`, { affected: String(pe.solidId) });
+          }
         } else add('ROOF_PANEL_LINK', 'Roof panel solid is not linked one-to-one to a cut unit', `Panel solid ${pe.solidId} has no deterministic unit mapping.`, { affected: String(pe.solidId) });
       }
       if (expectedPanels > 0 && panelEv.length && seenPanelUnit.size !== expectedPanels) add('ROOF_PANEL_LINK', 'Roof panel units do not reconcile one-to-one with panel occurrences', `Expected ${expectedPanels} unique panel units; found ${seenPanelUnit.size}.`);
@@ -1130,6 +1197,16 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
       for (const g of panelGeoms) { const side = panelSideOf(g); if (side) panelsBySide[side].push(g); }
       for (const side of ['left', 'right'] as const) {
         const arr = panelsBySide[side].sort((a, b) => (panelLocalZ.get(a) ?? 0) - (panelLocalZ.get(b) ?? 0));
+        if (occurrenceContract && arr.length) {
+          const lo = (panelLocalZ.get(arr[0]) ?? 0) - arr[0].size[2]/2;
+          const hi = (panelLocalZ.get(arr[arr.length-1]) ?? 0) + arr[arr.length-1].size[2]/2;
+          const wallDepth = Number(roofDeck?.wallDepthIn);
+          if (!near(hi-lo, Number(roofDeck?.actualRoofDepthIn), 1e-5) || !near(lo+hi, 0, 1e-5)
+              || arr.length !== Number(roofDeck?.nStrips))
+            add('ROOF_PANEL_SPAN','Emitted roof panel span differs from layout', `${side}: actual interval [${lo}, ${hi}], claimed depth ${roofDeck?.actualRoofDepthIn}.`);
+          if (!roofEv.fabricationHold?.held && (Math.abs(hi-lo-wallDepth) > 1e-5 || Math.abs((hi-lo-wallDepth)/2 - Number(roofDeck?.requestedPerEndIn)) > 1e-5))
+            add('ROOF_FABRICATION_HOLD_EVIDENCE','Unverified gable edge support was released','Actual roof panel coverage does not end at the wall edges or does not achieve the requested projection; edge support must remain held.');
+        }
         for (let i = 0; i + 1 < arr.length; i++) {
           const lower = arr[i], upper = arr[i + 1];
           const zEndLower = (panelLocalZ.get(lower) ?? 0) + Number(lower.size[2]) / 2;
@@ -1149,12 +1226,26 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
         const ar = intersectionAreaLocal(localPolyOfG(a), localPolyOfG(b));
         if (ar > 0.04) add('ROOF_JOINT_PENETRATION', 'Opposing roof sheathing panels overlap at the ridge', `Roof sheathing panels "${a.name}" and "${b.name}" overlap by ${ar.toFixed(4)} sq in; expected a ridge gap with plumb/square panel ends.`, { affected: 'Roof sheathing ridge gap' });
       }
-      // Seam backing: report unsupported seams from emitted rafter positions (warning; build readiness holds separately).
+      // Independently derive seam backing from actual panel edges and actual emitted rafter
+      // solids on that same slope. A shifted or absent support must not be rescued by a model list.
       if (roofDeck && Array.isArray(roofDeck.seamPositionsZIn)) {
-        const rz = (model.rafter?.positionsZIn ?? []).map(Number);
-        const allowed = Math.max(0, Number(model.rafter?.thicknessIn ?? 1.5) / 2 - Number(roofDeck.gapIn ?? 0.125) / 2);
-        const badSeams = roofDeck.seamPositionsZIn.filter((zz: any) => { const z = Number(zz); return !rz.some((r: number) => Math.abs(r - z) <= allowed + 1e-6); });
-        if (badSeams.length) add('ROOF_SEAM_BACKING', 'One or more roof panel seams are not backed by a rafter', `${badSeams.length} seam(s) lack a rafter covering both panel edges (allowed rafter offset ${allowed.toFixed(4)} in); first seam z=${Number(badSeams[0]).toFixed(4)} in. Provide seam blocking or adjust framing. This is a readiness hold, not automatically a pass.`, { affected: 'Roof sheathing seams' }, 'warning');
+        const bad: string[] = [];
+        for (const side of ['left','right'] as const) {
+          const arr = panelsBySide[side].sort((a,b) => panelLocalZ.get(a)! - panelLocalZ.get(b)!);
+          const support = rafterGeoms.filter(g => new RegExp('s-rafter-' + (side === 'left' ? 'l' : 'r') + '-[0-9]+$').test(String(g.solidId)));
+          for (let i = 0; i + 1 < arr.length; i++) {
+            const lowerEdge = panelLocalZ.get(arr[i])! + Number(arr[i].size[2]) / 2;
+            const upperEdge = panelLocalZ.get(arr[i+1])! - Number(arr[i+1].size[2]) / 2;
+            const backed = support.some(g => {
+              const z = localCenterOfG(g)[2], half = Number(g.size[2]) / 2;
+              return z - half <= lowerEdge + 1e-5 && z + half >= upperEdge - 1e-5;
+            });
+            if (!backed) bad.push(side + ' seam z=' + ((lowerEdge + upperEdge) / 2).toFixed(4));
+          }
+        }
+        if (bad.length) add('ROOF_SEAM_BACKING', 'One or more roof panel seams are not backed by a rafter', `${bad.length} slope seam(s) lack a physical rafter covering both panel edges; first ${bad[0]}. Provide actual support or adjust framing. This is a readiness hold, not automatically a pass.`, { affected: 'Roof sheathing seams' }, 'warning');
+        if (occurrenceContract && bad.length && !roofEv.fabricationHold?.held)
+          add('ROOF_FABRICATION_HOLD_EVIDENCE', 'Unbacked seam was released for fabrication', 'Measured panel edges lack physical supports; the packet must remain on hold.');
       }
       // Round 6: installed finite-face contact for every rafter/ridge-ply pair (all stations, Z overlap, area and gap).
       const installedIssues: string[] = [];
@@ -1166,8 +1257,6 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
       }
       if (rafterInstancesAll.length && ridgePlyInfo.length) {
         const reqPlumbLocal = Number(model.rafter?.plumbFaceLengthIn ?? (Number(model.rafter?.depthIn ?? 5.5) / Math.cos((Number(model.pitchRisePerRun ?? 0) / 12 === 0 ? 0 : Math.atan(Number(model.pitchRisePerRun ?? 0) / 12)))));
-        const ridgeZMin = Math.min(...ridgePlyInfo.map((r) => r.localCenter[2] - Number(r.solid.size[2]) / 2));
-        const ridgeZMax = Math.max(...ridgePlyInfo.map((r) => r.localCenter[2] + Number(r.solid.size[2]) / 2));
         let minArea = Infinity; let maxGap = 0; let contactOk = true;
         for (const { inst, g } of rafterInstancesAll) {
           const side = inst.side as 'left' | 'right';
@@ -1175,13 +1264,16 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
           const pl = nodePlacement;
           const relC: [number, number, number] = [g.center[0] - Number(pl.x ?? 0), g.center[1] - Number(pl.y ?? 0), g.center[2] - Number(pl.z ?? 0)];
           const lc = rotateYLocal(relC, -Number(pl.rotY ?? 0));
+          const ply = [...ridgePlyInfo].sort((a,b) => side === 'left' ? a.localCenter[0]-b.localCenter[0] : b.localCenter[0]-a.localCenter[0])[0];
+          const ridgeZMin = ply.localCenter[2] - Number(ply.solid.size[2])/2;
+          const ridgeZMax = ply.localCenter[2] + Number(ply.solid.size[2])/2;
           const halfZ = Number(g.size[2]) / 2;
           const rz0 = lc[2] - halfZ, rz1 = lc[2] + halfZ;
           const overlapZ = Math.max(0, Math.min(rz1, ridgeZMax) - Math.max(rz0, ridgeZMin));
           const poly = ((g.profile ?? []) as any[]).map(([px, py]) => [lc[0] + Number(px), lc[1] + Number(py)] as [number, number]);
           if (poly.length < 3) { add('ROOF_PROFILE_MISMATCH', 'Rafter solid has no finished prism profile for installed contact check', `Rafter ${g.name} (${g.solidId}) is not a prism with profile.`, { affected: String(g.solidId) }); contactOk = false; installedIssues.push('missing-profile'); continue; }
           const extremeX = side === 'left' ? Math.max(...poly.map((p) => p[0])) : Math.min(...poly.map((p) => p[0]));
-          const expectedFace = side === 'left' ? -modelRidgeThickness / 2 : modelRidgeThickness / 2;
+          const expectedFace = ply.localCenter[0] + (side === 'left' ? -1 : 1) * Number(ply.solid.size[0])/2;
           const faceGap = side === 'left' ? expectedFace - extremeX : extremeX - expectedFace; // + gap, - penetration
           if (Math.abs(faceGap) > 0.03) {
             maxGap = Math.max(maxGap, Math.abs(faceGap));
@@ -1200,8 +1292,8 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
             if (Math.abs(da) > xTol && Math.abs(db) > xTol && da * db < 0) { const tt = da / (da - db); faceYs.push(a[1] + tt * (b[1] - a[1])); }
           }
           const yMin = faceYs.length ? Math.min(...faceYs) : NaN, yMax = faceYs.length ? Math.max(...faceYs) : NaN;
-          const ridgeYL = Math.min(...ridgePlyInfo.map((r) => r.localCenter[1] - Number(r.solid.size[1]) / 2));
-          const ridgeYU = Math.max(...ridgePlyInfo.map((r) => r.localCenter[1] + Number(r.solid.size[1]) / 2));
+          const ridgeYL = ply.localCenter[1] - Number(ply.solid.size[1])/2;
+          const ridgeYU = ply.localCenter[1] + Number(ply.solid.size[1])/2;
           const contactDepth = Number.isFinite(yMin) ? Math.max(0, Math.min(yMax, ridgeYU) - Math.max(yMin, ridgeYL)) : 0;
           const area = contactDepth * overlapZ;
           minArea = Math.min(minArea, area);
@@ -1212,10 +1304,11 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
           if (contactDepth <= 0.02) {
             add('ROOF_PHANTOM_BEARING', 'Installed rafter face has no physical bearing on the ridge ply', `${side} rafter ${g.name} face range [${Number.isFinite(yMin) ? yMin.toFixed(3) : 'none'}, ${Number.isFinite(yMax) ? yMax.toFixed(3) : 'none'}] does not overlap ridge face range [${ridgeYL.toFixed(3)}, ${ridgeYU.toFixed(3)}]; zero bearing area.`, { affected: String(g.solidId) });
             contactOk = false; installedIssues.push(`no-bearing:${side}`);
-          } else if (contactDepth < reqPlumbLocal - 0.05) {
+          } else if (contactDepth < reqPlumbLocal - 1e-5) {
             const ratio = contactDepth / Math.max(reqPlumbLocal, 1e-6);
             add('ROOF_RIDGE_FACE_INSUFFICIENT', 'Installed ridge face covers less than the rafter plumb face', `${side} rafter ${g.name}: measured contact depth ${contactDepth.toFixed(3)} in over ${overlapZ.toFixed(3)} in width = ${area.toFixed(3)} sq in vs required plumb face ${reqPlumbLocal.toFixed(3)} in at full width (${(ratio * 100).toFixed(1)}% depth contact); installed solid measurement.`, { affected: String(g.solidId) }, ratio < 0.5 ? 'error' : 'warning');
             contactOk = false; installedIssues.push(`short-face:${side}:${contactDepth.toFixed(4)}`);
+            if (occurrenceContract && !roofEv.fabricationHold?.held) add('ROOF_FABRICATION_HOLD_EVIDENCE', 'Short ridge face was released for fabrication', 'Actual contact below full plumb face is an ordering/cutting hold.', {affected:String(g.solidId)});
           }
           // volumetric penetration against each ridge ply
           for (const rp of ridgePlyInfo) {
@@ -1236,6 +1329,11 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
       add('ROOF_JOINT_EVIDENCE_MISSING', 'Roof joint and finished-profile evidence is absent', 'This v2 packet has roof rafter/ridge solids but no roofEvidence block; rafter profiles, cut sequence and joint bearing are UNVERIFIED (not a pass).', { affected: 'Roof joint evidence' }, 'warning');
     }
   }
+
+  // ----- Rear window independent installed-opening check -----
+  const windowIssues = auditInstalledRearWindows(project, geometry, hardware);
+  if (windowIssues.length) journal('geometry.window-installed-opening');
+  issues.push(...windowIssues);
 
   // ----- Cross-reference totals by part -----
   for (const [partId, list] of demandByPart) byPartMap.set(partId, { partId, labelCode: list[0]?.labelCode ?? '?', units: list.length, cuts: 0, stockIds: new Set() });

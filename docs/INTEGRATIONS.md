@@ -109,3 +109,8 @@ Retailer pages were not fully fetched due to bot/JS access limits; product ident
 - **No new packages/assets.** Existing pinned dependencies remain; `polygon-clipping` (MIT) stays the only Round 5 runtime geometry addition and `three-bvh-csg` (MIT) dev benchmark only.
 - **New catalog entries are planning references**, not verified product data: `blum-clip-top-155-71b7550` (Blum CLIP top 155° 71B7550 planning pair), `side-mount-runner-18`, `blum-tandem-563h-18` (Blum TANDEM 563H planning pair), `leveling-foot-set4`; sample prices only, with notes that current manufacturer instructions/drilling/load limits were not verified. No live retailer/rental/API data fetched.
 - **Provided kit** (`BuildWorks-Round-6-Fixes.zip`) contained no third-party code beyond the owner-supplied patch/scripts; patch applied and corrected locally. No live hosted model was called.
+
+
+## Windows Round 7 qualification note (2026-12-28)
+
+No new dependencies or assets added by Windows qualification. Supplied round7-source.diff was applied to the actual Windows `round-7` worktree; the only new catalog/manufacturer references and source registers are those already supplied in docs/round-7 (roof, hardware/drill access, window/envelope, masonry, deck, retailer observations). Manufacturer documents were not re-fetched during Windows qualification; their claims remain planning references with explicit unresolved installation/load/code scope. Fresh `npm ci` used the supplied package-lock; Vite/tsx/Vitest/Playwright-core versions unchanged.

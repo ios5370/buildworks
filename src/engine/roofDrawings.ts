@@ -63,7 +63,7 @@ export function renderRidgeSectionSvg(project: Project, analysis: Analysis, opts
   const f = makeFrame(xMin, xMax, yBottom, yTop, W, H, 36, 36, 46, 58);
   const poly = (pts: Pt[], fill: string, stroke = ink, sw = 1.25, extra = '') => `<path d="${polyPath(pts, f.tx, f.ty)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${extra}/>`;
   const out: string[] = [];
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Transverse ridge section — actual finished profiles" data-roof-section="ridge" data-pitch="${n(roof.pitchRisePerRun, 4)}" data-angle="${n(roof.angleDeg, 4)}" data-joint-status="${roof.joint.status}">`);
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Transverse ridge section — actual finished profiles" data-roof-section="ridge" data-pitch="${n(roof.pitchRisePerRun, 4)}" data-angle="${n(roof.angleDeg, 4)}" data-joint-status="${roof.joint.status}" data-fabrication-status="${roof.readiness.ready ? 'geometry-only' : 'held'}">`);
   out.push(defs);
   out.push(`<rect width="${W}" height="${H}" fill="#fbfaf7"/>`);
   out.push(`<text x="18" y="21" font-size="14" font-weight="800" fill="#0f172a">Transverse ridge section — normal to ridge (actual finished profiles, mid-depth)</text>`);
@@ -116,7 +116,7 @@ export function renderRidgeSectionSvg(project: Project, analysis: Analysis, opts
   out.push(leader(f, roof.installed.right[1][0], roof.installed.right[1][1], eave - 3, roof.metrics.eaveTopY + 3.8, `TAIL ${roof.rafterFabrication.right.cuts[1].kind === 'tail-square' ? 'SQUARE' : 'PLUMB'} CUT`, { color: '#7c2d12', anchor: 'end', data: 'tail-cut-label', fs: 8.4 }));
   // signed gap/contact annotations
   const ax0 = f.tx(xMin).toFixed(1);
-  out.push(`<g data-gap-annotations="1"><text x="${ax0}" y="${(H - 34).toFixed(1)}" font-size="8.6" fill="#334155">Signed contacts ( + open / − penetration): rafter↔ridge faces 0.000 in (contact, no volume) · opposing rafters ${n(roof.joint.rafterRafterGapIn, 3)} in apart = ridge thickness</text><text x="${ax0}" y="${(H - 23).toFixed(1)}" font-size="8.6" fill="#334155">ridge face contact ${n(roof.joint.leftContactDepthIn, 3)} / ${n(roof.joint.requiredContactDepthIn, 3)} in plumb face (${(roof.joint.contactRatio * 100).toFixed(1)}%) · seat bearing ${n(roof.joint.plateBearingWidthIn, 3)} in · sheathing ridge gap ${n(roof.sheathing.ridgeGapIn, 3)} in · overlaps 0.000 sq in</text><text x="${ax0}" y="${(H - 12).toFixed(1)}" font-size="8.2" fill="#64748b">Actual finished polygons extruded through member width. Ridge top flush with rafter tops at board faces; rafters never cross the board. Shop verification still required.</text></g>`);
+  out.push(`<g data-gap-annotations="1"><text x="${ax0}" y="${(H - 34).toFixed(1)}" font-size="8.6" fill="#334155">Signed contacts ( + open / − penetration): modeled rafter↔ridge X gaps ${n(roof.joint.signedGaps[0].signedGapIn, 3)} / ${n(roof.joint.signedGaps[1].signedGapIn, 3)} in · opposing rafters ${n(roof.joint.rafterRafterGapIn, 3)} in apart = ridge thickness</text><text x="${ax0}" y="${(H - 23).toFixed(1)}" font-size="8.6" fill="#334155">ridge face contact ${n(roof.joint.leftContactDepthIn, 3)} / ${n(roof.joint.requiredContactDepthIn, 3)} in plumb face (${(roof.joint.contactRatio * 100).toFixed(1)}%) · seat bearing ${n(roof.joint.plateBearingWidthIn, 3)} in · sheathing ridge gap ${n(roof.sheathing.ridgeGapIn, 3)} in · modeled rafter/ridge overlap ${n(roof.joint.rafterRidgeOverlapAreaLeftSqIn + roof.joint.rafterRidgeOverlapAreaRightSqIn, 3)} sq in</text><text x="${ax0}" y="${(H - 12).toFixed(1)}" font-size="8.2" fill="#64748b">Actual finished polygons extruded through member width. Ridge top flush with rafter tops at board faces; rafters never cross the board. ${roof.readiness.ready ? "Geometry review only; shop verification required." : "FABRICATION HOLD — see readiness findings."}</text></g>`);
   out.push('</svg>');
   return out.join('\n');
 }
@@ -132,7 +132,7 @@ export function renderWallSeatSvg(project: Project, analysis: Analysis, opts: { 
   const f = makeFrame(xMin, xMax, yMin, yMax, W, H, 42, 42, 44, 50);
   const poly = (pts: Pt[], fill: string, stroke = ink, sw = 1.25, extra = '') => `<path d="${polyPath(pts, f.tx, f.ty)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${extra}/>`;
   const out: string[] = [];
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Wall-seat detail at right eave" data-roof-section="seat" data-pitch="${n(roof.pitchRisePerRun, 4)}">`);
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Wall-seat detail at right eave" data-roof-section="seat" data-fabrication-status="${roof.readiness.ready ? 'geometry-only' : 'held'}" data-pitch="${n(roof.pitchRisePerRun, 4)}">`);
   out.push(defs);
   out.push(`<rect width="${W}" height="${H}" fill="#fbfaf7"/>`);
   out.push(`<text x="18" y="21" font-size="14" font-weight="800" fill="#0f172a">Wall-seat detail — right eave (seat, heel, tail, trimmed wall sheathing)</text>`);
@@ -157,7 +157,7 @@ export function renderWallSeatSvg(project: Project, analysis: Analysis, opts: { 
   out.push(leader(f, heelBottom[0], (wt + heelBottom[1]) / 2, halfS + 3.6, wt - 7.2, `HEEL plumb at outside plate face; tail underside y=${n(wt - roof.seat.notchDepthVerticalIn, 3)}`, { color: '#92400e', data: 'heel-label' }));
   out.push(leader(f, roof.sideWallSheathing.right[3][0] * 0.5 + roof.sideWallSheathing.right[2][0] * 0.5, roof.sideWallSheathing.right[3][1] * 0.5 + roof.sideWallSheathing.right[2][1] * 0.5, halfS - 6, yMin + 4.3, `Wall sheathing top fitted to rafter underside (no square corner past slope)`, { color: '#0f766e', anchor: 'start', data: 'wall-sheathing-trim-label' }));
   out.push(leader(f, roof.installed.right[1][0], roof.installed.right[1][1], eave - 5, roof.metrics.eaveTopY + 3.0, `TAIL ${roof.rafterFabrication.right.cuts[1].kind === 'tail-square' ? 'SQUARE' : 'PLUMB'} CUT (${n(roof.rafterFabrication.right.cuts[1].angleFromSquareDeg, 2)}° from square)`, { color: '#7c2d12', anchor: 'end', data: 'tail-cut-seat-label' }));
-  out.push(`<g data-gap-annotations="1"><text x="${f.tx(xMin).toFixed(1)}" y="${(H - 16).toFixed(1)}" font-size="9.2" fill="#334155">Signed gaps: rafter underside ↔ sheathing top = 0.000 in contact · seat ↔ plate top = 0.000 in contact with ${n(roof.seat.bearingWidthIn, 3)} in horizontal bearing · wall sheathing top ↔ rafter tail underside = 0.000 in contact · overlap areas = 0.000 sq in. ${roof.seat.bearingOk ? 'Bearing OK.' : 'BEARING INSUFFICIENT — see findings.'}</text></g>`);
+  out.push(`<g data-gap-annotations="1"><text x="${f.tx(xMin).toFixed(1)}" y="${(H - 16).toFixed(1)}" font-size="9.2" fill="#334155">Design intent: flush contact at sheathing and seat. Modeled plate overlap ${n(roof.joint.rafterPlateOverlapAreaSqIn, 3)} sq in · wall sheathing overlap ${n(roof.joint.wallSheathingRafterOverlapAreaSqIn, 3)} sq in · seat bearing ${n(roof.seat.bearingWidthIn, 3)} in. ${roof.seat.bearingOk ? 'Bearing OK.' : 'BEARING INSUFFICIENT — see findings.'}</text></g>`);
   out.push(`<text x="${f.tx(xMin).toFixed(1)}" y="${(H - 3).toFixed(1)}" font-size="8.8" fill="#64748b">Plate top is horizontal at wallTop; seat cut is horizontal in world and 90−θ from square in stock coordinates; heel cut is vertical in world. Top edge is the roof reference plane. Cutting bevel 0°; miter/guide angles differ from blade bevel.</text>`);
   out.push('</svg>');
   return out.join('\n');
@@ -173,10 +173,10 @@ export function renderRafterFabricationSvg(project: Project, analysis: Analysis,
   const f = makeFrame(-3.5, L + 4.5, -D * 0.35, D * 1.55, W, H, 50, 44, 48, 62);
   const poly = (pts: Pt[], fill: string, stroke = ink, sw = 1.2, extra = '') => `<path d="${polyPath(pts, f.tx, f.ty)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${extra}/>`;
   const out: string[] = [];
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="${side} rafter stock-local fabrication diagram" data-rafter-fabrication="${side}" data-blank-length="${n(fab.blank.lengthIn, 5)}" data-long-point="${n(fab.longPoint.uIn, 5)}" data-short-point="${n(fab.shortPoint.uIn, 5)}" data-portions="${fab.cuts.length}">`);
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="${side} rafter stock-local fabrication diagram" data-rafter-fabrication="${side}" data-fabrication-status="${roof.readiness.ready ? 'geometry-only' : 'held'}" data-blank-length="${n(fab.blank.lengthIn, 5)}" data-long-point="${n(fab.longPoint.uIn, 5)}" data-short-point="${n(fab.shortPoint.uIn, 5)}" data-portions="${fab.cuts.length}">`);
   out.push(defs);
   out.push(`<rect width="${W}" height="${H}" fill="#fbfaf7"/>`);
-  out.push(`<text x="18" y="21" font-size="14" font-weight="800" fill="#0f172a">${side === 'left' ? 'Left' : 'Right'} rafter — stock-local fabrication plan (top face up, ridge end at left, eave at right)</text>`);
+  out.push(`<text x="18" y="21" font-size="14" font-weight="800" fill="#0f172a">${side === 'left' ? 'Left' : 'Right'} rafter — ${roof.readiness.ready ? "geometry-only fabrication review" : "HOLD — diagnostic only; do not cut"} (top face up, ridge at left)</text>`);
   out.push(`<text x="18" y="36" font-size="10.2" fill="#475569">${esc(project.name)} · rev ${project.revisionNumber} · ${esc(roof.rafter.nominal)} ${n(roof.rafter.thicknessIn, 2)} × ${n(D, 2)} in · pitch ${n(roof.pitchRisePerRun, 2)}:12 (θ=${n(roof.angleDeg, 3)}°) · blank envelope ${n(L, 3)} in · kerf ${n(fab.sawKerfIn, 3)} in · stock allowance ${n(fab.stockAllowanceIn, 3)} in · position/placement index is separate from these operation numbers</text>`);
   // grid/blank
   out.push(poly(fab.blank.polygon, '#fffdf8', '#64748b', 1.1, 'data-blank="1" stroke-dasharray="5 3"'));
@@ -221,6 +221,9 @@ export function renderRafterFabricationSvg(project: Project, analysis: Analysis,
 export function renderRafterTemplateHtml(project: Project, analysis: Analysis, side: 'left' | 'right' = 'right'): string {
   const roof = analysis.roof;
   if (!roof) return `<!doctype html><meta charset="utf-8"><body>No shed roof model in this revision.</body>`;
+  if (!roof.readiness.ready || roof.joint.status === 'failed' || roof.joint.status === 'unsupported') {
+    return `<!doctype html><html lang="en"><meta charset="utf-8"><body data-rafter-template-held="${side}"><h1>Rafter template held — not for cutting</h1><p>Resolve all roof geometry and installed-contact findings before generating a full-size template.</p><ul>${roof.readiness.blocks.map(b => `<li>${esc(b.message)}</li>`).join('')}</ul></body></html>`;
+  }
   const fab = roof.rafterFabrication[side];
   const L = fab.blank.lengthIn; const D = fab.blank.depthIn;
   const pad = 2;
@@ -239,7 +242,7 @@ export function renderRafterTemplateHtml(project: Project, analysis: Analysis, s
   @media print{@page{size:auto;margin:0.25in}.toolbar{display:none} body{margin:0} svg.template{max-width:none;width:${vbW.toFixed(3)}in;height:${vbH.toFixed(3)}in}}
 </style></head><body>
 <h1>Full-size optional rafter template — ${side.toUpperCase()} rafter — ${esc(project.name)} rev ${project.revisionNumber}</h1>
-<div class="sub">Print at 100% / Actual size (disable fit-to-page). Verify the 6 in calibration bar below measures exactly 6 in with a ruler before using. ${esc(roof.rafter.nominal)} ${n(roof.rafter.thicknessIn, 2)} × ${n(D, 2)} in; pitch ${n(roof.pitchRisePerRun, 2)}:12; blank ${n(L, 3)} in; TOP FACE UP, ridge end left, eave right. Hatched = waste; dashed red = cuts; blue dots = stations. Not a substitute for measuring the actual board, saw kerf/bevel and roof pitch in place.</div>
+<div class="sub">Geometry-only template; not structural approval. Print at 100% / Actual size (disable fit-to-page). Verify the 6 in calibration bar below measures exactly 6 in with a ruler before using. ${esc(roof.rafter.nominal)} ${n(roof.rafter.thicknessIn, 2)} × ${n(D, 2)} in; pitch ${n(roof.pitchRisePerRun, 2)}:12; blank ${n(L, 3)} in; TOP FACE UP, ridge end left, eave right. Hatched = waste; dashed red = cuts; blue dots = stations. Not a substitute for measuring the actual board, saw kerf/bevel and roof pitch in place.</div>
 <div class="toolbar"><button onclick="window.print()">Print / Save PDF template</button></div>
 <div class="calib"><div class="bar"><span></span><span></span><span></span><span></span><span></span><span></span></div><b>Calibration bar = 6 in (6 × 1 in blocks). If not 6 in after printing, do not cut from this template.</b></div>
 <svg class="template" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vbW.toFixed(4)} ${vbH.toFixed(4)}" role="img" aria-label="${side} rafter full-size template" data-rafter-template="${side}" data-blank-length="${n(L, 5)}" data-pitch="${n(roof.pitchRisePerRun, 4)}">

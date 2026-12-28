@@ -854,7 +854,18 @@ tr.row-on td{background:#fff7ee}
 .stage.roof-mode .viewport{min-height:230px}
 @media (max-width:1200px){.r5-roof-top{grid-template-columns:1fr}}
 
-@media (max-width:1400px){.stage.roof-mode .results-dock{height:62%;flex-basis:62%}.r5-ridge-live-card .r5-svg-scroll svg{max-height:172px}.r5-pitch-card{padding:5px 8px}}
+@media (max-width:1400px){.stage.roof-mode .results-dock{height:62%;flex-basis:62%}.r5-ridge-live-card .r5-svg-scroll svg{max-height:122px}.r5-ridge-live-card .r5-card-head{margin-bottom:2px;gap:4px}.r5-pitch-card{padding:5px 8px}}
 
 .provider-key-field input{flex:1 1 220px;min-width:200px;padding:5px 7px;border:1px solid var(--line2);border-radius:6px;font-family:Consolas,monospace;font-size:12px}
 .provider-key-field .btn-row{flex-wrap:wrap;gap:4px;align-items:center}
+
+/* R7: header actually participates in layout when title/actions wrap. A
+   build stamp must never disappear beneath the task-mode bar. */
+.topbar{flex:0 0 auto;min-height:62px;height:auto;align-content:center;row-gap:5px}
+.top-project{flex:1 1 440px;max-width:100%}
+.top-title{flex:1 1 auto;max-width:100%}
+.status-pills{flex-wrap:wrap;overflow:visible;gap:4px}
+.status-pills .status-pill,.status-pills .link-btn{flex:0 0 auto;white-space:nowrap}
+.build-stamp{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
+.top-actions{flex-wrap:wrap;max-width:100%;margin-left:auto}
+@media(max-width:600px){.top-project{flex-basis:100%}.top-actions{margin-left:0}.status-pills .link-btn{white-space:normal;text-align:left}}

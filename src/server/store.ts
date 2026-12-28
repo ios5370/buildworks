@@ -38,6 +38,34 @@ function clone<T>(v: T): T {
   return structuredClone(v);
 }
 
+/** Round 7 catalog migration: enrich only exact untouched Round 6 sample
+ * rows, never a user import, modified pack/name/product/price, or edited row.
+ * Identity metadata is additive; a new family variant remains a separate row. */
+export function mergeCatalogDefaults(existing: PurchaseCatalogItem[], defaults: PurchaseCatalogItem[]): PurchaseCatalogItem[] {
+  const sameJson = (a: unknown, b: unknown): boolean => {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+    const aa = a as Record<string,unknown>, bb = b as Record<string,unknown>;
+    const ak = Object.keys(aa).filter(k => aa[k] !== undefined).sort(), bk = Object.keys(bb).filter(k => bb[k] !== undefined).sort();
+    return ak.length === bk.length && ak.every((k,i) => k === bk[i] && sameJson(aa[k],bb[k]));
+  };
+  const byKey = new Map(defaults.map(c => [c.itemKey,c]));
+  const count = new Map<string,number>();
+  for (const c of existing) count.set(c.itemKey,(count.get(c.itemKey) ?? 0)+1);
+  const result = existing.map(c => {
+    const next = byKey.get(c.itemKey);
+    if (count.get(c.itemKey) !== 1 || c.motionHardware !== undefined || c.source !== 'sample' || !next?.motionHardware) return c;
+    const legacy = clone(next);
+    delete legacy.motionHardware;
+    // These were sample-reference rows without a productNumber in Round 6.
+    if (['blum-clip-top-155-71b7550','blum-tandem-563h-18'].includes(c.itemKey)) delete legacy.productNumber;
+    if (!sameJson(c,legacy)) return c;
+    return { ...c, motionHardware: clone(next.motionHardware), ...(c.productNumber === undefined && next.productNumber !== undefined ? {productNumber:next.productNumber} : {}) };
+  });
+  for (const next of defaults) if (!count.has(next.itemKey)) result.push(next);
+  return result;
+}
+
 /** Round 5 seeded example: corrected gable roof joint (finished profiles, 4.5:12 pitch, 2x6 rafters on a 2x8 ridge board). */
 function createRoofJointExample(now?: string): Project {
   const base = createProjectFromBlueprint({ blueprintId: 'shed.gable', name: 'Gable roof joint — 8×8 shed', now });
@@ -212,7 +240,7 @@ export class Store {
       chat: [],
       provider: { ...DEFAULT_PROVIDER },
       journal: [],
-      seededExamples: ['detail.floor-buildup', 'connection.joist-hanger', 'envelope.workshop', 'envelope.physical-wall', 'roof.ridge-joint'],
+      seededExamples: ['detail.floor-buildup', 'connection.joist-hanger', 'envelope.workshop', 'envelope.physical-wall', 'roof.ridge-joint', 'roof.ridge-joint-built-up', 'round6.novel-bench', 'round6.heldback-rack'],
       activeProjectId: (shed ?? projects[0]).id,
       updatedAt: now,
     };
@@ -342,9 +370,8 @@ export class Store {
       s.revisions.push({ id: `rev_${rack.id}_1`, projectId: rack.id, revisionNumber: 1, createdAt: rack.createdAt, label: 'Round 6 saved example — held-back rack (arm 3 modified)', snapshot: clone(rack), summary: rack.lastChangeSummary ?? [] });
       s.seededExamples.push('round6.heldback-rack');
     }
-    // Merge in new default catalog entries without overwriting user edits.
-    const existing = new Set(s.catalog.map((c) => c.itemKey));
-    for (const item of buildDefaultCatalog()) if (!existing.has(item.itemKey)) s.catalog.push(item);
+    // Merge new default catalog entries, and enrich only exact old sample rows.
+    s.catalog = mergeCatalogDefaults(s.catalog, buildDefaultCatalog());
     if (!s.activeProjectId || !s.projects.some((p) => p.id === s.activeProjectId)) s.activeProjectId = s.projects[0]?.id;
     for (const p of s.projects) {
       p.progress ??= { completedSteps: [], shopping: {} };
