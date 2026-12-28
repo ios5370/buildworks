@@ -1,0 +1,110 @@
+{
+  "ranAt": "2026-12-28T00:47:33.398Z",
+  "base": "http://127.0.0.1:8799",
+  "passed": 20,
+  "total": 20,
+  "failed": [],
+  "results": [
+    {
+      "name": "seeded workspace includes the Round 4 physical envelope diagnosis/repair example beside existing projects",
+      "ok": true,
+      "detail": "12 projects"
+    },
+    {
+      "name": "new physical wall example opens on resolved rev 2 with real geometry overlays and no physical errors (only window/door review + qualification warnings)",
+      "ok": true,
+      "detail": "{\"findings\":[\"envelope.window-opening-obligations:warning\"],\"walls\":[{\"id\":\"wall-a\",\"cov\":100,\"miss\":0,\"blocked\":0,\"air\":0},{\"id\":\"wall-b\",\"cov\":100,\"miss\":0,\"blocked\":0,\"air\":0}],\"overlays\":5}"
+    },
+    {
+      "name": "one obvious active task: Floor Layout is the only emphasized mode on entry (Design is not simultaneously active)",
+      "ok": true,
+      "detail": "Floor Layout"
+    },
+    {
+      "name": "topbar labels price as an estimate and reports unpriced items separately (no false checkout certainty)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "minimap auto-collapses when Fit All already shows the whole plan",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "minimap appears automatically once zoomed in beyond the fit overview",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Fit All collapses the minimap again",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Floor Layout ↔ 3D split is resizable by dragging the separator; canvas reflows without overlap",
+      "ok": true,
+      "detail": "3D pane 608 -> 738 px"
+    },
+    {
+      "name": "Water & Heat shows geometry-derived physical wall inspection with actual net/installed/missing areas, intentional opening excluded and source labels",
+      "ok": true,
+      "detail": "Physical envelope inspection — geometry-derived findings (no preset defect switches)\nDerived from actual wall, opening, insulation-piece, obstruction, lap and e"
+    },
+    {
+      "name": "physical diagnostic overlays are also present in the 2D Plan SVG",
+      "ok": true,
+      "detail": "status=200, overlays=5"
+    },
+    {
+      "name": "in-app independent audit runs on the committed packet and reports categories, readiness, checks and unsupported scope",
+      "ok": true,
+      "detail": "Quantities and links reconcile. 16 evidence/qualification items need review (16 material evidence). This is not an approval.\nRevision 2 · fingerprint 6eeb7a0bc5"
+    },
+    {
+      "name": "audit splits material qualification evidence (REVIEW) from passing packet/cut/installation/spatial categories",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "clicking an audit finding selects its exact part/unit, shows the measured discrepancy and offers correction-preview (or explicit unsupported)",
+      "ok": true,
+      "detail": "code=QUALIFICATION_EVIDENCE_MISSING"
+    },
+    {
+      "name": "geometry-derived physical envelope findings are surfaced next to packet audit without being mixed into packet PASS/FAIL counts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "unsupported auto-correction is explicitly refused (no invented grade/evidence, frozen packet unchanged, no preview created)",
+      "ok": true,
+      "detail": "The packet cannot invent a grade, span rating or treatment. Replace the product with documented compliant stock/catalog evidence, then re-export; no automatic corrected revision is offered."
+    },
+    {
+      "name": "physical example keeps diagnosed rev 1 and repaired rev 2 as explicit revisions",
+      "ok": true,
+      "detail": "1:Diagnosed physical defect geometry (preset defect flags off) | 2:Repaired physical envelope comparison"
+    },
+    {
+      "name": "audit API returns exact legacy-compatible checks and counts for the live packet",
+      "ok": true,
+      "detail": "91 units, 0 errors, 16 warnings"
+    },
+    {
+      "name": "1366×768: audit panel and workspace fit without horizontal page overflow",
+      "ok": true,
+      "detail": "overflow 0"
+    },
+    {
+      "name": "no live provider claim: provider status is read honestly (key present only if actually configured)",
+      "ok": true,
+      "detail": "hasKey=false"
+    },
+    {
+      "name": "no browser console/page errors during the Round 4 journey",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "consoleErrors": []
+}

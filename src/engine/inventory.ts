@@ -16,7 +16,7 @@ import type {
   StockUsageLine,
 } from './types';
 import { sheetCutOps } from './validators';
-import { linearStockCompatibility, sheetStockCompatibility } from './stockCompatibility';
+import { blockingRequirements, derivePartQualification, effectiveStockQualification, linearStockCompatibility, sheetStockCompatibility } from './stockCompatibility';
 
 const EPS = 1e-6;
 
@@ -125,10 +125,7 @@ function makeSheetBinFromInventory(item: InventorySheetItem, copyIndex: number):
     copyIndex,
     parentStockId: item.parentStockId ?? item.id,
     offcut: item.offcut,
-    grade: item.grade,
-    treatment: item.treatment,
-    species: item.species,
-    exposure: item.exposure,
+    ...effectiveStockQualification({ material: item.material, name: item.name, grade: item.grade, treatment: item.treatment, exposure: item.exposure, species: item.species }),
     label: `Stock: ${item.name}${item.location ? ` (${item.location})` : ''} #${copyIndex}`,
     kind: 'sheet',
     material: item.material,
@@ -159,10 +156,7 @@ function makeSheetBinFromPurchase(cat: PurchaseCatalogItem, requestedKey: string
     stockId: `purchase:${cat.itemKey}#${idx}`,
     lot: cat.productNumber ?? cat.itemKey,
     copyIndex: idx,
-    grade: cat.grade,
-    treatment: cat.treatment,
-    species: cat.species,
-    exposure: cat.exposure,
+    ...effectiveStockQualification({ material: String(cat.material ?? fallback.material), name: cat.name, grade: cat.grade, treatment: cat.treatment, exposure: cat.exposure, species: cat.species, strengthAxis: cat.strengthAxis }),
     label: `Purchase: ${cat.name} #${idx}`,
     kind: 'sheet',
     material: String(cat.material ?? fallback.material),
@@ -202,10 +196,7 @@ function makeLinearBinFromInventory(item: InventoryLinearItem, idx: number): Int
     copyIndex: idx,
     parentStockId: item.parentStockId ?? item.id,
     offcut: item.offcut,
-    grade: item.grade,
-    treatment: item.treatment,
-    species: item.species,
-    exposure: item.exposure,
+    ...effectiveStockQualification({ material: item.material, name: item.name, grade: item.grade, treatment: item.treatment, exposure: item.exposure, species: item.species }),
     label: `Stock: ${item.name}${item.location ? ` (${item.location})` : ''} #${idx}`,
     kind: 'linear',
     material: item.material,
@@ -236,10 +227,7 @@ function makeLinearBinFromPurchase(cat: PurchaseCatalogItem, requestedKey: strin
     stockId: `purchase:${cat.itemKey}#${idx}`,
     lot: cat.productNumber ?? cat.itemKey,
     copyIndex: idx,
-    grade: cat.grade,
-    treatment: cat.treatment,
-    species: cat.species,
-    exposure: cat.exposure,
+    ...effectiveStockQualification({ material: String(cat.material ?? fallback.material), name: cat.name, grade: cat.grade, treatment: cat.treatment, exposure: cat.exposure, species: cat.species, strengthAxis: cat.strengthAxis }),
     label: `Purchase: ${cat.name} #${idx}`,
     kind: 'linear',
     material: String(cat.material ?? fallback.material),
@@ -328,6 +316,8 @@ function allocateCore(scene: Scene, project: Project, inventory: InventoryItem[]
   for (const unit of sortedSheets) {
     const st = unit.part.stock;
     if (st.kind !== 'sheet') continue;
+    const reqQual = blockingRequirements(derivePartQualification(project, unit.part));
+    const stReq = { ...st, ...reqQual } as typeof st;
     const canRotate = unit.part.canRotate !== false && unit.part.grain !== 'length' && unit.part.grain !== 'width';
     // Try existing bins: score penalty for purchase bins so inventory is always used first.
     let chosen: { bin: InternalSheetBin; fit: ReturnType<typeof tryFitInBin> } | null = null;
@@ -339,7 +329,7 @@ function allocateCore(scene: Scene, project: Project, inventory: InventoryItem[]
       let compat = sheetCompatCache.get(ckey);
       if (!compat) {
         compat = sheetStockCompatibility(
-          { ...st },
+          { ...stReq },
           { material: bin.material, thickness: bin.thickness ?? 0, binWidth: bin.width, binLength: bin.length, grade: bin.grade, treatment: bin.treatment, exposure: bin.exposure, species: bin.species },
           canRotate,
         );
@@ -368,7 +358,7 @@ function allocateCore(scene: Scene, project: Project, inventory: InventoryItem[]
       newBin = makeSheetBinFromPurchase(cat, unit.part.purchaseKey, idx, { material: st.material, thickness: st.thickness });
       // Even a first purchase must match the requested section/thickness/rating and fit.
       const supplied = sheetStockCompatibility(
-        { ...st },
+        { ...stReq },
         { material: newBin.material, thickness: newBin.thickness ?? 0, binWidth: newBin.width, binLength: newBin.length, grade: newBin.grade, treatment: newBin.treatment, exposure: newBin.exposure, species: newBin.species },
         canRotate,
       );
@@ -429,6 +419,8 @@ function allocateCore(scene: Scene, project: Project, inventory: InventoryItem[]
   for (const unit of sortedLinear) {
     const st = unit.part.stock;
     if (st.kind !== 'linear') continue;
+    const reqQual = blockingRequirements(derivePartQualification(project, unit.part));
+    const stReq = { ...st, ...reqQual } as typeof st;
     let chosen: { bin: InternalLinearBin; cost: number; leftover: number; transform?: NonNullable<InternalLinearBin['resaw']> } | null = null;
     for (const bin of linearBins) {
       // Compatibility before best-fit scoring. A purchase bin left open by an earlier part is
@@ -437,7 +429,7 @@ function allocateCore(scene: Scene, project: Project, inventory: InventoryItem[]
       let compat = linearCompatCache.get(ckey);
       if (!compat) {
         compat = linearStockCompatibility(
-          { material: st.material, thickness: st.thickness, width: st.width, length: st.length, grade: st.grade, treatment: st.treatment, exposure: st.exposure, species: st.species },
+          { material: stReq.material, thickness: stReq.thickness, width: stReq.width, length: stReq.length, grade: stReq.grade, treatment: stReq.treatment, exposure: stReq.exposure, species: stReq.species },
           { material: bin.material, thickness: bin.thickness ?? 0, width: bin.width, length: bin.length, grade: bin.grade, treatment: bin.treatment, exposure: bin.exposure, species: bin.species },
           unit.part.allowResaw,
         );
@@ -470,7 +462,7 @@ function allocateCore(scene: Scene, project: Project, inventory: InventoryItem[]
       const newBin = makeLinearBinFromPurchase(cat, unit.part.purchaseKey, idx, { material: st.material, nominal: st.nominal, width: st.width, thickness: st.thickness });
       // Verify the actual supplied section, grade, treatment and length even on a first purchase.
       const supplied = linearStockCompatibility(
-        { material: st.material, thickness: st.thickness, width: st.width, length: st.length, grade: st.grade, treatment: st.treatment, exposure: st.exposure, species: st.species },
+        { material: stReq.material, thickness: stReq.thickness, width: stReq.width, length: stReq.length, grade: stReq.grade, treatment: stReq.treatment, exposure: stReq.exposure, species: stReq.species },
         { material: newBin.material, thickness: newBin.thickness ?? 0, width: newBin.width, length: newBin.length, grade: newBin.grade, treatment: newBin.treatment, exposure: newBin.exposure, species: newBin.species },
         unit.part.allowResaw,
       );

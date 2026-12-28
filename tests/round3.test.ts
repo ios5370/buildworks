@@ -768,7 +768,7 @@ describe('Round 3 — migration and runnable example', () => {
     const seed = new Store(dir, { dataDir }).state;
     const old = clone(seed);
     old.projects = old.projects.filter((p) => p.envelope?.use !== 'intermittent-workshop');
-    old.seededExamples = (old.seededExamples ?? []).filter((x) => x !== 'envelope.workshop');
+    old.seededExamples = (old.seededExamples ?? []).filter((x) => x !== 'envelope.workshop' && x !== 'envelope.physical-wall');
     const shed = old.projects.find((p) => p.blueprintId === 'shed.gable')!;
     shed.revisionNumber = 11;
     const user = old.projects.find((p) => p.blueprintId === 'workbench.modular')!;
@@ -776,23 +776,25 @@ describe('Round 3 — migration and runnable example', () => {
     fs.writeFileSync(path.join(dataDir, 'buildworks.json'), JSON.stringify(old, null, 2));
     const migrated = new Store(dir, { dataDir }).state;
     const examples = migrated.projects.filter((p) => p.envelope?.use === 'intermittent-workshop');
-    expect(examples).toHaveLength(1);
-    expect(examples[0].name).toMatch(/Intermittently heated workshop shed/);
-    expect(examples[0].envelope!.defects.filter((d) => d.active).map((d) => d.code).sort()).toEqual(['blocked-drain', 'closed-vent-path', 'discontinuous-air-layer', 'missing-corner-insulation', 'reverse-lap']);
+    expect(examples).toHaveLength(2); // Round 4 adds the geometry-derived physical-envelope example beside the seam-defect workshop
+    const workshopEx = examples.find((p) => /Intermittently heated workshop shed/.test(p.name))!;
+    expect(workshopEx).toBeTruthy();
+    expect(workshopEx.envelope!.defects.filter((d) => d.active).map((d) => d.code).sort()).toEqual(['blocked-drain', 'closed-vent-path', 'discontinuous-air-layer', 'missing-corner-insulation', 'reverse-lap']);
+    expect(examples.some((p) => /Workshop wall/.test(p.name))).toBe(true);
     expect(migrated.projects.find((p) => p.id === shed.id)!.revisionNumber).toBe(11); // accepted shed preserved
     expect(migrated.projects.find((p) => p.id === user.id)).toMatchObject({ revisionNumber: 3, name: 'My preserved workbench' }); // user project preserved
     expect(migrated.seededExamples).toContain('envelope.workshop');
     // Reopening does not seed again.
     const again = new Store(dir, { dataDir }).state;
-    expect(again.projects.filter((p) => p.envelope?.use === 'intermittent-workshop')).toHaveLength(1);
+    expect(again.projects.filter((p) => p.envelope?.use === 'intermittent-workshop')).toHaveLength(2);
     expect(again.projects).toHaveLength(migrated.projects.length);
     // Fresh workspace includes the example and every default tool reference still resolves.
-    expect(seed.projects.filter((p) => p.envelope?.use === 'intermittent-workshop')).toHaveLength(1);
+    expect(seed.projects.filter((p) => p.envelope?.use === 'intermittent-workshop')).toHaveLength(2);
     const toolIds = new Set(TOOL_CATALOG.map((t) => t.id));
-    expect(seed.projects.length).toBeGreaterThanOrEqual(11);
+    expect(seed.projects.length).toBeGreaterThanOrEqual(12);
     expect(Array.from(toolIds).length).toBeGreaterThan(10);
     // Analysis of the seeded example works before any edits.
-    const ex = seed.projects.find((p) => p.envelope?.use === 'intermittent-workshop')!;
+    const ex = seed.projects.find((p) => p.envelope?.use === 'intermittent-workshop' && /Intermittently heated workshop shed/.test(p.name))!;
     const exa = analyzeProject(ex, seed.inventory, seed.catalog);
     expect(exa.envelope?.status).toBe('fail');
     expect(exa.issues.filter((i) => i.category === 'envelope' && i.severity === 'error').length).toBe(3);

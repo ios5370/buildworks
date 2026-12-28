@@ -109,6 +109,16 @@ export function buildCabinet(params: Record<string, unknown>, ctx: GenContext): 
       materialId: caseMaterial,
       partIds: [tkPart],
     });
+    // The toe-kick board is named by its own installation step (previously it had no step claiming the part).
+    const tkPrevStep = b.steps[b.steps.length - 1]?.id;
+    b.addStep({
+      id: p('toekick'),
+      title: `Fit recessed toe kick - ${ctx.componentName}`,
+      instruction: `Cut the toe kick board to ${Math.max(4, W - 0.2).toFixed(2)} x ${toeKick.toFixed(2)} in and fasten it behind the front edge at the toe-kick recess shown. Confirm clearance below doors/drawers.`,
+      tools: ['circular-saw', 'drill-driver', 'tape-measure', 'square'],
+      hardware: [], partIds: [tkPart], dependsOn: tkPrevStep ? [tkPrevStep] : [],
+      checkMeasurement: `Toe kick height ${toeKick.toFixed(2)} in; recess uniform; no interference with drawers/doors.`,
+    });
     // supporting cleats at the base sides/back (visual only, weight small)
     b.addSolid({
       id: p('s-base-back'),

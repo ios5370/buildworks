@@ -37,6 +37,50 @@ function clone<T>(v: T): T {
   return structuredClone(v);
 }
 
+/** Round 4 seeded example: geometry-derived physical envelope defects (no defect switches) and their repaired comparison. */
+function createPhysicalEnvelopeExample(now?: string): { initial: Project; repaired: Project } {
+  const base = createProjectFromBlueprint({ blueprintId: 'shed.gable', name: 'Workshop wall — physical envelope diagnosis & repair', now });
+  const basePhysical = {
+    walls: [
+      { id: 'wall-a', name: 'Wall A — window & diagnostic wall', axis: 'x' as const, lengthIn: 120, heightIn: 96, origin: [20, 0, 125] as [number, number, number], weepBandHeightIn: 0.5 },
+      { id: 'wall-b', name: 'Wall B — unaffected comparison', axis: 'x' as const, lengthIn: 96, heightIn: 96, origin: [20, 0, 140] as [number, number, number], weepBandHeightIn: 0.5 },
+    ],
+    openings: [{ id: 'win-1', wallId: 'wall-a', label: 'Stock window 36 × 48 in (framing/weatherproofing review required)', kind: 'window' as const, xIn: 42, yIn: 36, widthIn: 36, heightIn: 48, intentional: true, sealed: true }],
+    insulationPieces: [
+      { id: 'p-a1', wallId: 'wall-a', xIn: 0, yIn: 0, widthIn: 96, heightIn: 96, label: 'Wall A field insulation' },
+      { id: 'p-a2', wallId: 'wall-a', xIn: 96, yIn: 48, widthIn: 24, heightIn: 48, label: 'Wall A upper corner insulation (lower 24×48 corner omitted)' },
+      { id: 'p-b1', wallId: 'wall-b', xIn: 0, yIn: 0, widthIn: 96, heightIn: 96, label: 'Wall B full insulation' },
+    ],
+    drainageObstructions: [{ id: 'obs-1', wallId: 'wall-a', xIn: 20, yIn: 0, widthIn: 8, heightIn: 1.2, kind: 'trim' as const, note: 'Trim tail projects 1.2 in into the 0.5 in weep band' }],
+    airBarrierPenetrations: [{ id: 'pen-1', wallId: 'wall-a', xIn: 15, yIn: 60, widthIn: 2, heightIn: 2, label: 'Unsealed service pipe penetration' }],
+    laps: [
+      { id: 'roof-lap-1', system: 'roof' as const, label: 'Roof underlayment course 2', lowerEdgeIn: 20, upperEdgeIn: 32, lapIn: 12, requiredLapIn: 12, order: 'lower-over-upper' as const },
+      { id: 'wall-lap-1', system: 'wall' as const, wallId: 'wall-a', label: 'WRB course 2', lowerEdgeIn: 20, upperEdgeIn: 32, lapIn: 6, requiredLapIn: 6, order: 'upper-over-lower' as const },
+    ],
+    eavePassages: [{ id: 'eave-1', name: 'West eave baffle passage', requiredOpenWidthIn: 48, obstructions: [{ id: 'e1', xIn: 10, widthIn: 14, note: 'Insulation stuffed into eave inlet' }] }],
+  };
+  const seeded = applyOperations(base, [
+    { op: 'applyEnvelopePreset', preset: 'shed-intermittent-workshop' },
+    { op: 'setEnvelopePhysical', patch: basePhysical as any },
+  ]).project;
+  seeded.lastChangeSummary = ['Seeded physical wall A/B geometry — no preset defect flags active', 'Derived: missing corner insulation 1152 sq in, blocked weep band 8 in, unsealed air penetration 4 sq in, roof reverse lap, eave passage pinched 34/48 in', 'Window opening obligations remain review-required'];
+  const repairedPhysical = {
+    ...basePhysical,
+    insulationPieces: [...basePhysical.insulationPieces, { id: 'p-patch-full', wallId: 'wall-a', xIn: 96, yIn: 0, widthIn: 24, heightIn: 48, label: 'Added lower corner insulation piece 24×48 in' }],
+    drainageObstructions: [{ id: 'obs-1', wallId: 'wall-a', xIn: 200, yIn: 0, widthIn: 8, heightIn: 1.2, kind: 'trim' as const, note: 'Moved clear of wall and weep band' }],
+    airBarrierPenetrations: [{ id: 'pen-1', wallId: 'wall-a', xIn: 15, yIn: 60, widthIn: 2, heightIn: 2, label: 'Unsealed service pipe penetration', sealed: true }],
+    laps: [
+      { id: 'roof-lap-1', system: 'roof' as const, label: 'Roof underlayment course 2', lowerEdgeIn: 20, upperEdgeIn: 32, lapIn: 12, requiredLapIn: 12, order: 'upper-over-lower' as const },
+      { id: 'wall-lap-1', system: 'wall' as const, wallId: 'wall-a', label: 'WRB course 2', lowerEdgeIn: 20, upperEdgeIn: 32, lapIn: 6, requiredLapIn: 6, order: 'upper-over-lower' as const },
+    ],
+    eavePassages: [{ id: 'eave-1', name: 'West eave baffle passage', requiredOpenWidthIn: 48, obstructions: [{ id: 'e1', xIn: 60, widthIn: 10, note: 'Moved clear of required 48 in passage' }] }],
+  };
+  const repaired = applyOperations(seeded, [{ op: 'setEnvelopePhysical', patch: repairedPhysical as any }]).project;
+  repaired.revisionNumber = 2;
+  repaired.lastChangeSummary = ['Repaired physical envelope: added 1152 sq in corner insulation, moved trim obstruction out of weep band, sealed 4 sq in air penetration, corrected roof lap order, opened eave passage to 48/48 in', 'Window framing/weatherproofing obligations remain review-required; no preset defect flag was edited'];
+  return { initial: seeded, repaired };
+}
+
 /** Round 3 seeded example: the same shed converted to an intermittently heated workshop with seeded envelope defects. */
 function createWorkshopEnvelopeExample(now?: string): Project {
   const base = createProjectFromBlueprint({ blueprintId: 'shed.gable', name: 'Intermittently heated workshop shed — water, air & insulation', now });
@@ -108,7 +152,9 @@ export class Store {
       projects.push(p);
     }
     projects.push(createWorkshopEnvelopeExample(now));
-    const revisions: Revision[] = projects.map((p) => ({
+    const physEx = createPhysicalEnvelopeExample(now);
+    projects.push(physEx.repaired);
+    const revisions: Revision[] = projects.filter((p) => p.id !== physEx.repaired.id).map((p) => ({
       id: `rev_${p.id}_1`,
       projectId: p.id,
       revisionNumber: 1,
@@ -117,6 +163,9 @@ export class Store {
       snapshot: clone(p),
       summary: ['Created from blueprint'],
     }));
+    // The physical-envelope example keeps its diagnosed-defect revision as the parent snapshot and repaired rev 2 as current.
+    revisions.push({ id: `rev_${physEx.initial.id}_1`, projectId: physEx.initial.id, revisionNumber: 1, createdAt: now, label: 'Diagnosed physical defect geometry (preset defect flags off)', snapshot: clone(physEx.initial), summary: physEx.initial.lastChangeSummary ?? [] });
+    revisions.push({ id: `rev_${physEx.repaired.id}_2`, projectId: physEx.repaired.id, revisionNumber: 2, createdAt: now, label: 'Repaired physical envelope comparison', snapshot: clone(physEx.repaired), summary: physEx.repaired.lastChangeSummary ?? [] });
     const shed = projects.find((p) => p.blueprintId === 'shed.gable');
     return {
       schemaVersion: 1,
@@ -129,7 +178,7 @@ export class Store {
       chat: [],
       provider: { ...DEFAULT_PROVIDER },
       journal: [],
-      seededExamples: ['detail.floor-buildup', 'connection.joist-hanger', 'envelope.workshop'],
+      seededExamples: ['detail.floor-buildup', 'connection.joist-hanger', 'envelope.workshop', 'envelope.physical-wall'],
       activeProjectId: (shed ?? projects[0]).id,
       updatedAt: now,
     };
@@ -215,6 +264,14 @@ export class Store {
       s.revisions.push({ id: `rev_${p.id}_1`, projectId: p.id, revisionNumber: 1, createdAt: p.createdAt, label: 'Created from blueprint (Round 3 envelope example — seeded defects active)', snapshot: clone(p), summary: p.lastChangeSummary ?? ['Created from blueprint'] });
     }
     if (!s.seededExamples.includes('envelope.workshop')) s.seededExamples.push('envelope.workshop');
+    // Round 4: add the geometry-derived physical envelope example once (diagnosed rev 1 + repaired rev 2) without touching user projects.
+    if (!s.seededExamples.includes('envelope.physical-wall')) {
+      const physEx = createPhysicalEnvelopeExample();
+      s.projects.push(physEx.repaired);
+      s.revisions.push({ id: `rev_${physEx.initial.id}_1`, projectId: physEx.initial.id, revisionNumber: 1, createdAt: physEx.initial.createdAt, label: 'Diagnosed physical defect geometry (preset defect flags off)', snapshot: clone(physEx.initial), summary: physEx.initial.lastChangeSummary ?? [] });
+      s.revisions.push({ id: `rev_${physEx.repaired.id}_2`, projectId: physEx.repaired.id, revisionNumber: 2, createdAt: physEx.repaired.updatedAt, label: 'Repaired physical envelope comparison', snapshot: clone(physEx.repaired), summary: physEx.repaired.lastChangeSummary ?? [] });
+      s.seededExamples.push('envelope.physical-wall');
+    }
     // Merge in new default catalog entries without overwriting user edits.
     const existing = new Set(s.catalog.map((c) => c.itemKey));
     for (const item of buildDefaultCatalog()) if (!existing.has(item.itemKey)) s.catalog.push(item);

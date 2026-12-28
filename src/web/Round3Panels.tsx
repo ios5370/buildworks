@@ -6,6 +6,7 @@ import {
 import type { Analysis, EnvelopeConfig, EnvelopeDefectCode, EnvelopeLayer, InventoryItem, Project } from '../engine/types';
 import { assessStaging, buildFloorLayout, floorLayoutSvgDims, renderFloorLayoutSvg, type FloorItem } from '../engine/floorLayout';
 import type { EnvelopePresetKey } from '../engine/envelope';
+import { api } from './api';
 import { buildLayerModel, captureHiddenSnapshot, searchLayerModel, type LayerGroupBy, type LayerModel, type LayerNode } from '../engine/layers';
 
 const nf = (n: number, d = 2) => (Math.round(n * 10 ** d) / 10 ** d).toFixed(d).replace(/\.?0+$/, '') || '0';
@@ -72,7 +73,9 @@ export function FloorLayoutPanel({ project, analysis, inventory, selectedUnitIds
   const [split, setSplit] = useState(() => { const saved = storageGet<boolean | null>(`bw-floor-split-${project.id}`, null); return saved === null || saved === undefined ? !!defaultSplit : !!saved; });
   const [full, setFull] = useState(false);
   useEffect(() => { storageSet(`bw-floor-split-${project.id}`, split); }, [split, project.id]);
-  const [minimap, setMinimap] = useState(true);
+  const [minimapPinned, setMinimapPinned] = useState(false);
+  const [fitZoom, setFitZoom] = useState(0.1);
+  const [splitPct, setSplitPct] = useState(() => storageGet(`bw-floor-splitpct-${project.id}`, 42));
   const [selStock, setSelStock] = useState<string | null>(null);
   const [stage, setStage] = useState<{ w: number; d: number }>(() => storageGet(`bw-stage-${project.id}`, { w: 240, d: 240 }));
   const dragRef = useRef<{ x: number; y: number; tx: number; ty: number; moved: boolean; pointerId: number; target: Element | null } | null>(null);
@@ -97,6 +100,7 @@ export function FloorLayoutPanel({ project, analysis, inventory, selectedUnitIds
     const r = el.getBoundingClientRect();
     const z = Math.min((r.width - 16) / dims.width, (r.height - 16) / dims.height);
     const zz = Math.max(0.06, z);
+    setFitZoom(zz);
     setZoom(zz);
     setPan({ x: (r.width - dims.width * zz) / 2, y: (r.height - dims.height * zz) / 2 });
   }, [dims.width, dims.height]);
@@ -296,6 +300,16 @@ export function FloorLayoutPanel({ project, analysis, inventory, selectedUnitIds
   const stageRect = stageRef.current?.getBoundingClientRect();
   const viewInMap = stageRect ? { x: (-pan.x / zoom) * mapScale, y: (-pan.y / zoom) * mapScale, w: (stageRect.width / zoom) * mapScale, h: (stageRect.height / zoom) * mapScale } : null;
   const matchedCount = query.trim() ? allPieces.filter(({ p }) => `${p.label} ${p.description} ${p.unitId}`.toLowerCase().includes(query.trim().toLowerCase())).length : 0;
+  // Minimap auto-collapses when everything is already visible (Fit All); it appears when zoomed in, or can be pinned.
+  const showMinimap = minimapPinned || zoom > fitZoom * 1.05;
+  const startSplitDrag = (e: React.PointerEvent) => {
+    e.preventDefault();
+    const host = (e.currentTarget as HTMLElement).parentElement; if (!host) return;
+    const rect = host.getBoundingClientRect();
+    const move = (ev: PointerEvent) => { const pct = Math.min(72, Math.max(24, ((rect.right - ev.clientX) / rect.width) * 100)); setSplitPct(Math.round(pct)); };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); setSplitPct((p) => { storageSet(`bw-floor-splitpct-${project.id}`, p); return p; }); };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  };
 
   return (
     <div className={`ll-wrap ${full ? 'll-fullscreen' : ''} ${split ? 'll-split' : ''}`} data-floor-layout-ready="1" data-floor-revision={layout.revisionNumber}>
@@ -323,14 +337,14 @@ export function FloorLayoutPanel({ project, analysis, inventory, selectedUnitIds
         {query && <span className="pill subtle">{matchedCount} piece match(es) for “{query}”</span>}
         {activeUnits.length > 0 && <span className="pill selected-pill">Selected: {activeUnits.slice(0, 4).map((u) => u.p.label).join(', ')}{activeUnits.length > 4 ? ` +${activeUnits.length - 4}` : ''} · related hardware/steps shown in 3D + Selection</span>}
         <span className="flex-spacer" />
-        <label className="ll-chip"><input type="checkbox" checked={minimap} onChange={(e) => setMinimap(e.target.checked)} /> Minimap</label>
+        <label className="ll-chip" title="Auto-collapses when Fit All already shows everything; appears when zoomed in, or pin it here"><input type="checkbox" checked={minimapPinned} onChange={(e) => setMinimapPinned(e.target.checked)} /> Pin minimap {showMinimap ? '(visible)' : '(auto-collapsed)'}</label>
       </div>
       <div className="ll-body">
         <div className="ll-stage-wrap">
           <div ref={stageRef} className="ll-stage" tabIndex={0} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onKeyDown={onKeyDown} aria-label="Master floor layout canvas. Arrow keys pan, plus/minus zoom, 0 fits all. Click a cut piece to select it; click a stock outline to select all its pieces.">
             <div ref={canvasRef} className="ll-canvas" style={{ width: dims.width, height: dims.height, transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transformOrigin: '0 0' }} dangerouslySetInnerHTML={{ __html: svg }} />
           </div>
-          {minimap && (
+          {showMinimap && (
             <div className="ll-minimap" style={{ width: mapW + 8 }} title="Minimap — click or drag to move the view">
               <svg width={mapW} height={mapH} viewBox={`0 0 ${dims.width} ${dims.height}`} onClick={(e) => { const el = stageRef.current; if (!el) return; const r = el.getBoundingClientRect(); const mr = e.currentTarget.getBoundingClientRect(); const mx = ((e.clientX - mr.left) / mr.width) * dims.width, my = ((e.clientY - mr.top) / mr.height) * dims.height; setPan({ x: r.width / 2 - mx * zoom, y: r.height / 2 - my * zoom }); }}>
                 <rect x="0" y="0" width={dims.width} height={dims.height} fill="#fbfaf7" />
@@ -349,7 +363,8 @@ export function FloorLayoutPanel({ project, analysis, inventory, selectedUnitIds
             </div>
           )}
         </div>
-        {split && render3D && <div className="ll-3d-pane" title="Linked 3D view — same revision">{render3D()}</div>}
+        {split && render3D && <div className="ll-splitter" onPointerDown={startSplitDrag} title="Drag to resize Floor Layout ↔ 3D split" role="separator" aria-orientation="vertical" aria-label="Resize Floor Layout and 3D split" />}
+        {split && render3D && <div className="ll-3d-pane" style={{ flexBasis: `${splitPct}%` }} title="Linked 3D view — same revision">{render3D()}</div>}
       </div>
       <div className="ll-statusbar">
         <div className="ll-stage-form">
@@ -395,6 +410,36 @@ const PRESETS: Array<{ key: EnvelopePresetKey; label: string }> = [
 ];
 
 function routePill(status: string) { return <span className={`pill ${status === 'pass' ? 'good' : status === 'fail' ? 'bad' : status === 'warn' ? 'warn' : 'subtle'}`}>{status.toUpperCase()}</span>; }
+
+
+function PhysicalWallSvg({ wall, cfg, result }: { wall: NonNullable<EnvelopeConfig['physical']>['walls'][number]; cfg: EnvelopeConfig; result: NonNullable<Analysis['envelope']>['physical'] }) {
+  const W = wall.lengthIn, H = wall.heightIn;
+  const pxW = 420, px = (v: number) => (v / W) * pxW, py = (v: number) => (1 - v / H) * (pxW * H / W);
+  const pxH = pxW * H / W;
+  const wr = result?.walls.find((x) => x.id === wall.id);
+  const openings = (cfg.physical?.openings ?? []).filter((o) => o.wallId === wall.id);
+  const pieces = (cfg.physical?.insulationPieces ?? []).filter((p) => p.wallId === wall.id);
+  const obs = (cfg.physical?.drainageObstructions ?? []).filter((o) => o.wallId === wall.id);
+  const pens = (cfg.physical?.airBarrierPenetrations ?? []).filter((p) => p.wallId === wall.id && !p.sealed);
+  const gaps = wr?.gaps ?? [];
+  return (
+    <div className="r3-wall-diagram" data-wall-id={wall.id} data-wall-coverage={wr ? wr.coveragePct.toFixed(1) : ''} data-wall-missing={wr ? wr.missingAreaSqIn.toFixed(1) : ''}>
+      <div className="r3-wall-head"><b>{wall.name}</b><small>{W} × {H} in · net {wr?.netAreaSqIn.toFixed(1)} sq in · installed {wr?.installedAreaSqIn.toFixed(1)} sq in · missing {wr?.missingAreaSqIn.toFixed(1)} sq in ({wr ? (100 - wr.coveragePct).toFixed(1) : '0'}%)</small></div>
+      <svg viewBox={`0 0 ${pxW} ${Math.max(80, pxH).toFixed(1)}`} width="100%" role="img" aria-label={`Wall elevation diagnostic ${wall.name}`}>
+        <defs>
+          <pattern id={`gaphatch-${wall.id}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#dc2626" strokeWidth="1.8" /></pattern>
+        </defs>
+        <rect x="0" y="0" width={pxW} height={pxH} fill="#f8fafc" stroke="#111827" strokeWidth="2" />
+        {pieces.map((p) => <rect key={p.id} x={px(p.xIn)} y={py(p.yIn + p.heightIn)} width={px(p.widthIn)} height={px(p.heightIn / W * W)} fill="#99f6e4" fillOpacity="0.7" stroke="#0f766e" strokeWidth="1" data-physical-piece={p.id}><title>{p.label ?? p.id} — {p.widthIn} × {p.heightIn} in</title></rect>)}
+        {gaps.map((g, i) => <rect key={`gap-${i}`} x={px(g.xIn)} y={py(g.yIn + g.heightIn)} width={Math.max(2, px(g.widthIn))} height={Math.max(2, (g.heightIn / W) * pxW)} fill={`url(#gaphatch-${wall.id})`} stroke="#dc2626" strokeWidth="1.4" data-physical-gap={i}><title>Missing insulation at x={g.xIn.toFixed(1)}, y={g.yIn.toFixed(1)} in — {g.areaSqIn.toFixed(1)} sq in</title></rect>)}
+        {openings.map((o) => <rect key={o.id} x={px(o.xIn)} y={py(o.yIn + o.heightIn)} width={px(o.widthIn)} height={Math.max(2, (o.heightIn / W) * pxW)} fill="#dbeafe" fillOpacity="0.9" stroke="#2563eb" strokeWidth="1.6" data-physical-opening={o.id}><title>{o.label} ({o.kind}) — intentional opening excluded from net insulation area; framing/weatherproofing review required</title></rect>)}
+        {pens.map((p) => <rect key={p.id} x={px(p.xIn)} y={py(p.yIn + p.heightIn)} width={Math.max(3, px(p.widthIn))} height={Math.max(3, (p.heightIn / W) * pxW)} fill="#7c3aed" fillOpacity="0.75" stroke="#4c1d95" strokeWidth="1" data-physical-airgap={p.id}><title>{p.label ?? p.id} — unsealed air-barrier penetration</title></rect>)}
+        {obs.map((o, i) => { const oy = o.yIn ?? 0; return <rect key={`obs-${i}`} x={px(o.xIn)} y={py(oy + o.heightIn)} width={Math.max(3, px(o.widthIn))} height={Math.max(2, (o.heightIn / W) * pxW)} fill="#f59e0b" fillOpacity="0.85" stroke="#92400e" strokeWidth="1" data-physical-obstruction={o.id}><title>{o.kind} obstruction blocking drainage/weep band at x={o.xIn}..{o.xIn + o.widthIn} in</title></rect>; })}
+        <text x="4" y={pxH - 4} fontSize="9.5" fill="#475569">base / weep band {wall.weepBandHeightIn ?? 0.5} in · hatched red = missing insulation gap · blue = intentional opening</text>
+      </svg>
+    </div>
+  );
+}
 
 export function EnvelopePanel({ project, analysis, runOps, startPreview, toast }: { project: Project; analysis: Analysis; runOps: (ops: any[], label?: string) => Promise<any>; startPreview: (ops: any[], label: string) => Promise<any>; toast: (m: string, k?: string) => void }) {
   const env = analysis.envelope;
@@ -502,6 +547,23 @@ export function EnvelopePanel({ project, analysis, runOps, startPreview, toast }
               {planter.messages.map((m, i) => <p key={i} className="r3-msg">{m}</p>)}
             </div>
           </div>
+        </section>
+      )}
+
+      {env.physical?.present && (
+        <section className="r3-card r3-physical" data-physical-envelope="1">
+          <div className="r3-card-head"><strong><Ruler size={15} /> Physical envelope inspection — geometry-derived findings (no preset defect switches)</strong><span className="muted small">Derived from actual wall, opening, insulation-piece, obstruction, lap and eave rectangles. Evidence class is shown per finding: inferred-from-geometry, unsupported obligation, or measured/user input. Intentional window/door openings are excluded from net insulation area.</span></div>
+          <div className="r3-physical-walls">{env.physical.walls.map((w) => <PhysicalWallSvg key={w.id} wall={cfg.physical!.walls.find((x) => x.id === w.id)!} cfg={cfg} result={env.physical} />)}</div>
+          <div className="r3-physical-metrics metric-row">
+            {env.physical.walls.map((w) => <div key={w.id} className={`metric ${w.missingAreaSqIn > 0.5 || w.blockedDrainWidthIn > 0.05 || w.unsealedAirAreaSqIn > 0.05 ? 'bad' : 'good'}`}><span>{w.name}</span><strong>{w.coveragePct.toFixed(1)}% insulated</strong><small>net {w.netAreaSqIn.toFixed(1)} sq in (openings {w.openingAreaSqIn.toFixed(1)}) · missing {w.missingAreaSqIn.toFixed(1)} sq in · blocked weeps {w.blockedDrainWidthIn.toFixed(2)} in · air gaps {w.unsealedAirAreaSqIn.toFixed(1)} sq in</small></div>)}
+          </div>
+          <div className="side-label in-panel">Geometry-derived findings &amp; obligations</div>
+          {env.physical.findings.length === 0 && <div className="r3-status-box good">No insulation gap, blocked weep, reverse lap, unsealed air penetration or pinched eave passage detected in the physical model. Window/door obligations still need review if openings exist.</div>}
+          {env.physical.findings.map((f) => <div key={f.id} className={`r3-issue ${f.severity}`} data-physical-finding={f.code}><strong>{f.label}</strong> <code>{f.code}</code> <span className={`tag ${f.source === 'inferred' ? 'subtle' : f.source === 'unsupported' ? 'lock' : 'good'}`}>{f.source}</span><p>{f.message}</p></div>)}
+          {env.physical.laps.length > 0 && <table className="data-table compact"><thead><tr><th>Lap course</th><th>System</th><th>Order</th><th>Lap</th><th>Required</th><th>Status</th></tr></thead><tbody>{env.physical.laps.map((l) => <tr key={l.id}><td>{l.label}</td><td>{l.system}</td><td>{l.order}</td><td>{l.lapIn} in</td><td>{l.requiredLapIn} in</td><td><span className={`pill ${l.status === 'pass' ? 'good' : l.status === 'reverse-lap' ? 'bad' : 'warn'}`}>{l.status}</span></td></tr>)}</tbody></table>}
+          {env.physical.eave.length > 0 && <table className="data-table compact"><thead><tr><th>Eave passage</th><th>Required open</th><th>Blocked</th><th>Open</th><th>Blocked segments</th></tr></thead><tbody>{env.physical.eave.map((e) => <tr key={e.id}><td>{e.name}</td><td>{e.requiredOpenWidthIn.toFixed(2)} in</td><td>{e.blockedWidthIn.toFixed(2)} in</td><td>{e.openWidthIn.toFixed(2)} in</td><td>{e.blockedSegments.map((sg) => `${sg.startIn}..${sg.endIn} in`).join(', ') || 'none'}</td></tr>)}</tbody></table>}
+          {env.physical.walls.some((w) => w.openings.length > 0) && <><div className="side-label in-panel">Window / door opening obligations (review required — not approved by geometry)</div>{env.physical.walls.flatMap((w) => w.openings.filter((o) => o.kind === 'window' || o.kind === 'door').map((o) => <div key={o.id} className="r3-issue warning"><strong>{w.name} — {o.label}</strong> <span className="pill warn">review-required</span><p><b>Framing:</b> {o.framingObligations.join('; ')}. <b>Weatherproofing:</b> {o.weatherObligations.join('; ')}.</p></div>))}</>}
+          <div className="hint-line">Red/amber/purple/blue overlays appear in 3D and Plan (and exported plan) at the same wall coordinates. Moving an obstruction out of the weep band or restoring a missing piece resolves the finding without editing any checkbox; window framing and weatherproofing remain review obligations, not sealed-code approval.</div>
         </section>
       )}
 
@@ -852,6 +914,111 @@ export function LayerTreePanel({ project, analysis, layerState, setLayerState, g
         {model.nodes.length === 0 && <div className="empty-note small">No modeled solids or existing objects yet. Add a module or palette object to populate the layer tree.</div>}
       </div>
       <div className="hint-line">Hidden counts are reported above. Selected/highlighted pieces are revealed temporarily in the viewport; deselecting restores the saved hidden state. <b>Water/Insulation layer “Present” checkboxes are different:</b> they are physical removal operations that change R, quantities and findings. This tree never does.</div>
+    </div>
+  );
+}
+
+
+// ---------------------------------------------------------------------------
+// Round 4: in-app independent fabrication audit
+// ---------------------------------------------------------------------------
+interface AuditIssueLite { code: string; severity: 'error' | 'warning'; title: string; message: string; partId?: string; unitId?: string; stockId?: string; stepId?: string; label?: string; affected?: string; fixHint?: string }
+interface AuditResultLite { ok: boolean; revisionNumber?: number; manifestSummary?: string; packet?: { projectName?: string; revisionNumber?: number; fingerprint?: string }; counts: { errors: number; warnings: number; stocks: number; demands: number; cuts: number; hardware: number; steps: number; accessories: number }; totals?: { inventoryCopies: number; purchaseCopies: number; purchasedPacks: number }; issues: AuditIssueLite[]; checked: string[]; limits: string[] }
+
+const AUDIT_CATEGORY_DEFS: Array<{ id: string; label: string; test: (code: string) => boolean; note: string }> = [
+  { id: 'packet', label: 'Packet integrity & revision binding', test: (c) => /^(PACKET_|FINGERPRINT_|ALLOWANCE_PROJECT|CONTRADICTORY_|STALE_|PACKET_REVISION|DEMAND_MALFORMED|DUPLICATE_UNIT|MISSING_UNIT|UNIT_ID_FORMAT|UNIT_QTY_INDEX|ORPHAN_CUT|MISSING_CUT|DUPLICATE_CUT|LABEL_MISMATCH|GEOMETRY_ID)/.test(c), note: 'manifest/project/shopping fingerprints, counts, labels, unit coverage' },
+  { id: 'material', label: 'Material compatibility & qualification', test: (c) => /^(STOCK_|MATERIAL_|QUALIFICATION_|UNVERIFIED_RESAW|WRONG_STOCK_ID|DUPLICATE_PHYSICAL|UNIT_LINK)/.test(c), note: 'actual section/thickness, grade, treatment, exposure, species, span rating, unit→solid links' },
+  { id: 'cut', label: 'Cut feasibility & stock conservation', test: (c) => /^(CUT_|SHEET_|IMPOSSIBLE_KERF|INTACT_PIECE|SECTION_GEOMETRY|CONTRADICTORY_LEFTOVER|CONTRADICTORY_YIELD|STOCK_USAGE|STOCK_CAPACITY)/.test(c), note: 'kerf/trim fit, overlap, order, closed dimensions, stock use/capacity' },
+  { id: 'installation', label: 'Installation & hardware obligations', test: (c) => /^(STEP|CYCLIC_|MISSING_DEPENDENCY|ORPHAN_HARDWARE|ORPHAN_STEP|MISSING_INSTALLATION|INSTALLATION_|UNASSIGNED_INSTALLATION|MISSING_REQUIRED_OBLIGATION|MISSING_WATERPROOFING|ACCESSORY_|HARDWARE_|SHOPPING_|CONTRADICTORY_COUNT)/.test(c), note: 'step DAG, unit assignment, orphan hardware, independent accessories/obligations, procurement rows' },
+  { id: 'spatial', label: 'Spatial fit & contact/support coherence', test: (c) => /^(SPATIAL_|SOLID_OUTSIDE_SPACE)/.test(c), note: 'room bounds, disconnected members, independent whole-system obligations; full structural analysis remains out of scope' },
+];
+
+export function AuditPanel({ project, analysis, onSelectUnit, onSelectPart, onPreview, toast }: {
+  project: Project; analysis: Analysis;
+  onSelectUnit: (unitId: string) => void; onSelectPart: (partId: string) => void;
+  onPreview: (ops: any[], label: string) => Promise<any>; toast: (m: string, k?: string) => void;
+}) {
+  const [res, setRes] = useState<AuditResultLite | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [selected, setSelected] = useState<AuditIssueLite | null>(null);
+  const run = useCallback(async () => {
+    setLoading(true);
+    try { const r = await api(`/api/projects/${project.id}/audit`); setRes(r); setSelected((cur) => cur ? r.issues.find((i: AuditIssueLite) => i.code === cur.code && i.unitId === cur.unitId && i.affected === cur.affected) ?? null : null); }
+    catch (e) { toast(`Audit endpoint failed: ${(e as Error).message}`, 'err'); }
+    finally { setLoading(false); }
+  }, [project.id, project.revisionNumber, toast]);
+  useEffect(() => { setSelected(null); void run(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [project.id, project.revisionNumber]);
+  const selectIssue = (i: AuditIssueLite) => {
+    setSelected(i);
+    if (i.unitId) onSelectUnit(i.unitId);
+    else if (i.partId) onSelectPart(i.partId);
+  };
+  const previewCorrection = async (i: AuditIssueLite) => {
+    try {
+      const r = await api(`/api/projects/${project.id}/audit/correct-preview`, { method: 'POST', body: { code: i.code, unitId: i.unitId, affected: i.affected } });
+      if (r.supported) await onPreview(r.operations, r.label);
+      else toast(r.message, 'info');
+    } catch (e) { toast((e as Error).message, 'err'); }
+  };
+  const envPhysical = analysis.envelope?.physical;
+  const errors = res?.counts.errors ?? 0, warnings = res?.counts.warnings ?? 0;
+  const qualWarnings = (res?.issues ?? []).filter((i) => /QUALIFICATION_EVIDENCE|MATERIAL_QUALIFICATION/.test(i.code)).length;
+  const readiness = !res ? 'Audit pending…' : errors > 0 ? `Packet FAILS ${errors} independent check${errors === 1 ? '' : 's'}. Do not buy or cut from this packet until corrected.` : warnings > 0 ? `Quantities and links reconcile. ${warnings} evidence/qualification item${warnings === 1 ? '' : 's'} need review (${qualWarnings} material evidence). This is not an approval.` : 'Quantities, links and packet checks reconcile. Independent packet checks never authorize construction, code compliance or sealed engineering.';
+  return (
+    <div className="dock-body r3-audit" data-audit-ready={res ? '1' : '0'} data-audit-ok={res ? (res.ok ? '1' : '0') : ''}>
+      <div className="dock-toolbar">
+        <div><strong><Layers size={14} /> Independent fabrication audit — what did the packet actually verify?</strong><div className="muted small">Runs the standalone auditor rules on the committed packet (manifest + project snapshot + shopping.csv) without generator/allocation helpers. Frozen originals are never modified; a correction is offered as a preview only.</div></div>
+        <span className="flex-spacer" />
+        <button className="btn btn-ghost btn-sm" onClick={() => void run()} disabled={loading}>{loading ? 'Auditing…' : 'Re-run audit'}</button>
+      </div>
+      {!res ? <div className="empty-note big">Auditing the committed packet…</div> : (
+        <>
+          <div className={`r3-audit-readiness ${errors ? 'bad' : warnings ? 'warn' : 'ok'}`} data-readiness={errors ? 'fail' : warnings ? 'review' : 'pass'} role="status">
+            {errors ? <AlertTriangle size={16} /> : warnings ? <Info size={16} /> : <CheckCircle2 size={16} />}
+            <div><strong>{readiness}</strong><small>Revision {res.packet?.revisionNumber ?? project.revisionNumber} · fingerprint {res.packet?.fingerprint ?? '?'} · {res.manifestSummary}</small></div>
+          </div>
+          <div className="r3-audit-cats">
+            {AUDIT_CATEGORY_DEFS.map((cat) => {
+              const list = res.issues.filter((i) => cat.test(i.code));
+              const e = list.filter((i) => i.severity === 'error').length, w = list.filter((i) => i.severity === 'warning').length;
+              const status = e ? 'fail' : w ? 'review' : 'pass';
+              return <div key={cat.id} className={`r3-audit-cat ${status}`} data-audit-category={cat.id} data-audit-cat-status={status}><div className="cat-top"><span>{cat.label}</span><b>{e ? `${e} FAIL` : w ? `${w} REVIEW` : 'PASS'}</b></div><div className="cat-counts">{e} error(s) · {w} warning(s)</div><small>{cat.note}</small></div>;
+            })}
+            <div className="r3-audit-cat unsupported" data-audit-category="code-engineering" data-audit-cat-status="unsupported"><div className="cat-top"><span>Code, engineering & physical simulation</span><b>NOT ESTABLISHED</b></div><div className="cat-counts">0 approved</div><small>Local code edition/amendments, permit/zoning, sealed engineering, manufacturer hinge/slide motion, watertightness, hygrothermal/condensation and energy compliance are not established by packet reconciliation.</small></div>
+          </div>
+          {envPhysical?.findings?.length ? <div className="r3-audit-physical"><span className="pill warn">Geometry-derived envelope findings ({envPhysical.findings.length})</span> <small>These come from the Water &amp; Heat physical inspection and are separate from packet reconciliation; open Water &amp; Heat for measured gaps, obstructions and source labels.</small></div> : null}
+          <div className="r3-audit-layout">
+            <div className="r3-audit-issues">
+              <div className="side-label in-panel">Findings ({res.issues.length}) — click a row to select the exact part/unit/stock</div>
+              {res.issues.length === 0 && <div className="r3-status-box good">No packet audit findings. {res.counts.demands} demanded units, {res.counts.cuts} cuts, {res.counts.stocks} physical stock copies, {res.counts.steps} steps and {res.counts.hardware} hardware lines reconcile in this packet.</div>}
+              {res.issues.map((i, idx) => <button key={`${i.code}-${i.unitId ?? i.affected ?? idx}`} className={`r3-audit-issue ${i.severity} ${selected?.code === i.code && selected?.unitId === i.unitId && selected?.affected === i.affected ? 'selected' : ''}`} onClick={() => selectIssue(i)} data-audit-issue={i.code}>
+                <span className={`tag ${i.severity === 'error' ? 'lock' : 'subtle'}`}>{i.severity}</span><code>{i.code}</code><strong>{i.title}</strong><small>{i.affected ?? i.label ?? ''}{i.unitId ? ` · unit ${i.unitId}` : ''}{i.stockId ? ` · stock ${i.stockId}` : ''}</small>
+              </button>)}
+            </div>
+            <div className="r3-audit-detail">
+              {selected ? <>
+                <div className="sel-card" data-audit-selected-issue={selected.code}>
+                  <div className="sel-title"><AlertTriangle size={15} /><strong>{selected.title}</strong></div>
+                  <div className="kv"><span>Code / severity</span><span><code>{selected.code}</code> · {selected.severity}</span></div>
+                  {selected.affected && <div className="kv"><span>Affected</span><span>{selected.affected}</span></div>}
+                  {selected.partId && <div className="kv"><span>Part</span><code>{selected.partId}</code></div>}
+                  {selected.unitId && <div className="kv"><span>Cut unit</span><code>{selected.unitId}</code></div>}
+                  {selected.stockId && <div className="kv"><span>Stock copy</span><code>{selected.stockId}</code></div>}
+                  {selected.stepId && <div className="kv"><span>Step</span><code>{selected.stepId}</code></div>}
+                  <div className="sel-sub">Measured discrepancy / evidence</div><p className="r3-msg">{selected.message}</p>
+                  {selected.fixHint && <div className="sel-note">{selected.fixHint}</div>}
+                  <div className="btn-row"><button className="btn btn-primary btn-sm" onClick={() => void previewCorrection(selected)}>Preview corrected revision</button><button className="btn btn-ghost btn-sm" onClick={() => { if (selected.unitId) onSelectUnit(selected.unitId); else if (selected.partId) onSelectPart(selected.partId); else toast('This issue is not tied to a selectable unit/part.', 'info'); }}>Select affected piece</button></div>
+                  <small className="muted">The frozen packet, original revisions and actual purchase ticks are kept intact. Correction preview is non-committing; if no automatic correction is implemented the auditor says so explicitly.</small>
+                </div>
+              </> : <div className="empty-note small">Select a finding to inspect the measured discrepancy and jump to its part/unit/stock. {res.issues.length === 0 ? 'The checks below still ran and are listed exactly.' : ''}</div>}
+              <div className="side-label in-panel">Checks exercised exactly ({res.checked.length})</div>
+              <div className="r3-audit-checks">{res.checked.map((c) => <code key={c}>{c}</code>)}</div>
+              <div className="side-label in-panel">Unsupported / not established by this packet</div>
+              <ul className="r3-list">{res.limits.map((l, i) => <li key={i}>{l}</li>)}</ul>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

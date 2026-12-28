@@ -5,6 +5,7 @@ import type {
   EnvelopeDefectCode,
   EnvelopeLayer,
   FloorBuildUpConfig,
+  EnvelopePhysicalModel,
   FloorBuildUpLayer,
   MaterialOverride,
   ConstraintItem,
@@ -82,6 +83,7 @@ export type Operation =
   | { op: 'setEnvelopeDefect'; code: EnvelopeDefectCode; active: boolean; layerId?: string; note?: string }
   | { op: 'setPlanterWater'; patch: Partial<NonNullable<EnvelopeConfig['planter']>> }
   | { op: 'setContinuousInsulation'; system: 'wall' | 'roof'; thicknessIn: number; rPerIn?: number }
+  | { op: 'setEnvelopePhysical'; patch: Partial<EnvelopePhysicalModel> }
   | { op: 'removeEnvelope' };
 
 export interface OperationContext {
@@ -820,6 +822,31 @@ export function applyOperations(projectInput: Project, ops: Operation[], ctx: Op
             project.envelope.layers.splice(insertAt, 0, layer);
           }
           changes.push(`Continuous insulation on ${system} set to ${thickness} in EPS (R-${(thickness * rPerIn).toFixed(1)} nominal, ${purchaseKey}); opening/edge/cladding adjustments flagged`);
+          break;
+        }
+        case 'setEnvelopePhysical': {
+          if (!project.envelope) project.envelope = buildEnvelopePreset(project, project.blueprintId.startsWith('planter') ? 'planter-free-draining' : 'shed-unconditioned');
+          const cur = project.envelope.physical ?? { walls: [] };
+          const patch = operation.patch ?? {};
+          if (patch.walls) {
+            for (const w of patch.walls) {
+              if (!w || !w.id || !w.name) throw new Error('Physical wall needs id and name.');
+              if (!['x', 'z'].includes(w.axis)) throw new Error(`Wall ${w.id} axis must be x or z.`);
+              w.lengthIn = num(w.lengthIn, 'Wall length', { min: 1, max: 2400 });
+              w.heightIn = num(w.heightIn, 'Wall height', { min: 1, max: 1200 });
+              if (!Array.isArray(w.origin) || w.origin.length !== 3) throw new Error(`Wall ${w.id} origin must be [x,y,z].`);
+            }
+          }
+          for (const key of ['openings', 'insulationPieces', 'drainageObstructions', 'airBarrierPenetrations', 'laps', 'eavePassages'] as const) {
+            const val = (patch as any)[key];
+            if (val !== undefined) {
+              if (!Array.isArray(val)) throw new Error(`Physical envelope ${key} must be an array.`);
+              (cur as any)[key] = structuredClone(val);
+            }
+          }
+          if (patch.walls) cur.walls = structuredClone(patch.walls);
+          project.envelope.physical = cur;
+          changes.push(`Physical envelope model updated (${cur.walls.length} wall(s), ${(cur.insulationPieces ?? []).length} insulation piece(s), ${(cur.drainageObstructions ?? []).length} drainage obstruction(s), ${(cur.airBarrierPenetrations ?? []).length} air penetration(s), ${(cur.laps ?? []).length} lap(s), ${(cur.eavePassages ?? []).length} eave passage(s))`);
           break;
         }
         case 'removeEnvelope': {

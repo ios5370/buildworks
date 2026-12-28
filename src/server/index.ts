@@ -18,6 +18,8 @@ import { handleChatMessage } from './chat';
 import { providerStatus, testProviderConnection } from './provider';
 import { computePreview, generateAlternatives } from '../engine/alternatives';
 import { buildPhysicalLedger, planShortCutRecovery, acceptRecoveryOption, physicalSummary, PhysicalJournalError, appendPhysicalEvents, type PhysicalEventInput } from '../engine/physical';
+import { buildFabricationManifest, manifestSummaryText } from '../engine/fabricationManifest';
+import { auditFabricationPacket } from '../audit/fabricationAudit';
 import { answerProjectQuestion } from '../engine/qa';
 import crypto from 'node:crypto';
 
@@ -436,6 +438,53 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
       const fork = store.forkProject(p.id, { name: req.body?.name, revisionId: revId, analysis });
       const forkAnalysis = cachedAnalyze(fork.project);
       res.status(201).json({ project: fork.project, revision: fork.revision, analysis: forkAnalysis, message: `Forked "${p.name}" into "${fork.project.name}".` });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  // ---------------------------------------------------------------- Round 4: in-app independent fabrication audit
+  app.get('/api/projects/:id/audit', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const a = cachedAnalyze(p);
+      const manifest = buildFabricationManifest(p, a);
+      const result = auditFabricationPacket({ manifest, projectJson: { project: p }, shoppingCsv: shoppingCsv(p, a) });
+      res.json({ ...result, revisionNumber: p.revisionNumber, manifestSummary: manifestSummaryText(manifest), projectId: p.id });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  app.post('/api/projects/:id/audit/correct-preview', (req, res, next) => {
+    try {
+      const p = getProjectOr404(req, res);
+      if (!p) return;
+      const a = cachedAnalyze(p);
+      const manifest = buildFabricationManifest(p, a);
+      const audit = auditFabricationPacket({ manifest, projectJson: { project: p }, shoppingCsv: shoppingCsv(p, a) });
+      const issue = audit.issues.find((i) => i.code === req.body?.code && (!req.body?.unitId || i.unitId === req.body.unitId) && (!req.body?.affected || i.affected === req.body.affected));
+      if (!issue) { res.json({ supported: false, message: 'The live committed packet no longer reports that issue; re-run the audit before applying a correction.' }); return; }
+      // Narrow, explicit correction planning. Unsupported issue classes return a precise unsupported result; they are never auto-"fixed".
+      const env = p.envelope;
+      if (env && (issue.code === 'MISSING_WATERPROOFING_ACCESSORY' || issue.code === 'MISSING_REQUIRED_OBLIGATION')) {
+        const text = `${issue.affected ?? ''} ${issue.title} ${issue.message}`;
+        const keyMatch = /(flashing-roll-4in|drip-edge-10ft|wrb-housewrap-3x100|pond-liner-45mil-8x10|overflow-bulkhead-kit)/.exec(text);
+        const key = keyMatch?.[1];
+        if (key) {
+          const existing = env.requiredAccessories ?? [];
+          const merged = existing.some((x) => x.key === key) ? existing : [...existing, { key, qty: 1, reason: `Restored from audit finding ${issue.code}: ${issue.title}` }];
+          const ops = [{ op: 'setEnvelope', patch: { requiredAccessories: merged } }];
+          res.json({ supported: true, operations: ops, label: `Audit correction preview — restore required accessory ${key}`, summary: `Adds required accessory ${key} to the envelope takeoff. Preview shows cost, cut/purchase diff and any remaining non-accessory findings; nothing is committed until you click Commit preview.` });
+          return;
+        }
+      }
+      if (issue.code === 'QUALIFICATION_EVIDENCE_MISSING' || issue.code === 'MATERIAL_QUALIFICATION_FAILED') {
+        res.json({ supported: false, message: 'The packet cannot invent a grade, span rating or treatment. Replace the product with documented compliant stock/catalog evidence, then re-export; no automatic corrected revision is offered.' });
+        return;
+      }
+      res.json({ supported: false, message: `No automatic correction is implemented for ${issue.code}. The frozen packet is unchanged; edit the underlying project or source data and re-export a corrected revision.` });
     } catch (e) {
       next(e);
     }

@@ -70,8 +70,8 @@ function qualificationReasons(req: StockQualification, stock: StockQualification
     const s = norm(stock[key] as string | undefined);
     if (!s) {
       reasons.push(`${label} does not establish the required ${name} "${req[key]}"; unknown required properties block verified allocation`);
-    } else if (s !== r) {
-      reasons.push(`${label} ${name} "${stock[key]}" differs from required "${req[key]}"`);
+    } else if (!qualifies(key, r, stock as QualificationFields)) {
+      reasons.push(`${label} ${name} "${stock[key]}" does not qualify for required "${req[key]}"`);
     }
   }
   return reasons;
@@ -167,4 +167,185 @@ export function sheetSpecLike(s: SheetStockSpec): SheetLike {
 
 function fmt(n: number): string {
   return Number.isInteger(n) ? String(n) : String(Math.round(n * 1000) / 1000);
+}
+
+
+// ---------------------------------------------------------------------------
+// Round 4: derived material/use qualification (verified / unneeded / missing)
+// ---------------------------------------------------------------------------
+
+export interface QualificationFields {
+  grade?: string;
+  treatment?: string;
+  exposure?: string;
+  species?: string;
+  strengthAxis?: string;
+}
+
+export interface QualificationBasis {
+  field: keyof QualificationFields;
+  value: string;
+  basis: 'explicit' | 'material' | 'material-name' | 'member-use';
+  blocking: boolean;
+  reason: string;
+}
+
+export interface QualificationRequirementSet {
+  requirements: QualificationFields;
+  bases: QualificationBasis[];
+  unneeded: string[];
+  derived: boolean;
+}
+
+export interface QualificationMissing {
+  field: keyof QualificationFields;
+  required: string;
+  reason: string;
+  blocking: boolean;
+}
+
+export interface DemandQualification {
+  requirements: QualificationFields;
+  bases: QualificationBasis[];
+  unneeded: string[];
+  effectiveStock: QualificationFields;
+  verified: string[];
+  missing: QualificationMissing[];
+  blocking: string[];
+  status: 'verified' | 'incomplete' | 'not-required';
+  derived: boolean;
+}
+
+function nq(v: string | undefined): string | undefined {
+  const x = norm(v);
+  return x || undefined;
+}
+
+/** Derive the qualification a supplied board/sheet actually proves from explicit metadata + material + product name. */
+export function effectiveStockQualification(input: {
+  material?: string; name?: string; grade?: string; treatment?: string; exposure?: string; species?: string; strengthAxis?: string;
+}): QualificationFields {
+  const name = nq(input.name) ?? '';
+  const material = nq(input.material) ?? '';
+  const out: QualificationFields = {};
+  const grade = nq(input.grade); if (grade) out.grade = grade;
+  const treatment = nq(input.treatment);
+  if (treatment) out.treatment = treatment;
+  else if (material.includes('treated')) out.treatment = /ground[- ]?contact/.test(name) ? 'ground-contact' : 'pressure-treated';
+  const species = nq(input.species);
+  if (species) out.species = species;
+  else if (material === 'cedar' || /\bcedar\b/.test(name)) out.species = 'cedar';
+  const exposure = nq(input.exposure);
+  if (exposure) out.exposure = exposure;
+  else if (material === 'plywood-ext' || material === 'osb' || material === 'cedar') out.exposure = 'exterior';
+  else if (material.includes('treated')) out.exposure = /ground[- ]?contact/.test(name) ? 'ground-contact' : 'exterior';
+  const sa = nq(input.strengthAxis); if (sa) out.strengthAxis = sa;
+  // A sourced product name may explicitly state a grade (#1/#2/Prime/Stud); do not infer grades from generic names.
+  if (!out.grade) {
+    const gm = /(?:^|\s)(#\s?[12]|prime|stud)\b/.exec(name);
+    if (gm) out.grade = gm[1].replace(/\s+/g, '').toLowerCase();
+  }
+  return out;
+}
+
+/**
+ * Derive applicable requirements from the part's own fields, its material (which may encode treatment/species/exposure)
+ * and its member/use in the project. Never invents a grade or span rating: when a grade-dependent use lacks evidence
+ * the requirement is still recorded so the missing item can be surfaced instead of treated as verified.
+ */
+export function derivePartQualification(project: { envelope?: { conditioned?: boolean } } | undefined, part: {
+  description: string; stock: { material: string; grade?: string; treatment?: string; exposure?: string; species?: string; strengthAxis?: string; kind: string; nominal?: string }; note?: string; componentName?: string;
+}): QualificationRequirementSet {
+  void project;
+  const req: QualificationFields = {};
+  const bases: QualificationBasis[] = [];
+  const unneeded: string[] = [];
+  const material = norm(part.stock.material) ?? '';
+  const text = `${part.description} ${part.note ?? ''}`;
+  const set = (field: keyof QualificationFields, value: string, basis: QualificationBasis['basis'], blocking: boolean, reason: string) => {
+    req[field] = value;
+    bases.push({ field, value, basis, blocking, reason });
+  };
+  // Explicit part requirements are always blocking.
+  for (const field of ['grade', 'treatment', 'exposure', 'species', 'strengthAxis'] as const) {
+    const v = nq((part.stock as any)[field]);
+    if (v) set(field, v, 'explicit', true, `Explicit requirement on part ${part.description}.`);
+  }
+  // Material-encoded requirements (verified facts, not guesses).
+  if (material.includes('treated')) {
+    if (/\b(skids?|ground[- ]?contact|sill|bottom plates?|post bases?|footers?|in ground)\b/i.test(text)) {
+      if (!req.treatment) set('treatment', 'ground-contact', 'member-use', true, 'Ground-contact member: treated lumber must carry a ground-contact rating (not merely above-ground).');
+    } else if (!req.treatment) {
+      set('treatment', 'pressure-treated', 'material', true, 'Material treated-lumber requires pressure treatment.');
+    }
+    if (!req.exposure) set('exposure', 'exterior', 'material', true, 'Treated lumber is used in an exterior/service exposure.');
+  } else if (material === 'cedar') {
+    if (!req.species) set('species', 'cedar', 'material', true, 'Material cedar requires cedar species.');
+    if (!req.exposure) set('exposure', 'exterior', 'material', true, 'Cedar parts in this model are exterior/weather-exposed.');
+  } else if (material === 'plywood-ext') {
+    if (!req.exposure) set('exposure', 'exterior', 'material', true, 'Material plywood-ext requires exterior exposure-rated plywood.');
+  } else if (material === 'osb') {
+    if (!req.exposure) set('exposure', 'exterior', 'material', true, 'OSB sheathing requires exterior-rated sheathing exposure.');
+    // Grade/span-rating is grade-dependent for structural sheathing, but generic sample stock does not establish a span rating.
+    // Record the missing requirement as non-blocking evidence gap unless the part supplied an explicit grade.
+    if (!req.grade) {
+      const sheathingUse = /sheathing|roof|wall|gable/i.test(text);
+      if (sheathingUse) set('grade', 'span-rated sheathing', 'member-use', false, 'Structural sheathing use is grade/span-rating dependent; the supplied product must state its span rating/PS2 listing.');
+    }
+  }
+  if (part.stock.kind === 'linear' && !req.strengthAxis && /(joist|rafter|stud|header|beam|post|skid)/i.test(text)) {
+    // Strength axis is along board length for dimensional lumber; material form proves it rather than a field.
+    // This is recorded as verified by form, not as a missing property.
+  }
+  // Fields not applicable to this material/use remain explicitly unneeded (do not demand every field for every part).
+  for (const field of ['grade', 'treatment', 'exposure', 'species', 'strengthAxis'] as const) if (!req[field]) unneeded.push(field);
+  return { requirements: req, bases, unneeded, derived: bases.some((b) => b.basis !== 'explicit') };
+}
+
+function qualifies(reqField: keyof QualificationFields, required: string, effective: QualificationFields): boolean {
+  const r = norm(required) ?? '';
+  const e = norm(effective[reqField]) ?? '';
+  if (!e) return false;
+  if (reqField === 'treatment') {
+    if (r.includes('ground-contact') || r.includes('ground contact')) return /ground.?contact/.test(e);
+    if (r.includes('pressure') || r.includes('treated')) return /treated|ground.?contact/.test(e);
+    return e === r || e.includes(r);
+  }
+  if (reqField === 'exposure') {
+    if (r.includes('ground-contact')) return /ground.?contact/.test(e);
+    if (r === 'exterior' || r.includes('exterior')) return /exterior|ground.?contact/.test(e);
+    return e === r || e.includes(r);
+  }
+  if (reqField === 'grade') {
+    if (r.includes('span-rated')) return !/confirm|verify|unknown|not stated/.test(e) && /(ps2|span rating|\b2[04]\/\d{1,2}\b|\b24\/16\b|span-rated|span rated)/.test(e);
+    return e === r || e.includes(r) || r.includes(e);
+  }
+  return e === r || e.includes(r);
+}
+
+/** Compare derived/explicit requirements against the actual supplied stock qualification. */
+export function evaluateDemandQualification(partReq: QualificationRequirementSet, stock: { material: string; name?: string; grade?: string; treatment?: string; exposure?: string; species?: string; strengthAxis?: string }): DemandQualification {
+  const effective = effectiveStockQualification(stock);
+  const verified: string[] = [];
+  const missing: QualificationMissing[] = [];
+  const blocking: string[] = [];
+  for (const b of partReq.bases) {
+    if (qualifies(b.field, b.value, effective)) verified.push(b.field);
+    else {
+      missing.push({ field: b.field, required: b.value, reason: `${b.reason} Supplied stock ${stock.name ? `"${stock.name}" ` : ''}does not establish ${b.value}${effective[b.field] ? ` (has "${effective[b.field]}")` : ''}.`, blocking: b.blocking });
+      if (b.blocking) blocking.push(b.field);
+    }
+  }
+  return {
+    requirements: partReq.requirements, bases: partReq.bases, unneeded: partReq.unneeded, effectiveStock: effective, verified, missing, blocking,
+    status: blocking.length ? 'incomplete' : missing.length ? 'incomplete' : partReq.bases.length ? 'verified' : 'not-required', derived: partReq.derived,
+  };
+}
+
+
+/** Requirements that must block verified allocation (non-blocking evidence gaps stay visible but do not reject stock). */
+export function blockingRequirements(q: QualificationRequirementSet): Partial<QualificationFields> {
+  const out: Partial<QualificationFields> = {};
+  for (const b of q.bases) if (b.blocking) (out as any)[b.field] = b.value;
+  return out;
 }

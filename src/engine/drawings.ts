@@ -89,6 +89,13 @@ export function renderPlanSvg(project: Project, analysis: Analysis, opts: { widt
     const pts = solidCorners2D(s).map(([x, z]) => [px(x), pz(z)] as [number, number]);
     out.push(`<polygon points="${poly(pts)}" fill="${s.color}" fill-opacity="${(0.55 * opFactor(s)).toFixed(3)}" stroke="#111111" stroke-width="1.1" stroke-linejoin="round" data-plan-solid="${esc(s.id)}"/>`);
   }
+  // Round 4: geometry-derived physical envelope diagnostics (plan view path)
+  for (const ov of analysis.envelope?.physical?.overlays ?? []) {
+    const c = ov.center;
+    const x0 = px(c[0] - ov.size[0] / 2), y0 = pz(c[2] + ov.size[2] / 2);
+    const w = Math.max(2, ov.size[0] * scale), h = Math.max(2, ov.size[2] * scale);
+    out.push(`<rect x="${x0.toFixed(2)}" y="${y0.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" fill="${esc(ov.color)}" fill-opacity="0.26" stroke="${esc(ov.color)}" stroke-width="1.6" stroke-dasharray="${ov.kind === 'insulation-piece' ? '4 3' : '2 2'}" data-envelope-overlay="${esc(ov.id)}" data-envelope-kind="${esc(ov.kind)}"><title>${esc(ov.label)}</title></rect>`);
+  }
   // node labels
   for (const ns of analysis.scene.nodeSummaries) {
     const cx = px((ns.bounds.min[0] + ns.bounds.max[0]) / 2);

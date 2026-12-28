@@ -383,6 +383,20 @@ export default function Viewport3D(props: Props) {
       group.add(edgeLines);
       if (!s.visualOnly) clickable.push(mesh);
     }
+    // Round 4: geometry-derived physical envelope diagnostics (visual overlays only, never collision/purchase inputs)
+    for (const ov of analysis.envelope?.physical?.overlays ?? []) {
+      if (!ov.center || !ov.size || ov.size.some((v) => !(v > 0))) continue;
+      const geo = new THREE.BoxGeometry(Math.max(0.6, ov.size[0]), Math.max(0.6, ov.size[1]), Math.max(0.6, ov.size[2]));
+      const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(ov.color), transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(ov.center[0], ov.center[1], ov.center[2]);
+      mesh.renderOrder = 3;
+      mesh.userData = { envelopeOverlay: ov.id };
+      group.add(mesh);
+      const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: new THREE.Color(ov.color), transparent: true, opacity: 0.95 }));
+      edge.position.copy(mesh.position); edge.renderOrder = 4; edge.userData = { envelopeOverlay: ov.id };
+      group.add(edge);
+    }
     // existing objects / reference assets / scale figures (not cut parts, never purchased)
     const hiddenSetBuild = new Set(hiddenSolidIds ?? []);
     for (const s of analysis.scene.existingSolids) {

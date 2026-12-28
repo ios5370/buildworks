@@ -8,9 +8,11 @@
  */
 import type { Analysis, Project, SheetStockSpec, Solid } from './types';
 import { buildPartUnitMappings, unitIdFor } from './unitMapping';
-import { linearStockCompatibility, sheetStockCompatibility } from './stockCompatibility';
+import { derivePartQualification, evaluateDemandQualification, linearStockCompatibility, sheetStockCompatibility, type DemandQualification } from './stockCompatibility';
+import { shoppingCsv } from './reports';
 
 export const FABRICATION_MANIFEST_FORMAT = 'buildworks-fabrication-manifest';
+export const FABRICATION_MANIFEST_VERSION = 2;
 
 export interface ManifestStock {
   stockId: string;
@@ -29,13 +31,16 @@ export interface ManifestStock {
   treatment?: string;
   exposure?: string;
   species?: string;
+  strengthAxis?: string;
   lot?: string;
   parentStockId?: string;
   offcut?: boolean;
   copyIndex?: number;
   purchaseKey?: string;
-  initialQty: 1;
-  usedQty: 1;
+  initialQty: number;
+  usedQty: number;
+  /** Remaining physical quantity after this packet's planned consumption (0..initialQty). */
+  remainingQty?: number;
   leftoverLengthIn?: number;
   yieldPct: number;
   resaw?: { tool: string; kerfIn: number; sourceSectionIn: [number, number]; targetSectionIn: [number, number]; note: string };
@@ -70,6 +75,9 @@ export interface ManifestDemandUnit {
   expectedSolidId: string | null;
   relatedSolidIds: string[];
   linkMethod: string;
+  /** Round 4 (v2): derived material/member qualification requirements and verification against the assigned stock. */
+  qualification?: DemandQualification;
+  assignedStockId?: string;
 }
 
 export interface ManifestCut {
@@ -112,6 +120,12 @@ export interface ManifestGeometry {
   partIds: string[];
   visualOnly: boolean;
   axisAligned: boolean;
+  /** Round 4 (v2): owning component/root for independent assembly-connectivity checks. */
+  componentId?: string;
+  rootNodeId?: string;
+  weightLb?: number;
+  layer?: string;
+  permitContact?: boolean;
 }
 
 export interface ManifestHardware {
@@ -132,12 +146,16 @@ export interface ManifestHardware {
 
 export interface FabricationManifest {
   format: typeof FABRICATION_MANIFEST_FORMAT;
-  version: 1;
+  version: 1 | 2;
   generatedAt: string;
   units: { length: 'inch'; mass: 'lb'; angle: 'deg'; area: 'sq-in'; volume: 'cu-in' };
   project: { id: string; name: string; revisionNumber: number; category: string; blueprintId: string; locked: boolean };
   preferences: { kerfIn: number; trimAllowanceIn: number };
   revisionFingerprint: string;
+  /** Round 4 (v2): independent hash of the exact shopping.csv text exported with this packet (stale-combination binding). */
+  shoppingCsvFingerprint?: string;
+  /** Round 4 (v2): summary of material qualification evidence for this packet. */
+  qualificationSummary?: { verified: number; incomplete: number; notRequired: number; blocking: number; missingEvidence: number; items: Array<{ unitId: string; partId: string; label: string; status: string; blocking: string[]; missing: Array<{ field: string; required: string; blocking: boolean }> }> };
   summary: {
     demandUnits: number;
     cuts: number;
@@ -200,6 +218,7 @@ function geometryFromSolid(s: Solid): ManifestGeometry {
     partIds: [...s.partIds],
     visualOnly: s.visualOnly,
     axisAligned: rotIsAxisAligned(s.rotX) && rotIsAxisAligned(s.rotY) && rotIsAxisAligned(s.rotZ),
+    componentId: s.componentId, rootNodeId: s.rootNodeId, weightLb: s.weightLb, layer: s.layer, permitContact: s.permitContact,
   };
 }
 
@@ -221,10 +240,10 @@ export function buildFabricationManifest(project: Project, analysis: Analysis): 
       name: bin.label.replace(/^(Stock|Purchase): /, ''),
       material: bin.material, thicknessIn: bin.thickness ?? 0, nominal: bin.nominal,
       widthIn: bin.width, lengthIn: bin.length, usableWidthIn: bin.actualWidth ?? bin.width, usableLengthIn: bin.actualLength ?? bin.length,
-      grade: bin.grade, treatment: bin.treatment, exposure: bin.exposure, species: bin.species,
+      grade: bin.grade, treatment: bin.treatment, exposure: bin.exposure, species: bin.species, strengthAxis: (bin as any).strengthAxis,
       lot: bin.lot, parentStockId: bin.parentStockId, offcut: bin.offcut, copyIndex: bin.copyIndex,
       purchaseKey: bin.purchaseKey, initialQty: 1, usedQty: 1,
-      leftoverLengthIn: bin.leftoverLength, yieldPct: bin.yieldPct, resaw: bin.resaw,
+      leftoverLengthIn: bin.leftoverLength, yieldPct: bin.yieldPct, resaw: bin.resaw, remainingQty: 0,
     });
   }
   const stockByBin = new Map(stocks.map((s) => [s.binId, s]));
@@ -292,6 +311,32 @@ export function buildFabricationManifest(project: Project, analysis: Analysis): 
     }
   }
 
+  // Round 4 (v2): attach each demand unit to its assigned physical stock and evaluate derived/explicit qualification.
+  const cutByUnit = new Map(cuts.map((c) => [c.unitId, c]));
+  const stockById = new Map(stocks.map((s) => [s.stockId, s]));
+  const reqByPart = new Map<string, ReturnType<typeof derivePartQualification>>();
+  const qualItems: NonNullable<FabricationManifest['qualificationSummary']>['items'] = [];
+  for (const d of demands) {
+    const part = partById.get(d.partId);
+    const c = cutByUnit.get(d.unitId);
+    const assigned = c ? stockById.get(c.stockId) : undefined;
+    d.assignedStockId = assigned?.stockId;
+    let pre = part ? reqByPart.get(part.id) : undefined;
+    if (!pre && part) { pre = derivePartQualification(project, part); reqByPart.set(part.id, pre); }
+    if (pre) {
+      d.qualification = evaluateDemandQualification(pre, assigned ? { material: assigned.material, name: assigned.name, grade: assigned.grade, treatment: assigned.treatment, exposure: assigned.exposure, species: assigned.species, strengthAxis: assigned.strengthAxis } : { material: d.stock.material, name: d.description, grade: d.stock.grade, treatment: d.stock.treatment, exposure: d.stock.exposure, species: d.stock.species, strengthAxis: d.stock.strengthAxis });
+      if (d.qualification.status === 'incomplete') qualItems.push({ unitId: d.unitId, partId: d.partId, label: `${d.labelCode}-${d.qtyIndex}`, status: d.qualification.status, blocking: [...d.qualification.blocking], missing: d.qualification.missing.map((m) => ({ field: m.field, required: m.required, blocking: m.blocking })) });
+    }
+  }
+  const qualificationSummary: NonNullable<FabricationManifest['qualificationSummary']> = {
+    verified: demands.filter((d) => d.qualification?.status === 'verified').length,
+    incomplete: demands.filter((d) => d.qualification?.status === 'incomplete').length,
+    notRequired: demands.filter((d) => d.qualification?.status === 'not-required').length,
+    blocking: demands.filter((d) => (d.qualification?.blocking.length ?? 0) > 0).length,
+    missingEvidence: demands.filter((d) => (d.qualification?.missing.length ?? 0) > 0).length,
+    items: qualItems,
+  };
+
   const hardware: ManifestHardware[] = analysis.inventory.purchases.filter((p) => p.kind === 'item').map((p) => ({
     itemKey: p.requestedKey, name: p.name, qtyNeeded: p.qtyNeeded, stockUsed: p.stockUsed, ownedApplied: p.ownedApplied,
     buyQty: Math.max(0, p.shortfall), packQty: p.packQty, packsToBuy: p.packsToBuy, unitsBought: p.unitsBought, unitPrice: p.unitPrice, extended: p.extended,
@@ -329,11 +374,13 @@ export function buildFabricationManifest(project: Project, analysis: Analysis): 
   const purchaseStockCopies = stocks.filter((s) => s.source === 'purchase').length;
   const inventoryStockCopies = stocks.filter((s) => s.source === 'inventory').length;
   return {
-    format: FABRICATION_MANIFEST_FORMAT, version: 1, generatedAt: new Date().toISOString(),
+    format: FABRICATION_MANIFEST_FORMAT, version: FABRICATION_MANIFEST_VERSION, generatedAt: new Date().toISOString(),
     units: { length: 'inch', mass: 'lb', angle: 'deg', area: 'sq-in', volume: 'cu-in' },
     project: { id: project.id, name: project.name, revisionNumber: project.revisionNumber, category: project.category, blueprintId: project.blueprintId, locked: project.locked },
     preferences: { kerfIn: kerf, trimAllowanceIn: trim },
     revisionFingerprint: fingerprintProject(project),
+    shoppingCsvFingerprint: fingerprintText(shoppingCsv(project, analysis)),
+    qualificationSummary,
     summary: {
       demandUnits: demands.length, cuts: cuts.length, stockCopies: stocks.length, purchaseStockCopies, inventoryStockCopies,
       hardwareLines: hardwareAll.length, purchaseLines: hardwareAll.filter((h) => h.packsToBuy > 0).length, steps: steps.length, solids: geometry.length, accessories: accessories.length,

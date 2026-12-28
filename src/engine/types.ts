@@ -330,6 +330,139 @@ export interface PlanterWaterConfig {
   leakNearWood?: boolean;
 }
 
+// Round 4: geometry-derived physical envelope model (no preset defect switches required)
+export interface PhysicalWall {
+  id: string;
+  name: string;
+  /** wall plane runs along X (axis 'x') or Z (axis 'z'); local x = along wall, y = up */
+  axis: 'x' | 'z';
+  lengthIn: number;
+  heightIn: number;
+  /** origin of wall local (0,0) in world inches; local x runs +X or +Z, y runs +Y */
+  origin: [number, number, number];
+  /** drainage/weep band height at wall base (in) */
+  weepBandHeightIn?: number;
+  notes?: string;
+}
+
+export interface PhysicalOpening {
+  id: string;
+  wallId: string;
+  label: string;
+  kind: 'window' | 'door' | 'intentional-opening';
+  xIn: number;
+  yIn: number;
+  widthIn: number;
+  heightIn: number;
+  /** window/door openings are intentional and excluded from net insulation/air-barrier area; any product/framing limits remain review items */
+  intentional?: boolean;
+  /** true when the window/door assembly is assumed sealed/air-barrier integrated; false leaves an explicit gap */
+  sealed?: boolean;
+}
+
+export interface InsulationPiece {
+  id: string;
+  wallId: string;
+  xIn: number;
+  yIn: number;
+  widthIn: number;
+  heightIn: number;
+  label?: string;
+  thicknessIn?: number;
+}
+
+export interface DrainageObstruction {
+  id: string;
+  wallId: string;
+  xIn: number;
+  /** bottom elevation above wall base (default 0) */
+  yIn?: number;
+  widthIn: number;
+  heightIn: number;
+  kind: 'trim' | 'siding' | 'caulk' | 'debris' | 'other';
+  note?: string;
+}
+
+export interface AirBarrierPenetration {
+  id: string;
+  wallId: string;
+  xIn: number;
+  yIn: number;
+  widthIn: number;
+  heightIn: number;
+  label?: string;
+  /** intentional sealed penetration (e.g., flashed service sleeve) does not create a gap */
+  sealed?: boolean;
+  note?: string;
+}
+
+export interface PhysicalLapCourse {
+  id: string;
+  system: 'roof' | 'wall';
+  label: string;
+  wallId?: string;
+  lowerEdgeIn: number;
+  upperEdgeIn: number;
+  lapIn: number;
+  requiredLapIn: number;
+  /** how the upper course relates to the lower course: shedding laps require upper-over-lower; lower-over-upper is a reverse lap */
+  order: 'upper-over-lower' | 'lower-over-upper';
+}
+
+export interface EavePassage {
+  id: string;
+  name: string;
+  requiredOpenWidthIn: number;
+  obstructions: Array<{ id: string; xIn: number; widthIn: number; note?: string }>;
+}
+
+export interface EnvelopePhysicalModel {
+  walls: PhysicalWall[];
+  openings?: PhysicalOpening[];
+  insulationPieces?: InsulationPiece[];
+  drainageObstructions?: DrainageObstruction[];
+  airBarrierPenetrations?: AirBarrierPenetration[];
+  laps?: PhysicalLapCourse[];
+  eavePassages?: EavePassage[];
+}
+
+export interface PhysicalEnvelopeFinding {
+  id: string;
+  code: string;
+  severity: Severity;
+  wallId?: string;
+  label: string;
+  message: string;
+  source: 'inferred' | 'measured' | 'user-reported' | 'scenario-only' | 'unsupported';
+  measured?: Record<string, unknown>;
+  overlayIds?: string[];
+}
+
+export interface PhysicalEnvelopeOverlay {
+  id: string;
+  kind: 'insulation-gap' | 'blocked-drain' | 'reverse-lap' | 'air-gap' | 'eave-pinch' | 'window-opening' | 'insulation-piece';
+  label: string;
+  center: [number, number, number];
+  size: [number, number, number];
+  color: string;
+}
+
+export interface PhysicalEnvelopeResult {
+  present: boolean;
+  walls: Array<{
+    id: string; name: string; grossAreaSqIn: number; openingAreaSqIn: number; netAreaSqIn: number;
+    installedAreaSqIn: number; missingAreaSqIn: number; coveragePct: number;
+    gaps: Array<{ xIn: number; yIn: number; widthIn: number; heightIn: number; areaSqIn: number }>;
+    blockedDrainWidthIn: number; blockedDrainAreaSqIn: number;
+    unsealedAirAreaSqIn: number; airGaps: Array<{ xIn: number; yIn: number; widthIn: number; heightIn: number; areaSqIn: number; label: string }>;
+    openings: Array<{ id: string; label: string; kind: string; areaSqIn: number; framingObligations: string[]; weatherObligations: string[]; status: 'review-required' | 'unsupported' }>;
+  }>;
+  findings: PhysicalEnvelopeFinding[];
+  overlays: PhysicalEnvelopeOverlay[];
+  eave: Array<{ id: string; name: string; requiredOpenWidthIn: number; blockedWidthIn: number; openWidthIn: number; blockedSegments: Array<{ startIn: number; endIn: number; note?: string }> }>;
+  laps: Array<{ id: string; label: string; system: string; lapIn: number; requiredLapIn: number; order: string; status: 'pass' | 'reverse-lap' | 'lap-short' }>;
+}
+
 export interface EnvelopeConfig {
   /** how the structure is actually used; drives whether insulation/vapor control is appropriate */
   use: 'unconditioned-shed' | 'intermittent-workshop' | 'conditioned-workshop' | 'outdoor-box' | 'planter' | 'interior-bench' | 'custom';
@@ -346,6 +479,8 @@ export interface EnvelopeConfig {
   assumptions: string[];
   layers: EnvelopeLayer[];
   defects: EnvelopeDefect[];
+  /** Round 4: physical wall/insulation/drainage/lap/eave geometry; findings derive from this, not defect switches. */
+  physical?: EnvelopePhysicalModel;
   planter?: PlanterWaterConfig;
   /** accessories/materials that must survive into the packet (waterproofing, flashing, WRB tape, vents) */
   requiredAccessories?: Array<{ key: string; qty: number; reason: string }>;
@@ -457,6 +592,7 @@ export interface EnvelopeAnalysis {
   missingInputs: string[];
   systems: EnvelopeSystemResult[];
   routes: EnvelopeWaterRoute[];
+  physical?: PhysicalEnvelopeResult;
   planter?: PlanterWaterResult;
   thermalSummary: {
     wholeEnvelopeAreaWeightedU?: number;

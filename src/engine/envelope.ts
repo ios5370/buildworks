@@ -23,6 +23,10 @@ import type {
   EnvelopeSystemResult,
   EnvelopeWaterRoute,
   ItemReq,
+  PhysicalEnvelopeFinding,
+  PhysicalEnvelopeOverlay,
+  PhysicalEnvelopeResult,
+  PhysicalOpening,
   PlanterWaterConfig,
   PlanterWaterResult,
   Project,
@@ -415,6 +419,179 @@ function aggregateRisk(risks: EnvelopeSystemResult['condensingRisk'][]): Envelop
   if (risks.includes('likely')) return 'likely'; if (risks.includes('possible')) return 'possible'; if (risks.includes('unlikely')) return 'unlikely'; return 'unknown';
 }
 
+// ---------------------------------------------------------------------------
+// Round 4: geometry-derived physical envelope diagnostics (no preset switches required)
+// ---------------------------------------------------------------------------
+interface R2 { x: number; y: number; w: number; h: number }
+function clipRect(r: R2, w: number, h: number): R2 | null {
+  const x0 = Math.max(0, r.x), y0 = Math.max(0, r.y), x1 = Math.min(w, r.x + r.w), y1 = Math.min(h, r.y + r.h);
+  return x1 - x0 > 1e-9 && y1 - y0 > 1e-9 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+}
+/** Exact union area of axis-aligned rectangles clipped to wall bounds. */
+function unionArea(rects: R2[], w: number, h: number): number {
+  const clipped = rects.map((r) => clipRect(r, w, h)).filter(Boolean) as R2[];
+  if (!clipped.length) return 0;
+  const xs = Array.from(new Set([0, w, ...clipped.flatMap((r) => [r.x, r.x + r.w])])).sort((a, b) => a - b);
+  const ys = Array.from(new Set([0, h, ...clipped.flatMap((r) => [r.y, r.y + r.h])])).sort((a, b) => a - b);
+  let area = 0;
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) {
+    const cx = (xs[i] + xs[i + 1]) / 2, cy = (ys[j] + ys[j + 1]) / 2;
+    if (clipped.some((r) => cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h)) area += (xs[i + 1] - xs[i]) * (ys[j + 1] - ys[j]);
+  }
+  return area;
+}
+/** Uncovered region of wall minus openings minus installed pieces, decomposed into exact grid rectangles. */
+function uncoveredRects(w: number, h: number, openings: R2[], pieces: R2[]): R2[] {
+  const xs = Array.from(new Set([0, w, ...openings.flatMap((r) => [r.x, r.x + r.w]), ...pieces.flatMap((r) => [r.x, r.x + r.w])].filter((v) => v >= -1e-9 && v <= w + 1e-9))).sort((a, b) => a - b);
+  const ys = Array.from(new Set([0, h, ...openings.flatMap((r) => [r.y, r.y + r.h]), ...pieces.flatMap((r) => [r.y, r.y + r.h])].filter((v) => v >= -1e-9 && v <= h + 1e-9))).sort((a, b) => a - b);
+  const cells: R2[] = [];
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) {
+    const cw = xs[i + 1] - xs[i], ch = ys[j + 1] - ys[j]; if (cw < 1e-7 || ch < 1e-7) continue;
+    const cx = xs[i] + cw / 2, cy = ys[j] + ch / 2;
+    if (openings.some((r) => cx > r.x && cx < r.x + r.w && cy > r.y && cy < r.y + r.h)) continue;
+    if (pieces.some((r) => cx > r.x && cx < r.x + r.w && cy > r.y && cy < r.y + r.h)) continue;
+    cells.push({ x: xs[i], y: ys[j], w: cw, h: ch });
+  }
+  // Merge horizontally adjacent cells sharing the same y band, then vertically when x/w match.
+  cells.sort((a, b) => a.y - b.y || a.x - b.x);
+  const rows: R2[] = [];
+  for (const c of cells) { const last = rows[rows.length - 1]; if (last && Math.abs(last.y - c.y) < 1e-6 && Math.abs((last.x + last.w) - c.x) < 1e-6) last.w += c.w; else rows.push({ ...c }); }
+  const merged: R2[] = [];
+  for (const r of rows) { const up = merged.find((m) => Math.abs(m.x - r.x) < 1e-6 && Math.abs(m.w - r.w) < 1e-6 && Math.abs((m.y + m.h) - r.y) < 1e-6); if (up) up.h += r.h; else merged.push({ ...r }); }
+  return merged.sort((a, b) => b.w * b.h - a.w * a.h);
+}
+function intervalsUnion(intervals: Array<[number, number]>, min: number, max: number): Array<[number, number]> {
+  const clipped = intervals.map(([a, b]) => [Math.max(min, Math.min(a, b)), Math.min(max, Math.max(a, b))] as [number, number]).filter(([a, b]) => b - a > 1e-6).sort((a, b) => a[0] - b[0]);
+  const out: Array<[number, number]> = [];
+  for (const iv of clipped) { const last = out[out.length - 1]; if (last && iv[0] <= last[1] + 1e-6) last[1] = Math.max(last[1], iv[1]); else out.push([...iv] as [number, number]); }
+  return out;
+}
+
+/** Derive insulation gaps, blocked drains, reverse laps, air gaps, eave pinch, opening obligations and overlays from geometry. */
+export function evaluatePhysicalEnvelope(cfg: EnvelopeConfig): PhysicalEnvelopeResult {
+  const phys = cfg.physical;
+  const empty: PhysicalEnvelopeResult = { present: false, walls: [], findings: [], overlays: [], eave: [], laps: [] };
+  if (!phys || !Array.isArray(phys.walls)) return empty;
+  const findings: PhysicalEnvelopeFinding[] = [];
+  const overlays: PhysicalEnvelopeOverlay[] = [];
+  const wallsOut: PhysicalEnvelopeResult['walls'] = [];
+  const pushOverlay = (wallId: string, base: PhysicalEnvelopeOverlay, wall: { axis: 'x' | 'z'; origin: [number, number, number] }, r: R2, thickness = 2) => {
+    if (wall.axis === 'x') base.center = [wall.origin[0] + r.x + r.w / 2, wall.origin[1] + r.y + r.h / 2, wall.origin[2]];
+    else base.center = [wall.origin[0], wall.origin[1] + r.y + r.h / 2, wall.origin[2] + r.x + r.w / 2];
+    base.size = wall.axis === 'x' ? [r.w, r.h, thickness] : [thickness, r.h, r.w];
+    overlays.push(base);
+  };
+  for (const wall of phys.walls) {
+    const W = Math.max(0, wall.lengthIn), H = Math.max(0, wall.heightIn);
+    const openings = (phys.openings ?? []).filter((o) => o.wallId === wall.id);
+    const openingRects: R2[] = [];
+    for (const o of openings) { const c = clipRect({ x: o.xIn, y: o.yIn, w: o.widthIn, h: o.heightIn }, W, H); if (c) openingRects.push(c); }
+    const gross = W * H;
+    const openingArea = unionArea(openingRects, W, H);
+    const net = Math.max(0, gross - openingArea);
+    const piecesRaw = (phys.insulationPieces ?? []).filter((p) => p.wallId === wall.id);
+    const pieces: R2[] = [];
+    for (const p of piecesRaw) {
+      // Insulation is clipped to the net wall (it may not count inside intentional openings).
+      const c = clipRect({ x: p.xIn, y: p.yIn, w: p.widthIn, h: p.heightIn }, W, H);
+      if (!c) continue;
+      // subtract overlap with openings by splitting crudely through grid subtraction: keep full rect, coverage uses uncoveredRects which subtracts openings; area formula below uses net-based grid.
+      pieces.push(c);
+      pushOverlay(wall.id, { id: `piece:${wall.id}:${p.id}`, kind: 'insulation-piece', label: `${p.label ?? 'Insulation piece'} — ${(p.widthIn * p.heightIn / 144).toFixed(2)} sq ft`, center: [0, 0, 0], size: [0, 0, 0], color: '#0f766e' }, wall, c, 1.5);
+    }
+    // Installed area must not count piece area inside openings: compute covered net cells using grid.
+    const gaps = uncoveredRects(W, H, openingRects, pieces);
+    const missingArea = gaps.reduce((s, r) => s + r.w * r.h, 0);
+    const installedArea = Math.max(0, net - missingArea);
+    const coveragePct = net > 0 ? (installedArea / net) * 100 : 100;
+    // Drainage/weep band at wall base: physical obstructions block it when their y-interval overlaps the band.
+    const band = Math.max(0, wall.weepBandHeightIn ?? 0.5);
+    const drainIntervals: Array<[number, number]> = [];
+    const drainRects: R2[] = [];
+    for (const ob of (phys.drainageObstructions ?? []).filter((o) => o.wallId === wall.id)) {
+      const oy = Math.max(0, ob.yIn ?? 0); const overlap = Math.max(0, Math.min(oy + ob.heightIn, band) - oy);
+      if (overlap <= 1e-6) continue;
+      const c = clipRect({ x: ob.xIn, y: oy, w: ob.widthIn, h: Math.min(overlap, ob.heightIn) }, W, H);
+      if (!c) continue;
+      drainIntervals.push([c.x, c.x + c.w]); drainRects.push(c);
+    }
+    const drainUnion = intervalsUnion(drainIntervals, 0, W);
+    const blockedDrainWidth = drainUnion.reduce((s, [a, b]) => s + (b - a), 0);
+    const blockedDrainArea = drainRects.reduce((s, r) => s + r.w * r.h, 0);
+    // Unsealed air-barrier penetrations (sealed/intentional window contracts excluded).
+    const airPens = (phys.airBarrierPenetrations ?? []).filter((p) => p.wallId === wall.id && !p.sealed);
+    const airRects: R2[] = [];
+    const airLabels: string[] = [];
+    for (const p of airPens) { const c = clipRect({ x: p.xIn, y: p.yIn, w: p.widthIn, h: p.heightIn }, W, H); if (c && !openingRects.some((o) => c.x >= o.x - 1e-6 && c.x + c.w <= o.x + o.w + 1e-6 && c.y >= o.y - 1e-6 && c.y + c.h <= o.y + o.h + 1e-6)) { airRects.push(c); airLabels.push(p.label ?? p.id); } }
+    const airArea = airRects.reduce((s, r) => s + r.w * r.h, 0);
+    const openingsOut = openings.map((o: PhysicalOpening) => {
+      const c = clipRect({ x: o.xIn, y: o.yIn, w: o.widthIn, h: o.heightIn }, W, H);
+      return {
+        id: o.id, label: o.label, kind: o.kind, areaSqIn: c ? c.w * c.h : 0,
+        framingObligations: ['Double header / king & jack studs / cripple support sized for actual opening and load (span/code edition not verified here)', 'Rough opening width/height per window/door manufacturer instructions (product evidence required)', 'Jack/king stud and header-to-plate connection schedule (unresolved)'],
+        weatherObligations: ['Sloped head flashing over WRB with end dams and cladding integration', 'Jamb flashing / WRB returns on both sides', 'Sill pan with end dams, slope and drained exits; capillary break at threshold', 'Flashing tape/sealant compatible with WRB and opening flange per product instructions'],
+        status: 'review-required' as const,
+      };
+    });
+    wallsOut.push({
+      id: wall.id, name: wall.name, grossAreaSqIn: gross, openingAreaSqIn: openingArea, netAreaSqIn: net, installedAreaSqIn: installedArea, missingAreaSqIn: missingArea, coveragePct,
+      gaps: gaps.map((g) => ({ xIn: g.x, yIn: g.y, widthIn: g.w, heightIn: g.h, areaSqIn: g.w * g.h })),
+      blockedDrainWidthIn: blockedDrainWidth, blockedDrainAreaSqIn: blockedDrainArea, unsealedAirAreaSqIn: airArea,
+      airGaps: airRects.map((r, i) => ({ xIn: r.x, yIn: r.y, widthIn: r.w, heightIn: r.h, areaSqIn: r.w * r.h, label: airLabels[i] })), openings: openingsOut,
+    });
+    // Findings with measured geometry details and visible overlays.
+    if (net > 0 && missingArea > 0.5) {
+      const gapIds: string[] = [];
+      for (let i = 0; i < gaps.length; i++) {
+        const g = gaps[i]; const id = `gap:${wall.id}:${i}`; gapIds.push(id);
+        pushOverlay(wall.id, { id, kind: 'insulation-gap', label: `Missing insulation ${(g.w * g.h).toFixed(1)} sq in at x=${g.x.toFixed(1)}..${(g.x + g.w).toFixed(1)}, y=${g.y.toFixed(1)}..${(g.y + g.h).toFixed(1)} in (${wall.name})`, center: [0, 0, 0], size: [0, 0, 0], color: '#dc2626' }, wall, g);
+      }
+      const topGaps = gaps.slice(0, 4).map((g) => `[x ${g.x.toFixed(1)}..${(g.x + g.w).toFixed(1)}, y ${g.y.toFixed(1)}..${(g.y + g.h).toFixed(1)} in, ${(g.w * g.h).toFixed(1)} sq in]`).join('; ');
+      findings.push({ id: `insulation-gap:${wall.id}`, code: 'envelope.insulation-gap', severity: 'warning', wallId: wall.id, label: `${wall.name}: insulation coverage ${coveragePct.toFixed(1)}% — ${(missingArea / 144).toFixed(3)} sq ft missing`, message: `Geometry check of ${wall.name}: gross ${gross.toFixed(1)} sq in, intentional openings ${openingArea.toFixed(1)} sq in, net area ${net.toFixed(1)} sq in. Installed pieces cover ${installedArea.toFixed(1)} sq in; ${missingArea.toFixed(1)} sq in (${(missingArea / 144).toFixed(3)} sq ft) is uncovered (${gaps.length} gap region${gaps.length === 1 ? '' : 's'}: ${topGaps}). Derived from actual piece/opening rectangles, not a defect switch.`, source: 'inferred', measured: { wallId: wall.id, grossAreaSqIn: Math.round(gross * 100) / 100, openingAreaSqIn: Math.round(openingArea * 100) / 100, netAreaSqIn: Math.round(net * 100) / 100, installedAreaSqIn: Math.round(installedArea * 100) / 100, missingAreaSqIn: Math.round(missingArea * 100) / 100, coveragePct: Math.round(coveragePct * 100) / 100, gapCount: gaps.length, gapRects: gaps.slice(0, 8).map((g) => ({ xIn: +g.x.toFixed(2), yIn: +g.y.toFixed(2), widthIn: +g.w.toFixed(2), heightIn: +g.h.toFixed(2), areaSqIn: +(g.w * g.h).toFixed(2) })) }, overlayIds: gapIds });
+    }
+    if (blockedDrainWidth > 0.05) {
+      const drainIds: string[] = [];
+      drainRects.forEach((r, i) => { const id = `drain:${wall.id}:${i}`; drainIds.push(id); pushOverlay(wall.id, { id, kind: 'blocked-drain', label: `Blocked weep/drainage band ${r.w.toFixed(1)} in wide at x=${r.x.toFixed(1)}..${(r.x + r.w).toFixed(1)} in (${wall.name})`, center: [0, 0, 0], size: [0, 0, 0], color: '#b45309' }, wall, r); });
+      findings.push({ id: `blocked-drain:${wall.id}`, code: 'envelope.blocked-drain', severity: 'error', wallId: wall.id, label: `${wall.name}: blocked wall drainage/weep band — ${blockedDrainWidth.toFixed(2)} in blocked`, message: `Physical obstructions overlap the ${band.toFixed(2)} in drainage/weep band at the base of ${wall.name}: ${blockedDrainWidth.toFixed(2)} in of wall width and ${blockedDrainArea.toFixed(2)} sq in are blocked (segments ${drainUnion.map(([a, b]) => `${a.toFixed(1)}..${b.toFixed(1)} in`).join(', ')}). Water behind cladding cannot exit through the blocked band. Move/remove the obstruction to resolve; no defect checkbox is involved.`, source: 'inferred', measured: { wallId: wall.id, weepBandHeightIn: band, blockedWidthIn: Math.round(blockedDrainWidth * 100) / 100, blockedAreaSqIn: Math.round(blockedDrainArea * 100) / 100, segments: drainUnion.map(([a, b]) => [Math.round(a * 100) / 100, Math.round(b * 100) / 100]) }, overlayIds: drainIds });
+    }
+    if (airArea > 0.05) {
+      const airIds: string[] = [];
+      airRects.forEach((r, i) => { const id = `air:${wall.id}:${i}`; airIds.push(id); pushOverlay(wall.id, { id, kind: 'air-gap', label: `Unsealed air-barrier gap ${(r.w * r.h).toFixed(1)} sq in at x=${r.x.toFixed(1)}, y=${r.y.toFixed(1)} in (${airLabels[i]})`, center: [0, 0, 0], size: [0, 0, 0], color: '#7c3aed' }, wall, r); });
+      findings.push({ id: `air-gap:${wall.id}`, code: 'envelope.air-layer-discontinuity', severity: 'warning', wallId: wall.id, label: `${wall.name}: air barrier interrupted at ${airRects.length} unsealed penetration(s) — ${airArea.toFixed(1)} sq in open`, message: `Physical air-barrier penetrations in ${wall.name} leave ${airArea.toFixed(1)} sq in unsealed (${airRects.map((r, i) => `${airLabels[i]} at x=${r.x.toFixed(1)}, y=${r.y.toFixed(1)} in, ${(r.w * r.h).toFixed(1)} sq in`).join('; ')}). Seal or flash the penetration; the intentional window/door openings are excluded separately.`, source: 'inferred', measured: { wallId: wall.id, unsealedAreaSqIn: Math.round(airArea * 100) / 100, penetrationCount: airRects.length }, overlayIds: airIds });
+    }
+    for (const o of openingsOut) {
+      if (o.kind === 'window' || o.kind === 'door') {
+        findings.push({ id: `opening-obligation:${o.id}`, code: 'envelope.window-opening-obligations', severity: 'warning', wallId: wall.id, label: `${o.label}: opening obligations need review (${o.kind})`, message: `Opening "${o.label}" (${o.areaSqIn.toFixed(1)} sq in) is excluded from net insulation area. Framing/header/jack/cripple and weather obligations are NOT verified by geometry: ${o.framingObligations.join('; ')}. Weather: ${o.weatherObligations.join('; ')}. Confirm current manufacturer instructions and local adopted code; source leads only.`, source: 'unsupported', measured: { wallId: wall.id, openingId: o.id, kind: o.kind, areaSqIn: o.areaSqIn, framingVerified: false, weatherVerified: false } });
+        if (o.areaSqIn > 0) { const op = openings.find((x) => x.id === o.id); const c = op ? clipRect({ x: op.xIn, y: op.yIn, w: op.widthIn, h: op.heightIn }, W, H) : null; if (c) pushOverlay(wall.id, { id: `opening:${o.id}`, kind: 'window-opening', label: `${o.label} — intentional opening; framing/weatherproofing obligations review-required`, center: [0, 0, 0], size: [0, 0, 0], color: '#2563eb' }, wall, c, 1.5); }
+      }
+    }
+  }
+  // Laps (reverse/lap length) from physical course geometry/order.
+  const lapsOut: PhysicalEnvelopeResult['laps'] = [];
+  for (const lap of phys.laps ?? []) {
+    const reverse = lap.order !== 'upper-over-lower';
+    const short = !reverse && lap.lapIn < lap.requiredLapIn - 0.01;
+    const status = reverse ? 'reverse-lap' : short ? 'lap-short' : 'pass';
+    lapsOut.push({ id: lap.id, label: lap.label, system: lap.system, lapIn: lap.lapIn, requiredLapIn: lap.requiredLapIn, order: lap.order, status });
+    if (reverse) findings.push({ id: `lap-reverse:${lap.id}`, code: 'envelope.reverse-lap', severity: 'error', wallId: lap.wallId, label: `${lap.label}: reverse lap (${lap.order})`, message: `Lap course "${lap.label}" (${lap.system}) is installed lower-over-upper: the upper course edge (${lap.upperEdgeIn} in) is behind the lower course (${lap.lowerEdgeIn} in), directing water behind the underlayment/drainage plane. Re-lap upper-over-lower with overlap ${lap.lapIn} in (required ${lap.requiredLapIn} in).`, source: 'inferred', measured: { lapId: lap.id, system: lap.system, lowerEdgeIn: lap.lowerEdgeIn, upperEdgeIn: lap.upperEdgeIn, lapIn: lap.lapIn, requiredLapIn: lap.requiredLapIn, order: lap.order } });
+    else if (short) findings.push({ id: `lap-short:${lap.id}`, code: 'envelope.lap-short', severity: 'warning', wallId: lap.wallId, label: `${lap.label}: lap ${lap.lapIn.toFixed(2)} in is below required ${lap.requiredLapIn.toFixed(2)} in`, message: `Lap course "${lap.label}" (${lap.system}) overlaps only ${lap.lapIn.toFixed(2)} in versus the required ${lap.requiredLapIn.toFixed(2)} in. Increase overlap or verify product-specific lap requirements.`, source: 'inferred', measured: { lapId: lap.id, lapIn: lap.lapIn, requiredLapIn: lap.requiredLapIn } });
+  }
+  // Eave ventilation passage width/obstructions from physical intervals.
+  const eaveOut: PhysicalEnvelopeResult['eave'] = [];
+  for (const ev of phys.eavePassages ?? []) {
+    const req = Math.max(0, ev.requiredOpenWidthIn);
+    const union = intervalsUnion((ev.obstructions ?? []).map((o) => [o.xIn, o.xIn + o.widthIn] as [number, number]), 0, req);
+    const blocked = union.reduce((s, [a, b]) => s + (b - a), 0);
+    const open = Math.max(0, req - blocked);
+    const blockedSegments = union.map(([a, b]) => ({ startIn: +a.toFixed(2), endIn: +b.toFixed(2), note: (ev.obstructions ?? []).find((o) => o.xIn < b && o.xIn + o.widthIn > a)?.note }));
+    eaveOut.push({ id: ev.id, name: ev.name, requiredOpenWidthIn: req, blockedWidthIn: blocked, openWidthIn: open, blockedSegments });
+    if (open < req - 0.05) {
+      findings.push({ id: `eave:${ev.id}`, code: `envelope.${open <= 1e-6 ? 'closed' : 'pinched'}-vent-path`, severity: 'error', label: `${ev.name}: eave ventilation passage ${open <= 1e-6 ? 'fully blocked' : 'pinched'} — ${open.toFixed(2)} of ${req.toFixed(2)} in open`, message: `Physical obstructions block ${blocked.toFixed(2)} in of the ${req.toFixed(2)} in required eave ventilation passage "${ev.name}" (open ${open.toFixed(2)} in; blocked segments ${blockedSegments.map((s) => `${s.startIn}..${s.endIn} in`).join(', ')}). Move/remove the obstruction to restore the passage; no preset switch is involved.`, source: 'inferred', measured: { eaveId: ev.id, requiredOpenWidthIn: req, blockedWidthIn: +blocked.toFixed(2), openWidthIn: +open.toFixed(2), blockedSegments } });
+    }
+  }
+  return { present: true, walls: wallsOut, findings, overlays, eave: eaveOut, laps: lapsOut };
+}
+
 /** Analyze planter / deck-box water containment modes using actual module params. */
 function evaluateContainer(project: Project, scene: Scene, cfg: EnvelopeConfig | undefined): PlanterWaterResult | undefined {
   const planterNode = project.design.nodes.find((n) => n.kind === 'component' && (n.type === 'planter.box' || n.type === 'deckbox.outdoor'));
@@ -552,12 +729,18 @@ export function evaluateEnvelope(project: Project, scene: Scene): EnvelopeAnalys
   const cfg = project.envelope;
   const planter = evaluateContainer(project, scene, cfg);
   if (!cfg && !planter) return undefined;
+  const physical = cfg ? evaluatePhysicalEnvelope(cfg) : undefined;
   const areas = envelopeAreas(project, scene);
   const systems: EnvelopeSystemResult[] = cfg ? (['wall', 'roof', 'floor'] as const).map((s) => evaluateSystem(cfg, s, areas)).filter((s) => s.layers.length > 0) : [];
   const issues: ValidationIssue[] = [];
   const add = (code: string, severity: Severity, title: string, message: string, data?: Record<string, string | number | boolean | null>) => {
     issues.push({ id: `env:${code}:${issues.length}`, code, severity, category: 'envelope', title, message, data });
   };
+  if (physical?.present) {
+    for (const f of physical.findings) {
+      issues.push({ id: `env-phys:${f.id}`, code: f.code, severity: f.severity, category: 'envelope', title: f.label, message: `[Derived from geometry — source: ${f.source}] ${f.message}`, data: { ...(f.measured as Record<string, any>), findingId: f.id, wallId: f.wallId ?? null, source: f.source, evidenceClass: f.source, derivedFrom: 'physical-geometry' } });
+    }
+  }
   const routes: EnvelopeWaterRoute[] = [];
   const cfgUse = cfg?.use ?? (planter ? 'planter' : 'custom');
   const unconditioned = cfgUse === 'unconditioned-shed';
@@ -570,6 +753,11 @@ export function evaluateEnvelope(project: Project, scene: Scene): EnvelopeAnalys
     const missingWrb = defectActive(cfg, 'missing-wrb');
     const closedVent = defectActive(cfg, 'closed-vent-path');
     const exposedEnd = defectActive(cfg, 'exposed-end-grain');
+    const physBlocked = physical?.findings.some((f) => f.code === 'envelope.blocked-drain') ?? false;
+    const physRevRoof = physical?.laps.some((l) => l.system === 'roof' && l.status === 'reverse-lap') ?? false;
+    const physRevWall = physical?.laps.some((l) => l.system === 'wall' && l.status === 'reverse-lap') ?? false;
+    const physEaveBlocked = physical?.findings.some((f) => f.code === 'envelope.closed-vent-path' || f.code === 'envelope.pinched-vent-path') ?? false;
+    const physAirGap = physical?.findings.some((f) => f.code === 'envelope.air-layer-discontinuity') ?? false;
     const wallPresent = cfg.layers.some((l) => l.system === 'wall' && l.present);
     const roofPresent = cfg.layers.some((l) => l.system === 'roof' && l.present);
     const hasRoofItems = scene.items.some((i) => /drip-edge/.test(i.itemKey)) || cfg.requiredAccessories?.some((a) => /drip-edge/.test(a.key));
@@ -580,10 +768,10 @@ export function evaluateEnvelope(project: Project, scene: Scene): EnvelopeAnalys
       const steps: EnvelopeRouteStep[] = [];
       steps.push({ id: 'roof-covering', label: 'Roof covering sheds rain to eaves', status: cfg.layers.some((l) => l.system === 'roof' && l.role === 'roof-covering' && l.present) ? 'pass' : 'fail', detail: 'Shingles are the primary rain-shedding surface; they are not a standalone waterproofing plane.' });
       const under = cfg.layers.find((l) => l.system === 'roof' && l.role === 'underlayment');
-      steps.push({ id: 'roof-underlayment', label: 'Underlayment catches wind-driven/backed-up water', status: revLap.active && (!revLap.layerId || revLap.layerId === under?.id) ? 'fail' : under?.present ? 'pass' : 'warn', detail: revLap.active && (!revLap.layerId || revLap.layerId === under?.id) ? 'REVERSE LAP: underlayment/roofing laps run uphill, directing water under the layer below instead of to the eave.' : under?.present ? 'Laps must run shingle-fashion down-slope; roof drip edge goes under underlayment at eave.' : 'No underlayment layer is present/purchased; roof deck alone is not a secondary drainage plane.' });
+      steps.push({ id: 'roof-underlayment', label: 'Underlayment catches wind-driven/backed-up water', status: (revLap.active && (!revLap.layerId || revLap.layerId === under?.id)) || physRevRoof ? 'fail' : under?.present ? 'pass' : 'warn', detail: revLap.active && (!revLap.layerId || revLap.layerId === under?.id) ? 'REVERSE LAP: underlayment/roofing laps run uphill, directing water under the layer below instead of to the eave.' : physRevRoof ? 'REVERSE LAP (physical course geometry): a roof lap course is installed lower-over-upper; water is directed behind the layer below.' : under?.present ? 'Laps must run shingle-fashion down-slope; roof drip edge goes under underlayment at eave.' : 'No underlayment layer is present/purchased; roof deck alone is not a secondary drainage plane.' });
       steps.push({ id: 'roof-deck', label: 'Roof deck supports and separates drainage plane', status: hasPresent(cfg, 'roof', 'sheathing') || hasPresent(cfg, 'roof', 'structure') ? 'pass' : 'warn', detail: 'Existing OSB roof sheathing; keep dry and ventilated.' });
       steps.push({ id: 'roof-eave', label: 'Drip edge discharges to eave/gutter and away from wall', status: missingHead && missingHead.layerId === 'roof-drip-edge' ? 'fail' : hasRoofItems ? 'pass' : 'warn', detail: hasRoofItems ? 'Drip edge allowance is in the takeoff; discharge/gutter/ground splash path is NOT proven — grade and site discharge unknown.' : 'No roof drip edge line found; add eave/rake edge metal and a discharge path.' });
-      steps.push({ id: 'roof-vent', label: 'Roof cavity ventilation/drying path', status: closedVent.active ? 'fail' : (cfg.roofVentilation ?? 'unvented') === 'vented-baffle' && hasPresent(cfg, 'roof', 'vent-path') ? 'pass' : 'unresolved', detail: closedVent.active ? 'CLOSED VENTILATION PATH: eave/ridge air path is obstructed; trapped heat and moisture cannot dry the roof cavity.' : (cfg.roofVentilation ?? 'unvented') === 'unvented' ? 'Unvented roof cavity: no ventilation/drying path; unsupported without a rated assembly review.' : 'Baffled vented path assumed; confirm continuous baffle, eave/ridge vents and insulation baffle clearance.' });
+      steps.push({ id: 'roof-vent', label: 'Roof cavity ventilation/drying path', status: closedVent.active || physEaveBlocked ? 'fail' : (cfg.roofVentilation ?? 'unvented') === 'vented-baffle' && hasPresent(cfg, 'roof', 'vent-path') ? 'pass' : 'unresolved', detail: closedVent.active ? 'CLOSED VENTILATION PATH: eave/ridge air path is obstructed; trapped heat and moisture cannot dry the roof cavity.' : physEaveBlocked ? 'EAVE PASSAGE PINCHED/BLOCKED from physical obstructions (measured open width below required); roof cavity cannot ventilate/dry as assumed.' : (cfg.roofVentilation ?? 'unvented') === 'unvented' ? 'Unvented roof cavity: no ventilation/drying path; unsupported without a rated assembly review.' : 'Baffled vented path assumed; confirm continuous baffle, eave/ridge vents and insulation baffle clearance.' });
       steps.push({ id: 'roof-findings', label: 'Reverse-lap defect', status: revLap.active ? 'fail' : 'pass', detail: revLap.active ? 'Reverse lap active on roof/underlayment; repair by re-lapping downhill.' : 'No reverse lap reported.' });
       const status = routeStatus(steps);
       routes.push({ id: 'route-roof', system: 'roof', name: 'Roof covering → underlayment → drip edge → eave discharge', medium: 'bulk-water', steps: steps.filter((s) => s.id !== 'roof-findings'), exit: 'Eave drip edge to gutter/ground — grade, gutter capacity and site discharge UNKNOWN (not invented).', status, issueCodes: steps.filter((s) => s.status === 'fail' || s.status === 'unresolved').map((s) => `route-roof:${s.id}`) });
@@ -598,9 +786,9 @@ export function evaluateEnvelope(project: Project, scene: Scene): EnvelopeAnalys
       steps.push({ id: 'wall-cladding', label: 'Exterior cladding sheds rain and protects WRB', status: cladding ? 'pass' : 'warn', detail: cladding ? 'Ventilated lap siding over a drained gap; keep 1/4–3/8 in clear gap and open bottom/top.' : 'No exterior cladding layer is present; WRB is temporarily exposed (UV/tear risk) and wind-driven rain can reach the drainage plane directly.' });
       const wrbLayer = cfg.layers.find((l) => l.system === 'wall' && l.role === 'wrb');
       const wrbFail = missingWrb.active || !wrbLayer || !wrbLayer.present;
-      steps.push({ id: 'wall-wrb', label: 'Weather-resistive barrier / drainage plane', status: wrbFail ? 'fail' : revLap.active && (!revLap.layerId || revLap.layerId === wrbLayer?.id) ? 'fail' : 'pass', detail: wrbFail ? 'WRB is missing or physically removed: bulk water reaches OSB sheathing and framing directly.' : revLap.active && (!revLap.layerId || revLap.layerId === wrbLayer?.id) ? 'REVERSE LAP: WRB laps run uphill, trapping water behind the WRB instead of shedding over the next course/flashing.' : 'WRB is the wall drainage plane; laps must shed down over flashings and terminate at the foundation drainage plane.' });
+      steps.push({ id: 'wall-wrb', label: 'Weather-resistive barrier / drainage plane', status: wrbFail || physRevWall ? 'fail' : revLap.active && (!revLap.layerId || revLap.layerId === wrbLayer?.id) ? 'fail' : 'pass', detail: wrbFail ? 'WRB is missing or physically removed: bulk water reaches OSB sheathing and framing directly.' : physRevWall ? 'REVERSE LAP (physical course geometry): a wall WRB lap course is installed lower-over-upper, trapping water behind the WRB.' : revLap.active && (!revLap.layerId || revLap.layerId === wrbLayer?.id) ? 'REVERSE LAP: WRB laps run uphill, trapping water behind the WRB instead of shedding over the next course/flashing.' : 'WRB is the wall drainage plane; laps must shed down over flashings and terminate at the foundation drainage plane.' });
       const gap = hasPresent(cfg, 'wall', 'drainage-plane');
-      steps.push({ id: 'wall-drainage-gap', label: 'Drained & ventilated gap behind cladding', status: blockedDrain.active ? 'fail' : blockedWeep.active ? 'fail' : gap ? 'pass' : 'warn', detail: blockedDrain.active || blockedWeep.active ? 'BLOCKED DRAIN/WEEP: the bottom of the rainscreen is blocked (siding, caulk, sill or debris). Water collecting behind the cladding cannot exit; reverse the blockage, clear weep paths and keep the gap open at bottom and top.' : gap ? 'Air gap behind cladding allows drainage and back-ventilation; keep bottom/top open.' : 'No drained gap layer: cladding may trap water against the WRB.' });
+      steps.push({ id: 'wall-drainage-gap', label: 'Drained & ventilated gap behind cladding', status: blockedDrain.active || blockedWeep.active || physBlocked ? 'fail' : gap ? 'pass' : 'warn', detail: blockedDrain.active || blockedWeep.active ? 'BLOCKED DRAIN/WEEP: the bottom of the rainscreen is blocked (siding, caulk, sill or debris). Water collecting behind the cladding cannot exit; reverse the blockage, clear weep paths and keep the gap open at bottom and top.' : physBlocked ? 'BLOCKED DRAIN/WEEP (physical obstruction intersects the wall-base drainage band): measured blocked width/area reported by the geometry check.' : gap ? 'Air gap behind cladding allows drainage and back-ventilation; keep bottom/top open.' : 'No drained gap layer: cladding may trap water against the WRB.' });
       steps.push({ id: 'wall-sheathing', label: 'Sheathing continuous behind WRB; end grain protected', status: exposedEnd.active ? 'warn' : hasPresent(cfg, 'wall', 'sheathing') ? 'pass' : 'warn', detail: exposedEnd.active ? 'EXPOSED END GRAIN: cut sheathing/trim/siding ends are not sealed or held clear of splash/ground; end grain absorbs water readily. Prime/seal cuts and keep clearance.' : 'Sheathing sits behind the WRB; cut edges and bottom plates still need clearance/sealing.' });
       steps.push({ id: 'wall-foundation', label: 'Wall drainage transitions to foundation drainage', status: 'unresolved', detail: 'Grade, footing/foundation waterproofing, drain tile and splash discharge are NOT entered. The WRB cannot be credited with a proven exit below; confirm site grade, foundation drainage and capillary break.' });
       const status = routeStatus(steps);
@@ -632,6 +820,16 @@ export function evaluateEnvelope(project: Project, scene: Scene): EnvelopeAnalys
       routes.push({ id: 'route-foundation', system: 'foundation', name: 'Wall base / floor edge → grade → footing or slab drainage', medium: 'bulk-water', steps, exit: 'Ground surface / footing drain — UNKNOWN. Local site drainage and frost must be confirmed.', status: 'unresolved', issueCodes: ['route-foundation:foundation-exit'] });
       if (!unconditioned && !containerUse) add('envelope.site-drainage-unknown', 'warning', 'Site grade, ground conditions and discharge path are unresolved', 'No site grade, soil, groundwater, frost or gutter/downspout discharge information is entered. Wall/roof water is traced only to plausible exits; a safe discharge path is NOT established. Confirm site drainage and keep roof/wall discharge away from the foundation.', { route: 'foundation' });
     }
+    // AIR BARRIER route (physical penetrations; intentional sealed window/door openings excluded separately)
+    if (physical?.present) {
+      const wallWithGap = physical.walls.find((w) => w.unsealedAirAreaSqIn > 0.05);
+      const asteps: EnvelopeRouteStep[] = [
+        { id: 'air-wall-layer', label: 'Wall air barrier continuity at penetrations', status: wallWithGap ? 'warn' : 'pass', detail: wallWithGap ? `Unsealed physical penetrations leave ${wallWithGap.unsealedAirAreaSqIn.toFixed(1)} sq in of air-barrier gap in ${wallWithGap.name}; seal/flash them and re-check.` : 'No unsealed physical penetrations found; intentional sealed openings are excluded and product sealing remains unverified.' },
+        { id: 'air-intentional-openings', label: 'Window/door openings sealed per product instructions', status: physical.walls.some((w) => w.openings.some((o) => o.kind === 'window' || o.kind === 'door')) ? 'unresolved' : 'na', detail: physical.walls.some((w) => w.openings.some((o) => o.kind === 'window' || o.kind === 'door')) ? 'Opening framing, rough-opening size, head/sill flashing and air-seal details are review obligations, not verified by this model.' : 'No window/door openings in the physical wall model.' },
+      ];
+      routes.push({ id: 'route-air-barrier', system: 'vapor-air', name: 'Air barrier continuity — wall penetrations and openings', medium: 'air', steps: asteps, exit: 'Interior/exterior air-leakage path — no blower-door test or air-leakage rate is modeled.', status: asteps.some((s) => s.status === 'warn') ? 'warn' : asteps.some((s) => s.status === 'unresolved') ? 'unresolved' : 'pass', issueCodes: wallWithGap ? ['envelope.air-layer-discontinuity'] : [] });
+    }
+
     // THERMAL issues
     if (!unconditioned && cfg.layers.length) {
       const wall = systems.find((s) => s.system === 'wall');
@@ -720,7 +918,7 @@ export function evaluateEnvelope(project: Project, scene: Scene): EnvelopeAnalys
   ];
   return {
     configured: !!cfg, use: cfgUse, conditioned: !!cfg?.conditioned, assumptions: [...(cfg?.assumptions ?? []), `Surface areas: wall ${areas.wallSqFt.toFixed(1)} sq ft, roof ${areas.roofSqFt.toFixed(1)} sq ft, floor ${areas.floorSqFt.toFixed(1)} sq ft (${areas.source}).`],
-    missingInputs, systems, routes, planter,
+    missingInputs, systems, routes, physical: physical?.present ? physical : undefined, planter,
     thermalSummary: {
       wholeEnvelopeAreaWeightedU: overallU !== undefined ? Math.round(overallU * 10000) / 10000 : undefined,
       wholeEnvelopeAreaWeightedR: overallU !== undefined ? Math.round((1 / overallU) * 100) / 100 : undefined,

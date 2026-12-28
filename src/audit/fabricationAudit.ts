@@ -120,6 +120,79 @@ function checkSheetCompat(d: ManifestDemandUnit['stock'], s: ManifestStock, canR
   return why;
 }
 
+
+function fingerprintRawText(text: string): string {
+  let h1 = 0x811c9dc5, h2 = 0x811c9dc5 ^ 0x9e3779b9;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 ^= c; h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= c + (i & 0xff); h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+}
+
+interface AABB { min: [number, number, number]; max: [number, number, number] }
+
+/** Independent world AABB for a manifest geometry solid (Three YXZ Euler order: Ry * Rx * Rz). */
+function solidAABB(g: any): AABB {
+  const hx = num(g?.size?.[0], 0) / 2, hy = num(g?.size?.[1], 0) / 2, hz = num(g?.size?.[2], 0) / 2;
+  const c = g?.center ?? [0, 0, 0];
+  const rx = num(g?.rotX, 0) * Math.PI / 180, ry = num(g?.rotY, 0) * Math.PI / 180, rz = num(g?.rotZ, 0) * Math.PI / 180;
+  const cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry), cz = Math.cos(rz), sz = Math.sin(rz);
+  // R = Ry * Rx * Rz
+  const R = [
+    [cy * cz + sy * sx * sz, -cy * sz + sy * sx * cz, sy * cx],
+    [cx * sz, cx * cz, -sx],
+    [-sy * cz + cy * sx * sz, sy * sz + cy * sx * cz, cy * cx],
+  ];
+  const ex = Math.abs(R[0][0]) * hx + Math.abs(R[0][1]) * hy + Math.abs(R[0][2]) * hz;
+  const ey = Math.abs(R[1][0]) * hx + Math.abs(R[1][1]) * hy + Math.abs(R[1][2]) * hz;
+  const ez = Math.abs(R[2][0]) * hx + Math.abs(R[2][1]) * hy + Math.abs(R[2][2]) * hz;
+  return { min: [num(c[0]) - ex, num(c[1]) - ey, num(c[2]) - ez], max: [num(c[0]) + ex, num(c[1]) + ey, num(c[2]) + ez] };
+}
+function boxesTouch(a: AABB, b: AABB, tol: number): boolean {
+  for (let k = 0; k < 3; k++) if (a.min[k] > b.max[k] + tol || b.min[k] > a.max[k] + tol) return false;
+  return true;
+}
+function boxGap(a: AABB, b: AABB): number {
+  let g = 0; for (let k = 0; k < 3; k++) g = Math.max(g, a.min[k] - b.max[k], b.min[k] - a.max[k]); return Math.max(0, g);
+}
+
+/** Independently derive required whole-system obligations from the frozen project design/use, not from manifest counts. */
+function deriveProjectObligations(project: any, demands: ManifestDemandUnit[], geometry: any[], steps: any[]): Array<{ id: string; label: string; reason: string; ok: boolean; detail: string }> {
+  const out: Array<{ id: string; label: string; reason: string; ok: boolean; detail: string }> = [];
+  const nodes = Array.isArray(project?.design?.nodes) ? project.design.nodes : [];
+  const shed = nodes.find((n: any) => n?.type === 'shed.gable');
+  const desc = (re: RegExp) => demands.filter((d) => re.test(d.description)).reduce((s, d) => s + Math.max(1, d.qty), 0);
+  const geos = (re: RegExp) => geometry.filter((g) => re.test(String(g.name ?? '')));
+  if (shed) {
+    const p = shed.params ?? {};
+    const floorSystem = String(p.floorSystem ?? 'framed');
+    if (floorSystem === 'framed') {
+      const skidD = desc(/4x4 floor skids|floor skids/i); const skidG = geos(/skid/i).length;
+      out.push({ id: 'shed.floor-skids', label: 'Framed floor skid supports', reason: 'Shed floorSystem is framed: skid supports are an independent structural obligation.', ok: skidD >= 1 && skidG >= 1, detail: `${skidD} skid unit(s), ${skidG} skid solid(s)` });
+      const joistD = desc(/floor joists/i); const joistG = geos(/joist/i).length;
+      out.push({ id: 'shed.floor-joists', label: 'Floor joists spanning skids', reason: 'Framed shed floor requires joists; omitting them from every file cannot be hidden by file agreement.', ok: joistD >= 1 && joistG >= 1, detail: `${joistD} joist unit(s), ${joistG} joist solid(s)` });
+    }
+    const wallD = desc(/wall studs|full-height wall studs|bottom plate|top plate|door header/i); const wallG = geometry.filter((g) => ['stud', 'plate'].includes(String(g.role))).length;
+    out.push({ id: 'shed.wall-framing', label: 'Wall framing (studs/plates/header)', reason: 'Enclosed shed requires wall framing.', ok: wallD >= 1 && wallG >= 1, detail: `${wallD} framing unit(s), ${wallG} framing solid(s)` });
+    const sheathD = desc(/sheathing/i); const sheathG = geometry.filter((g) => ['sheathing', 'gable', 'roof'].includes(String(g.role)) && !/covering/i.test(String(g.name))).length;
+    out.push({ id: 'shed.sheathing', label: 'Wall/gable/roof sheathing', reason: 'Shed enclosure requires sheathing panels.', ok: sheathD >= 1 && sheathG >= 1, detail: `${sheathD} sheathing unit(s), ${sheathG} sheathing solid(s)` });
+    const rafD = desc(/rafters/i); const rafG = geometry.filter((g) => String(g.role) === 'rafter').length;
+    out.push({ id: 'shed.roof-framing', label: 'Roof rafters and ridge', reason: 'Gable roof requires roof framing.', ok: rafD >= 1 && rafG >= 1, detail: `${rafD} rafter unit(s), ${rafG} rafter solid(s)` });
+  }
+  // Envelope layers that carry a purchased material must survive into the packet even if removed from all list rows by tampering.
+  const env = project?.envelope;
+  if (env && Array.isArray(env.layers)) {
+    for (const l of env.layers) {
+      if (!l || l.present === false || !l.purchaseKey) continue;
+      out.push({ id: `envelope.layer.${l.id}`, label: `Envelope layer material: ${l.name ?? l.id}`, reason: 'Configured present envelope layer has a purchased material requirement.', ok: true, detail: l.purchaseKey });
+    }
+  }
+  void steps;
+  return out;
+}
+
 export function auditFabricationPacket(input: AuditPacketInput): FabricationAuditResult {
   const { manifest: m, projectJson, shoppingCsv } = input;
   const issues: AuditIssue[] = [];
@@ -128,13 +201,39 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
     issues.push({ code, severity, title, message, ...x });
   };
   const journal = (name: string) => checked.push(name);
+  const checkStockCutOrder = (stockId: string, kind: 'sheet' | 'linear', list: ManifestCut[]) => {
+    const seen = new Set<number>();
+    for (const c of list) {
+      const ord = Number(c.cutOrder);
+      const base = { stockId, unitId: c.unitId, partId: c.partId, label: c.localLabel, affected: `${c.localLabel} on ${stockId}` };
+      if (!Number.isFinite(ord) || ord < 1 || Math.floor(ord) !== ord) { add('CUT_ORDER_INVALID', 'Cut order must be a positive integer', `Stock ${stockId} (${kind}) has cut ${c.localLabel} with invalid order ${String(c.cutOrder)}.`, base); continue; }
+      if (seen.has(ord)) add('CUT_ORDER_DUPLICATE', 'Duplicate cut order on one stock copy', `Stock ${stockId} (${kind}) has two cuts numbered ${ord} (second: ${c.localLabel}).`, base);
+      seen.add(ord);
+    }
+    const sorted = list.map((c) => Number(c.cutOrder)).filter((x) => Number.isFinite(x) && x >= 1).sort((a, b) => a - b);
+    for (let i = 0; i < sorted.length; i++) if (sorted[i] !== i + 1) { add('CUT_ORDER_GAP', 'Cut order is not contiguous from 1', `Stock ${stockId} (${kind}) has cut orders [${sorted.join(', ')}]; sequential order must be 1..${sorted.length}.`, { stockId, affected: `Stock ${stockId}` }); break; }
+  };
+
+  const stocks = Array.isArray(m?.stocks) ? m.stocks : [];
+  const demands = Array.isArray(m?.demands) ? m.demands : [];
+  const cuts = Array.isArray(m?.cuts) ? m.cuts : [];
+  const geometry = Array.isArray(m?.geometry) ? m.geometry : [];
+  const hardware = Array.isArray(m?.hardware) ? m.hardware : [];
+  const steps = Array.isArray(m?.steps) ? m.steps : [];
+  const accessories = Array.isArray(m?.accessories) ? m.accessories : [];
+  const byPartMap = new Map<string, { partId: string; labelCode: string; units: number; cuts: number; stockIds: Set<string> }>();
 
   // ----- Packet identity / fingerprint -----
   journal('packet.format-version');
-  if (!m || m.format !== 'buildworks-fabrication-manifest' || m.version !== 1) {
-    add('PACKET_FORMAT', 'Unsupported or malformed manifest', `Expected buildworks-fabrication-manifest version 1; got ${m?.format} v${m?.version}.`);
+  if (!m || m.format !== 'buildworks-fabrication-manifest') {
+    add('PACKET_FORMAT', 'Unsupported or malformed manifest', `Expected buildworks-fabrication-manifest (legacy v1 or native v2); got ${m?.format} v${m?.version}.`);
     return finish();
   }
+  if (m.version !== 1 && m.version !== 2) {
+    add('PACKET_VERSION_UNSUPPORTED', 'Unsupported manifest schema version', `This auditor supports legacy manifest v1 and native v2; packet claims v${String((m as any).version)}. No blanket PASS/FAIL is inferred for an unknown schema.`);
+    return finish();
+  }
+  const nativeV2 = m.version === 2;
   journal('fingerprint.project-vs-manifest');
   const project = projectJson?.project;
   if (!project) add('PACKET_PROJECT_MISSING', 'project.json missing', 'The packet has no project.json project payload; the frozen revision cannot be independently verified.');
@@ -150,13 +249,15 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
     }
   }
 
-  const stocks = Array.isArray(m.stocks) ? m.stocks : [];
-  const demands = Array.isArray(m.demands) ? m.demands : [];
-  const cuts = Array.isArray(m.cuts) ? m.cuts : [];
-  const geometry = Array.isArray(m.geometry) ? m.geometry : [];
-  const hardware = Array.isArray(m.hardware) ? m.hardware : [];
-  const steps = Array.isArray(m.steps) ? m.steps : [];
-  const accessories = Array.isArray(m.accessories) ? m.accessories : [];
+  // ----- Native v2: stale combination binding (shopping.csv text hash) -----
+  if (nativeV2) {
+    journal('files.shopping-csv-fingerprint');
+    if (!m.shoppingCsvFingerprint) add('STALE_FILE_BINDING', 'Native v2 manifest lacks shopping.csv fingerprint', 'The manifest cannot bind shopping.csv to the frozen revision; re-export the packet.');
+    else if (typeof shoppingCsv === 'string' && shoppingCsv.trim()) {
+      const h = fingerprintRawText(shoppingCsv.replace(/^\uFEFF/, ''));
+      if (h !== m.shoppingCsvFingerprint) add('STALE_SHOPPING_FILE', 'shopping.csv does not match the frozen manifest revision', `shopping.csv fingerprint ${h} ≠ manifest ${m.shoppingCsvFingerprint}; files come from different exports/revisions.`);
+    }
+  }
 
   // ----- Summary consistency -----
   journal('summary.counts');
@@ -175,8 +276,23 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
 
   // ----- Stocks -----
   journal('stocks.ids-unique');
+  journal('stocks.capacity-and-identity');
   const stockById = new Map<string, ManifestStock>();
+  const canonicalStockIds = new Map<string, string>();
   for (const s of stocks) {
+    const initialQty = Number((s as any).initialQty), usedQty = Number((s as any).usedQty);
+    if (!Number.isFinite(initialQty) || initialQty < 1) add('STOCK_CAPACITY', 'Used stock copy has insufficient physical capacity', `Stock ${s.stockId} reports initialQty ${String((s as any).initialQty)}; a copy carrying cuts must have at least 1 available.`, { stockId: s.stockId, affected: `Stock ${s.stockId}` });
+    if (!Number.isFinite(usedQty) || usedQty < 0 || (Number.isFinite(initialQty) && usedQty > initialQty + EPS)) add('STOCK_USAGE_RANGE', 'Stock used quantity outside physical capacity', `Stock ${s.stockId}: usedQty ${String((s as any).usedQty)} vs initialQty ${String((s as any).initialQty)}.`, { stockId: s.stockId, affected: `Stock ${s.stockId}` });
+    // Canonical physical identity: two IDs may not name the same inventory/purchase copy (copyIndex within a parent lot).
+    const copy = (s as any).copyIndex;
+    const parent = s.source === 'inventory' ? ((s as any).parentStockId ?? (s as any).inventoryId ?? s.lot ?? s.name ?? '') : ((s as any).purchaseKey ?? s.lot ?? `${s.material}|${s.nominal ?? s.thicknessIn}|${s.lengthIn}|${s.widthIn}`);
+    const normParent = lc(parent);
+    if (normParent && copy !== undefined && copy !== null) {
+      const canon = `${s.source}|${normParent}|${String(copy)}`;
+      const prev = canonicalStockIds.get(canon);
+      if (prev && prev !== s.stockId) add('DUPLICATE_PHYSICAL_COPY', 'Two stock IDs claim the same physical copy', `Stocks ${prev} and ${s.stockId} both claim ${s.source} lot "${String(parent)}" copy index ${String(copy)}; one physical board/sheet cannot be counted twice under different IDs.`, { stockId: s.stockId, affected: `${prev} / ${s.stockId}` });
+      else canonicalStockIds.set(canon, s.stockId);
+    }
     if (!s.stockId) { add('STOCK_ID_MISSING', 'Stock copy without id', `Stock bin ${s.binId} has no stockId.`, { stockId: s.binId }); continue; }
     if (stockById.has(s.stockId)) add('STOCK_ID_DUPLICATE', 'Duplicate physical stock id', `Stock id ${s.stockId} occurs more than once; a physical board/sheet can only be counted once.`, { stockId: s.stockId });
     stockById.set(s.stockId, s);
@@ -268,10 +384,7 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
     const s = stockById.get(stockId); if (!s || s.kind !== 'linear') continue;
     const sorted = [...list].sort((a, b) => a.cutOrder - b.cutOrder);
     const kerf = m.preferences.kerfIn, trim = m.preferences.trimAllowanceIn;
-    // Cut orders must be contiguous and unique.
-    sorted.forEach((c, i) => { if (c.cutOrder !== i + 1) add('CUT_ORDER', 'Cut order is not contiguous', `Stock ${stockId} has cut order ${c.cutOrder} at position ${i + 1}.`, { stockId, unitId: c.unitId, partId: c.partId, label: c.localLabel }); });
-    const seenOrders = new Set<number>();
-    for (const c of sorted) { if (seenOrders.has(c.cutOrder)) add('CUT_ORDER_DUPLICATE', 'Duplicate cut order on one board', `Stock ${stockId} has two cuts numbered ${c.cutOrder}.`, { stockId, unitId: c.unitId, partId: c.partId, label: c.localLabel }); seenOrders.add(c.cutOrder); }
+    checkStockCutOrder(stockId, 'linear', list);
     let pos = 0;
     for (const c of sorted) {
       const exact = c.cutOrder === 1 && trim <= 1e-9 && near(c.lengthIn ?? 0, s.lengthIn, 1e-4);
@@ -295,6 +408,7 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
   journal('cuts.sheet-placement-fit-kerf-overlap');
   for (const [stockId, list] of cutsByStock) {
     const s = stockById.get(stockId); if (!s || s.kind !== 'sheet') continue;
+    checkStockCutOrder(stockId, 'sheet', list);
     const kerf = m.preferences.kerfIn;
     const eff: Array<{ c: ManifestCut; x: number; y: number; w: number; h: number }> = [];
     for (const c of list) {
@@ -328,6 +442,20 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
     if (usedArea > totalArea + 0.05) add('SHEET_AREA_OVER', 'Cut pieces exceed sheet area', `Stock ${stockId}: piece area ${usedArea.toFixed(2)} > sheet area ${totalArea.toFixed(2)} sq in.`, { stockId });
     const expectedYield = totalArea > 0 ? (usedArea / totalArea) * 100 : 0;
     if (!near(s.yieldPct, expectedYield, 0.15)) add('CONTRADICTORY_YIELD', 'Stated sheet yield contradicts placed piece area', `Stock ${stockId}: yield ${s.yieldPct.toFixed(2)}% ≠ independent ${expectedYield.toFixed(2)}%.`, { stockId });
+  }
+
+  // ----- Physical stock usage accounting (one board/sheet counted once regardless of cut count) -----
+  journal('stocks.usage-accounting');
+  for (const s of stocks) {
+    const list = cutsByStock.get(s.stockId) ?? [];
+    const usedQty = Number((s as any).usedQty), initialQty = Number((s as any).initialQty);
+    if (list.length > 0) {
+      if (!Number.isFinite(initialQty) || initialQty < 1) add('STOCK_CAPACITY', 'Sheet/board carrying cuts has no available physical copy', `Stock ${s.stockId} carries ${list.length} cut(s) but initialQty is ${String((s as any).initialQty)}.`, { stockId: s.stockId, affected: `Stock ${s.stockId}` });
+      if (!Number.isFinite(usedQty) || usedQty < 1) add('STOCK_USAGE_CONTRADICTION', 'Stock carrying cuts reports zero/negative usage', `Stock ${s.stockId} carries ${list.length} cut(s) but usedQty is ${String((s as any).usedQty)}; one physical copy must be counted as used.`, { stockId: s.stockId, affected: `Stock ${s.stockId}` });
+    } else if (Number.isFinite(usedQty) && usedQty > 0) {
+      add('STOCK_USAGE_CONTRADICTION', 'Stock with no cuts reports consumption', `Stock ${s.stockId} has no cuts but reports usedQty ${String((s as any).usedQty)}.`, { stockId: s.stockId, affected: `Stock ${s.stockId}` });
+    }
+    if (Number.isFinite(usedQty) && Number.isFinite(initialQty) && usedQty > initialQty + EPS) add('STOCK_USAGE_RANGE', 'Stock consumption exceeds physical capacity', `Stock ${s.stockId}: usedQty ${usedQty} > initialQty ${initialQty}.`, { stockId: s.stockId, affected: `Stock ${s.stockId}` });
   }
 
   // ----- Geometry / unit-to-solid links / section reconciliation -----
@@ -392,16 +520,68 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
     if (!covered) add('CONTRADICTORY_COUNT', 'Hardware supply accounting does not add up', `Hardware "${h.itemKey}": ${h.stockUsed} stock + ${h.ownedApplied ?? 0} owned + ${h.buyQty} buy < ${h.qtyNeeded} needed.`, { affected: h.itemKey });
   }
   journal('steps.hardware-and-dependencies');
+  journal('steps.installation-graph');
+  journal('steps.unit-installation');
   const stepIds = new Set(steps.map((s) => s.stepId));
   const referencedHardware = new Set<string>();
+  const coveredUnits = new Set<string>();
   for (const st of steps) {
     for (const dep of st.dependsOn) if (!stepIds.has(dep)) add('MISSING_DEPENDENCY', 'Step depends on a missing step', `Step "${st.title}" (${st.stepId}) depends on "${dep}", absent from the manifest.`, { stepId: st.stepId, affected: st.title });
     for (const hk of st.hardware) {
       referencedHardware.add(hk);
-      if (!hwByKey.has(hk)) add('ORPHAN_HARDWARE', 'Install step references hardware missing from demand', `Step "${st.title}" requires hardware "${hk}" but no hardware demand/purchase line exists for it.`, { stepId: st.stepId, affected: `${st.title} → ${hk}`, fixHint: 'Add the hardware item and its purchase/stock quantity or correct the step reference.' });
+      if (!hwByKey.has(hk)) add('ORPHAN_HARDWARE', 'Install step references hardware missing from demand', `Step "${st.title}" requires hardware "${hk}" but no hardware demand/purchase line exists for it.`, { stepId: st.stepId, affected: `${st.title} -> ${hk}`, fixHint: 'Add the hardware item and its purchase/stock quantity or correct the step reference.' });
     }
     for (const pid of st.partIds) if (!demandByPart.has(pid)) add('ORPHAN_STEP_PART', 'Install step references a part with no demanded units', `Step "${st.title}" lists part "${pid}" which has no units in the manifest.`, { stepId: st.stepId, partId: pid, affected: st.title });
-    for (const uid of st.partUnitIds ?? []) if (!demandByUnit.has(uid)) add('ORPHAN_STEP_UNIT', 'Install step references a cut unit that does not exist', `Step "${st.title}" references unit "${uid}".`, { stepId: st.stepId, unitId: uid, affected: st.title });
+    const declared = st.partUnitIds ?? [];
+    for (const uid of declared) {
+      coveredUnits.add(uid);
+      if (!demandByUnit.has(uid)) add('ORPHAN_STEP_UNIT', 'Install step references a cut unit that does not exist', `Step "${st.title}" references unit "${uid}".`, { stepId: st.stepId, unitId: uid, affected: st.title });
+    }
+    // Step unit list must reconcile with the parts the step claims to install.
+    const expectedUnits = st.partIds.flatMap((pid) => (demandByPart.get(pid) ?? []).map((d) => d.unitId));
+    if (st.partIds.length > 0 && expectedUnits.length > 0) {
+      const declaredSet = new Set(declared);
+      const missing = expectedUnits.filter((u) => !declaredSet.has(u));
+      const extra = declared.filter((u) => !expectedUnits.includes(u));
+      if (missing.length) add('MISSING_INSTALLATION_UNITS', 'Install step omits cut units for its own parts', `Step "${st.title}" (${st.stepId}) lists ${expectedUnits.length} demanded unit(s) across its partIds but omits ${missing.length}: ${missing.slice(0, 6).join(', ')}${missing.length > 6 ? ` (+${missing.length - 6} more)` : ''}.`, { stepId: st.stepId, affected: st.title, fixHint: 'Re-export the packet so the step unit list matches its parts; do not drop installation obligations.' });
+      if (extra.length) add('INSTALLATION_UNIT_MISMATCH', 'Install step declares units outside its own parts', `Step "${st.title}" declares units not belonging to its partIds: ${extra.slice(0, 6).join(', ')}.`, { stepId: st.stepId, affected: st.title });
+    } else if (declared.length > 0 && expectedUnits.length === 0) {
+      add('INSTALLATION_UNIT_MISMATCH', 'Install step declares units but no demanded parts', `Step "${st.title}" declares ${declared.length} unit(s) while listing no demanded parts.`, { stepId: st.stepId, affected: st.title });
+    }
+  }
+  // Dependency cycles (self, two-node, longer) make the installation graph unbuildable.
+  const depMap = new Map<string, string[]>(steps.map((st) => [st.stepId, (st.dependsOn ?? []).filter((d) => stepIds.has(d))]));
+  const visitState = new Map<string, number>();
+  const reportedCycles = new Set<string>();
+  const stack: string[] = [];
+  const visit = (id: string) => {
+    visitState.set(id, 1); stack.push(id);
+    for (const dep of depMap.get(id) ?? []) {
+      const stt = visitState.get(dep) ?? 0;
+      if (stt === 0) visit(dep);
+      else if (stt === 1) {
+        const idx = stack.indexOf(dep); const cyc = [...stack.slice(idx), dep];
+        const key = [...cyc].sort().join('|');
+        if (!reportedCycles.has(key)) { reportedCycles.add(key); add('CYCLIC_DEPENDENCY', 'Installation dependency cycle makes sequence impossible', `Installation steps form a cycle: ${cyc.map((sid) => steps.find((x) => x.stepId === sid)?.title ?? sid).join(' -> ')}. No step in this cycle has a valid prerequisite order.`, { stepId: dep, affected: cyc.join(' -> '), fixHint: 'Break the dependency loop or remove the self-dependency; installation order must be a DAG.' }); }
+      }
+    }
+    stack.pop(); visitState.set(id, 2);
+  };
+  for (const st of steps) if ((visitState.get(st.stepId) ?? 0) === 0) visit(st.stepId);
+  // Every demanded unit must be assigned to at least one installation step.
+  const partsInAnyStep = new Set(steps.flatMap((st) => st.partIds));
+  for (const d of demands) {
+    if (coveredUnits.has(d.unitId)) continue;
+    if (partsInAnyStep.has(d.partId)) add('MISSING_INSTALLATION_UNITS', 'Demanded cut unit is not assigned to any installation step', `Unit ${d.unitId} (${d.labelCode} ${d.description}) belongs to a part listed in installation steps but appears in no step partUnitIds list.`, { unitId: d.unitId, partId: d.partId, label: d.labelCode, affected: `${d.labelCode}-${d.qtyIndex} ${d.description}` });
+    else add('UNASSIGNED_INSTALLATION_UNIT', 'Demanded cut unit has no installation step', `Unit ${d.unitId} (${d.labelCode} ${d.description}) is demanded but no installation step claims its part.`, { unitId: d.unitId, partId: d.partId, label: d.labelCode, affected: `${d.labelCode}-${d.qtyIndex} ${d.description}` });
+  }
+  // Independent project-derived obligations (whole assemblies, not agreement between files).
+  journal('obligations.project-derived');
+  const obligations = deriveProjectObligations(project, demands, geometry, steps);
+  for (const ob of obligations) {
+    let ok = ob.ok;
+    if (ob.id.startsWith('envelope.layer.') && ob.detail) ok = !!hwByKey.get(ob.detail) && (hwByKey.get(ob.detail)!.qtyNeeded > 0);
+    if (!ok) add('MISSING_REQUIRED_OBLIGATION', `Required system obligation missing: ${ob.label}`, `${ob.reason} Independent check found: ${ob.detail}. Dropping a required component from every export file does not make the assembly complete.`, { affected: ob.id, fixHint: 'Restore the missing component/layer/material or re-export a corrected revision.' });
   }
   for (const h of hardware) {
     if (!referencedHardware.has(h.itemKey)) add('ORPHAN_HARDWARE', 'Hardware demand is not referenced by any installation step', `Hardware "${h.itemKey}" (${h.name}) is demanded/purchased but no step uses it.`, { affected: h.itemKey });
@@ -469,8 +649,102 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
     add('SHOPPING_MISSING', 'shopping.csv not available for reconciliation', 'The packet has no shopping.csv text; procurement cannot be compared independently.', {}, 'warning');
   }
 
+  // ----- Spatial fit / assembly connectivity (works for legacy v1 and native v2) -----
+  journal('spatial.room-bounds');
+  journal('spatial.assembly-connectivity');
+  const space = project?.space;
+  const solidBoxes = new Map<string, AABB>();
+  for (const g of geometry) if (g && g.solidId) solidBoxes.set(g.solidId, solidAABB(g));
+  const nonVisual = geometry.filter((g) => g && !g.visualOnly && solidBoxes.has(g.solidId));
+  if (space && num(space.width, 0) > 0 && num(space.depth, 0) > 0 && num(space.height, 0) > 0) {
+    const sw = num(space.width), sd = num(space.depth), sh = num(space.height), tol = 0.75;
+    for (const g of nonVisual) {
+      const b = solidBoxes.get(g.solidId)!;
+      const outside = b.min[0] < -tol || b.min[1] < -tol || b.min[2] < -tol || b.max[0] > sw + tol || b.max[1] > sh + tol || b.max[2] > sd + tol;
+      if (outside) add('SOLID_OUTSIDE_SPACE', 'Modelled member lies outside the defined room/space', `Solid "${g.name ?? g.solidId}" spans [${b.min.map((v) => v.toFixed(1)).join(', ')}]..[${b.max.map((v) => v.toFixed(1)).join(', ')}] in, outside the ${sw} × ${sh} × ${sd} in space; it is spatially disconnected from the build.`, { affected: `${g.name ?? g.solidId} (${g.solidId})`, fixHint: 'Restore the member to its designed position or define a larger space; a translated member is not a supported design.' });
+    }
+  }
+  // Connected contact graph (AABB gap tolerance 1.0 in). An isolated physical member with no contact path to any other non-visual solid is spatially unsupported.
+  {
+    const tol = 1.0;
+    const n = nonVisual.length;
+    const adj: number[][] = Array.from({ length: n }, () => []);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (boxesTouch(solidBoxes.get(nonVisual[i].solidId)!, solidBoxes.get(nonVisual[j].solidId)!, tol)) { adj[i].push(j); adj[j].push(i); }
+    const seenC = new Array(n).fill(false);
+    for (let i = 0; i < n; i++) {
+      if (seenC[i]) continue;
+      const comp: number[] = []; const q = [i]; seenC[i] = true;
+      while (q.length) { const cur = q.pop()!; comp.push(cur); for (const nb of adj[cur]) if (!seenC[nb]) { seenC[nb] = true; q.push(nb); } }
+      if (comp.length === 1 && n > 1) {
+        const g = nonVisual[i];
+        // Visual-only/door-swing or standalone reference-like members may legitimately not touch in the simplified model; structural members may not.
+        const exempt = ['decor', 'covering', 'roof', 'door'].includes(String(g.role));
+        if (!exempt) add('SPATIAL_DISCONNECTED', 'Solid member has no physical contact/support path to the assembly', `Solid "${g.name ?? g.solidId}" (role ${g.role}) is spatially isolated: its nearest other modelled member is more than ${tol} in away, so no bearing/contact/support path exists in the packet geometry.`, { affected: `${g.name ?? g.solidId} (${g.solidId})`, fixHint: 'Restore the member to its supported position or correct the assembly; file agreement alone does not prove support.' });
+      }
+    }
+  }
+
+  // ----- Native v2: independent material/use qualification check (verified / unneeded / missing) -----
+  if (nativeV2) {
+    journal('material.qualification');
+    const normQ = (v: unknown) => String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const localEff = (s: any): Record<string, string | undefined> => {
+      const material = normQ(s?.material), name = normQ(s?.name);
+      const out: Record<string, string | undefined> = {};
+      if (normQ(s?.grade)) out.grade = normQ(s.grade);
+      if (normQ(s?.treatment)) out.treatment = normQ(s.treatment);
+      else if (material.includes('treated')) out.treatment = /ground.?contact/.test(name) ? 'ground-contact' : 'pressure-treated';
+      if (normQ(s?.species)) out.species = normQ(s.species);
+      else if (material === 'cedar' || /\bcedar\b/.test(name)) out.species = 'cedar';
+      if (normQ(s?.exposure)) out.exposure = normQ(s.exposure);
+      else if (['plywood-ext', 'osb', 'cedar'].includes(material)) out.exposure = 'exterior';
+      else if (material.includes('treated')) out.exposure = /ground.?contact/.test(name) ? 'ground-contact' : 'exterior';
+      if (normQ(s?.strengthAxis)) out.strengthAxis = normQ(s.strengthAxis);
+      return out;
+    };
+    const okQual = (field: string, required: string, eff: Record<string, string | undefined>): boolean => {
+      const r = normQ(required), e = normQ(eff[field]); if (!e) return false;
+      if (field === 'treatment') { if (r.includes('ground-contact')) return /ground.?contact/.test(e); if (r.includes('pressure') || r.includes('treated')) return /treated|ground.?contact/.test(e); return e === r || e.includes(r); }
+      if (field === 'exposure') { if (r.includes('ground-contact')) return /ground.?contact/.test(e); if (r.includes('exterior')) return /exterior|ground.?contact/.test(e); return e === r || e.includes(r); }
+      if (field === 'grade') { if (r.includes('span-rated')) return !/confirm|verify|unknown|not stated/.test(e) && /(ps2|span rating|\b2[04]\/\d{1,2}\b|24\/16|span-rated|span rated)/.test(e); return e === r || e.includes(r) || r.includes(e); }
+      return e === r || e.includes(r);
+    };
+    for (const d of demands) {
+      const assigned = stockById.get(d.assignedStockId ?? '') ?? stockById.get(cutsByUnit.get(d.unitId)?.[0]?.stockId ?? '');
+      const eff = localEff(assigned ?? d.stock);
+      const req: Record<string, { value: string; blocking: boolean; reason: string }> = {};
+      const desc = normQ(d.description);
+      const material = normQ(d.stock.material);
+      for (const f of ['grade', 'treatment', 'exposure', 'species', 'strengthAxis'] as const) { const v = normQ((d.stock as any)[f]); if (v) req[f] = { value: v, blocking: true, reason: `Explicit requirement on ${d.description}.` }; }
+      if (material.includes('treated')) {
+        if (!req.treatment) { const gc = /\b(skids?|ground.?contact|sills?|bottom plates?|post bases?|footers?|in ground)\b/.test(desc); req.treatment = { value: gc ? 'ground-contact' : 'pressure-treated', blocking: true, reason: gc ? 'Ground-contact member requires ground-contact treatment.' : 'Treated lumber requires pressure treatment.' }; }
+        if (!req.exposure) req.exposure = { value: 'exterior', blocking: true, reason: 'Treated lumber exterior exposure.' };
+      } else if (material === 'cedar') {
+        if (!req.species) req.species = { value: 'cedar', blocking: true, reason: 'Material cedar requires cedar species.' };
+        if (!req.exposure) req.exposure = { value: 'exterior', blocking: true, reason: 'Exterior cedar exposure.' };
+      } else if (material === 'plywood-ext') { if (!req.exposure) req.exposure = { value: 'exterior', blocking: true, reason: 'Exterior plywood exposure.' }; }
+      else if (material === 'osb') {
+        if (!req.exposure) req.exposure = { value: 'exterior', blocking: true, reason: 'Exterior sheathing exposure.' };
+        if (!req.grade && /sheathing|roof|wall|gable/.test(desc)) req.grade = { value: 'span-rated sheathing', blocking: false, reason: 'Structural sheathing use is span-rating dependent.' };
+      }
+      // Compare with manifest's own demand qualification if present (manifest must not hide a requirement or claim verified when stock fails).
+      if (!d.qualification) add('QUALIFICATION_RECORD_MISSING', 'Native v2 demand lacks qualification record', `Unit ${d.unitId} (${d.labelCode}) has no qualification record in a v2 manifest.`, { unitId: d.unitId, partId: d.partId, label: d.labelCode, affected: `${d.labelCode}-${d.qtyIndex}` });
+      for (const [field, r] of Object.entries(req)) {
+        if (!okQual(field, r.value, eff)) {
+          const x = { unitId: d.unitId, partId: d.partId, label: d.labelCode, stockId: assigned?.stockId, affected: `${d.labelCode}-${d.qtyIndex} ${d.description}` };
+          if (r.blocking) add('MATERIAL_QUALIFICATION_FAILED', `Supplied stock is not qualified for ${field} "${r.value}"`, `Unit ${d.labelCode}-${d.qtyIndex} (${d.description}): ${r.reason} Assigned stock ${assigned?.stockId ?? '(none)'} "${assigned?.name ?? d.stock.material}" proves ${field} "${eff[field] ?? 'UNKNOWN'}" instead of "${r.value}".`, x);
+          else add('QUALIFICATION_EVIDENCE_MISSING', `Qualification evidence missing: ${field} "${r.value}"`, `Unit ${d.labelCode}-${d.qtyIndex} (${d.description}): ${r.reason} Supplied stock does not state the required ${field}; this remains unverified, not approved.`, x, 'warning');
+        }
+      }
+      if (d.qualification) {
+        if (d.qualification.blocking.length > 0 && d.qualification.status === 'verified') add('QUALIFICATION_CONTRADICTION', 'Manifest claims verified qualification despite blocking gap', `Unit ${d.unitId} qualification says verified while blocking fields [${d.qualification.blocking.join(', ')}] are missing.`, { unitId: d.unitId, partId: d.partId, label: d.labelCode, affected: d.unitId });
+        const claimed = new Set([...d.qualification.bases.map((b) => `${b.field}:${normQ(b.value)}:${b.blocking ? '1' : '0'}`)]);
+        for (const [field, r] of Object.entries(req)) if (!claimed.has(`${field}:${normQ(r.value)}:${r.blocking ? '1' : '0'}`)) add('QUALIFICATION_RECORD_INCOMPLETE', 'Manifest qualification omits a derived requirement', `Unit ${d.unitId}: independently required ${field} "${r.value}" (${r.blocking ? 'blocking' : 'evidence'}) is absent from the manifest qualification record.`, { unitId: d.unitId, partId: d.partId, label: d.labelCode, affected: d.unitId });
+      }
+    }
+  }
+
   // ----- Cross-reference totals by part -----
-  const byPartMap = new Map<string, { partId: string; labelCode: string; units: number; cuts: number; stockIds: Set<string> }>();
   for (const [partId, list] of demandByPart) byPartMap.set(partId, { partId, labelCode: list[0]?.labelCode ?? '?', units: list.length, cuts: 0, stockIds: new Set() });
   for (const c of cuts) {
     const e = byPartMap.get(c.partId) ?? { partId: c.partId, labelCode: c.labelCode, units: 0, cuts: 0, stockIds: new Set<string>() };
