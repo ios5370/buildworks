@@ -20,6 +20,7 @@ import { computePreview, generateAlternatives } from '../engine/alternatives';
 import { buildPhysicalLedger, planShortCutRecovery, acceptRecoveryOption, physicalSummary, PhysicalJournalError, appendPhysicalEvents, type PhysicalEventInput } from '../engine/physical';
 import { buildFabricationManifest, manifestSummaryText } from '../engine/fabricationManifest';
 import { auditFabricationPacket } from '../audit/fabricationAudit';
+import { renderCutLabelsHtml, renderFloorLayoutTiledHtml, renderCutWorkflowHtml } from '../engine/printables';
 import { answerProjectQuestion } from '../engine/qa';
 import crypto from 'node:crypto';
 
@@ -61,7 +62,7 @@ export function createApp(store: Store) {
   // Non-committing previews live only in this server process; commit is revision-checked and explicit.
   const previews = new Map<string, { token: string; projectId: string; baseRevision: number; label: string; project: Project; analysis: Analysis; changes: string[]; diff: ReturnType<typeof diffStates>; createdAt: string }>();
   const previewCtx = () => ({ library: store.state.library, catalog: catalog(), inventory: inventory() });
-  const ledgerFor = (p: Project, a: Analysis) => buildPhysicalLedger(p, a, store.state.inventory, store.journalFor(p.id));
+  const ledgerFor = (p: Project, a: Analysis) => buildPhysicalLedger(p, a, store.state.inventory, store.journalFor(p.id), store.state.journal ?? []);
 
   const inventory = () => store.state.inventory;
   const catalog = () => store.state.catalog;
@@ -296,7 +297,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
       const p = getProjectOr404(req, res);
       if (!p) return;
       const a = cachedAnalyze(p);
-      const plan = planShortCutRecovery(p, a, store.journalFor(p.id), String(req.params.shortEventId), store.state.inventory, catalog());
+      const plan = planShortCutRecovery(p, a, store.journalFor(p.id), String(req.params.shortEventId), store.state.inventory, catalog(), store.state.journal ?? []);
       res.json({ plan, revisionNumber: p.revisionNumber });
     } catch (e) {
       if (e instanceof PhysicalJournalError) res.status(400).json({ error: e.message });
@@ -311,7 +312,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
       const a = cachedAnalyze(p);
       const ledger = ledgerFor(p, a);
       const allEvents = [...(store.state.journal ?? [])];
-      const plan = planShortCutRecovery(p, a, store.journalFor(p.id), String(req.params.shortEventId), store.state.inventory, catalog());
+      const plan = planShortCutRecovery(p, a, store.journalFor(p.id), String(req.params.shortEventId), store.state.inventory, catalog(), store.state.journal ?? []);
       if (plan.alreadyRecovered) throw new PhysicalJournalError('This short cut already has a recorded recovery.');
       const optionId = req.body?.optionId ? String(req.body.optionId) : plan.recommendedOptionId;
       if (!optionId) throw new PhysicalJournalError('No feasible recovery option is available.');
@@ -703,6 +704,30 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
     } catch (e) {
       next(e);
     }
+  });
+
+  app.get('/api/projects/:id/labels', (req, res, next) => {
+    try {
+      const r = revAnalysis(req, res);
+      if (!r) return;
+      res.type('text/html; charset=utf-8').send(renderCutLabelsHtml(r.p, r.a));
+    } catch (e) { next(e); }
+  });
+
+  app.get('/api/projects/:id/floor-layout/tiled', (req, res, next) => {
+    try {
+      const r = revAnalysis(req, res);
+      if (!r) return;
+      res.type('text/html; charset=utf-8').send(renderFloorLayoutTiledHtml(r.p, r.a));
+    } catch (e) { next(e); }
+  });
+
+  app.get('/api/projects/:id/cut-workflow', (req, res, next) => {
+    try {
+      const r = revAnalysis(req, res);
+      if (!r) return;
+      res.type('text/html; charset=utf-8').send(renderCutWorkflowHtml(r.p, r.a));
+    } catch (e) { next(e); }
   });
 
   app.get('/api/projects/:id/print', (req, res, next) => {

@@ -326,6 +326,7 @@ export function FloorLayoutPanel({ project, analysis, inventory, selectedUnitIds
           <button className="btn btn-ghost btn-sm" onClick={exportSvg} title="Download the same scene as one standalone SVG"><Download size={13} /> SVG</button>
           <button className="btn btn-ghost btn-sm" onClick={() => void exportPng()} title="Download a high-resolution PNG of the same scene"><Download size={13} /> PNG</button>
           <button className="btn btn-ghost btn-sm" onClick={() => void exportPdf()} title="Download a single large-format PDF page of the same scene"><Download size={13} /> PDF</button>
+          <a className="btn btn-ghost btn-sm" href={`/api/projects/${project.id}/floor-layout/tiled`} target="_blank" rel="noreferrer" title="Print the same true-scale scene across overlapping letter pages"><Download size={13} /> Tiled pages</a>
         </div>
       </div>
       <div className="ll-filterbar">

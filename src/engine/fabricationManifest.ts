@@ -6,7 +6,7 @@
  * The separately runnable fabrication auditor reads this manifest + project.json + shopping.csv
  * WITHOUT the live database or allocation helpers and reconstructs supply/demand itself.
  */
-import type { Analysis, Project, SheetStockSpec, Solid } from './types';
+import type { Analysis, GuillotinePlan, Project, SheetStockSpec, Solid } from './types';
 import { buildPartUnitMappings, unitIdFor } from './unitMapping';
 import { derivePartQualification, evaluateDemandQualification, linearStockCompatibility, sheetStockCompatibility, type DemandQualification } from './stockCompatibility';
 import { shoppingCsv } from './reports';
@@ -144,6 +144,12 @@ export interface ManifestHardware {
   moduleNames: string[];
 }
 
+export interface ManifestSheetCutPlan {
+  stockId: string;
+  binId: string;
+  plan: GuillotinePlan;
+}
+
 export interface FabricationManifest {
   format: typeof FABRICATION_MANIFEST_FORMAT;
   version: 1 | 2;
@@ -154,6 +160,8 @@ export interface FabricationManifest {
   revisionFingerprint: string;
   /** Round 4 (v2): independent hash of the exact shopping.csv text exported with this packet (stale-combination binding). */
   shoppingCsvFingerprint?: string;
+  /** Round 4 (v2): physical full-straight-cut (guillotine) plans derived from sheet placements, separate from allocator cutOrder. */
+  sheetCutPlans?: ManifestSheetCutPlan[];
   /** Round 4 (v2): summary of material qualification evidence for this packet. */
   qualificationSummary?: { verified: number; incomplete: number; notRequired: number; blocking: number; missingEvidence: number; items: Array<{ unitId: string; partId: string; label: string; status: string; blocking: string[]; missing: Array<{ field: string; required: string; blocking: boolean }> }> };
   summary: {
@@ -380,6 +388,7 @@ export function buildFabricationManifest(project: Project, analysis: Analysis): 
     preferences: { kerfIn: kerf, trimAllowanceIn: trim },
     revisionFingerprint: fingerprintProject(project),
     shoppingCsvFingerprint: fingerprintText(shoppingCsv(project, analysis)),
+    sheetCutPlans: analysis.inventory.sheetBins.filter((b) => b.cutPlan).map((b) => ({ stockId: b.stockId ?? b.id, binId: b.id, plan: b.cutPlan! })),
     qualificationSummary,
     summary: {
       demandUnits: demands.length, cuts: cuts.length, stockCopies: stocks.length, purchaseStockCopies, inventoryStockCopies,
@@ -388,7 +397,7 @@ export function buildFabricationManifest(project: Project, analysis: Analysis): 
     stocks, demands, cuts, geometry, hardware: hardwareAll, steps, accessories,
     knownLimits: [
       'Planning model only — not sealed engineering or a construction approval.',
-      'Cut sequence in BOM/floor layout is allocator placement order; guillotine/saw-support feasibility must be verified separately.',
+      'Cut order (cutOrder) remains the allocator placement order. sheetCutPlans carries a separate full-straight-cut (guillotine) geometry screen with kerf bands, trim cuts and retained factory edges; saw table support, blade condition and operator setup are verified separately.',
       'Hardware quantities are retail pack quantities derived from itemRequirements; connection schedules remain scope-limited.',
       'Prices/stock are estimates or dated listing snapshots unless explicitly verified; no live store availability.',
     ],

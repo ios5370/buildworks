@@ -278,6 +278,26 @@ function envelopeMarkdown(project: Project, analysis: Analysis): string[] {
     out.push('', '### Required water-management / containment accessories', '');
     for (const a of e.accessories) out.push(`- ${a.present ? 'IN TAKEOFF' : 'MISSING'} — \`${a.key}\` × ${a.qty}: ${a.reason}`);
   }
+  if (e.physical?.present) {
+    const ph = e.physical;
+    out.push('', '### Physical envelope inspection - findings derived from geometry (no preset defect switches)', '');
+    out.push('Evidence classes: **inferred** = computed from wall/opening/insulation/obstruction/lap/eave rectangles; **unsupported** = obligation requiring product/site/code review (not established by geometry); **measured/user** = supplied observation. These checks are screening only - they are not a hydraulic, condensation, watertightness or code simulation.', '');
+    out.push('| Wall | Gross sq in | Openings sq in (excluded) | Net sq in | Installed sq in | Missing sq in | Coverage % | Blocked weep width in | Unsealed air gap sq in |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|');
+    for (const w of ph.walls) out.push(`| ${w.name} | ${w.grossAreaSqIn.toFixed(1)} | ${w.openingAreaSqIn.toFixed(1)} | ${w.netAreaSqIn.toFixed(1)} | ${w.installedAreaSqIn.toFixed(1)} | ${w.missingAreaSqIn.toFixed(1)} | ${w.coveragePct.toFixed(1)}% | ${w.blockedDrainWidthIn.toFixed(2)} | ${w.unsealedAirAreaSqIn.toFixed(2)} |`);
+    if (ph.findings.length) {
+      out.push('', '| Severity | Code | Source | Wall | Finding |', '|---|---|---|---|---|');
+      for (const f of ph.findings) out.push(`| ${f.severity} | ${f.code} | ${f.source} | ${f.wallId ?? '-'} | ${f.message.replace(/\|/g, '/')} |`);
+    } else {
+      out.push('', '- No insulation gap, blocked weep, reverse lap, short lap, unsealed air penetration or pinched/closed eave passage was detected in the physical model. Window/door obligations below still require review if openings exist.');
+    }
+    if (ph.laps.length) { out.push('', '#### Lap courses', '', '| Lap course | System | Order | Lap in | Required in | Status |', '|---|---|---|---:|---:|---|'); for (const l of ph.laps) out.push(`| ${l.label} | ${l.system} | ${l.order} | ${l.lapIn} | ${l.requiredLapIn} | ${l.status} |`); }
+    if (ph.eave.length) { out.push('', '#### Eave ventilation passages', '', '| Passage | Required open in | Blocked in | Open in | Blocked segments |', '|---|---:|---:|---:|---|'); for (const ev of ph.eave) out.push(`| ${ev.name} | ${ev.requiredOpenWidthIn.toFixed(2)} | ${ev.blockedWidthIn.toFixed(2)} | ${ev.openWidthIn.toFixed(2)} | ${ev.blockedSegments.map((sg) => `${sg.startIn}..${sg.endIn} in`).join(', ') || 'none'} |`); }
+    const openingsAll = ph.walls.flatMap((w) => w.openings.filter((o) => o.kind === 'window' || o.kind === 'door').map((o) => ({ wall: w.name, o })));
+    if (openingsAll.length) {
+      out.push('', '#### Window / door opening obligations (review-required - geometry does not approve framing or weatherproofing)', '');
+      for (const { wall, o } of openingsAll) out.push(`- **${wall} - ${o.label}** (${o.kind}, area ${o.areaSqIn.toFixed(1)} sq in excluded from net insulation): framing - ${o.framingObligations.join('; ')}; weatherproofing - ${o.weatherObligations.join('; ')}. Status: ${o.status}.`);
+    }
+  }
   out.push('');
   return out;
 }
@@ -352,6 +372,33 @@ function physicalMarkdown(summary?: string[]): string[] {
   return ['## Physical journal / as-built record (independent of design undo)', '', ...summary, ''];
 }
 
+function guillotineMarkdown(analysis: Analysis): string[] {
+  const bins = analysis.inventory.sheetBins.filter((b) => b.cutPlan);
+  if (!bins.length) return [];
+  const out: string[] = ['### Physical sheet cutting order (full straight cuts / guillotine) - separate from allocator cutOrder', ''];
+  out.push('Each plan is derived from the actual placed rectangles: cuts run straight across the remaining piece, each cut removes a kerf band, pieces are trimmed to finished size, and factory edges are only retained where a piece touches the stock edge. A placement that packs but is interlocked is reported as NOT producible; where a same-sheet guillotine-cuttable arrangement was found it was adopted and labelled re-arranged. This is a geometric saw-feasibility screen, not a machine program - confirm saw support, blade width and grain.', '');
+  const feasible = bins.filter((b) => b.cutPlan!.feasible).length;
+  out.push(`- Summary: **${feasible} of ${bins.length}** sheet stock copies producible by full straight cuts; ${bins.filter((b) => b.cutPlan!.source === 'alternative-layout').length} re-arranged from an interlocked allocator placement; ${bins.filter((b) => !b.cutPlan!.feasible).length} blocked as allocated.`, '');
+  out.push('| Sheet stock | Pieces | Feasible | Arrangement | Cuts | Split | Trim | Note / reason |', '|---|---:|---|---|---:|---:|---:|---|');
+  for (const b of bins) {
+    const p = b.cutPlan!;
+    out.push(`| ${b.label.replace(/\|/g, '/')} | ${b.placements.length} | ${p.feasible ? 'YES' : '**NO**'} | ${p.source === 'alternative-layout' ? 're-arranged' : 'original placement'} | ${p.cuts.length} | ${p.splitCutCount} | ${p.trimCutCount} | ${(p.feasible ? p.note : (p.reason ?? '')).replace(/\|/g, '/')} |`);
+  }
+  for (const b of bins) {
+    const p = b.cutPlan!;
+    out.push('', `#### ${b.label.replace(/\|/g, '/')} - ${p.feasible ? `${p.cuts.length} cut(s)` : 'NOT producible as placed'}`, '');
+    if (!p.feasible) { out.push(`- ${p.reason ?? 'Layout is interlocked.'}${p.blockingPieceIds?.length ? ` Blocking piece IDs: ${p.blockingPieceIds.join(', ')}.` : ''}`); continue; }
+    if (p.cuts.length === 0) { out.push('- Full-sheet intact piece - no cuts required.'); continue; }
+    out.push('| # | Type | Axis | Fence / cut at (in) | Kerf (in) | Remaining piece before | Cut from | Note |', '|---:|---|---|---:|---:|---|---|---|');
+    for (const c of p.cuts) out.push(`| ${c.order} | ${c.kind} | ${c.axis === 'vertical' ? 'rip (vertical)' : 'crosscut (horizontal)'} | ${c.cutStartIn.toFixed(3)} | ${c.kerfIn.toFixed(3)} | ${c.regionBefore.w.toFixed(2)} x ${c.regionBefore.h.toFixed(2)} at (${c.regionBefore.x.toFixed(2)}, ${c.regionBefore.y.toFixed(2)}) | ${c.axis === 'vertical' ? 'x' : 'y'} = ${c.cutStartIn.toFixed(3)} in from factory edge | ${c.note.replace(/\|/g, '/')} |`);
+    const edges = Object.entries(p.factoryEdges).filter(([, v]) => v.length > 0).map(([k, v]) => `${k}: ${v.join(', ')}`);
+    if (edges.length) out.push('', `- Retained factory edges: ${edges.join('; ')}.`);
+    if (p.leftoverRegions.length) out.push(`- Trim waste / potential offcut strips: ${p.leftoverRegions.map((r) => `${r.w.toFixed(2)} x ${r.h.toFixed(2)} in`).join(', ')}. None is reusable stock until measured and salvaged in the journal.`);
+  }
+  out.push('');
+  return out;
+}
+
 export function buildReportMarkdown(project: Project, analysis: Analysis, opts: { physicalSummary?: string[] } = {}): string {
   const out: string[] = [];
   out.push(`# BuildWorks report — ${project.name}`, '');
@@ -412,6 +459,7 @@ export function buildReportMarkdown(project: Project, analysis: Analysis, opts: 
   out.push('');
 
   out.push(...cutListMarkdown(analysis));
+  out.push(...guillotineMarkdown(analysis));
   out.push('### Stock / sheet allocation summary', '');
   for (const b of [...analysis.inventory.sheetBins, ...analysis.inventory.linearBins]) {
     out.push(`- **${b.label}** [${b.source}] — ${b.width.toFixed(3)} × ${b.length.toFixed(3)} in; used ${b.usedArea.toFixed(2)} of ${b.totalArea.toFixed(2)} ${b.kind === 'sheet' ? 'sq in' : 'in'} (${b.yieldPct.toFixed(1)}%)${b.leftoverLength !== undefined ? `; leftover length ${b.leftoverLength.toFixed(3)} in` : ''}; cut order: ${b.kind === 'sheet' ? b.placements.map((p, i) => `#${i + 1} ${p.label} [${p.w.toFixed(3)}×${p.h.toFixed(3)}]`).join('; ') : b.cuts.map((c, i) => `#${i + 1} ${c.label} ${c.length.toFixed(3)} in`).join('; ')}`);

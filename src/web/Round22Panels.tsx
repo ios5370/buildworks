@@ -317,8 +317,31 @@ function BomBinCard({ project, bin, selectedPartIds, selectedUnitId, allSegments
               {bin.segments.map((s) => <li key={s.unitId}><b>{s.localLabel}</b>: {s.retainedFactoryEdges.join('; ')}. {s.rotated ? 'Rotated 90° on sheet.' : ''} Grain/exposure: confirm actual sheet face and strength axis before cutting.</li>)}
               {bin.cutLines.filter((l) => l.kind !== 'cut').map((l) => <li key={l.id}>{l.label}</li>)}
             </ul>
-            <p className="muted small">{bin.wasteNote} Cut edges are drawn dashed; sequence follows the allocator placement/order. This is a placement-order cutting diagram, not a certified guillotine cut plan — verify each cut against the remaining physical piece before removing offcuts.</p>
+            <p className="muted small">{bin.wasteNote} Cut edges are drawn dashed; the numbered labels follow allocator placement order (cutOrder). The separate physical full-straight-cut sequence is below - use it, not placement numbers, to set up the saw.</p>
           </details>
+            {bin.cutPlan && (
+            <details className="r22-cut-details" open data-guillotine-plan={bin.cutPlan.feasible ? 'feasible' : 'infeasible'}>
+              <summary><b>Physical sheet cutting order (full straight cuts): {bin.cutPlan.feasible ? `${bin.cutPlan.cuts.length} cut(s)` : 'NOT producible as placed'}</b></summary>
+              {!bin.cutPlan.feasible ? (
+                <p className="r4-guillotine-bad"><b>This placement packs on the sheet but cannot be produced by the current sequence of full straight cuts.</b> {bin.cutPlan.reason} {bin.cutPlan.blockingPieceIds?.length ? `Blocking piece IDs: ${bin.cutPlan.blockingPieceIds.join(', ')}.` : ''} Move one of those pieces to another sheet or re-arrange them; the allocator cut # labels are not a saw sequence.</p>
+              ) : (
+                <>
+                  <ol className="r4-guillotine-steps">
+                    {bin.cutPlan.cuts.map((c) => (
+                      <li key={c.order} data-guillotine-step={c.order}>
+                        <b>#{c.order} {c.kind === 'trim' ? 'Trim' : (c.axis === 'vertical' ? 'Rip' : 'Crosscut')} at {c.axis === 'vertical' ? 'x' : 'y'} = {c.cutStartIn.toFixed(3)} in</b>
+                        <span className={`pill ${c.kind === 'trim' ? 'subtle' : 'warn'}`}>{c.kind}</span>
+                        <small>{c.note}</small>
+                      </li>
+                    ))}
+                    {bin.cutPlan.cuts.length === 0 && <li>Full-sheet intact piece - no cuts required.</li>}
+                  </ol>
+                  <p className="muted small">{bin.cutPlan.note} {bin.cutPlan.source === 'alternative-layout' ? 'This arrangement was re-arranged from an interlocked allocator placement.' : ''}</p>
+                  {bin.cutPlan.leftoverRegions.length > 0 && <p className="muted small">Waste/remnant strips produced by trim cuts: {bin.cutPlan.leftoverRegions.map((r) => `${r.w.toFixed(2)} x ${r.h.toFixed(2)} in`).join(', ')}. No offcut is reusable stock until measured and salvaged in the journal.</p>}
+                </>
+              )}
+            </details>
+          )}
         </div>
       </div>
     </div>

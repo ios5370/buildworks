@@ -185,7 +185,7 @@ const TOOLS = [
   },
 ];
 
-export async function runProviderAgent(config: ProviderConfig, systemPrompt: string, userPrompt: string, executor: AgentExecutor, opts: { maxRounds?: number } = {}): Promise<AgentRunResult> {
+export async function runProviderAgent(config: ProviderConfig, systemPrompt: string, userPrompt: string, executor: AgentExecutor, opts: { maxRounds?: number; timeoutMs?: number } = {}): Promise<AgentRunResult> {
   const { key, source } = resolveKey(config);
   const trace: AgentRunResult['trace'] = [];
   if (!key) return { ok: false, content: '', trace, rounds: 0, error: providerStatus(config).note };
@@ -198,7 +198,7 @@ export async function runProviderAgent(config: ProviderConfig, systemPrompt: str
   let usage: AgentRunResult['usage'] = {};
   let content = '';
   for (let round = 1; round <= maxRounds; round++) {
-    const res = await callChat(config, key, { messages, tools: TOOLS, tool_choice: 'auto', max_tokens: config.maxOutputTokens, stream: false }, 60000);
+    const res = await callChat(config, key, { messages, tools: TOOLS, tool_choice: 'auto', max_tokens: config.maxOutputTokens, stream: false }, opts.timeoutMs ?? 60000);
     if (!res.ok || !res.json) return { ok: false, content, trace, usage, rounds: round, error: `${res.error ?? 'Provider error'} (key source: ${source})` };
     if (res.json.usage) usage = { prompt_tokens: (usage.prompt_tokens ?? 0) + (res.json.usage.prompt_tokens ?? 0), completion_tokens: (usage.completion_tokens ?? 0) + (res.json.usage.completion_tokens ?? 0), total_tokens: (usage.total_tokens ?? 0) + (res.json.usage.total_tokens ?? 0) };
     const msg = res.json.choices?.[0]?.message;

@@ -96,7 +96,7 @@ try {
   await page.locator('.ll-actions button', { hasText: 'Fit all' }).click(); await page.waitForTimeout(300);
   const refit = parseInt(await page.locator('.ll-zoom-label').innerText(), 10);
   check('Cursor-centered wheel zoom works, zoom is true-scale (relative geometry fixed) and Fit All restores the overview', zoomed > refit && refit >= 10, `${refit}% -> ${zoomed}% -> ${refit}%`);
-  check('Minimap and scale/status information are present', await page.locator('.ll-minimap svg').count() === 1 && /Minimap/.test(await page.locator('.ll-minimap').innerText()) && /one true scale/i.test(await page.locator('.ll-toolbar').innerText()));
+  check('Minimap auto-collapses on the Fit All overview and scale/status information are present', /auto-collapsed/i.test(await page.locator('.ll-filterbar').innerText()) && /one true scale/i.test(await page.locator('.ll-toolbar').innerText()));
 
   // Click a floor piece to select its exact cut unit, highlight only it and link to 3D solid.
   await page.locator('.ll-actions button', { hasText: 'Fit all' }).click(); await page.waitForTimeout(300);

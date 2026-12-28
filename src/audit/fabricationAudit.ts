@@ -444,6 +444,59 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
     if (!near(s.yieldPct, expectedYield, 0.15)) add('CONTRADICTORY_YIELD', 'Stated sheet yield contradicts placed piece area', `Stock ${stockId}: yield ${s.yieldPct.toFixed(2)}% ≠ independent ${expectedYield.toFixed(2)}%.`, { stockId });
   }
 
+  // ----- Physical sheet cutting order (guillotine) derived separately from allocator cutOrder -----
+  const sheetPlans = Array.isArray((m as any).sheetCutPlans) ? (m as any).sheetCutPlans as Array<{ stockId: string; binId?: string; plan: any }> : [];
+  if (sheetPlans.length > 0) {
+    journal('cuts.guillotine-sequence');
+    const planByStock = new Map<string, any>();
+    for (const sp of sheetPlans) {
+      const s = stockById.get(sp.stockId);
+      const plan = sp.plan;
+      const base = { stockId: sp.stockId, affected: `Sheet cutting order on ${sp.stockId}` };
+      if (!s || s.kind !== 'sheet') { add('CUT_SEQUENCE_UNKNOWN_STOCK', 'Sheet cut plan names a stock that is not a sheet in this packet', `sheetCutPlans entry refers to "${sp.stockId}", which is not a sheet stock in the manifest.`, base); continue; }
+      if (planByStock.has(sp.stockId)) add('CUT_SEQUENCE_DUPLICATE', 'More than one sheet cut plan for one stock copy', `Stock ${sp.stockId} has multiple sheetCutPlans entries.`, base);
+      planByStock.set(sp.stockId, sp);
+      const list = cutsByStock.get(sp.stockId) ?? [];
+      if (!plan || typeof plan !== 'object') { add('CUT_SEQUENCE_MISMATCH', 'Sheet cut plan is missing', `Stock ${sp.stockId}: sheetCutPlans entry has no plan object.`, base); continue; }
+      if (!near(Number(plan.stockWidthIn), s.widthIn, 0.02) || !near(Number(plan.stockLengthIn), s.lengthIn, 0.02)) add('CUT_SEQUENCE_MISMATCH', 'Sheet cut plan dimensions disagree with stock dimensions', `Stock ${sp.stockId}: plan ${plan.stockWidthIn}x${plan.stockLengthIn} in ? stock ${s.widthIn}x${s.lengthIn} in.`, base);
+      if (!near(Number(plan.kerfIn), m.preferences.kerfIn, 0.002)) add('CUT_SEQUENCE_MISMATCH', 'Sheet cut plan kerf disagrees with project kerf', `Stock ${sp.stockId}: plan kerf ${plan.kerfIn} in ? project kerf ${m.preferences.kerfIn} in.`, base);
+      if (!plan.feasible) {
+        // Known physical limitation, not a document contradiction: the packet is still internally consistent
+        // but this arrangement cannot be produced by full straight cuts as placed.
+        add('CUT_SEQUENCE_NOT_GUILLOTINE', 'Sheet placement is not producible by full straight cuts', `Stock ${sp.stockId}: ${String(plan.reason ?? 'layout is interlocked').slice(0, 220)} Re-arrange these pieces on the sheet or split across sheets before cutting; allocator cutOrder is not a saw sequence.`, base, 'warning');
+        continue;
+      }
+      const cutsArr = Array.isArray(plan.cuts) ? plan.cuts : [];
+      let planOk = true;
+      const seenIds = new Set<string>();
+      if (cutsArr.length === 0 && list.length > 0) {
+        const only = list[0];
+        const fillsSheet = list.length === 1 && ((near(only.widthIn ?? 0, s.widthIn, 0.02) && near(only.heightIn ?? 0, s.lengthIn, 0.02)) || (near(only.widthIn ?? 0, s.lengthIn, 0.02) && near(only.heightIn ?? 0, s.widthIn, 0.02))) && near(only.xIn ?? 0, 0, 0.01) && near(only.yIn ?? 0, 0, 0.01);
+        if (fillsSheet) seenIds.add(only.unitId);
+        else { add('CUT_SEQUENCE_INVALID', 'Feasible sheet cut plan has no cuts', `Stock ${sp.stockId}: plan is marked feasible but lists no cuts for ${list.length} piece(s), and the layout is not a single full-sheet piece.`, base); planOk = false; }
+      }
+      for (let i = 0; i < cutsArr.length; i++) {
+        const st = cutsArr[i];
+        const ids = [...(Array.isArray(st.pieceIdsA) ? st.pieceIdsA : []), ...(Array.isArray(st.pieceIdsB) ? st.pieceIdsB : [])];
+        if (st.order !== i + 1) { add('CUT_SEQUENCE_INVALID', 'Sheet cut step order is not sequential', `Stock ${sp.stockId}: step ${i + 1} reports order ${String(st.order)}.`, base); planOk = false; }
+        if (!['vertical', 'horizontal'].includes(st.axis) || !['split', 'trim'].includes(st.kind)) { add('CUT_SEQUENCE_INVALID', 'Sheet cut step has an unknown axis/kind', `Stock ${sp.stockId}: step ${st.order} axis=${String(st.axis)} kind=${String(st.kind)}.`, base); planOk = false; }
+        const limit = st.axis === 'vertical' ? s.widthIn : s.lengthIn;
+        if (!Number.isFinite(st.cutStartIn) || st.cutStartIn < -0.02 || st.cutStartIn + m.preferences.kerfIn > limit + 0.02) { add('CUT_SEQUENCE_INVALID', 'Sheet cut kerf band lies outside the stock', `Stock ${sp.stockId}: step ${st.order} cut at ${String(st.cutStartIn)} in with kerf ${m.preferences.kerfIn} in exceeds ${limit} in.`, base); planOk = false; }
+        for (const id of ids) { if (!cutsByStock.get(sp.stockId)?.some((c) => c.unitId === id)) { add('CUT_SEQUENCE_INVALID', 'Sheet cut step references a unit not cut from this stock', `Stock ${sp.stockId}: step ${st.order} references ${id}, which is not a cut on this stock.`, base); planOk = false; } seenIds.add(id); }
+      }
+      for (const c of list) if (!seenIds.has(c.unitId)) { add('CUT_SEQUENCE_INVALID', 'A cut unit on this sheet is missing from the guillotine sequence', `Stock ${sp.stockId}: unit ${c.localLabel} (${c.unitId}) is never produced by the sheet cut plan.`, { ...base, unitId: c.unitId, partId: c.partId, label: c.localLabel }); planOk = false; }
+      if (planOk) {
+        const placements = list.map((c) => ({ itemId: c.unitId, x: c.xIn ?? 0, y: c.yIn ?? 0, w: c.widthIn ?? 0, h: c.heightIn ?? 0 }));
+        const replayErrors = replaySheetGuillotineLocal({ widthIn: s.widthIn, lengthIn: s.lengthIn }, placements, { ...plan, kerfIn: m.preferences.kerfIn });
+        if (replayErrors.length) add('CUT_SEQUENCE_INVALID', 'Sheet cut plan does not replay against the actual placements', `Stock ${sp.stockId}: ${replayErrors[0]}`, base);
+      }
+    }
+    for (const [stockId, list] of cutsByStock) {
+      const s = stockById.get(stockId);
+      if (s?.kind === 'sheet' && list.length > 0 && !planByStock.has(stockId)) add('CUT_SEQUENCE_MISSING', 'Sheet stock has cuts but no physical cutting plan', `Stock ${stockId} carries ${list.length} piece(s) but has no sheetCutPlans entry (guillotine order is not established).`, { stockId, affected: `Sheet cutting order on ${stockId}` });
+    }
+  }
+
   // ----- Physical stock usage accounting (one board/sheet counted once regardless of cut count) -----
   journal('stocks.usage-accounting');
   for (const s of stocks) {
@@ -772,7 +825,7 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
       checked,
       limits: [
         'Geometry-based fabrication audit; not a sealed engineering check and not a substitute for local code/product instructions.',
-        'Sheet/board cut order is checked for fit, overlap, kerf and trim; physical saw support, guillotine sequence, clamp access and operator skill are not simulated here.',
+        'Sheet/board cut order is checked for fit, overlap, kerf and trim. In v2 packets sheetCutPlans is replayed as full straight cuts with kerf bands and trim cuts; saw-table support, blade condition, clamp access and operator skill are not simulated. v1 packets have no cut plans, so that check is skipped.',
         'Hardware schedules are limited to the manifest item quantities; fastener adequacy, uplift and connection design remain separate scope-limited checks.',
         'The auditor never repairs the frozen record; create a corrected revision and re-export.',
       ],
@@ -795,4 +848,56 @@ export function auditReportText(r: FabricationAuditResult): string {
   lines.push('Limits:');
   for (const l of r.limits) lines.push(`  - ${l}`);
   return lines.join('\n') + '\n';
+}
+
+/** Independent replay of a full-straight-cut (guillotine) sheet plan with no imports from generator modules. */
+function replaySheetGuillotineLocal(stock: { widthIn: number; lengthIn: number }, placements: Array<{ itemId: string; x: number; y: number; w: number; h: number }>, plan: any): string[] {
+  const errors: string[] = [];
+  const boxes = new Map<string, { itemId: string; x: number; y: number; w: number; h: number }>();
+  for (const p of placements) boxes.set(p.itemId, p);
+  const sameReg = (a: any, b: any) => !!a && !!b && Math.abs(a.x - b.x) <= 0.02 && Math.abs(a.y - b.y) <= 0.02 && Math.abs(a.w - b.w) <= 0.02 && Math.abs(a.h - b.h) <= 0.02;
+  const sameIds = (a: string[], b: string[]) => { if (a.length !== b.length) return false; const sa = [...a].sort(); const sb = [...b].sort(); return sa.every((v, i) => v === sb[i]); };
+  interface Active { region: { x: number; y: number; w: number; h: number }; pieceIds: string[]; }
+  let active: Active[] = [{ region: { x: 0, y: 0, w: stock.widthIn, h: stock.lengthIn }, pieceIds: [...boxes.keys()] }];
+  const k = Number(plan.kerfIn);
+  if (!Number.isFinite(k) || k < -1e-6) return ['Sheet cut plan has an invalid kerf.'];
+  for (const st of (Array.isArray(plan.cuts) ? plan.cuts : []) as any[]) {
+    const idsA: string[] = Array.isArray(st.pieceIdsA) ? st.pieceIdsA : [];
+    const idsB: string[] = Array.isArray(st.pieceIdsB) ? st.pieceIdsB : [];
+    const idx = active.findIndex((a) => sameReg(a.region, st.regionBefore) && sameIds(a.pieceIds, [...idsA, ...idsB]));
+    if (idx < 0) { errors.push(`Cut ${String(st.order)}: the remaining piece does not match any active piece/list.`); continue; }
+    const reg = active[idx].region;
+    const axis = st.axis === 'horizontal' ? 'horizontal' : 'vertical';
+    const startKey = axis === 'vertical' ? 'x' : 'y'; const sizeKey = axis === 'vertical' ? 'w' : 'h';
+    const bandStart = Number(st.cutStartIn), bandEnd = bandStart + k;
+    if (!Number.isFinite(bandStart) || bandStart < reg[startKey] - 0.02 || bandEnd > reg[startKey] + reg[sizeKey] + 0.02) { errors.push(`Cut ${String(st.order)}: kerf band lies outside the remaining piece.`); continue; }
+    const low: any = axis === 'vertical' ? { x: reg.x, y: reg.y, w: bandStart - reg.x, h: reg.h } : { x: reg.x, y: reg.y, w: reg.w, h: bandStart - reg.y };
+    const high: any = axis === 'vertical' ? { x: bandEnd, y: reg.y, w: reg.x + reg.w - bandEnd, h: reg.h } : { x: reg.x, y: bandEnd, w: reg.w, h: reg.y + reg.h - bandEnd };
+    const a = st.regionAfterA, b = st.regionAfterB;
+    const partitionOk = (sameReg(a, low) && (!b || sameReg(b, high))) || (sameReg(a, high) && (!b || sameReg(b, low)));
+    if (!partitionOk) errors.push(`Cut ${String(st.order)}: reported sub-pieces do not add up to the piece being cut.`);
+    for (const id of [...idsA, ...idsB]) {
+      const p = boxes.get(id);
+      if (!p) { errors.push(`Cut ${String(st.order)}: unknown cut unit ${id}.`); continue; }
+      const crosses = axis === 'vertical' ? (p.x < bandEnd - 0.011 && p.x + p.w > bandStart + 0.011) : (p.y < bandEnd - 0.011 && p.y + p.h > bandStart + 0.011);
+      if (crosses) errors.push(`Cut ${String(st.order)}: the kerf band cuts through unit ${id}.`);
+    }
+    const next: Active[] = [];
+    if (idsA.length > 0 && a && a.w > 1e-4 && a.h > 1e-4) next.push({ region: a, pieceIds: [...idsA] });
+    if (idsB.length > 0 && b && b.w > 1e-4 && b.h > 1e-4) next.push({ region: b, pieceIds: [...idsB] });
+    active.splice(idx, 1, ...next);
+    if (errors.length) break;
+  }
+  if (errors.length === 0) {
+    const covered = new Set<string>();
+    for (const a of active) {
+      if (a.pieceIds.length !== 1) { errors.push(`After the last cut, ${a.pieceIds.length} units remain together in one piece.`); continue; }
+      const p = boxes.get(a.pieceIds[0]);
+      if (!p) continue;
+      covered.add(a.pieceIds[0]);
+      if (Math.abs(a.region.x - p.x) > 0.02 || Math.abs(a.region.y - p.y) > 0.02 || Math.abs(a.region.w - p.w) > 0.02 || Math.abs(a.region.h - p.h) > 0.02) errors.push(`Unit ${a.pieceIds[0]} is not isolated at its finished size.`);
+    }
+    for (const id of boxes.keys()) if (!covered.has(id)) errors.push(`Unit ${id} is not produced by this cut sequence.`);
+  }
+  return errors;
 }

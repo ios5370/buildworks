@@ -756,6 +756,10 @@ function CutListTab({ project, analysis, onSelectPart }: { project: Project; ana
   const [module, setModule] = useState('all');
   const modules = Array.from(new Set(rows.map((r) => r.componentName)));
   const filtered = rows.filter((r) => (kind === 'all' || r.kind === kind) && (module === 'all' || r.componentName === module));
+  const sheetBins = analysis.inventory.sheetBins;
+  const guillotineFeasible = sheetBins.filter((b) => b.cutPlan?.feasible).length;
+  const guillotineBlocked = sheetBins.filter((b) => b.cutPlan && !b.cutPlan.feasible);
+  const rearrangedSheets = sheetBins.filter((b) => b.cutPlan?.source === 'alternative-layout').length;
   return (
     <div className="dock-body">
       <div className="dock-toolbar">
@@ -763,8 +767,20 @@ function CutListTab({ project, analysis, onSelectPart }: { project: Project; ana
         <select value={module} onChange={(e) => setModule(e.target.value)}><option value="all">All modules</option>{modules.map((m) => <option key={m} value={m}>{m}</option>)}</select>
         <span className="muted">{filtered.reduce((s, r) => s + r.qty, 0)} part units · {filtered.length} rows · {analysis.cutExceptions.totalFieldSheetCuts} field sheet cut(s), {analysis.cutExceptions.ripSheet} rip(s)</span>
         <span className="flex-spacer" />
+        <a className="btn btn-ghost btn-sm" href={`/api/projects/${project.id}/labels`} target="_blank" rel="noreferrer" title="Printable cut labels for every cut unit"><Download size={13} /> Cut labels</a>
+        <a className="btn btn-ghost btn-sm" href={`/api/projects/${project.id}/cut-workflow`} target="_blank" rel="noreferrer" title="Phone-friendly guillotine cut order and unit checklist"><Download size={13} /> Phone cut workflow</a>
+        <a className="btn btn-ghost btn-sm" href={`/api/projects/${project.id}/floor-layout/tiled`} target="_blank" rel="noreferrer" title="Tiled letter pages of the master floor layout"><Download size={13} /> Tiled pages</a>
         <a className="btn btn-ghost btn-sm" href={`/api/projects/${project.id}/cutlist.csv`}><Download size={13} /> CSV</a>
       </div>
+      {kind !== 'linear' && <details className="r4-guillotine-summary" open data-guillotine-sheets={sheetBins.length} data-guillotine-feasible={guillotineFeasible} data-guillotine-blocked={guillotineBlocked.length}>
+        <summary><b>Physical sheet cutting order (full straight cuts / guillotine): {guillotineFeasible} of {sheetBins.length} sheet(s) producible by full straight cuts</b>{rearrangedSheets > 0 ? <span className="pill subtle"> {rearrangedSheets} re-arranged from interlocked placement</span> : null}{guillotineBlocked.length > 0 ? <span className="pill warn"> {guillotineBlocked.length} blocked as allocated</span> : <span className="pill good"> all clear</span>}</summary>
+        <p className="muted small">Placement/cut numbers are the allocator order. This plan is derived from the actual rectangles: each cut runs edge-to-edge across the remaining piece, removes a kerf band, and trims pieces to finished size. Factory edges are retained only where a piece touches the stock edge. Saw support, blade condition and grain still require shop verification.</p>
+        {guillotineBlocked.map((b) => <div key={b.id} className="r4-guillotine-bad" data-guillotine-blocked={b.stockId ?? b.id}><b>{b.label}: not producible as placed.</b> {b.cutPlan!.reason} {b.cutPlan!.blockingPieceIds?.length ? `Blocking piece IDs: ${b.cutPlan!.blockingPieceIds.join(', ')}.` : ''} No same-sheet full-straight-cut alternative was found; move one of those pieces to another sheet or re-arrange manually.</div>)}
+        <div className="r4-guillotine-sheets">{sheetBins.filter((b) => b.cutPlan).map((b) => <details key={b.id} className="r4-guillotine-sheet" data-guillotine-stock={b.stockId ?? b.id}>
+          <summary><b>{b.label}</b> - <span className={`pill ${b.cutPlan!.feasible ? 'good' : 'warn'}`}>{b.cutPlan!.feasible ? `${b.cutPlan!.cuts.length} full straight cut(s)` : 'blocked'}</span>{b.cutPlan!.source === 'alternative-layout' ? <span className="pill subtle"> re-arranged to cuttable layout</span> : null}<small> {b.placements.length} piece(s) on {b.width.toFixed(2)} x {b.length.toFixed(2)} in</small></summary>
+          {b.cutPlan!.feasible ? <><ol className="r4-guillotine-steps">{b.cutPlan!.cuts.map((c) => <li key={c.order} data-guillotine-step={c.order}><b>#{c.order} {c.kind === 'trim' ? 'Trim' : (c.axis === 'vertical' ? 'Rip' : 'Crosscut')} at {c.axis === 'vertical' ? 'x' : 'y'} = {c.cutStartIn.toFixed(3)} in</b> <span className={`pill ${c.kind === 'trim' ? 'subtle' : 'warn'}`}>{c.kind}</span><small>{c.note}</small></li>)}</ol><p className="muted small">{b.cutPlan!.note}</p></> : <p className="r4-guillotine-bad">{b.cutPlan!.reason}</p>}
+        </details>)}</div>
+      </details>}
       <div className="table-wrap">
         <table className="data-table">
           <thead><tr><th>Module</th><th>Part / description</th><th>Stock</th><th>Finished size</th><th>Qty</th><th>Cut ops</th><th>Source</th><th>Stock region</th></tr></thead>

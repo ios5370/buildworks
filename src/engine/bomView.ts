@@ -1,8 +1,4 @@
-/**
- * Bidirectional BOM / fabrication / assembly traceability model.
- * Derived only from the authoritative project analysis and the physical journal ledger.
- */
-import type { Analysis, CutBin, PartReq, Project } from './types';
+import type { Analysis, CutBin, GuillotinePlan, PartReq, Project } from './types';
 import type { PhysicalLedger } from './physical';
 import { buildPartUnitMappings, unitIndexFromUnit, type PartUnitMapping } from './unitMapping';
 
@@ -69,6 +65,8 @@ export interface BomBin {
   leftoverLengthIn?: number;
   segments: BomSegment[];
   cutLines: BomCutLine[];
+  /** Round 4: physical full-straight-cut plan derived from these placements, separate from cutOrder. */
+  cutPlan?: GuillotinePlan;
   trimAllowanceIn: number;
   kerfIn: number;
   wasteNote: string;
@@ -223,7 +221,7 @@ export function buildBomModel(project: Project, analysis: Analysis, ledger: Phys
     const dedupedLines = cutLines.filter((l) => { const k = `${l.kind}:${l.startIn.toFixed(3)}:${l.endIn.toFixed(3)}`; if (seen.has(k)) return false; seen.add(k); return true; });
     const bomBin: BomBin = {
       id: bin.id, stockId: bin.stockId, lot: bin.lot, parentStockId: bin.parentStockId, offcut: bin.offcut, label: bin.label, source: bin.source, kind: bin.kind, material: bin.material, thicknessIn: bin.thickness, nominal: bin.nominal,
-      widthIn: bin.width, lengthIn: bin.length, yieldPct: bin.yieldPct, leftoverLengthIn: bin.leftoverLength, segments, cutLines: dedupedLines,
+      widthIn: bin.width, lengthIn: bin.length, yieldPct: bin.yieldPct, leftoverLengthIn: bin.leftoverLength, segments, cutLines: dedupedLines, cutPlan: bin.cutPlan,
       trimAllowanceIn: trim, kerfIn: kerf,
       wasteNote: bin.kind === 'sheet'
         ? `Unlabeled area is unused sheet (yield ${bin.yieldPct.toFixed(1)}%). Dashed lines are cut edges; kerf ${kerf} in is allowed at each cut. Retain a factory edge wherever stated; measure the real offcut before saving it as reusable stock.`

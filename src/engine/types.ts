@@ -1559,6 +1559,55 @@ export interface LinearCut {
   length: number;
 }
 
+export interface GuillotineRegion {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** One physical full straight cut across the remaining piece. Coordinates are inches from the stock's top-left (factory edges at x=0, y=0). */
+export interface GuillotineCutStep {
+  order: number;
+  kind: 'split' | 'trim';
+  axis: 'vertical' | 'horizontal';
+  /** Low-coordinate edge of the saw kerf band. Vertical: x span [cutStartIn, cutStartIn + kerfIn]; horizontal: y span. */
+  cutStartIn: number;
+  kerfIn: number;
+  regionBefore: GuillotineRegion;
+  regionAfterA: GuillotineRegion;
+  regionAfterB?: GuillotineRegion;
+  pieceIdsA: string[];
+  pieceIdsB: string[];
+  /** Piece isolated exactly by a trim cut, if any. */
+  isolates?: string;
+  note: string;
+}
+
+export interface GuillotinePlan {
+  feasible: boolean;
+  source: 'current-layout' | 'alternative-layout';
+  stockWidthIn: number;
+  stockLengthIn: number;
+  kerfIn: number;
+  cuts: GuillotineCutStep[];
+  pieceCount: number;
+  trimCutCount: number;
+  splitCutCount: number;
+  factoryEdges: Record<string, string[]>;
+  leftoverRegions: GuillotineRegion[];
+  reason?: string;
+  blockingPieceIds?: string[];
+  note: string;
+}
+
+export interface GuillotineAlternative {
+  placements: SheetPlacement[];
+  plan: GuillotinePlan;
+  label: string;
+  note: string;
+}
+
 export interface CutBin {
   id: string;
   source: 'inventory' | 'purchase';
@@ -1585,6 +1634,10 @@ export interface CutBin {
   length: number;
   placements: SheetPlacement[];
   cuts: LinearCut[];
+  /** Round 4: physical full-straight-cut (guillotine) sequence derived from the actual placements; independent of placement/cut indices. */
+  cutPlan?: GuillotinePlan;
+  /** Feasible re-arrangement of the same pieces on the same stock when the placement layout is not guillotine-cuttable. */
+  cutAlternative?: GuillotineAlternative;
   usedArea: number;
   totalArea: number;
   yieldPct: number;

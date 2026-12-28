@@ -1,13 +1,13 @@
 {
-  "ranAt": "2026-12-28T00:13:46.416Z",
-  "testSummary": "70/70 tests passed",
+  "ranAt": "2026-12-28T01:21:04.824Z",
+  "testSummary": "86/86 tests passed",
   "passed": 21,
   "total": 21,
   "record": [
     {
       "name": "Automated Vitest suite (engine + acceptance + API/security)",
       "ok": true,
-      "detail": "70/70 tests passed"
+      "detail": "86/86 tests passed"
     },
     {
       "name": "Primary prompt → shed design + bounded search (local parser, no AI key)",
@@ -62,17 +62,17 @@
     {
       "name": "Example export bundle written (folder + ZIP + drawing/cut-map/OBJ/CSV/report/portable checklist)",
       "ok": true,
-      "detail": "17 files; 174.2 KB zip; docs\\examples\\shed-tennessee-accepted"
+      "detail": "20 files; 416.2 KB zip; docs\\examples\\shed-tennessee-accepted"
     },
     {
       "name": "Report contains draft banner, solver bounds/rejections, sources, limitations and unresolved review list",
       "ok": true,
-      "detail": "145338 chars"
+      "detail": "163246 chars"
     },
     {
       "name": "CLI: projects --json lists seeded projects",
       "ok": true,
-      "detail": "11 projects"
+      "detail": "12 projects"
     },
     {
       "name": "CLI: create blueprint project",
@@ -97,7 +97,7 @@
     {
       "name": "CLI: export bundle + ZIP",
       "ok": true,
-      "detail": "17 files"
+      "detail": "20 files"
     },
     {
       "name": "CLI: undo moves revision stack",
@@ -126,11 +126,14 @@
       "cut-maps.svg",
       "plan.svg",
       "floor-layout.svg",
+      "floor-layout-tiled.html",
+      "cut-labels.html",
+      "cut-workflow.html",
       "fabrication-manifest.json",
       "print.html",
       "physical-journal.json",
       "README.txt"
     ],
-    "sizeBytes": 178402
+    "sizeBytes": 426146
   }
 }

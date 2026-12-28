@@ -235,9 +235,9 @@ export async function handleChatMessage(store: Store, requestedProjectId: string
       let label = parse.label ?? 'Local parser edit';
       let newProjectJustCreated = false;
 
-      if (parse.createBlueprintId && !hasShed(current)) {
-        const fresh = createProjectFromBlueprint({ blueprintId: parse.createBlueprintId, name: 'Detached storage shed — Tennessee scenario', now: new Date().toISOString() });
-        store.addNewProject(fresh, 'Created for shed prompt');
+      if (parse.createBlueprintId && current.blueprintId !== parse.createBlueprintId && (parse.createBlueprintId !== 'shed.gable' || !hasShed(current))) {
+        const fresh = createProjectFromBlueprint({ blueprintId: parse.createBlueprintId, name: parse.createBlueprintId === 'shed.gable' ? 'Detached storage shed - Tennessee scenario' : undefined, now: new Date().toISOString() });
+        store.addNewProject(fresh, 'Created for parsed brief');
         baseProject = fresh;
         baseAnalysis = analyzeProject(fresh, inventory, catalog);
         threadProjectId = fresh.id;

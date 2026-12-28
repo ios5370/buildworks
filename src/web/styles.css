@@ -796,3 +796,16 @@ tr.row-on td{background:#fff7ee}
 .ll-splitter{flex:0 0 6px;cursor:col-resize;background:linear-gradient(90deg,#cbd5e1,#94a3b8,#cbd5e1);touch-action:none;position:relative;z-index:6}
 .ll-splitter:hover,.ll-splitter:active{background:#d96b2b}
 @media (max-width:820px){.ll-splitter{display:none}}
+
+.r4-guillotine-summary{border:1px solid var(--line2);border-radius:8px;background:#fbfcfd;padding:6px 9px;margin:4px 0}
+.r4-guillotine-summary>summary{cursor:pointer;font-size:11.6px;line-height:1.45}
+.r4-guillotine-summary .pill{margin-left:4px}
+.r4-guillotine-sheets{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:5px;margin-top:5px}
+.r4-guillotine-sheet{border:1px solid var(--line2);border-radius:6px;padding:4px 6px;background:#fff;font-size:10.7px;min-width:0}
+.r4-guillotine-sheet>summary{cursor:pointer;line-height:1.4}
+.r4-guillotine-sheet>summary small{color:var(--muted);font-size:9.8px}
+.r4-guillotine-steps{margin:4px 0 2px 16px;padding:0;display:flex;flex-direction:column;gap:3px;max-height:220px;overflow:auto}
+.r4-guillotine-steps li{font-size:10.4px;line-height:1.36}
+.r4-guillotine-steps li small{display:block;color:var(--muted);font-size:9.8px}
+.r4-guillotine-steps li .pill{margin-left:4px}
+.r4-guillotine-bad{border-left:3px solid #b45309;background:#fff8ec;color:#6b3b07;padding:4px 7px;font-size:10.6px;line-height:1.45;border-radius:4px;margin:4px 0}

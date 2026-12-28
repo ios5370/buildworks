@@ -62,6 +62,8 @@ export interface PhysicalAsset {
   inventoryId?: string;
   unitCost?: number;
   notes?: string;
+  /** Round 4: project whose journal salvaged this offcut (cross-project once-only carry). */
+  originProjectId?: string;
 }
 
 export interface PhysicalUnitState {
@@ -195,12 +197,20 @@ function assetFits(asset: PhysicalAsset, spec: { kind: 'sheet' | 'linear'; width
  * `assets` starts with inventory copies that have NOT been consumed by effective `recover`/`cut`
  * events that point at a stock asset. Salavage events create one-copy offcut assets.
  */
-export function buildPhysicalLedger(project: Project, analysis: Analysis | null, inventory: InventoryItem[], events: PhysicalEvent[]): PhysicalLedger {
+export function buildPhysicalLedger(project: Project, analysis: Analysis | null, inventory: InventoryItem[], events: PhysicalEvent[], otherEvents: PhysicalEvent[] = []): PhysicalLedger {
   const projectId = project.id;
   const all = events.filter((e) => e.projectId === projectId).sort((a, b) => a.seq - b.seq);
   const corrected = new Set<string>();
   for (const e of all) if (e.kind === 'correct' && e.reversesEventId) corrected.add(e.reversesEventId);
   const effective = all.filter((e) => !corrected.has(e.id));
+  // Round 4: other projects effective journal events. Salvaged offcuts are global physical assets:
+  // an offcut salvaged in project A can be consumed once by a recovery in project B, and consumption
+  // anywhere in the journal is visible everywhere (including after restart).
+  const foreignAll = otherEvents.filter((e) => e.projectId !== projectId).sort((a, b) => (a.seq || 0) - (b.seq || 0));
+  const foreignCorrected = new Set<string>();
+  for (const e of foreignAll) if (e.kind === 'correct' && e.reversesEventId) foreignCorrected.add(e.reversesEventId);
+  const foreignEffective = foreignAll.filter((e) => !foreignCorrected.has(e.id));
+  const allEffective = [...effective, ...foreignEffective];
   const kerf = Math.max(0, project.preferences.kerfIn ?? 0.125);
 
   // Inventory assets. Each sellable unit is an individual asset so it can be consumed at most once.
@@ -231,26 +241,26 @@ export function buildPhysicalLedger(project: Project, analysis: Analysis | null,
   const invAssetById = new Map<string, PhysicalAsset[]>();
   for (const a of assets) if (a.inventoryId) invAssetById.set(a.inventoryId, [...(invAssetById.get(a.inventoryId) ?? []), a]);
 
-  // Salvaged offcuts become new single-copy assets.
-  for (const e of effective) {
+  // Salvaged offcuts become new single-copy physical assets (own and foreign journals; globally unique assetId).
+  for (const e of allEffective) {
     if (e.kind !== 'salvage') continue;
     const p = e.payload ?? {};
     const assetId = e.assetId || (typeof p.assetId === 'string' && p.assetId) || `offcut:${e.id}`;
     if (assets.some((a) => a.assetId === assetId)) throw new PhysicalJournalError(`Offcut asset "${assetId}" already exists; the same physical offcut cannot be salvaged twice.`);
     const len = e.actualLengthIn ?? (typeof p.actualLengthIn === 'number' ? p.actualLengthIn : undefined);
     const wid = e.actualWidthIn ?? (typeof p.actualWidthIn === 'number' ? p.actualWidthIn : undefined);
-    if (e.payload?.sourceAssetId && e.payload?.sourceEventId === undefined) {
-      // Source-event linkage is optional, but if a source cut event is given, only one salvage per source cut piece.
-      const source = effective.find((x) => x.id === e.payload!.sourceEventId);
+    if (p.sourceEventId !== undefined) {
+      // Source-event linkage is optional, but if a source cut event is given, only one salvage per source cut piece across the whole journal.
+      const source = allEffective.find((x) => x.id === p.sourceEventId);
       if (source) {
-        const prior = effective.filter((x) => x.kind === 'salvage' && x.payload?.sourceEventId === source.id);
+        const prior = allEffective.filter((x) => x.kind === 'salvage' && x.id !== e.id && x.payload?.sourceEventId === source.id);
         if (prior.length > 0) throw new PhysicalJournalError(`The remainder from cut event "${source.id}" was already salvaged as an offcut.`);
       }
     }
     assets.push({
       assetId,
       kind: 'offcut',
-      label: e.note || `Salvaged offcut ${String(p.material ?? 'stock')} ${len?.toFixed(2) ?? '?'} × ${wid?.toFixed(2) ?? '?'} in`,
+      label: e.note || `Salvaged offcut ${String(p.material ?? 'stock')} ${len?.toFixed(2) ?? '?'} x ${wid?.toFixed(2) ?? '?'} in`,
       material: typeof p.material === 'string' ? p.material : undefined,
       thicknessInSpec: typeof p.thicknessIn === 'number' ? p.thicknessIn : undefined,
       thicknessIn: typeof p.thicknessIn === 'number' ? p.thicknessIn : undefined,
@@ -261,15 +271,26 @@ export function buildPhysicalLedger(project: Project, analysis: Analysis | null,
       remainingQty: 1,
       consumedBy: [],
       sourceEventId: e.id,
-      notes: `Salvaged ${e.at.slice(0, 10)}${e.partId ? ` from ${e.partId}` : ''}`,
+      originProjectId: e.projectId,
+      notes: `Salvaged ${e.at.slice(0, 10)}${e.partId ? ` from ${e.partId}` : ''}${e.projectId !== projectId ? ` in project ${e.projectId} (carried offcut - usable once)` : ''}`,
     });
   }
 
-  // Consume assets referenced by effective recover/cut events. Each unit of an asset can be consumed once.
-  for (const e of effective) {
+  // Consume assets referenced by effective recover/cut events. Offcut assets are global physical pieces:
+  // consumption in any project counts once. Inventory copies are consumed only by their own project's events.
+  for (const e of allEffective) {
     if (e.kind !== 'recover' && e.kind !== 'cut') continue;
     const assetId = e.assetId || (typeof e.payload?.assetId === 'string' ? e.payload.assetId : undefined);
-    let asset = assetId ? assets.find((a) => a.assetId === assetId) : undefined;
+    const ownEvent = e.projectId === projectId;
+    const offcut = assetId ? assets.find((a) => a.assetId === assetId && a.kind === 'offcut') : undefined;
+    if (offcut) {
+      if (offcut.remainingQty <= 0) throw new PhysicalJournalError(`Asset "${offcut.assetId}" has already been consumed by event "${offcut.consumedBy[0] ?? '?'}"; the same piece cannot be used twice.`);
+      offcut.remainingQty -= 1;
+      offcut.consumedBy.push(e.id);
+      continue;
+    }
+    if (!ownEvent) continue;
+    let asset = assetId ? assets.find((a) => a.assetId === assetId && a.kind !== 'offcut') : undefined;
     if (!asset && e.inventoryId) {
       const pool = invAssetById.get(e.inventoryId) ?? [];
       asset = pool.find((a) => a.remainingQty > 0);
@@ -417,8 +438,9 @@ export function planShortCutRecovery(
   shortEventId: string,
   inventory: InventoryItem[],
   catalog: PurchaseCatalogItem[],
+  otherEvents: PhysicalEvent[] = [],
 ): ShortCutRecovery {
-  const ledger = buildPhysicalLedger(project, analysis, inventory, events);
+  const ledger = buildPhysicalLedger(project, analysis, inventory, events, otherEvents);
   const all = effectiveEvents(events, project.id);
   const short = all.find((e) => e.id === shortEventId);
   if (!short || short.kind !== 'short') throw new PhysicalJournalError('A short-cut event is required for recovery planning.');
@@ -449,12 +471,13 @@ export function planShortCutRecovery(
   else {
     // 1. Salvaged offcuts available in this project's journal (globally guarded by unique asset ids).
     for (const a of ledger.offcuts) {
+      const foreign = !!a.originProjectId && a.originProjectId !== project.id;
       if (a.remainingQty <= 0 || !assetMatchesSpec(a, required) || !assetFits(a, required, kerf)) continue;
       options.push({
         id: `offcut:${a.assetId}`,
         kind: 'salvaged-offcut',
-        label: `Use salvaged offcut ${a.assetId}`,
-        detail: `${a.label}; ${a.widthIn?.toFixed(2) ?? '?'} × ${a.lengthIn?.toFixed(2) ?? '?'} in available. Consumes this offcut exactly once.`,
+        label: `Use salvaged offcut ${a.assetId}${foreign ? ' (carried from another project)' : ''}`,
+        detail: `${a.label}; ${a.widthIn?.toFixed(2) ?? '?'} × ${a.lengthIn?.toFixed(2) ?? '?'} in available${foreign ? `; salvaged in project ${a.originProjectId} and not yet consumed anywhere. Carrying it here consumes it exactly once across all projects` : ''}. Consumes this offcut exactly once.`,
         assetId: a.assetId,
         qtyToBuy: 0,
         cost: 0,
@@ -546,9 +569,9 @@ export function acceptRecoveryOption(
   optionId: string,
   inventory: InventoryItem[],
   catalog: PurchaseCatalogItem[],
-  opts: { sourceId?: string; note?: string } = {},
+  opts: { sourceId?: string; note?: string; otherEvents?: PhysicalEvent[] } = {},
 ): { events: PhysicalEvent[]; appended: PhysicalEvent[]; plan: ShortCutRecovery } {
-  const plan = planShortCutRecovery(project, analysis, events, shortEventId, inventory, catalog);
+  const plan = planShortCutRecovery(project, analysis, events, shortEventId, inventory, catalog, opts.otherEvents ?? []);
   if (plan.alreadyRecovered) throw new PhysicalJournalError('This short cut already has a recorded recovery.');
   const opt = plan.options.find((o) => o.id === optionId);
   if (!opt) throw new PhysicalJournalError('Recovery option not found.');

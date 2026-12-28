@@ -54,6 +54,56 @@ export function parseLocalInstruction(text: string, project: Project, analysis?:
   const mentionsBench = /workbench|\bbench\b/.test(s);
   const totePrompt = mentionsBench && !/\bshed\b/.test(s) && /tote|lidded|garage wall|parked|rolling|six .*totes/i.test(s) && /garage|tote|totes/i.test(s);
   if (totePrompt) {
+    const round4Brief = /slop(?:ing|e)\b|wall return|mismatched|removable\s+(?:tool\s+)?insert|tool insert|hinged wing|fold(?:ing)? wing|drawer behind a door|biggest bin|largest bin|better saw/i.test(s);
+    if (round4Brief) {
+      const countM = s.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(?:mismatched\s+)?(?:lidded\s+)?(?:storage\s+)?(?:bins|totes)\b/);
+      const binCount = Math.min(12, Math.max(1, Math.round(countM ? (numberFromToken(countM[1]) ?? Number(countM[1]) ?? 6) : 6)));
+      const heightM = s.match(/(?:finished\s+)?height(?:\s*(?:is|at|of|=|to|fixed at|stays at|stays fixed at|set to))?\s*(\d+(?:\.\d+)?)\s*(?:in(?:ch(?:es)?)?|")?/) || s.match(/(\d+(?:\.\d+)?)\s*(?:in(?:ch(?:es)?)?|")\s*(?:finished\s+)?(?:high|tall|height)/);
+      const explicitH = heightM ? Number(heightM[1]) : null;
+      const fixedHeight = explicitH && explicitH >= 26 && explicitH <= 48 ? explicitH : 36.5;
+      const binDimM = s.match(/(\d+(?:\.\d+)?)\s*(?:in(?:ch(?:es)?)?)?\s*[x×]\s*(\d+(?:\.\d+)?)\s*(?:in(?:ch(?:es)?)?)?\s*[x×]\s*(\d+(?:\.\d+)?)/);
+      const toteW = binDimM ? Number(binDimM[1]) : 24;
+      const toteD = binDimM ? Number(binDimM[2]) : 18;
+      const toteH = binDimM ? Number(binDimM[3]) : 15;
+      const toteCols = Math.min(3, binCount);
+      const toteRows = Math.min(3, Math.max(1, Math.ceil(binCount / toteCols)));
+      // Closest supported layout: uniform tote placeholder bay + drawer bank. A hinged door bay and a drawer BEHIND a door are NOT generated; both stay open unknowns.
+      const bayLayout = 'TD';
+      // Keep the overall width within one 96 in sheet length so the laminated top stays makeable without a scarf joint.
+      const benchW = Math.max(84, Math.round(toteCols * toteW + 2 * 0.75 + 1 + 1.5 + 16.5));
+      const needCreate = project.blueprintId !== 'garage.rolling-totes';
+      const addUnknown = (key: string, label: string, why: string, resolution: string): Op => ({ op: 'addUnknown', unknown: { key, label, whyItMatters: why, resolution, resolved: false } });
+      const ops: Op[] = [];
+      if (needCreate) ops.push({ op: 'setSpace', patch: { width: 180, depth: 180, height: 108, label: 'Garage bay fixture - 180 x 180 in (synthetic); floor slope and wall return are open unknowns, not modeled' } });
+      ops.push({ op: 'setTools', owned: ['circular-saw', 'drill-driver'], notes: 'Prompt: only a circular saw and a drill are owned. No other tools are assumed; the tool report lists missing tools and any rip/outsource operations.' });
+      ops.push({ op: 'setParamsForType', type: 'workbench.modular', patch: {
+        width: benchW, depth: 26, height: fixedHeight, frontOverhang: 1.5, sideOverhang: 0.75,
+        bayLayout, drawersPerBank: 1, doorsPerBay: '1', hingeSide: 'left', shelvesPerDoorBay: 0, doorOpenAngle: 95,
+        worktopLayers: 2, replaceableTop: true, includeLowerShelf: false, casterType: '4.5in-owned',
+        toteRows, totesPerBay: toteCols, toteWidth: toteW, toteDepth: toteD, toteHeight: toteH, toteHandleAllowance: 3,
+      } });
+      ops.push({ op: 'addConstraint', constraint: { kind: 'hard', key: 'finished-height-fixed', label: 'Finished height fixed', value: fixedHeight, unit: 'in', source: 'prompt', note: explicitH ? 'Prompt requires the finished height to stay fixed at this value.' : 'Prompt says keep the finished height fixed but gives no number; fixture 36.5 in is held fixed until the measured height is supplied.' } });
+      if (/slop(?:ing|e)\b/.test(s)) ops.push(addUnknown('sloping-garage-floor', 'Sloping garage floor - slope percent and direction', 'A rolling workbench on casters on a sloped floor can roll, rock or sit out of level; shims, leveling feet/caster locks and a positive stop may be needed. The model assumes a level floor and does not simulate slope.', 'Measure floor slope percent and direction (and any drain/step); decide shims, caster locks or leveling feet, and anchor/stop the bench. Until then level-floor results are provisional.'));
+      if (/wall return|short wall/.test(s)) ops.push(addUnknown('short-wall-return', 'Short wall return - length, height and position', 'The wall return limits where the bench parks, door/wing swing and clamp overhang access; it is not drawn in the fixture.', 'Measure the return length, height and position along the garage wall, then add it as an existing object and re-check clearances and door/wing swing.'));
+      if (/mismatched|lidded bins|biggest bin|largest bin/.test(s)) ops.push(addUnknown('mismatched-lidded-bins', `${binCount} mismatched lidded bins - actual dimensions`, 'The workbench generator supports only one uniform bin/tote size per bay; mismatched bins will not fit the uniform placeholder T bay as a group unless measured and arranged (or custom shelves/bays are designed).', `Measure every bin (W x D x H including lid lip, handle and any stacking), label them and state which goes where; the current T bay uses a single placeholder size ${toteW} x ${toteD} x ${toteH} in and is NOT a fit claim for the real bins.`));
+      if (/removable\s+(?:tool\s+)?insert|tool insert/.test(s)) ops.push(addUnknown('removable-tool-insert', 'Removable tool insert - tray size, tools and removal clearance', 'A lift-out tool insert/tray is not generated by the current workbench model; the replaceable hardboard top is not the same feature.', 'Specify insert footprint/depth, which tools it holds, lift-out direction and clearance above/around, then design it as a separate tray/part or custom top module.'));
+      if (/hinged wing|fold(?:ing)? wing|\bwing\b/.test(s)) ops.push(addUnknown('hinged-wing', 'Hinged side wing - side, size, hinge/support hardware and load', 'A fold-out wing changes width, needs hinges/brackets or legs, may swing into walls or the parked car and carries a load; it is not generated.', 'Specify which side, wing width/depth, folded and deployed state, hinge/bracket/leg details, load and clearance, then model and check the swing and supports.'));
+      if (/drawer behind a (?:door|door on)|behind a door/.test(s)) ops.push(addUnknown('drawer-behind-door', 'Drawer behind a door - exact configuration and hardware', 'The model shows a separate door bay (C) and drawer bank (D) as the closest supported layout; a drawer concealed behind a door is not generated and its door/drawer hardware and clearances are unverified.', 'State one door or a pair, hinge side, drawer count/slides and whether the drawer is fixed to the door or inside a pull-out; then model the door/drawer detail and verify swing, slide travel and hardware.'));
+      if (!explicitH) ops.push(addUnknown('finished-height-value', 'Finished height - measured value to hold fixed', 'The prompt holds the finished height fixed but gives no number; a 36.5 in fixture height is used as a placeholder and may not suit you or the bins.', 'Measure or choose the finished floor-to-top height and update the fixed-height constraint/value; all storage clearances recompute.'));
+      if (/car parked|parked car|with the car/.test(s) || /biggest bin|largest bin/.test(s)) ops.push(addUnknown('biggest-bin-removal', 'Remove biggest bin with the car parked - withdrawal path not checked', 'The fixture includes a parked-car envelope, but the biggest bin dimensions, its lid/handle grip and the pull-out/lift path past the parked car are not modeled; modeled drawer/door motions do not answer this.', 'Measure the biggest bin and the gap to the parked car (including door-opening and walking space), and check the real pull-out/lift path; the current answer is not established.'));
+      const reply = [
+        'I heard the garage rolling-workbench variation and applied the closest supported model to a new/filled garage fixture. Unsupported requirements are preserved as OPEN UNKNOWNS rather than silently modeled:',
+        `- Finished height: held fixed at ${fixedHeight} in${explicitH ? ' (from your prompt).' : ' because no number was supplied - the fixture 36.5 in is a placeholder, not your measured height.'}`,
+        `- Storage: ${binCount} lidded bins. The generator only models ONE uniform tote/bin size per bay, so the T bay is a ${toteCols} across x ${toteRows} high PLACEHOLDER using ${toteW} x ${toteD} x ${toteH} in assumed per bin. MISMATCHED real bins are not shown to fit until you measure each one.`,
+        '- Layout: bayLayout TD = tote placeholder bay + drawer bank as the closest supported option. A hinged door with a drawer concealed BEHIND a door is NOT generated (open unknown), nor are the removable tool insert or the hinged wing.',
+        '- Sloping floor / short wall return: the fixture assumes a level 180 x 180 in bay and does not draw the wall return; both are open unknowns with the missing measurements.',
+        '- Validation stays honest: any tote-fit or deflection contradiction at the fixed height is left visible in the findings (the placeholder 2-high uniform bay may not fit at the placeholder height); nothing is shrunk or hidden silently.',
+        `- Tools recorded as owned: circular saw + drill only. Missing tools and rip/outsource needs appear in the tool report in the analysis. Borrowing a table saw or track saw adds in-house rip capability the circular saw lacks: material cost is unchanged; the direct saving is avoiding any outsourced panel-cut fee (shown when explicitly enabled) plus trips/time. No live rental price is assumed, so no dollar saving is invented.`,
+        '- "Can I remove the biggest bin with the car parked?" - NOT ESTABLISHED. The parked-car envelope is in the fixture, but the biggest bin size, grip/lid and its withdrawal path are missing; measure them before relying on it.',
+        '- parsed locally with BuildWorks\' limited keyword parser (no AI provider configured). The model is a planning fixture; review the open unknowns and validation findings.',
+      ].join('\n');
+      return { parsed: true, ops, reply, createBlueprintId: needCreate ? 'garage.rolling-totes' : undefined, label: 'Garage rolling workbench variation -> closest fixture + explicit open unknowns' };
+    }
     const node = primaryNode(project);
     const hMatch = s.match(/(?:about|around|roughly|approximately)?\s*(\d+(?:\.\d+)?)[\s-]*(?:in(?:ch(?:es)?)?)[\s-]*(?:high|tall)/);
     const prefHeight = hMatch ? Number(hMatch[1]) : 36.5;

@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-28T00:13:38.394Z",
+  "ranAt": "2026-12-28T01:11:46.229Z",
   "base": "http://127.0.0.1:8799",
   "passed": 49,
   "total": 49,
@@ -8,7 +8,7 @@
     {
       "name": "seeded workspace exposes the new intermittently heated workshop example beside all existing projects",
       "ok": true,
-      "detail": "11 projects"
+      "detail": "12 projects"
     },
     {
       "name": "new workshop example opens as a meaningful seeded scenario with specific envelope defects (not a clean bill)",
@@ -61,24 +61,24 @@
       "detail": "16% -> 18% -> 16%"
     },
     {
-      "name": "Minimap and scale/status information are present",
+      "name": "Minimap auto-collapses on the Fit All overview and scale/status information are present",
       "ok": true,
       "detail": ""
     },
     {
       "name": "Clicking a specific floor piece selects only that cut unit, shows stock ID/segment/parent part/operation, and highlights only it on the drawing",
       "ok": true,
-      "detail": "unit=node_d67caa84:shed-deck-48.0000x96.0000#1 selected-on-floor=1 3d-solids=node_d67caa84:shed-s-deck"
+      "detail": "unit=node_85d67ae7:shed-deck-48.0000x96.0000#1 selected-on-floor=1 3d-solids=node_85d67ae7:shed-s-deck"
     },
     {
       "name": "Selected floor piece exposes its linked 3D solid(s) in the side-by-side viewport",
       "ok": true,
-      "detail": "solids node_d67caa84:shed-s-deck"
+      "detail": "solids node_85d67ae7:shed-s-deck"
     },
     {
       "name": "Clicking a stock outline selects every descendant piece on that exact stock copy (stock ID + all units highlighted)",
       "ok": true,
-      "detail": "units=node_d67caa84:shed-deck-48.0000x96.0000#1"
+      "detail": "units=node_85d67ae7:shed-deck-48.0000x96.0000#1"
     },
     {
       "name": "BOM view lists both identical worktop layers as separate fabricated pieces (P017-1 / P017-2 style labels)",
@@ -88,27 +88,27 @@
     {
       "name": "Clicking worktop layer #1 selects only its exact cut unit and only its own actual 3D solid (not both siblings)",
       "ok": true,
-      "detail": "unit=node_31c1330f:wb-worktop#1 solids=node_31c1330f:wb-s-top-0 label=P017-1 rows=1"
+      "detail": "unit=node_0d44bef2:wb-worktop#1 solids=node_0d44bef2:wb-s-top-0 label=P017-1 rows=1"
     },
     {
       "name": "Clicking worktop layer #2 selects the OTHER exact cut unit and the OTHER actual 3D solid, never both",
       "ok": true,
-      "detail": "unit=node_31c1330f:wb-worktop#2 solids=node_31c1330f:wb-s-top-1 label=P017-2 rows=1"
+      "detail": "unit=node_0d44bef2:wb-worktop#2 solids=node_0d44bef2:wb-s-top-1 label=P017-2 rows=1"
     },
     {
       "name": "Worktop unit ids match allocator/journal unit IDs and labels differ (P###-1 vs P###-2)",
       "ok": true,
-      "detail": "P017-1 -> node_31c1330f:wb-worktop#1, P017-2 -> node_31c1330f:wb-worktop#2"
+      "detail": "P017-1 -> node_0d44bef2:wb-worktop#1, P017-2 -> node_0d44bef2:wb-worktop#2"
     },
     {
       "name": "Selected worktop piece stays the only highlighted floor-layout piece, with a selected-piece card and its own stock/operation",
       "ok": true,
-      "detail": "selected=node_31c1330f:wb-worktop#2 total=41 card=P017-2 · Modular Workbench worktop layer24 × 72 in · crosscut+rip · stock inv_1_7gn2#2 · u"
+      "detail": "selected=node_0d44bef2:wb-worktop#2 total=41 card=P017-2 · Modular Workbench worktop layer24 × 72 in · crosscut+rip · stock inv_1_k6va#2 · u"
     },
     {
       "name": "Floor Layout side-by-side 3D toggle links the same selected worktop unit to the same single solid",
       "ok": true,
-      "detail": "3d solids=node_31c1330f:wb-s-top-1"
+      "detail": "3d solids=node_0d44bef2:wb-s-top-1"
     },
     {
       "name": "Reverse-selecting a 3D solid highlights its own floor-layout piece(s), marks its stock and zooms to that sheet/board",
@@ -218,7 +218,7 @@
     {
       "name": "Floor Layout downloads the SAME scene as standalone SVG, high-resolution PNG and single-page PDF (revision-stamped, no page tiling)",
       "ok": true,
-      "detail": "SVG:intermittently-heated-workshop-shed-wate-r2-floor-layout.svg 284.5KB · PNG:intermittently-heated-workshop-shed-wate-r2-floor-layout.png 2210.9KB · PDF:intermittently-heated-workshop-shed-wate-r2-floor-layout.pdf 3028.4KB"
+      "detail": "SVG:intermittently-heated-workshop-shed-wate-r2-floor-layout.svg 284.5KB · PNG:intermittently-heated-workshop-shed-wate-r2-floor-layout.png 2209.9KB · PDF:intermittently-heated-workshop-shed-wate-r2-floor-layout.pdf 3031.3KB"
     },
     {
       "name": "1366×768: Floor Layout and linked 3D remain visible with working toolbar and no horizontal page overflow",

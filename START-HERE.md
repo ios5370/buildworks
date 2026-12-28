@@ -12,9 +12,21 @@ Double-click **`BuildWorks.cmd`** in the repository folder (or the **BuildWorks*
 - **`Repair BuildWorks.cmd`** runs `npm ci`, rebuilds, reruns the automated tests, and restarts.
 - Logs: `logs/server.out.log`, `logs/server.err.log`. Data: `data/buildworks.json` (+ `.backup.json`).
 
-The final inspection instance is left running at **http://127.0.0.1:8787** on **Intermittently heated workshop shed - water, air & insulation, rev 2** (0 errors, 14 warnings, 10 passes) with its Floor Layout and linked 3D split visible; the accepted Tennessee shed remains preserved at rev 11.
+The final inspection instance is left running at **http://127.0.0.1:8787** on **Workshop wall - physical envelope diagnosis & repair, rev 2** (0 errors, 15 warnings, 10 passes; only window-opening obligation remains physically) with the diagnosed **rev 1** snapshot preserved in History/Revisions beside the repaired rev 2. The accepted Tennessee shed remains preserved at rev 11, the intermittently heated workshop at rev 2, and all other projects/inventory/journal/launchers are intact.
 
-## Round 3 quick tour — start here
+## Round 4 quick tour - start here
+
+Open **Workshop wall — physical envelope diagnosis & repair** (active on the live build). It opens on the **Floor Layout** with one active task with a linked 3D split area; the minimap stays collapsed until you zoom (or pin it), and the Floor Layout ↔ 3D separator is draggable.
+
+- **Diagnosed rev 1 beside repaired rev 2:** in **Revisions** (or History), switch between "Diagnosed physical defect geometry (preset defect flags off)" and "Repaired physical envelope comparison". Rev 1 has **no preset defect switches active**; all findings come from the physical rectangles (missing 24×48 in corner insulation = 1,152 sq in missing; trim blocking 8 in of the weep band; 4 sq in unsealed pipe penetration; roof underlayment lap lower-over-upper; eave passage pinched to 34 of 48 in open). Rev 2 fixes each by moving/adding/sealing real geometry and leaves only the 36×48 in window-opening review obligations (source `unsupported`, review-required - never an approval).
+- **Water & Heat:** the physical envelope panel shows wall-elevation SVGs with insulation pieces, gaps (red hatch), the intentional window opening (blue, excluded from net area), unsealed air gap (purple) and obstruction (amber), measured net/installed/missing areas, blocked weep width and source badges. The same overlays appear in 3D and Plan. Move the obstruction out of the band or restore the insulation piece (via the project data/operations) and the finding disappears without editing any checkbox.
+- **Audit mode:** click **Audit** to run the independent auditor on the committed packet in-app. See readiness wording, five packet categories + **NOT ESTABLISHED** code/engineering/physics card, the 27 checks exercised and limits. Click a `QUALIFICATION_EVIDENCE_MISSING` finding to select its exact part/unit/stock, read the measured discrepancy and try **Preview corrected revision** - evidence for OSB span rating cannot be invented, so the auditor refuses explicitly and commits nothing.
+- **Cut & Buy → Cut list:** see the separate **physical sheet cutting order (guillotine)** summary and per-sheet split/trim cuts with fence positions/kerf/factory edges, plus links to printable **cut labels**, **tiled pages** and **phone cut workflow**. On the workbench / garage-workshop projects one sheet is honestly flagged as not producible by full straight cuts as allocated; most interlocked sheets were auto-rearranged to cuttable layouts on the same stock.
+- **Topbar price:** shows **Est. $…** with an explicit unpriced count if any - a planning subtotal, not a checkout guarantee.
+- **Unseen garage brief:** use the key-free local parser chat with the prompt in `docs/round-4/examples/bench-unseen-brief.md` (or read the saved example) to see the created garage fixture + explicit open unknowns. No live AI provider is configured.
+- **Honest limits:** audit PASS means packet arithmetic/links/spatial/qualification/cut-plan checks reconcile - not construction authorization. Live AI, live store stock/pricing, code/site/engineering, window/deck/CMU/ICF full engines, manufacturer hinge/slide kinematics, and the rolling-bench unsupported features (mismatched bins fit, removable tool insert, hinged wing, door-hidden drawer, biggest-bin removal with car parked) remain unverified/unsupported. See `docs/round-4/report.md` and `rule-coverage.md`.
+
+## Round 3 quick tour
 
 Open **Intermittently heated workshop shed — water, air & insulation**. It opens on the **Floor Layout** with the **linked 3D view** side by side and the inspector collapsed.
 

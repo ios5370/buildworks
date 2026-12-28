@@ -56,6 +56,25 @@ try {
   const planSvgRes = await page.evaluate(async () => { const st = await (await fetch('/api/state')).json(); const p = st.projects.find((x) => x.id === st.activeProjectId); const r = await fetch(`/api/projects/${p.id}/plan.svg`); const text = await r.text(); return { status: r.status, text }; });
   check('physical diagnostic overlays are also present in the 2D Plan SVG', planSvgRes.status === 200 && /data-envelope-overlay=/.test(planSvgRes.text) && /data-envelope-kind="window-opening"/.test(planSvgRes.text) && /data-envelope-kind="insulation-piece"/.test(planSvgRes.text), `status=${planSvgRes.status}, overlays=${(planSvgRes.text.match(/data-envelope-overlay=/g) || []).length}`);
   await shot('55-physical-wall-repaired-panel.png');
+  // Cut list: separate guillotine cutting order, printable labels, tiled pages and phone cut workflow.
+  await mode('Cut & Buy'); await page.waitForTimeout(350);
+  await page.locator('.results-tabs button', { hasText: 'Cut list' }).first().click(); await page.waitForTimeout(500);
+  const guillotineSummary = page.locator('.r4-guillotine-summary');
+  const gText = await guillotineSummary.innerText().catch(() => '');
+  const gSheets = Number(await guillotineSummary.getAttribute('data-guillotine-sheets').catch(() => '0'));
+  const gFeasible = Number(await guillotineSummary.getAttribute('data-guillotine-feasible').catch(() => '0'));
+  const cutSheet = page.locator('.r4-guillotine-sheet', { hasText: /[1-9]\d* full straight cut/ }).first();
+  check('Cut list derives a separate physical full-straight-cut (guillotine) sequence from the placements; every shed-variant sheet is producible', gSheets > 0 && gFeasible === gSheets && /Physical sheet cutting order \(full straight cuts \/ guillotine\)/.test(gText) && /producible by full straight cuts/.test(gText) && await page.locator('.r4-guillotine-sheet').count() === gSheets && await cutSheet.count() >= 1, `${gFeasible}/${gSheets} sheets feasible`);
+  await cutSheet.locator('summary').click(); await page.waitForTimeout(250);
+  const cutSheetText = await cutSheet.innerText();
+  check('a sheet cut plan lists numbered split/trim cuts with fence positions and kerf/factory-edge notes', await cutSheet.locator('[data-guillotine-step]').count() >= 1 && /(Rip|Crosscut|Trim) at [xy] = \d+\.\d{3} in/.test(cutSheetText) && /kerf/i.test(cutSheetText) && /factory/i.test(cutSheetText), cutSheetText.replace(/\s+/g, ' ').slice(0, 140));
+  const printLinks = await page.locator('.dock-toolbar a').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+  check('Cut list exposes printable cut labels, phone cut workflow and tiled floor-layout pages', printLinks.some((h) => /\/labels$/.test(h)) && printLinks.some((h) => /\/cut-workflow$/.test(h)) && printLinks.some((h) => /\/floor-layout\/tiled$/.test(h)), printLinks.join(', '));
+  const artifacts = await page.evaluate(async () => { const st = await (await fetch('/api/state')).json(); const p = st.projects.find((x) => x.id === st.activeProjectId); const get = async (u) => { const r = await fetch(`/api/projects/${p.id}/${u}`); return { status: r.status, text: await r.text() }; }; return { labels: await get('labels'), tiled: await get('floor-layout/tiled'), phone: await get('cut-workflow') }; });
+  check('printable cut-labels page renders one label per cut unit with stable unit IDs and print CSS', artifacts.labels.status === 200 && (artifacts.labels.text.match(/class="cut-label"/g) || []).length === 91 && /data-cut-unit=/.test(artifacts.labels.text) && /@page\{size:letter/.test(artifacts.labels.text) && /DRAFT - not construction approval/.test(artifacts.labels.text));
+  check('tiled floor-layout page splits the master drawing into indexed overlapping letter pages', artifacts.tiled.status === 200 && (artifacts.tiled.text.match(/class="tile"/g) || []).length > 1 && /data-tile-row="1"/.test(artifacts.tiled.text) && /overlap up to 36 px/.test(artifacts.tiled.text) && /data-format="buildworks-floor-layout-tiled"/.test(artifacts.tiled.text));
+  check('phone cut workflow page has viewport, guillotine steps, unit checklist ticks stored locally only and journal disclaimer', artifacts.phone.status === 200 && /<meta name="viewport"/.test(artifacts.phone.text) && /data-guillotine-step="1"/.test(artifacts.phone.text) && /data-cut-unit="/.test(artifacts.phone.text) && /localStorage.getItem\(KEY\)/.test(artifacts.phone.text) && /saved in THIS browser only/.test(artifacts.phone.text) && /not the BuildWorks journal/.test(artifacts.phone.text));
+  await shot('58-guillotine-cut-order-cutlist.png');
   // Audit panel on the committed repaired packet.
   await mode('Audit'); await page.waitForSelector('.r3-audit[data-audit-ready="1"]', { timeout: 30000 }); await settle(400);
   const auditText = await page.locator('.r3-audit').innerText();

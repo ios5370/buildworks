@@ -2,7 +2,30 @@
 
 Run date: 2026-12-27 (local Windows machine). Workspace: local Desktop checkout (machine-specific path omitted for publication). Environment: Node v26.13.1, npm 11.20.0, Git 2.56.1, Python 3.12.10, gh 2.106.0 available, Chromium 159 copy used for Playwright-core.
 
-## Summary
+## Round 4 qualification update (2026-12-27/28) - supersedes counts below
+
+Branch `round-4` (local only, not pushed). Final verification on the delivered tree:
+
+| Check | Result | Evidence |
+|---|---|---|
+| `npm run build` | PASS | terminal |
+| `npm test` (7 files) | **86/86** (engine 16, acceptance 8, v2 10, round2 17, round22 7, round3 12, round4 16) | terminal / `tests/round4.test.ts` |
+| `npm run acceptance` | **21/21**; bundle 20 files + ZIP | `docs/evidence/acceptance-latest.md/.json` |
+| Read-only probe on frozen v1 packet | baseline PASS 0/0; **20/20 mutations rejected** (8 former blind spots now specific errors) | `docs/round-4/probe-baseline-round3.log`, `probe-after-round4.log` |
+| Native v2 audit all 12 seeded projects | 0 errors each; warnings: OSB span-rating evidence missing (shed/workshop/physical-wall 16 each), `CUT_SEQUENCE_NOT_GUILLOTINE` (workbench, garage-workshop 1 each) | audit-all run; CLI audit on example |
+| Browser smokes clean isolated data | `smoke-round4` **26/26**; `smoke-ui` **53/53**; `smoke-round22` **41/41**; `smoke-round3` **49/49**; zero console errors | `docs/evidence/*`; screenshots `54`-`58` |
+| Live migration/restore private copy + live restart | PASS; 12 projects; shed rev 11, workshop rev 2 preserved; active physical-wall demo rev 2 (rev 1 diagnosed snapshot preserved); live audit 0 errors/16 warnings; PID 80500 on 8787 | `docs/round-4/live-migration.log` |
+| Live AI provider | **NOT RUN** (no key; mock local provider plumbing tests only) | `tests/round4.test.ts` |
+| Offcut cross-project carry incl. restart | PASS | `tests/round4.test.ts` |
+| Unseen Round 4 bench brief + held-back variation | Local parser path only (NOT live LLM); open unknowns preserved; brief 1 error `bay.tote-fit` at placeholder height, variation 46 in 0 errors | `docs/round-4/examples/bench-*.md` |
+
+Genuinely exercised in Round 4: auditor legacy v1 + native v2 mutations, derived qualification (skid above-ground rejection, grade-dependent rafter, nonstructural control, OSB evidence placeholder), geometry physical envelope numeric variation (gap 1152→576→0 sq in; blocked weep; air gap; reverse/short lap; eave 34→46→48/closed; unaffected Wall B; intentional window obligations), in-app audit panel click→selection→unsupported preview refusal, guillotine pinwheel rejection/alternative + real seeded sheet replay + 2 blocked warnings, printable labels/tiled/phone pages, cross-project offcut consume-once + Store restart, mock provider tool loop/errors/timeout/round limit, unseen brief + variation, live backup/restore.
+
+Simulated/labeled: provider mock (loopback HTTP), rolling-workbench fixture and placeholder uniform bay, sample catalog prices, physical-geometry wall rectangles in seeded example (synthetic), envelope screening values. Untested/unsupported: live model, live retailer/rental prices, real mismatched bins/insert/wing/door-hidden drawer/biggest-bin-with-car, code/site/sealed engineering, manufacturer hinge/slide kinematics, window/deck/CMU/ICF full engines, full WCAG/125%/touch drag. Large unexpected finding: real allocator produced interlocked non-guillotine sheets (5 auto-rearranged, 2 remain blocked/reported). Full details: `docs/round-4/report.md` and `rule-coverage.md`.
+
+---
+
+## Summary (Round 2.2 historical snapshot - kept for history)
 
 | Evidence | Result | Artifact |
 |---|---|---|

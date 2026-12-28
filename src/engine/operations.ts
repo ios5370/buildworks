@@ -55,6 +55,7 @@ export type Operation =
   | { op: 'updateConstraint'; id: string; patch: Partial<ConstraintItem> }
   | { op: 'removeConstraint'; id: string }
   | { op: 'updateAssumption'; id: string; patch: Partial<AssumptionItem> }
+  | { op: 'addUnknown'; unknown: Omit<UnknownItem, 'id'> }
   | { op: 'updateUnknown'; id: string; patch: Partial<UnknownItem> }
   | { op: 'removeUnknown'; id: string }
   | { op: 'setStepComplete'; stepId: string; complete: boolean }
@@ -460,6 +461,14 @@ export function applyOperations(projectInput: Project, ops: Operation[], ctx: Op
           if (!a) throw new Error('Assumption not found.');
           Object.assign(a, operation.patch);
           changes.push(`Edited assumption: ${a.label}`);
+          break;
+        }
+        case 'addUnknown': {
+          const rawU = operation.unknown;
+          if (!rawU || !rawU.label?.trim()) throw new Error('Unknown item needs a label.');
+          const u: UnknownItem = { id: newId('u'), key: rawU.key || newId('unknown'), label: rawU.label, whyItMatters: rawU.whyItMatters ?? '', resolution: rawU.resolution ?? '', resolved: !!rawU.resolved };
+          project.unknowns.push(u);
+          changes.push(`Added unresolved item: ${u.label}`);
           break;
         }
         case 'updateUnknown': {

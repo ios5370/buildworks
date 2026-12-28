@@ -13,6 +13,7 @@ import { evaluateScene } from './evaluate';
 import { validateClearances } from './clearances';
 import { computeCutExceptions, validateModels } from './validators';
 import { makeCatalogResolver, optimizeInventory } from './inventory';
+import { attachSheetCutPlans } from './cutSequence';
 import { TOOL_CATALOG, toolName } from './catalog';
 import { clamp } from './units';
 import { evaluateBuildUp } from './buildUp';
@@ -180,6 +181,7 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
   } : null;
   const sceneForPlan: Scene = (extraItems.length || envelopeStep || extrasStep) ? { ...scene, items: extraItems.length ? [...scene.items, ...extraItems] : scene.items, steps: [...scene.steps, ...(extrasStep ? [extrasStep] : []), ...(envelopeStep ? [envelopeStep] : [])] } : scene;
   const plan = optimizeInventory(sceneForPlan, project, inventory, catalog);
+  attachSheetCutPlans(plan.sheetBins, sceneForPlan.parts, Math.max(0, project.preferences.kerfIn ?? 0.125));
   const tools = toolReport(project, scene, cutExceptions);
   const outsourcedFeeLine = plan.purchases.find((p) => p.catalogKey === 'supplier-panel-cut');
   const toolsWithSupplier = { ...tools, outsourcedCuts: cutExceptions.partsRequiringOutsource };
