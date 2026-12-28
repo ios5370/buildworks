@@ -349,7 +349,7 @@ export function FloorLayoutPanel({ project, analysis, inventory, selectedUnitIds
             </div>
           )}
         </div>
-        {split && render3D && <div className="ll-3d-pane"><div className="ll-3d-label">Linked 3D view — same revision</div>{render3D()}</div>}
+        {split && render3D && <div className="ll-3d-pane" title="Linked 3D view — same revision">{render3D()}</div>}
       </div>
       <div className="ll-statusbar">
         <div className="ll-stage-form">

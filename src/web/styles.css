@@ -755,3 +755,19 @@ tr.row-on td{background:#fff7ee}
 @media (max-width:1500px){.vp-hint{display:none}.deliverables-btn{padding:3px 7px!important;font-size:10.6px!important;height:24px}}
 @media (max-width:1100px){.vp-legend{right:246px}.vp-slices{width:222px;font-size:10.2px}}
 .stage.floor-mode .results-tabs{max-height:none}
+
+/* Viewport controls live in flow layout (topbar / bottombar) so they never overlap or clip the 3D canvas or each other */
+.viewport3d-wrap{display:flex;flex-direction:column;background:#eef1f4;overflow:hidden}
+.vp-topbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:5px 8px;background:#f8fafb;border-bottom:1px solid var(--line);min-width:0;z-index:2}
+.vp-topbar .vp-toggles{position:static;top:auto;left:auto;flex:1 1 auto;flex-direction:row;flex-wrap:wrap;gap:4px 11px;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;backdrop-filter:none;font-size:11px;min-width:0}
+.vp-topbar .vp-camera-bar{position:static;top:auto;right:auto;margin-left:auto;flex:0 0 auto;box-shadow:none}
+.vp-topbar .vp-hint{position:static;left:auto;bottom:auto;transform:none;flex:1 1 180px;min-width:0;max-width:520px;text-align:center;background:transparent;padding:0;white-space:normal;line-height:1.25;font-size:10.3px;color:#5b6c80;pointer-events:none}
+.vp-canvas-frame{position:relative;flex:1 1 auto;min-height:130px;min-width:0;overflow:hidden;background:#eef1f4}
+.vp-canvas-frame .viewport3d-canvas{position:absolute;inset:0}
+.vp-bottombar{flex:0 0 auto;display:flex;align-items:flex-start;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:5px 8px 6px;background:#f8fafb;border-top:1px solid var(--line);min-width:0;z-index:2}
+.vp-bottombar .vp-legend{position:static;left:auto;right:auto;bottom:auto;flex:1 1 360px;min-width:0;max-width:none;max-height:none;overflow:visible;flex-wrap:wrap;gap:3px 10px;align-content:flex-start;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;backdrop-filter:none;font-size:10.4px;color:#405269}
+.vp-bottombar .vp-slices{position:static;right:auto;bottom:auto;flex:0 1 235px;width:235px;min-width:200px;background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;padding:0;gap:3px;font-size:10.3px}
+.ll-3d-pane .vp-topbar .vp-hint{display:none}
+.ll-3d-pane .vp-bottombar{gap:4px 10px;padding:4px 6px}
+.ll-3d-pane .vp-bottombar .vp-slices{width:100%;flex:1 1 100%}
+@media (max-width:1100px){.vp-topbar .vp-hint{display:none}.vp-bottombar .vp-slices{flex:1 1 100%;width:100%;min-width:0}}

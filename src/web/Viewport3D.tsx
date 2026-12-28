@@ -209,6 +209,9 @@ export default function Viewport3D(props: Props) {
     camera.near = Math.max(0.5, f.spaceSpan / 800);
     camera.far = Math.max(3000, f.spaceSpan * 12);
     camera.updateProjectionMatrix();
+    // Keep the camera outside the model: prevents wheel-zoom from entering/clipping through geometry.
+    controls.minDistance = Math.max(18, f.span * 0.55);
+    controls.maxDistance = Math.max(400, f.span * 6);
     controls.update();
     setClipY(sp.height + 1);
     setClipX(sp.width + 1);
@@ -251,6 +254,8 @@ export default function Viewport3D(props: Props) {
     camera.near = Math.max(0.5, f.spaceSpan / 800);
     camera.far = Math.max(3000, f.spaceSpan * 12);
     camera.updateProjectionMatrix();
+    controls.minDistance = Math.max(18, f.span * 0.55);
+    controls.maxDistance = Math.max(400, f.span * 6);
     controls.update();
   };
 
@@ -615,38 +620,44 @@ export default function Viewport3D(props: Props) {
   const visibleSolidCount = analysis.scene.solids.filter((s) => !hiddenSet.has(s.id) || unitSet.has(s.id) || s.id === selectedSolidId || (!!selectedPartId && s.partIds.includes(selectedPartId))).length;
   return (
     <div className="viewport3d-wrap" data-selected-part={props.selectedPartContext ?? selectedPartId ?? ''} data-selected-solid={selectedSolidId ?? ''} data-selected-unit-solids={(props.selectedUnitSolidIds ?? []).join(',')} data-outlined-solids={analysis.scene.solids.length} data-visible-solids={visibleSolidCount} data-pose-motion={pose?.motionId ?? ''} data-pose-t={pose ? pose.t.toFixed(3) : ''} data-pose-conflict={poseConflict ? '1' : '0'} data-explode={explode.toFixed(2)}>
-      <div ref={mountRef} className="viewport3d-canvas" />
-      <div className="vp-camera-bar">
-        <button onClick={() => fitPreset('iso')} title="Isometric view">Iso</button>
-        <button onClick={() => fitPreset('top')} title="Top-down plan view">Top</button>
-        <button onClick={() => fitPreset('front')} title="Front elevation view">Front</button>
-        <button onClick={() => fitPreset('fit')} title="Fit model to view">Fit</button>
+      <div className="vp-topbar">
+        <div className="vp-toggles">
+          <label><input type="checkbox" checked={showClearances} onChange={(e) => setShowClearances(e.target.checked)} /> Clearances</label>
+          <label><input type="checkbox" checked={xray} onChange={(e) => setXray(e.target.checked)} /> Transparent layers</label>
+          <label title="Show only solids with the same layer/role as the selected board"><input type="checkbox" checked={isolate} disabled={!selectedSolidId} onChange={(e) => setIsolate(e.target.checked)} /> Isolate selected layer</label>
+          {setExplode && <label className="vp-explode" title="Visual-only exploded assembly view (does not change geometry, collisions or takeoff)">Exploded <input type="range" min={0} max={1} step={0.05} value={explode} onChange={(e) => setExplode(Number(e.target.value))} /><span>{Math.round(explode * 100)}%</span></label>}
+        </div>
+        <div className="vp-hint">Click any board or part to inspect it • Drag orbit • Right-drag pan • Wheel zoom • Double-click canvas to fit</div>
+        <div className="vp-camera-bar">
+          <button onClick={() => fitPreset('iso')} title="Isometric view">Iso</button>
+          <button onClick={() => fitPreset('top')} title="Top-down plan view">Top</button>
+          <button onClick={() => fitPreset('front')} title="Front elevation view">Front</button>
+          <button onClick={() => fitPreset('fit')} title="Fit whole model to view (or double-click the canvas)">Fit</button>
+        </div>
       </div>
-      <div className="vp-toggles">
-        <label><input type="checkbox" checked={showClearances} onChange={(e) => setShowClearances(e.target.checked)} /> Clearances</label>
-        <label><input type="checkbox" checked={xray} onChange={(e) => setXray(e.target.checked)} /> Transparent layers</label>
-        <label title="Show only solids with the same layer/role as the selected board"><input type="checkbox" checked={isolate} disabled={!selectedSolidId} onChange={(e) => setIsolate(e.target.checked)} /> Isolate selected layer</label>
-        {setExplode && <label className="vp-explode" title="Visual-only exploded assembly view (does not change geometry, collisions or takeoff)">Exploded <input type="range" min={0} max={1} step={0.05} value={explode} onChange={(e) => setExplode(Number(e.target.value))} /><span>{Math.round(explode * 100)}%</span></label>}
+      <div className="vp-canvas-frame">
+        <div ref={mountRef} className="viewport3d-canvas" onDoubleClick={() => fitPreset('fit')} />
       </div>
-      <div className="vp-slices">
-        <label>Horizontal cutaway <span>{clipY >= sp.height ? 'off' : `${Math.max(0, clipY).toFixed(0)} in`}</span>
-          <input type="range" min={0} max={sp.height + 1} step={1} value={Math.min(clipY, sp.height + 1)} onChange={(e) => setClipY(Number(e.target.value))} />
-          <button onClick={() => setClipY(sp.height + 1)}>Off</button>
-        </label>
-        <label>Vertical cutaway (X) <span>{clipX >= sp.width ? 'off' : `${Math.max(0, clipX).toFixed(0)} in`}</span>
-          <input type="range" min={0} max={sp.width + 1} step={1} value={Math.min(clipX, sp.width + 1)} onChange={(e) => setClipX(Number(e.target.value))} />
-          <button onClick={() => setClipX(sp.width + 1)}>Off</button>
-        </label>
+      <div className="vp-bottombar">
+        <div className="vp-legend">
+          <span><i style={{ background: '#c8a36b' }} /> Wood / sheathing</span>
+          <span><i style={{ background: '#e08a34' }} /> Existing object</span>
+          <span><i style={{ background: '#506b86' }} /> Scale figure (reference)</span>
+          <span><i style={{ background: '#5f8d6a' }} /> Reference-only object</span>
+          <span><i className="dash" /> Moving clearance</span>
+          <span><i className="hatch" /> Access zone</span>
+        </div>
+        <div className="vp-slices">
+          <label>Horizontal cutaway <span>{clipY >= sp.height ? 'off' : `${Math.max(0, clipY).toFixed(0)} in`}</span>
+            <input type="range" min={0} max={sp.height + 1} step={1} value={Math.min(clipY, sp.height + 1)} onChange={(e) => setClipY(Number(e.target.value))} />
+            <button onClick={() => setClipY(sp.height + 1)}>Off</button>
+          </label>
+          <label>Vertical cutaway (X) <span>{clipX >= sp.width ? 'off' : `${Math.max(0, clipX).toFixed(0)} in`}</span>
+            <input type="range" min={0} max={sp.width + 1} step={1} value={Math.min(clipX, sp.width + 1)} onChange={(e) => setClipX(Number(e.target.value))} />
+            <button onClick={() => setClipX(sp.width + 1)}>Off</button>
+          </label>
+        </div>
       </div>
-      <div className="vp-legend">
-        <span><i style={{ background: '#c8a36b' }} /> Wood / sheathing</span>
-        <span><i style={{ background: '#e08a34' }} /> Existing object</span>
-        <span><i style={{ background: '#506b86' }} /> Scale figure (reference)</span>
-        <span><i style={{ background: '#5f8d6a' }} /> Reference-only object</span>
-        <span><i className="dash" /> Moving clearance</span>
-        <span><i className="hatch" /> Access zone</span>
-      </div>
-      <div className="vp-hint">Click any board or part to inspect dimensions, stock source, sibling cuts and install step • Drag orbit • Right-drag pan • Wheel zoom</div>
     </div>
   );
 }
