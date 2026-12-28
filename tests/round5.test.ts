@@ -290,7 +290,7 @@ describe('Round 5 — auditor independently reconstructs rafter profiles and rej
       expect(r.counts.errors, `placement ${JSON.stringify(placement)}: ${r.issues.filter((i) => i.severity === 'error').map((i) => i.code + ':' + i.message.slice(0, 70)).join(' | ')}`).toBe(0);
     }
     // Legacy frozen v1 packet (no roofEvidence) still passes exactly 0/0 (no new false warnings for old schema).
-    const dir = path.join(process.cwd(), 'docs', 'round-4', 'frozen-round3');
+    const dir = path.join(process.cwd(), 'tests', 'fixtures', 'frozen-round3');
     const legacy = { manifest: JSON.parse(fs.readFileSync(path.join(dir, 'workshop-fabrication-manifest.json'), 'utf8')), projectJson: JSON.parse(fs.readFileSync(path.join(dir, 'workshop-project.json'), 'utf8')), shoppingCsv: fs.readFileSync(path.join(dir, 'workshop-shopping.csv'), 'utf8') };
     const la = auditFabricationPacket(legacy as any);
     expect(la.ok).toBe(true); expect(la.counts.errors).toBe(0); expect(la.counts.warnings).toBe(0);

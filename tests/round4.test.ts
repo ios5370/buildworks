@@ -26,7 +26,7 @@ import { renderCutLabelsHtml, renderFloorLayoutTiledHtml, renderCutWorkflowHtml 
 const INV = defaultInventory();
 const CAT = buildDefaultCatalog();
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
-const frozenDir = path.join(process.cwd(), 'docs', 'round-4', 'frozen-round3');
+const frozenDir = path.join(process.cwd(), 'tests', 'fixtures', 'frozen-round3');
 const readFrozen = () => ({ manifest: JSON.parse(fs.readFileSync(path.join(frozenDir, 'workshop-fabrication-manifest.json'), 'utf8')), projectJson: JSON.parse(fs.readFileSync(path.join(frozenDir, 'workshop-project.json'), 'utf8')), shoppingCsv: fs.readFileSync(path.join(frozenDir, 'workshop-shopping.csv'), 'utf8') });
 const codes = (issues: AuditIssue[], code?: string) => issues.filter((i) => (code ? i.code === code : true)).map((i) => i.code);
 const nativePacket = (p: Project) => {

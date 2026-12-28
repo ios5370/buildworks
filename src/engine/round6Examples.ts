@@ -18,7 +18,7 @@ export function createRound6BenchExample(now?: string): Project {
   p = applyOperations(p, BENCH_PRIMS.map((primitive) => ({ op: 'addComposedPrimitive', nodeId, primitive })) as Operation[]).project;
   const setup2 = JSON.parse(JSON.stringify(BENCH_SETUP2).replaceAll('__NODE__', nodeId)) as Operation[];
   p = applyOperations(p, setup2).project;
-  p.notes = 'Round 6 saved example: composed from an empty project via typed primitives (no whole-prompt preset). 0 errors; honest warnings: hardware planning references and synthetic floor-slope leveling. See docs/round-6.';
+  p.notes = 'Round 6 saved example: composed from an empty project via typed primitives (no whole-prompt preset). 0 errors; honest warnings: hardware planning references and synthetic floor-slope leveling. See docs/TIMELINE.md.';
   p.lastChangeSummary = ['Round 6 saved example of typed primitive composition (bench)'];
   return p;
 }
@@ -32,7 +32,7 @@ export function createRound6RackExample(now?: string): Project {
   // Held-back follow-up: modify only one repeated arm (arm 3 -> 24 in) via the typed update.
   rest.push({ op: 'updateComposedPrimitive', nodeId, primitiveId: 'arm-3', patch: { lengthIn: 24 } });
   p = applyOperations(p, rest as Operation[]).project;
-  p.notes = 'Held-back non-roof, non-workbench design composed from an empty project through typed primitives; only repeated arm 3 was changed from 18 to 24 in. See docs/round-6.';
+  p.notes = 'Held-back non-roof, non-workbench design composed from an empty project through typed primitives; only repeated arm 3 was changed from 18 to 24 in. See docs/TIMELINE.md.';
   p.lastChangeSummary = ['Round 6 held-back rack example (arm 3 modified)'];
   return p;
 }

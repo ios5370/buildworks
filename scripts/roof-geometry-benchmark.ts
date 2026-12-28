@@ -1,7 +1,7 @@
 /**
  * Round 5 geometry kernel benchmark — native TypeScript planar polygon clipping + extrusion vs
  * three-bvh-csg (MIT, three-mesh-bvh based mesh CSG). Run with: npx tsx scripts/roof-geometry-benchmark.ts
- * Results are recorded in docs/round-5/benchmark.md; this is a bounded comparison, not a general CSG verdict.
+ * Historical results are summarized in docs/TIMELINE.md; this is a bounded comparison, not a general CSG verdict.
  */
 import * as THREE from 'three';
 import { Brush, Evaluator, SUBTRACTION } from 'three-bvh-csg';

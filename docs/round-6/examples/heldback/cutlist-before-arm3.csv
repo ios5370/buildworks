@@ -1,7 +1,0 @@
-﻿part_id,module,description,stock_kind,material,thickness_in,nominal,width_in,length_in,qty,cut_ops,from_stock,from_purchase,purchase_key,stock_region_ids,notes
-n_fb612766:cmp-part-cleat,Held-back design: wall-mounted lumber rack with 5 arms,Wall cleat (2x4 x 72 in),linear,lumber,,2x4,3.5,72,1,crosscut,1,0,lumber-2x4-96,lbin-inv-inv_6_zdkt-1,
-n_fb612766:cmp-part-arm-1,Held-back design: wall-mounted lumber rack with 5 arms,Rack arm 1 (2x4),linear,lumber,,2x4,3.5,18,1,crosscut,1,0,lumber-2x4-96,lbin-inv-inv_6_zdkt-1,Cantilever arm; verify wall fastener and arm load capacity before use.
-n_fb612766:cmp-part-arm-2,Held-back design: wall-mounted lumber rack with 5 arms,Rack arm 2 (2x4),linear,lumber,,2x4,3.5,18,1,crosscut,1,0,lumber-2x4-96,lbin-inv-inv_6_zdkt-2,Cantilever arm; verify wall fastener and arm load capacity before use.
-n_fb612766:cmp-part-arm-3,Held-back design: wall-mounted lumber rack with 5 arms,Rack arm 3 (2x4),linear,lumber,,2x4,3.5,18,1,crosscut,1,0,lumber-2x4-96,lbin-inv-inv_6_zdkt-2,Cantilever arm; verify wall fastener and arm load capacity before use.
-n_fb612766:cmp-part-arm-4,Held-back design: wall-mounted lumber rack with 5 arms,Rack arm 4 (2x4),linear,lumber,,2x4,3.5,18,1,crosscut,1,0,lumber-2x4-96,lbin-inv-inv_6_zdkt-2,Cantilever arm; verify wall fastener and arm load capacity before use.
-n_fb612766:cmp-part-arm-5,Held-back design: wall-mounted lumber rack with 5 arms,Rack arm 5 (2x4),linear,lumber,,2x4,3.5,18,1,crosscut,1,0,lumber-2x4-96,lbin-inv-inv_6_zdkt-2,Cantilever arm; verify wall fastener and arm load capacity before use.

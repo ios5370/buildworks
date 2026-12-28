@@ -10,7 +10,7 @@ import {Store} from '../src/server/store';
 import {createApp} from '../src/server/index';
 import {chromium} from 'playwright-core';
 import type {Operation} from '../src/engine/operations';
-const root=process.cwd(),evidence=path.resolve(process.env.BW_R7_EVIDENCE||'docs/round-7/evidence/journey');
+const root=process.cwd(),evidence=path.resolve(process.env.BW_R7_EVIDENCE||'logs/journey-evidence');
 fs.mkdirSync(evidence,{recursive:true});
 if(!process.env.BUILDWORKS_DATA_DIR||!process.env.BUILDWORKS_EXPORTS_DIR)throw Error('Explicit isolated data and exports directories required');
 const store=new Store(root);
@@ -62,7 +62,7 @@ try{
   {op:'addComponent',type:'composed.assembly',name:'Rolling bench with two fold-down leaves',placement:{x:160,y:0,z:260,rotY:0}}
  ],'Start from empty and record garage/tool constraints');
  const node=bench.project.design.nodes[0].id;
- const original=JSON.parse(fs.readFileSync('docs/round-6/examples/novel-bench-primitives-ops.json','utf8')).map((x:any)=>x.primitive);
+ const original=JSON.parse(fs.readFileSync('tests/fixtures/novel-bench-primitives-ops.json','utf8')).map((x:any)=>x.primitive);
  const add=(primitive:any):Operation=>({op:'addComposedPrimitive',nodeId:node,primitive});
  const prims:any[]=original.flatMap((raw:any)=>{
   const p=structuredClone(raw);
@@ -128,7 +128,7 @@ try{
  write('bench-before-thickness.json',{counts:bench.analysis.counts,topHeight:topHeight(bench.analysis,node),parts:partMap(bench.analysis),issues:bench.analysis.issues,readiness:bench.analysis.readiness});
  // Actual listing with measured-category mismatch. Select a NEW actual-thickness key;
  // do not substitute a nominal 1/2 inch part silently.
- await api('/api/catalog/import','POST',{items:JSON.parse(fs.readFileSync('docs/round-7/examples/catalog-observations.json','utf8'))});
+ await api('/api/catalog/import','POST',{items:JSON.parse(fs.readFileSync('tests/fixtures/catalog-observations.json','utf8'))});
  const thickness=.472,delta=.75-thickness;
  const edits:Operation[]=[];
  for(const p of prims){

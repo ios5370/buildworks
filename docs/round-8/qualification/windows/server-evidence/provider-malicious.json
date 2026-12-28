@@ -1,8 +1,0 @@
-{
-  "redirectBlocked": true,
-  "oversizedBlocked": true,
-  "hardConstraintAtomicRejection": true,
-  "previewStagedAndSingleUse": true,
-  "previewCancelSafe": true,
-  "keyLeakObserved": false
-}

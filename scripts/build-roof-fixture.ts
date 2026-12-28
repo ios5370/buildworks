@@ -16,7 +16,7 @@ import { analyzeWithoutSearch } from '../src/engine/analyzeCore';
 import { applyOperations } from '../src/engine/operations';
 import type { Operation } from '../src/engine/types';
 
-const out = path.resolve(process.argv[2] || 'docs/round-5/fixtures/owner-fixture-r5-analysis.json');
+const out = path.resolve(process.argv[2] || 'tests/fixtures/owner-fixture-r5-analysis.json');
 const wanted: Record<string, unknown> = {
   width: 96, depth: 96, wallHeight: 96, pitch: 3, roofStyle: 'gable',
   rafterNominal: '2x4', rafterSpacing: 16, roofOverhangSide: 12, roofOverhangEnd: 0,

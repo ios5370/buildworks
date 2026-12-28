@@ -12,6 +12,7 @@ Maintain BuildWorks as one coherent, general-purpose construction-planning workb
 - Develop each new round on its branch **in place** in this folder (switch/checkout the round branch here; keep prior work reachable through local branches/commits). Do not leave the latest build only in a sibling worktree.
 - Keep isolated candidate inputs/outputs inside this folder: `data/round-N-candidate/` and `exports/round-N-candidate/`. Never put runtime data, secrets or generated build folders outside `BuildWorks` or overwrite the original live `data/buildworks.json` and live exports.
 - The Desktop shortcut `BuildWorks.lnk` points to `C:\Users\Owner\Desktop\BuildWorks\BuildWorks.cmd`. Build/run the active candidate from this folder and stamp `/api/health` and the served UI with its actual local commit.
+- Operational history lives in the append-only ledger `docs/TIMELINE.md` (append new dated entries; never rewrite prior entries). Keep current docs and evidence compact: no resurrected `docs/round-2…7` trees, no duplicate evidence/screenshot/archive copies, and no stale logs/zips/backups/build caches in the working tree. Current qualification summary is `docs/QUALIFICATION.md` plus `docs/round-8/qualification/`.
 
 ## Non-negotiable engineering rules
 

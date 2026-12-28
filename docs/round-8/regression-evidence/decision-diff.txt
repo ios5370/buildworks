@@ -1,8 +1,0 @@
-
- RUN  v5.1.2 <candidate-root>
-
-
- Test Files  1 passed (1)
-      Tests  4 passed (4)
-   Start at  23:18:38
-   Duration  1.86s (transform 59%, tests 21%, import 19%)

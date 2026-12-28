@@ -16,17 +16,17 @@ const readJson = (p: string) => JSON.parse(fs.readFileSync(path.join(process.cwd
 function packetOf(p: any) { const a = analyzeWithoutSearch(p, INV, CAT); const manifest = buildFabricationManifest(p, a); return { p, a, manifest }; }
 function benchProject() {
   let p: any = createEmptyProject({ name: 'Novel rolling workbench - 6 measured totes' });
-  p = applyOperations(p, readJson('docs/round-6/examples/novel-bench-setup-ops.json')).project;
+  p = applyOperations(p, readJson('tests/fixtures/novel-bench-setup-ops.json')).project;
   const nodeId = p.design.nodes[0].id;
-  const primOps = readJson('docs/round-6/examples/novel-bench-primitives.template.json').map((primitive: any) => ({ op: 'addComposedPrimitive', nodeId, primitive }));
+  const primOps = readJson('tests/fixtures/novel-bench-primitives.template.json').map((primitive: any) => ({ op: 'addComposedPrimitive', nodeId, primitive }));
   p = applyOperations(p, primOps).project;
-  const setup2 = JSON.parse(JSON.stringify(readJson('docs/round-6/examples/novel-bench-setup2.template.json')).replaceAll('__NODE__', nodeId));
+  const setup2 = JSON.parse(JSON.stringify(readJson('tests/fixtures/novel-bench-setup2.template.json')).replaceAll('__NODE__', nodeId));
   p = applyOperations(p, setup2).project;
   return { p, nodeId };
 }
 function rackProject() {
   let p: any = createEmptyProject({ name: 'Held-back design: wall-mounted lumber rack' });
-  const tpl = readJson('docs/round-6/examples/heldback-rack-setup.template.json');
+  const tpl = readJson('tests/fixtures/heldback-rack-setup.template.json');
   const pre = tpl.filter((o: any) => ['setSpace', 'setTools', 'addComponent'].includes(o.op));
   p = applyOperations(p, pre).project;
   const nodeId = p.design.nodes[0].id;

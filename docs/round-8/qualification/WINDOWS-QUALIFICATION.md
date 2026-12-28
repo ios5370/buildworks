@@ -1,5 +1,7 @@
 # BuildWorks Round 8 — Windows integration and local qualification report
 
+> **Cleanup note (2026-12-28):** raw logs, screenshots, PDFs, exported packets, cloud evidence copies and the ~80 MB qualification ZIP were removed during repository compaction. This report is retained as the compact current qualification record; key machine-readable summaries are in `evidence/` with an index in `evidence/README.md`. See `../../TIMELINE.md` and Git history for the full chronology.
+
 Date: 2026-12-28 (Windows 10 19045, Node v26.13.1, npm 11.20.0, primary display 1920×1080 at 100% OS scaling). Worktree `C:\Users\Owner\Desktop\BuildWorks-Round-8`, local branch **`round-8`**, created from the actual qualified Windows Round 7 commit **`f8c23fcb60fe58806742ef44e69b6eca30a0720b`** (`f8c23fc`). Its ancestry includes `1f8cf85` (Windows Round 6), `85258f6` (Windows Round 5) and required `56e4f2e`. **Not pushed, merged or promoted.** The final local commit is the HEAD of `round-8` containing this report (parent: `f8c23fc`).
 
 ## 1. Supplied Round 8 package and conflict reconciliation
