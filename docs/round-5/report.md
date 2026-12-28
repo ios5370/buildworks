@@ -146,6 +146,17 @@ npx tsx src/cli/index.ts apply <roofDemoId> --ops '[{"op":"setNodeParam","nodeId
 
 - Branch `round-5`, local only. Source is committed with the docs; **do not push/merge** without owner authorization.
 - Running candidate: port **8788** from this repo root, data at ignored `data/round-5-candidate/buildworks.json` (isolated copy, migrated from live 12-project snapshot + roof demo), exports at `exports/round-5-candidate/`, env label `Round 5 candidate`, commit = `git rev-parse --short HEAD`, deep link `http://127.0.0.1:8788/?mode=roof&roof=peel-roof`, active project = `Gable roof joint — 8×8 shed, 4.5:12, 2×6 rafters on 2×8 ridge` rev 1. Original `data/buildworks.json` untouched (12 projects; active `Doorway floor buildup - what-if finishes` rev 2; accepted shed rev 11, workshop rev 2 and physical-wall rev 1/2 preserved).
-- Round 4 comparison: branch `round-4` at `687eb96`; detached worktree `%TEMP%\opencode\bw-r4-baseline` with its own built `dist`; served on port **8899** with a copy of the 12-project snapshot so it serves the matching Round 4 UI/backend without touching live data or the Round 5 `dist` (verified after start: `/api/health` app BuildWorks, no Round 5 build block; `/api/state` 12 projects).
+- Round 4 comparison: branch `round-4` at `687eb96`; detached worktree `%TEMP%\opencode\bw-r4-baseline` with its own built `dist`; **not left running** (it was verified on port 8899 earlier, then stopped to avoid a second background server). Relaunch on demand:
+  ```powershell
+  $r4 = "$env:TEMP\opencode\bw-r4-baseline"
+  # if missing: git worktree add $r4 687eb96; then in $r4: npm ci; npm run build
+  $cmp = "$env:TEMP\opencode\bw-r4-compare"
+  New-Item -ItemType Directory -Force -Path "$cmp\data","$cmp\exports" | Out-Null
+  Copy-Item data\round-5-candidate\live-snapshot-before-r5.json "$cmp\data\buildworks.json"
+  $env:PORT='8899'; $env:BUILDWORKS_DATA_DIR="$cmp\data"; $env:BUILDWORKS_EXPORTS_DIR="$cmp\exports"; $env:BUILDWORKS_ROOT=$r4
+  Push-Location $r4; npx tsx src/server/index.ts; Pop-Location
+  ```
+  Original live data remains untouched.
 - To resume: read `STATUS.md`, `REMAINING-WORK.md`; rerun `npm test` and `node scripts/smoke-round5.mjs http://127.0.0.1:8799` on fresh isolated data; inspect `docs/round-5/audit-all-seeded.log` and `docs/evidence/ui-smoke-round5.json`.
 - If the candidate process is gone: start a fresh isolated copy or restart with the env vars above; launchers (`Start BuildWorks.cmd`) find the running candidate on 8788 (8787 is free) and reopen it.
+- Always-visible indication: `scripts\indicator.ps1` is a WinForms status window + tray icon (taskbar button titled `BuildWorks is running - 127.0.0.1:<port>`) that exists only while the server answers `/api/health`; it shows URL, PID, uptime and offers Open BuildWorks / Hide to tray / Stop server & close. Closing the window stops the server. `start.ps1` launches/attaches it, `stop.ps1` removes it, and it auto-closes when the server exits. The running 8788 candidate has the indicator (registry `data\indicators\8788.pid`); the taskbar will always show it while the candidate runs.
