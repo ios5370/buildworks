@@ -6,6 +6,13 @@ Read this file, `STATUS.md`, and `REMAINING-WORK.md` before changing the project
 
 Maintain BuildWorks as one coherent, general-purpose construction-planning workbench: object-driven design, inventory-aware cutting/shopping, moving-clearance checks, reusable assemblies, a primary shed candidate-search scenario and a modular workbench accepted alongside planter/deck box/shed. Keep unrelated Desktop folders untouched.
 
+## Canonical build folder (owner cleanup 2026-12-28)
+
+- `C:\Users\Owner\Desktop\BuildWorks` is the **single canonical repository, source tree and runnable build folder** for the current build and every future round. Do not create sibling `BuildWorks-Round-N` folders or extra worktrees on the Desktop.
+- Develop each new round on its branch **in place** in this folder (switch/checkout the round branch here; keep prior work reachable through local branches/commits). Do not leave the latest build only in a sibling worktree.
+- Keep isolated candidate inputs/outputs inside this folder: `data/round-N-candidate/` and `exports/round-N-candidate/`. Never put runtime data, secrets or generated build folders outside `BuildWorks` or overwrite the original live `data/buildworks.json` and live exports.
+- The Desktop shortcut `BuildWorks.lnk` points to `C:\Users\Owner\Desktop\BuildWorks\BuildWorks.cmd`. Build/run the active candidate from this folder and stamp `/api/health` and the served UI with its actual local commit.
+
 ## Non-negotiable engineering rules
 
 1. **One authoritative model.** The web UI, CLI, provider tools, reports and tests all go through `src/engine/`. Never create a separate BOM/shopping list or per-category store/UI/allocator. Model edits go through `applyOperations` (atomic, validated) or server `Store` revision methods.
