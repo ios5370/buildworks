@@ -9,7 +9,7 @@ BuildWorks is a local-first, deterministic construction-planning workbench: edit
 Requirements: Windows 10/11, Node.js 20+ (tested on Node 26.13.1), npm, modern browser with WebGL.
 
 ```powershell
-cd C:\Users\Owner\Desktop\BuildWorks
+cd C:\Users\Owner\Desktop\Projects\BuildWorks
 npm ci
 npm run build
 # Current isolated Round 8 candidate (do not overwrite original live data):

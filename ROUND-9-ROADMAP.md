@@ -6,10 +6,10 @@
 
 The original campaign text below was written before the Desktop cleanup and refers to `Desktop/BuildWorks-Round-8` and Round 8 commit `5ab0690…`. The current state at pause is:
 
-- Canonical repository/build folder: `C:\Users\Owner\Desktop\BuildWorks` (the only BuildWorks folder on the Desktop; no sibling `BuildWorks-Round-*` worktrees). See `AGENTS.md`.
+- Canonical repository/build folder: `C:\Users\Owner\Desktop\Projects\BuildWorks` (moved there from the Desktop root after the pause; the only BuildWorks folder, no sibling `BuildWorks-Round-*` worktrees). See `AGENTS.md`.
 - Current branch/commit: `main` (clean) at the roadmap-save commit descending from `f46d6b3` → `73f90cd` → `5329be6` → `5ab0690` → `f8c23fc`. Local `round-8` points at the cleaned Round 8 lineage.
 - Preserve original live `data/buildworks.json` (12 projects, SHA-256 `71F29785D78B…`), live exports/shopping revisions, and the isolated Round 8 candidate data/exports under `data/round-8-candidate/` and `exports/round-8-candidate/`.
-- Follow the cleaned-repo rule for Round 9: create/check out a `round-9` branch **in place** in `C:\Users\Owner\Desktop\BuildWorks` (do not recreate a sibling Desktop worktree), use fresh isolated `data/round-9-candidate/` and `exports/round-9-candidate/` directories, and an available loopback port starting at 8792. Stamp the actual commit in `/api/health` and the served UI.
+- Follow the cleaned-repo rule for Round 9: create/check out a `round-9` branch **in place** in `C:\Users\Owner\Desktop\Projects\BuildWorks` (do not recreate a sibling Desktop worktree), use fresh isolated `data/round-9-candidate/` and `exports/round-9-candidate/` directories, and an available loopback port starting at 8792. Stamp the actual commit in `/api/health` and the served UI.
 - The original campaign’s Round 8 baseline numbers (244 tests, 21 acceptance, 220 browser assertions, 43 server checks) are preserved in `docs/QUALIFICATION.md`; the next campaign should rerun all gates on its own final tree.
 - Do not push, merge or promote while executing Round 9 unless the owner explicitly authorizes it for that work.
 

@@ -29,4 +29,4 @@ Historical rounds are in `docs/TIMELINE.md` and Git history. Current Round 8 sta
 - Broaden field-measurement/as-built reconciliation, manufacturer-grounded hardware and construction detail depth without inventing approvals.
 - Deeper procurement/store quoting and per-item availability while keeping sample/verified/unknown price statuses honest.
 - Accessibility and real-device validation; richer offline/PWA and touch workflows.
-- Keep the canonical-folder policy: future rounds stay in `C:\Users\Owner\Desktop\BuildWorks` using in-place branches and isolated `data/round-N-candidate` / `exports/round-N-candidate` folders; no Desktop sibling worktrees.
+- Keep the canonical-folder policy: future rounds stay in `C:\Users\Owner\Desktop\Projects\BuildWorks` using in-place branches and isolated `data/round-N-candidate` / `exports/round-N-candidate` folders; no Desktop sibling worktrees or copies elsewhere.

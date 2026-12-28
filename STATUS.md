@@ -2,7 +2,7 @@
 
 > **PROJECT PAUSED — NEXT CAMPAIGN SAVED, NOT STARTED:** **Round 9** is on the to-do list. Read `ROUND-9-ROADMAP.md` before resuming. It captures the six Round 8 review findings, the garage storage-bench conversation acceptance journey, practical shop/manufacturer requirements and the release-evidence handback. Round 9 has **not** been implemented; the build below is the qualified Round 8 baseline. Resume on an in-place `round-9` branch in this canonical folder with fresh isolated `data/round-9-candidate/` / `exports/round-9-candidate/` directories.
 
-**Current build: Round 8 (local, clean, canonical folder).** `C:\Users\Owner\Desktop\BuildWorks` is the single repository, source, build and runtime folder.
+**Current build: Round 8 (local, clean, canonical folder).** `C:\Users\Owner\Desktop\Projects\BuildWorks` is the single repository, source, build and runtime folder.
 
 - **Git:** working branch `main` aligned with `origin/main`; local `round-8` pointer retained at the same cleanup/qualification lineage. History of Rounds 1–8 is preserved in commits; obsolete branches trimmed. Full chronology: `docs/TIMELINE.md`.
 - **Candidate:** http://127.0.0.1:8791 — label `Round 8 candidate`, commit stamped from current HEAD, active **R7 rolling bench — two fold-down wings · planning hold** rev 8. Isolated data `data/round-8-candidate/buildworks.json`; exports `exports/round-8-candidate/`. Visible taskbar indicator on 8791.

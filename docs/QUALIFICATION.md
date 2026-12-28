@@ -1,6 +1,6 @@
 # BuildWorks current qualification report — Round 8
 
-Date: 2026-12-28. Environment: Windows 10 19045, Node v26.13.1, npm 11.20.0, primary display 1920×1080 at 100% OS scaling. Canonical build folder: `C:\Users\Owner\Desktop\BuildWorks` (branch `main`, locally qualified Round 8 lineage). Detailed report: `docs/round-8/qualification/WINDOWS-QUALIFICATION.md`; compact machine-readable evidence: `docs/round-8/qualification/evidence/`; chronology: `docs/TIMELINE.md`. This cleanup pass did not change app logic beyond moving test fixture paths out of deleted historical docs and updating seeded notes; final tests were rerun.
+Date: 2026-12-28. Environment: Windows 10 19045, Node v26.13.1, npm 11.20.0, primary display 1920×1080 at 100% OS scaling. Canonical build folder: `C:\Users\Owner\Desktop\Projects\BuildWorks` (branch `main`, locally qualified Round 8 lineage; folder moved here from the Desktop root after qualification). Detailed report: `docs/round-8/qualification/WINDOWS-QUALIFICATION.md`; compact machine-readable evidence: `docs/round-8/qualification/evidence/`; chronology: `docs/TIMELINE.md`. This cleanup pass did not change app logic beyond moving test fixture paths out of deleted historical docs and updating seeded notes; final tests were rerun.
 
 ## Gate summary
 
