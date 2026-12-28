@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-28T05:02:38.236Z",
+  "ranAt": "2026-12-28T11:08:31.439Z",
   "base": "http://127.0.0.1:8792",
   "passed": 41,
   "total": 41,
@@ -82,7 +82,7 @@
     {
       "name": "scrubbing the mechanism slider drives the 3D moving-solid pose (and reports conflict state separately)",
       "ok": true,
-      "detail": "{\"motion\":\"node_e1bc1530:bay1-m-drawer-0\",\"t\":\"0.500\",\"conflict\":\"0\",\"explode\":\"0.00\"}"
+      "detail": "{\"motion\":\"node_1cd2508a:bay1-m-drawer-0\",\"t\":\"0.500\",\"conflict\":\"0\",\"explode\":\"0.00\"}"
     },
     {
       "name": "pose evaluation reports attempted position, max verified travel, limiting object or clear result, method and fidelity scope",
@@ -117,7 +117,7 @@
     {
       "name": "selecting a BOM/cut segment selects its part, highlights solids in 3D (selected-part attribute) and opens the part trace",
       "ok": true,
-      "detail": "selectedPart=node_e1bc1530:wb-worktop"
+      "detail": "selectedPart=node_1cd2508a:wb-worktop"
     },
     {
       "name": "clicking a board in 3D synchronizes the BOM view highlight (bidirectional trace)",
@@ -140,9 +140,9 @@
       "detail": " Recovery plan — Storage Shed roof rafters (2x6) | × | Required: linear lumber 2x6 5.5 × 62.449 in. Actual from short event: 58 in length. | Use shop stock:"
     },
     {
-      "name": "accepting recovery consumes/reallocates material and clears the short unit without changing design revision",
+      "name": "accepting recovery records the correct physical state without changing design revision",
       "ok": true,
-      "detail": ""
+      "detail": "shop-stock"
     },
     {
       "name": "salvaged offcut is recorded as a one-copy physical asset with actual dimensions",

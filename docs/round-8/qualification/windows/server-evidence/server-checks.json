@@ -1,0 +1,225 @@
+{
+  "startedAtLocal": "2026-12-28T11:14:53.549Z",
+  "platform": "win32",
+  "node": "v26.13.1",
+  "checks": [
+    {
+      "name": "fresh Windows store seeds 13 projects",
+      "ok": true,
+      "detail": "projects=13"
+    },
+    {
+      "name": "corrupted primary recovers verified backup on Windows and preserves exact binary corrupted bytes",
+      "ok": true,
+      "detail": "recovered=\"Synthetic Good Save 1\" backupExact=true corruptCopyExact=true"
+    },
+    {
+      "name": "malformed primary+backup fail closed with exact bytes preserved",
+      "ok": true,
+      "detail": "throwMatched=true primarySame=true backupSame=true"
+    },
+    {
+      "name": "unsupported workspace schema fails closed without rewriting either file",
+      "ok": true,
+      "detail": "throw=true primaryExact=true backupExact=true"
+    },
+    {
+      "name": "future inner project schema fails closed preserving exact primary/backup bytes",
+      "ok": true,
+      "detail": "throw=true primaryExact=true backupExact=true"
+    },
+    {
+      "name": "rename -> undo -> redo round-trips through real Windows data files",
+      "ok": true,
+      "detail": "undoName=\"Modular workbench with integrated storage\" redoName=\"Synthetic Rename Alpha\" rev=2"
+    },
+    {
+      "name": "stale expected revision is refused without changing primary bytes",
+      "ok": true,
+      "detail": "conflict=true bytesSame=true"
+    },
+    {
+      "name": "rename/redo state survives reopen on Windows",
+      "ok": true,
+      "detail": "name=\"Synthetic Rename Alpha\" rev=2"
+    },
+    {
+      "name": "real Windows read-only EPERM save failure rolls back in-memory state and preserves primary bytes",
+      "ok": true,
+      "detail": "error=EPERM: EPERM: operation not permitted, rename 'C:\\Users\\Owner\\AppData\\Local\\Temp inMemory=\"Synthetic Rename Alpha\" bytesSame=true"
+    },
+    {
+      "name": "save succeeds after permissions are restored and persists on reopen",
+      "ok": true,
+      "detail": "name=\"Synthetic After Unlock\""
+    },
+    {
+      "name": "dead-owner workspace-write writer lock is reclaimed on Windows; uncertain owner fails closed with bytes preserved",
+      "ok": true,
+      "detail": "staleReclaimed=true uncertainBlocked=true staleLockBytes=104"
+    },
+    {
+      "name": "frozen shopping snapshots produce complete held-draft pairs and never disturb the prior pair",
+      "ok": true,
+      "detail": "pairs=2 state=draft-held releaseShop=false priorUnchanged=true"
+    },
+    {
+      "name": "frozen checklist HTML/JSON are truthful draft evidence",
+      "ok": true,
+      "detail": "htmlTruthful=true draftBanner=true format=buildworks-frozen-shopping-revision state=draft-held"
+    },
+    {
+      "name": "duplicate physical inventory identities are rejected without partial write",
+      "ok": true,
+      "detail": "status=400 unchanged=true error=\"Inventory rows must have unique physical stock identities.\""
+    },
+    {
+      "name": "bulk inventory deduction is applied once; identical retry is receipt-only; later deduction is refused",
+      "ok": true,
+      "detail": "firstRows=8 retryDuplicate=true laterStatus=409"
+    },
+    {
+      "name": "one physical shop-stock copy cannot be consumed by a second synthetic project; inventory is not auto-deducted by journal",
+      "ok": true,
+      "detail": "add=200 first=201 secondStatus=400 secondJournal=0 inventoryQty=1"
+    },
+    {
+      "name": "salvaged offcut is single-copy across two synthetic projects, exact provenance conserved, and recovered stock is not automatically added to inventory",
+      "ok": true,
+      "detail": "salvage=201 duplicateSalvage=400 consume=201 duplicateConsume=400 inventoryQty=1 offcutRemaining=0"
+    },
+    {
+      "name": "export bundles publish complete distinct folders and valid ZIPs with no staging leftovers",
+      "ok": true,
+      "detail": "files=26 distinctPairs=true zipBytes=184522 stagingLeftovers=0"
+    },
+    {
+      "name": "ZIP download route serves the exact completed archive bytes",
+      "ok": true,
+      "detail": "status=200 bytes=184522 exact=true"
+    },
+    {
+      "name": "independently extracted frozen export packet passes standalone fabrication auditor",
+      "ok": true,
+      "detail": "exit=0 ok=true errors=0 warnings=0"
+    },
+    {
+      "name": "native Windows open-folder endpoint spawns explorer for the real export folder without crashing",
+      "ok": true,
+      "detail": "status=200 ok=true pathMatched=true"
+    },
+    {
+      "name": "invalid export download path is safely refused",
+      "ok": true,
+      "detail": "status=404"
+    },
+    {
+      "name": "real Windows DPAPI stores an encrypted origin-bound credential at rest and never returns/leaks it in responses/state",
+      "ok": true,
+      "detail": "http=200 encryptedAtRest=true responseNoSecret=true hasKey=true source=\"Windows DPAPI origin-bound credential\""
+    },
+    {
+      "name": "DPAPI credential is actually decrypted and sent only to its bound loopback origin for the synthetic test",
+      "ok": true,
+      "detail": "testOk=true origin1Hits=1 origin2Hits=0"
+    },
+    {
+      "name": "changing provider origin blocks the old credential with zero network calls and no local fallback",
+      "ok": true,
+      "detail": "hasKey=false blocked=true origin2Hits=0"
+    },
+    {
+      "name": "explicit credential re-entry rebinds the synthetic key to the new origin",
+      "ok": true,
+      "detail": "reenter=200 testOk=true origin2Hits=1"
+    },
+    {
+      "name": "copied workspace DPAPI credential decrypts after folder move for same Windows user and origin",
+      "ok": true,
+      "detail": "hasKey=true testOk=true origin2Hits=2"
+    },
+    {
+      "name": "legacy raw stored credential is never sent; explicit re-entry migrates to encrypted origin-bound record",
+      "ok": true,
+      "detail": "legacyBlocked=true reenter=200 encryptedAfter=true testOk=true"
+    },
+    {
+      "name": "explicit credential delete removes stored file and reports no key",
+      "ok": true,
+      "detail": "removed=true fileExists=false hasKey=false"
+    },
+    {
+      "name": "provider URL validation rejects deceptive/credential/query/fragment/non-HTTPS origins with 400 and leaves config unchanged",
+      "ok": true,
+      "detail": "statuses=400,400,400,400 unchanged=true"
+    },
+    {
+      "name": "provider redirect is refused before target, no local fallback, no project mutation, no key leak",
+      "ok": true,
+      "detail": "status=200 changed=false mode=provider targetHits=0 revUnchanged=true keyLeaked=false"
+    },
+    {
+      "name": "provider response over 2 MiB is bounded/refused with no project mutation or key leak",
+      "ok": true,
+      "detail": "status=200 changed=false boundedMessage=true revUnchanged=true"
+    },
+    {
+      "name": "malicious provider staging + hard-constraint removal is rejected atomically; no note/constraint/revision residue",
+      "ok": true,
+      "detail": "status=200 changed=false error=true revUnchanged=true notesUnchanged=true constraintUnchanged=true"
+    },
+    {
+      "name": "provider what-if preview stages without committing and commits only by explicit single-use token",
+      "ok": true,
+      "detail": "previewOk=true tokenCommitted=true reuseRefused=true rev=3"
+    },
+    {
+      "name": "provider preview cancel prevents later commit and leaves saved revision unchanged",
+      "ok": true,
+      "detail": "revUnchanged=true"
+    },
+    {
+      "name": "delayed synthetic provider times out promptly and executes no tool/staged change",
+      "ok": true,
+      "detail": "ok=false timeoutError=true tools=0"
+    },
+    {
+      "name": "malicious/failed provider responses produced no key leakage in logged responses",
+      "ok": true,
+      "detail": "all response texts checked in memory without printing key"
+    },
+    {
+      "name": "isolated Windows server subprocess starts on loopback with exact label/commit/data path and 13 seeded projects",
+      "ok": true,
+      "detail": "health=true label=\"Round 8 qualification subprocess\" commit=\"r8-qual-subproc\" projects=13 lockPidMatches=true"
+    },
+    {
+      "name": "second real server process on another port cannot own the same data folder",
+      "ok": true,
+      "detail": "exit=1 refusalLogged=true secondListening=false"
+    },
+    {
+      "name": "dead-owner lock is reclaimed on real restart; lost provider reply replay uses durable requestId without reapplying or allowing intent reuse",
+      "ok": true,
+      "detail": "firstChat=200 staleLockRetained=true restarted=true newLockPidMatches=true duplicate=true revStable=true reuseStatus=409"
+    },
+    {
+      "name": "fresh Windows workspace repeated startup remains 13 -> 13 projects with persisted state",
+      "ok": true,
+      "detail": "first=13 restart=13 repeat=13 activeSame=true"
+    },
+    {
+      "name": "server lock with uncertain host/owner fails closed and leaves lock bytes untouched",
+      "ok": true,
+      "detail": "exit=1 uncertainLogged=true lockSame=true"
+    },
+    {
+      "name": "server unreadable lock fails closed without deleting lock bytes or seeding data",
+      "ok": true,
+      "detail": "exit=1 refusalLogged=true lockSame=true dataSeeded=false"
+    }
+  ],
+  "passed": 43,
+  "failed": 0,
+  "total": 43
+}

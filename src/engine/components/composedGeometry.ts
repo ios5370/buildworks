@@ -2,7 +2,7 @@
 import type { Vec3 } from '../types';
 import { NOMINAL_SECTIONS, RAFTER_SECTIONS, MATERIAL_PROPS, LINEAR_LENGTHS_BY_MATERIAL, EXISTING_OBJECT_PRESETS } from '../catalog';
 import { rotateY } from '../geometry';
-import type { ComposedPrimitive } from './composed';
+import type { ComposedPrimitive, ComposedMotionSpec } from './composed';
 
 type Axis = 'x'|'y'|'z';
 const axes: Axis[] = ['x','y','z'];
@@ -42,10 +42,45 @@ export function primitiveMaterial(p: ComposedPrimitive): string|null {
   return m;
 }
 
+/** One physical motion has one unambiguous group definition. Repeated identical
+ * declarations (e.g. when editing one instance of a pattern) remain legal. */
+function motionDefinition(spec: ComposedMotionSpec): string {
+  if (!spec || typeof spec!=='object'||Array.isArray(spec)) throw Error('Motion spec must be an object.');
+  const allowed=['kind','name','travelIn','direction','pivotOffsetIn','pivotAxisIn','angleDeg','hingeSign','note'];
+  if (Object.keys(spec).some(k=>!allowed.includes(k))) throw Error('Unknown motion specification field.');
+  if (!['drawer','door','slide','container','access'].includes(spec.kind)) throw Error('Invalid motion kind.');
+  const rotating=spec.kind==='door'||spec.kind==='access';
+  const unit=(v:Vec3):Vec3=>{
+    if(!vec(v)||!Number.isFinite(Math.hypot(...v))||Math.hypot(...v)<1e-9)throw Error('Invalid motion axis or direction.');
+    return scale(v,1/Math.hypot(...v));
+  };
+  if (rotating) {
+    if(typeof spec.angleDeg!=='number'||!Number.isFinite(spec.angleDeg)||spec.angleDeg<=0||spec.angleDeg>180) throw Error('Motion swing angle must be positive and at most 180 degrees.');
+    if(spec.travelIn!==undefined||spec.direction!==undefined)throw Error('A swing motion uses angle and pivot, not a translation travel/direction.');
+    if(spec.hingeSign!==undefined&&spec.hingeSign!==1&&spec.hingeSign!==-1)throw Error('Motion hingeSign must be 1 or -1; use the opposite sign to reverse the swing.');
+    if(spec.pivotOffsetIn!==undefined&&!vec(spec.pivotOffsetIn))throw Error('Invalid motion pivot offset.');
+    return JSON.stringify([spec.kind,spec.angleDeg,spec.pivotOffsetIn??null,unit(spec.pivotAxisIn??[0,1,0]),spec.hingeSign??1]);
+  }
+  if(typeof spec.travelIn!=='number'||!Number.isFinite(spec.travelIn)||spec.travelIn<=0||spec.travelIn>600)throw Error('Motion travel must be positive and at most 600 inches.');
+  if(spec.angleDeg!==undefined||spec.pivotAxisIn!==undefined||spec.pivotOffsetIn!==undefined||spec.hingeSign!==undefined)throw Error('A translation motion uses travel and direction, not a swing angle/pivot.');
+  return JSON.stringify([spec.kind,spec.travelIn,unit(spec.direction??(spec.kind==='container'?[0,1,0]:[0,0,-1]))]);
+}
+
 export function instanceConflict(prims: ComposedPrimitive[]): string | undefined {
   const seen = new Set<string>();
+  const motionGroups=new Map<string,string>();
   for (const pr of prims) {
     if (!pr || typeof pr.id!=='string' || !/^[a-z][a-z0-9_-]{1,60}$/i.test(pr.id)) return 'Invalid primitive id';
+    if(pr.group!==undefined&&(typeof pr.group!=='string'||!pr.group.trim()||pr.group.length>120))return 'Moving group must be a non-empty name.';
+    if(pr.motion!==undefined){
+      if(pr.kind==='bought'||pr.visualOnly)return 'Only physical solids can specify a moving group motion.';
+      const group=pr.group??pr.id;
+      let spec:string;
+      try{spec=motionDefinition(pr.motion);}catch(e){return String((e as Error).message);}
+      const previous=motionGroups.get(group);
+      if(previous!==undefined&&previous!==spec)return `Conflicting motion definitions for group "${group}". Specify one physical motion, or separate the groups.`;
+      motionGroups.set(group,spec);
+    }
     const count = pr.pattern?.count ?? 1;
     if (!Number.isInteger(count) || count < 1 || count > 200) return 'Invalid pattern count';
     if(pr.pattern && (!axes.includes(pr.pattern.axis) || typeof pr.pattern.pitchIn!=='number' || !Number.isFinite(pr.pattern.pitchIn) || pr.pattern.pitchIn<0 || pr.pattern.pitchIn>600 || (count>1 && pr.pattern.pitchIn===0))) return 'Invalid pattern axis or spacing';
@@ -54,6 +89,11 @@ export function instanceConflict(prims: ComposedPrimitive[]): string | undefined
       const key = instanceId(pr.id,i);
       if (seen.has(key)) return `Duplicate generated instance ID ${key}`;
       seen.add(key);
+    }
+  }
+  for (const p of prims) {
+    if(p.motion&&!p.group&&prims.some(other=>other.id!==p.id&&other.group===p.id)){
+      return `Motion "${p.id}" conflicts with another named group. Assign the same group explicitly to move these solids together.`;
     }
   }
 }
@@ -81,7 +121,7 @@ export function primitiveStockDimensions(p:ComposedPrimitive):StockDims|null {
     if(!q||typeof q!=='object'||Array.isArray(q)||Object.keys(q).some(k=>!['grade','treatment','exposure','species','strengthAxis'].includes(k)))return null;
     for(const k of ['grade','treatment','exposure','species'] as const)if(q[k]!==undefined&&(typeof q[k]!=='string'||!q[k]!.trim()||q[k]!.length>120))return null;
     if(q.strengthAxis!==undefined&&!['length','width','none'].includes(q.strengthAxis))return null;
-    if(p.grain&&p.grain!=='none'&&q.strengthAxis!==undefined&&q.strengthAxis!==p.grain)return null;
+    if(p.grain!==undefined&&q.strengthAxis!==undefined&&q.strengthAxis!==p.grain)return null;
     if(p.kind==='board'&&q.strengthAxis!==undefined&&q.strengthAxis!=='length')return null;
     if(p.kind==='panel'&&q.strengthAxis&&q.strengthAxis!=='none'&&p.canRotate===true)return null;
   }
@@ -133,12 +173,12 @@ export function primitiveStockDimensions(p:ComposedPrimitive):StockDims|null {
       const planar=axes.filter(a=>a!==ta);
       if(p.lengthIn!==undefined){
         const matches=planar.filter(a=>same(s[axisIndex(a)],p.lengthIn!));
-        if(!matches.length)return null;
+        if(!matches.length || (matches.length>1 && (p.grain==='length'||p.grain==='width'||q?.strengthAxis==='length'||q?.strengthAxis==='width')))return null;
         l=matches[0];
       }else {
         // Legacy explicit rectangular panel: known thickness, choose the longer planar run only.
         // Explicit grain requires an explicit length axis so the material direction isn't guessed.
-        if(p.grain&&p.grain!=='none')return null;
+        if(p.grain==='length'||p.grain==='width'||q?.strengthAxis==='length'||q?.strengthAxis==='width')return null;
         l=planar[0]; if(s[axisIndex(planar[1])]>s[axisIndex(l)])l=planar[1];
       }
     }

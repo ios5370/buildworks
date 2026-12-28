@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import JSZip from 'jszip';
 import { releaseSummary } from '../engine/readiness';
 import type { Analysis, Project } from '../engine/types';
@@ -35,9 +36,12 @@ export function exportStamp(d = new Date()): string {
 export async function createExportBundle(project: Project, analysis: Analysis, exportsDir: string, opts: { folderName?: string; physical?: { journal: PhysicalEvent[]; ledger: PhysicalLedger; summary: string[] } } = {}): Promise<ExportBundleResult> {
   const physical = opts.physical;
   fs.mkdirSync(exportsDir, { recursive: true });
-  const folder = opts.folderName ?? `${safeExportName(project.name)}-r${project.revisionNumber}-${exportStamp()}`;
+  const requested = opts.folderName ?? `${safeExportName(project.name)}-r${project.revisionNumber}-${exportStamp()}-${crypto.randomUUID().slice(0,8)}`;
+  if (!/^[a-z0-9][a-z0-9_-]{0,160}$/i.test(requested)) throw new Error('Invalid export folder name.');
+  let folder=requested;
+  if (fs.existsSync(path.join(exportsDir,folder)) || fs.existsSync(path.join(exportsDir,folder+'.zip'))) folder=requested+'-'+crypto.randomUUID().slice(0,8);
   const dir = path.join(exportsDir, folder);
-  fs.mkdirSync(dir, { recursive: true });
+  const staging = path.join(exportsDir,'.staging-'+crypto.randomUUID());
   const files: Record<string, string> = {
     'project.json': buildProjectJson(project, analysis),
     'analysis.json': JSON.stringify(analysis, null, 2),
@@ -102,11 +106,28 @@ export async function createExportBundle(project: Project, analysis: Analysis, e
       'The key-free local parser is not an AI model. See report.md for limitations, sources and unresolved review items.',
     ].join('\r\n'),
   };
-  for (const [name, content] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), content, 'utf8');
   const zip = new JSZip();
   for (const [name, content] of Object.entries(files)) zip.file(`${folder}/${name}`, content);
   const zipBuf = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });
   const zipName = `${folder}.zip`;
-  fs.writeFileSync(path.join(exportsDir, zipName), zipBuf);
-  return { folder, zip: zipName, path: dir, files: Object.keys(files), sizeBytes: zipBuf.length, revisionNumber: project.revisionNumber, generatedAt: new Date().toISOString() };
+  const zipPath = path.join(exportsDir, zipName);
+  const stagingZip = staging+'.zip';
+  let placedDir=false, placedZip=false;
+  try {
+    fs.mkdirSync(staging,{mode:0o700});
+    for (const [name,content] of Object.entries(files)) fs.writeFileSync(path.join(staging,name),content,{encoding:'utf8',flag:'wx',mode:0o600});
+    fs.writeFileSync(stagingZip,zipBuf,{flag:'wx',mode:0o600});
+    if(fs.existsSync(dir)||fs.existsSync(zipPath)) throw new Error('Export name is already in use; retry to choose a new name.');
+    // Both complete copies exist before publication; list ignores staging directories.
+    fs.renameSync(stagingZip,zipPath); placedZip=true;
+    fs.renameSync(staging,dir); placedDir=true;
+    return { folder, zip: zipName, path: dir, files: Object.keys(files), sizeBytes: zipBuf.length, revisionNumber: project.revisionNumber, generatedAt: new Date().toISOString() };
+  } catch (e) {
+    if(placedZip&&!placedDir) try {fs.unlinkSync(zipPath);}catch{/* retain reportable error */}
+    throw e;
+  } finally {
+    // Only remove the unique temporary paths created by this run.
+    try{fs.rmSync(staging,{recursive:true,force:true});}catch{}
+    try{fs.unlinkSync(stagingZip);}catch{}
+  }
 }

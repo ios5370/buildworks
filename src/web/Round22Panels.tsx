@@ -383,10 +383,10 @@ export function MechanismsPanel({ project, analysis, pose, setPose, toast }: { p
     if (!primary) return null;
     try {
       const a = findMaxVerifiedPose(project, analysis.scene, primary.id);
-      const b = other ? findMaxVerifiedPose(project, analysis.scene, primary.id, { otherMotionId: other.id }) : null;
+      const b = other ? findMaxVerifiedPose(project, analysis.scene, primary.id, { otherMotionId: other.id, otherT }) : null;
       return { alone: a, withOther: b };
     } catch { return null; }
-  }, [project, analysis, primary, other]);
+  }, [project, analysis, primary, other, otherT]);
   const maxSafe = other ? (fullRange?.withOther?.maxVerifiedT ?? 0) : (fullRange?.alone?.maxVerifiedT ?? 0);
   const play = () => {
     if (!primary) return;
@@ -400,7 +400,7 @@ export function MechanismsPanel({ project, analysis, pose, setPose, toast }: { p
       else update({ t: cur });
     }, 40);
   };
-  useEffect(() => () => { if (timer.current) clearInterval(timer.current); }, []);
+  useEffect(() => { if (timer.current) clearInterval(timer.current); setPlaying(false); return () => { if (timer.current) clearInterval(timer.current); }; }, [primaryId, otherId, otherT, project.id, project.revisionNumber]);
   const reset = () => { setPlaying(false); if (timer.current) clearInterval(timer.current); if (primaryId) update({ t: 0, otherT: 0 }); };
   const primaryMeta = primary ? poseOf(primary, t) : null;
   if (!usable.length) return <div className="dock-body"><div className="empty-note">This project has no animatable moving parts. Open a workbench/cabinet/tote bay, enclosure, or shed project — doors, drawers, bins, totes and removable trays with modeled moving solids are listed here. Envelope-only access zones still appear in validation/plan but are not animated.</div></div>;
@@ -448,9 +448,9 @@ export function MechanismsPanel({ project, analysis, pose, setPose, toast }: { p
                 {!evalNow.clear && <p className="muted small">Normal operation would stop before this pose. Use Reset / Hold at screened limit; intervene (open door, move object, add filler/wider clearance) or choose another remedy.</p>}
               </div>
               <div className="r22-mech-metrics">
-                <div><span>Max screened {(primary?.poseKind === 'rotateY' || primary?.poseKind === 'rotateAxis') ? 'angle' : 'travel'}</span><b>{primary ? ((primary.poseKind === 'rotateY' || primary.poseKind === 'rotateAxis') ? `${(maxSafe * motionMax(primary)).toFixed(1)}° of ${fmt(motionMax(primary), 1)}°` : `${(maxSafe * motionMax(primary)).toFixed(2)} of ${fmt(motionMax(primary), 2)} in`) : '—'}</b><small>{evalNow.uncertaintyLabel}</small></div>
+                <div><span>Max screened {(primary?.poseKind === 'rotateY' || primary?.poseKind === 'rotateAxis') ? 'angle' : 'travel'}</span><b>{primary ? ((primary.poseKind === 'rotateY' || primary.poseKind === 'rotateAxis') ? `${(maxSafe * motionMax(primary)).toFixed(1)}° of ${fmt(motionMax(primary), 1)}°` : `${(maxSafe * motionMax(primary)).toFixed(2)} of ${fmt(motionMax(primary), 2)} in`) : '—'}</b><small>{(other ? fullRange?.withOther : fullRange?.alone)?.uncertaintyLabel ?? 'Travel scan unavailable.'}</small></div>
                 <div><span>Limiting object / reason</span><b>{fullRange ? (other ? fullRange.withOther?.limitingObject ?? 'none in sampled range' : fullRange.alone.limitingObject ?? 'none in sampled range') : '—'}</b><small>{other ? fullRange?.withOther?.limitingReason : fullRange?.alone.limitingReason}</small></div>
-                <div><span>Check method</span><b>3D SAT per posed solid</b><small>{evalNow.method}</small></div>
+                <div><span>Check method</span><b>3D SAT per posed solid</b><small>{evalNow.method} · {evalNow.uncertaintyLabel}</small></div>
                 <div><span>Kinematic fidelity</span><b>Scope-limited</b><small>{primary?.fidelity}</small></div>
               </div>
               {fullRange && (
@@ -458,7 +458,7 @@ export function MechanismsPanel({ project, analysis, pose, setPose, toast }: { p
                   <summary>Pose trace / first contact details</summary>
                   <ul>
                     <li><b>Primary alone:</b> max verified t = {fullRange.alone.maxVerifiedT.toFixed(4)} ({fullRange.alone.maxVerifiedT * motionMax(primary!) >= 0 ? poseOf(primary!, fullRange.alone.maxVerifiedT).label : ''}); {fullRange.alone.clear ? 'clear through full modeled travel (sampled).' : fullRange.alone.limitingReason}</li>
-                    {fullRange.withOther && <li><b>With {other?.name} held at {poseOf(other!, otherT).label} (and swept in the scan):</b> max verified t = {fullRange.withOther.maxVerifiedT.toFixed(4)}; {fullRange.withOther.clear ? 'clear through full modeled travel (sampled).' : fullRange.withOther.limitingReason}</li>}
+                    {fullRange.withOther && <li><b>With {other?.name} held at {poseOf(other!, otherT).label}:</b> max verified t = {fullRange.withOther.maxVerifiedT.toFixed(4)}; {fullRange.withOther.clear ? 'clear through full modeled travel (sampled).' : fullRange.withOther.limitingReason}</li>}
                     {evalNow.strikes.map((s, i) => <li key={i}>Contact: {s.message} (moving solid {s.movingSolidId.split(':').slice(-1)[0]})</li>)}
                     <li>Intermediate contacts are found by scanning from t=0 upward at 60 intervals + six bisection steps — endpoints being clear does not prove the path clear. This does not verify tool access, human hand clearance, hardware stops or manufacturer hinge/slide kinematics; see fidelity note.</li>
                   </ul>

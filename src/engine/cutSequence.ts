@@ -365,6 +365,8 @@ export interface GuillotinePieceInput {
   cutOps: SheetPlacement['cutOps'];
   /** Whether the finished part may be rotated on the sheet (false for grain-locked parts). */
   canRotate?: boolean;
+  /** When a no-rip/factory orientation is already feasible, preserve that actual rotation during repair. */
+  fixedRotation?: boolean;
 }
 
 interface FreeRect { x: number; y: number; w: number; h: number; }
@@ -380,6 +382,12 @@ export function findGuillotineArrangement(stock: { widthIn: number; lengthIn: nu
   const order = pieces.map((p, i) => ({ p, i }));
   order.sort((a, b) => (b.p.w * b.p.h) - (a.p.w * a.p.h) || (b.p.w - a.p.w) || (b.p.h - a.p.h) || a.i - b.i);
   const sorted = order.map((o) => o.p);
+  const orientationsFor = (piece: GuillotinePieceInput): Array<{ w:number; h:number; rotated:boolean }> => {
+    if (piece.fixedRotation === true) return [{w:piece.h,h:piece.w,rotated:true}];
+    const ans=[{w:piece.w,h:piece.h,rotated:false}];
+    if(piece.fixedRotation!==false && piece.canRotate!==false && Math.abs(piece.w-piece.h)>TOL) ans.push({w:piece.h,h:piece.w,rotated:true});
+    return ans;
+  };
   let nodes = 0;
   const eff = (w: number, h: number): { w: number; h: number } => ({ w: w + (w < W - 1e-4 ? k : 0), h: h + (h < L - 1e-4 ? k : 0) });
   const fits = (r: FreeRect, w: number, h: number): boolean => { const e = eff(w, h); return e.w <= r.w + TOL && e.h <= r.h + TOL; };
@@ -392,8 +400,7 @@ export function findGuillotineArrangement(stock: { widthIn: number; lengthIn: nu
     const piece = sorted[index];
     // Try free rectangles in a stable order (lowest y then x, then smallest area).
     const rects = free.map((r, idx) => ({ r, idx })).sort((a, b) => a.r.y - b.r.y || a.r.x - b.r.x || (a.r.w * a.r.h) - (b.r.w * b.r.h));
-    const orientations: Array<{ w: number; h: number; rotated: boolean }> = [{ w: piece.w, h: piece.h, rotated: false }];
-    if (piece.canRotate !== false && Math.abs(piece.w - piece.h) > TOL) orientations.push({ w: piece.h, h: piece.w, rotated: true });
+    const orientations=orientationsFor(piece);
     for (const { r, idx } of rects) {
       for (const o of orientations) {
         if (!fits(r, o.w, o.h)) continue;
@@ -413,8 +420,8 @@ export function findGuillotineArrangement(stock: { widthIn: number; lengthIn: nu
           let possible = true;
           for (let j = index + 1; j < sorted.length && possible; j++) {
             const q = sorted[j];
-            const ors: Array<[number, number]> = [[q.w, q.h]]; if (q.canRotate !== false && Math.abs(q.w - q.h) > TOL) ors.push([q.h, q.w]);
-            if (!nextFree.some((fr) => ors.some(([w, h]) => fits(fr, w, h)))) possible = false;
+            const ors=orientationsFor(q);
+            if (!nextFree.some((fr) => ors.some(({w,h}) => fits(fr, w, h)))) possible = false;
           }
           if (!possible) continue;
           const res = search(index + 1, nextFree, [...placed, { piece, x: r.x, y: r.y, w: o.w, h: o.h, rotated: o.rotated }]);
@@ -439,19 +446,30 @@ export function findGuillotineArrangement(stock: { widthIn: number; lengthIn: nu
   return { placements, plan };
 }
 
+type CutPlanPart = { id: string; canRotate?: boolean; grain?: string; stock?: {strengthAxis?: string} };
+type RepackPolicy = { preserveNoRip?: boolean; canMove?: (piece:SheetPlacement, from:CutBin, to:CutBin)=>boolean };
+function pieceInput(bin:CutBin,p:SheetPlacement,parts:CutPlanPart[],policy:RepackPolicy):GuillotinePieceInput{
+  const part=parts.find(x=>x.id===p.partId);
+  const allowRotate=part ? part.canRotate!==false && part.grain!=='length' && part.grain!=='width' && part.stock?.strengthAxis!=='length' && part.stock?.strengthAxis!=='width' : true;
+  return { itemId:p.itemId,partId:p.partId,label:p.label,componentName:p.componentName,w:p.rotated?p.h:p.w,h:p.rotated?p.w:p.h,cutOps:p.cutOps,
+    canRotate:allowRotate,fixedRotation:policy.preserveNoRip && Math.abs(p.w-bin.width)<=TOL ? p.rotated : undefined};
+}
+/** Exact physical/profile identity for a repack across stock. Differently
+ * certified stock may both fit geometrically, but swapping a cut between
+ * them without a full qualification check is not allowed. */
+function equivalentStock(a:CutBin,b:CutBin):boolean{
+  return Math.abs(a.width-b.width)<=TOL && Math.abs(a.length-b.length)<=TOL && Math.abs(Number(a.thickness??0)-Number(b.thickness??0))<=TOL
+    && ['material','grade','treatment','exposure','species','strengthAxis'].every(k=>String(a[k as keyof CutBin]??'').trim().toLowerCase()===String(b[k as keyof CutBin]??'').trim().toLowerCase());
+}
 /** Round 6: move one placement from a blocked sheet to another compatible sheet copy, re-packing both guillotine-cuttable. */
-function reallocateBlockedSheets(sheetBins: CutBin[], parts: Array<{ id: string; canRotate?: boolean; grain?: string }>, kerf: number): void {
-  const piecesFor = (bin: CutBin, subset?: SheetPlacement[]): GuillotinePieceInput[] => (subset ?? bin.placements).map((p) => {
-    const part = parts.find((x) => x.id === p.partId);
-    const cw = p.rotated ? p.h : p.w, ch = p.rotated ? p.w : p.h;
-    return { itemId: p.itemId, partId: p.partId, label: p.label, componentName: p.componentName, w: cw, h: ch, cutOps: p.cutOps, canRotate: part ? (part.canRotate !== false && part.grain !== 'length' && part.grain !== 'width') : true };
-  });
+function reallocateBlockedSheets(sheetBins: CutBin[], parts: CutPlanPart[], kerf: number, policy: RepackPolicy): void {
+  const piecesFor = (bin: CutBin, subset?: SheetPlacement[]): GuillotinePieceInput[] => (subset ?? bin.placements).map(p=>pieceInput(bin,p,parts,policy));
   const recompute = (bin: CutBin) => { bin.usedArea = bin.placements.reduce((sum, p) => sum + p.w * p.h, 0); bin.yieldPct = bin.totalArea > 0 ? (bin.usedArea / bin.totalArea) * 100 : 0; };
   let movedAny = false;
   for (const src of sheetBins) {
     if (src.kind !== 'sheet' || !src.cutPlan || src.cutPlan.feasible) continue;
     const srcBeforeIds = src.placements.map((p) => p.itemId);
-    const candidates = sheetBins.filter((t) => t !== src && t.kind === 'sheet' && t.cutPlan?.feasible && Math.abs(t.width - src.width) < 0.01 && Math.abs(t.length - src.length) < 0.01 && Math.abs(Number(t.thickness ?? 0) - Number(src.thickness ?? 0)) < 0.01 && String(t.material) === String(src.material) && t.placements.length > 0)
+    const candidates = sheetBins.filter((t) => t !== src && t.kind === 'sheet' && t.cutPlan?.feasible && equivalentStock(t,src) && t.placements.length > 0)
       .sort((a, b) => (a.usedArea / a.totalArea) - (b.usedArea / b.totalArea));
     let assigned = false;
     // Try smallest pieces first (least disruptive to the target sheet), then original order.
@@ -465,13 +483,14 @@ function reallocateBlockedSheets(sheetBins: CutBin[], parts: Array<{ id: string;
       const remAlt = findGuillotineArrangement(stock, remPieces, kerf);
       if (!remAlt) continue;
       for (const dst of candidates) {
+        if(policy.canMove && !policy.canMove(moving,src,dst)) continue;
         const combinedPieces = [...piecesFor(dst), ...piecesFor(src, [moving])];
         if (combinedPieces.reduce((sum, p) => sum + p.w * p.h, 0) > dst.width * dst.length * 0.985) continue;
         const dstStock = { widthIn: dst.width, lengthIn: dst.length };
         const dstAlt = findGuillotineArrangement(dstStock, combinedPieces, kerf);
         if (!dstAlt) continue;
         const fromBeforePlacements = src.placements.length, toBeforePlacements = dst.placements.length;
-        const record = { movedItemId: moving.itemId, movedPartId: moving.partId, movedLabel: moving.label, fromBinId: src.id, toBinId: dst.id, fromStockId: src.stockId, toStockId: dst.stockId, fromBeforePlacements, fromAfterPlacements: remaining.length, toBeforePlacements, toAfterPlacements: combinedPieces.length, note: `Cross-sheet reassignment: moved "${moving.label}" (${moving.partId}) from sheet ${src.id} / ${src.stockId ?? ''} to ${dst.id} / ${dst.stockId ?? ''}; both sheets re-packed and verified guillotine-cuttable by full straight cuts. Same stock size/material/thickness; purchase count unchanged unless a previously emptied sheet was removed (not done here).` };
+        const record = { movedItemId: moving.itemId, movedPartId: moving.partId, movedLabel: moving.label, fromBinId: src.id, toBinId: dst.id, fromStockId: src.stockId, toStockId: dst.stockId, fromBeforePlacements, fromAfterPlacements: remaining.length, toBeforePlacements, toAfterPlacements: combinedPieces.length, note: `Cross-sheet reassignment: moved "${moving.label}" (${moving.partId}) from sheet ${src.id} / ${src.stockId ?? ''} to ${dst.id} / ${dst.stockId ?? ''}; both sheets re-packed and verified guillotine-cuttable by full straight cuts. Equivalent actual dimensions, material and declared stock qualification; purchase count unchanged unless a previously emptied sheet was removed (not done here).` };
         src.placements = remAlt.placements; src.cutPlan = { ...remAlt.plan, source: 'alternative-layout', crossSheet: record, note: record.note + ' Source sheet now has ' + remaining.length + ' piece(s). ' + remAlt.plan.note };
         dst.placements = dstAlt.placements; dst.cutPlan = { ...(dst.cutPlan as any), ...dstAlt.plan, source: 'alternative-layout', crossSheet: { ...record, note: record.note + ` Target sheet now has ${combinedPieces.length} piece(s).` }, note: record.note + ` Target sheet now has ${combinedPieces.length} piece(s). ` + dstAlt.plan.note };
         recompute(src); recompute(dst);
@@ -485,7 +504,7 @@ function reallocateBlockedSheets(sheetBins: CutBin[], parts: Array<{ id: string;
 }
 
 /** Attach cutPlan/cutAlternative to every sheet bin in a computed inventory plan (mutates nothing else). */
-export function attachSheetCutPlans(sheetBins: CutBin[], parts: Array<{ id: string; canRotate?: boolean; grain?: string }>, kerf: number): void {
+export function attachSheetCutPlans(sheetBins: CutBin[], parts: CutPlanPart[], kerf: number, policy: RepackPolicy = {}): void {
   for (const bin of sheetBins) {
     if (bin.kind !== 'sheet') continue;
     const stock = { widthIn: bin.width, lengthIn: bin.length };
@@ -493,18 +512,7 @@ export function attachSheetCutPlans(sheetBins: CutBin[], parts: Array<{ id: stri
     bin.cutPlan = plan;
     delete bin.cutAlternative;
     if (!plan.feasible && bin.placements.length > 1) {
-      const pieces: GuillotinePieceInput[] = bin.placements.map((p) => {
-        const part = parts.find((x) => x.id === p.partId);
-        // Placement w/h are already oriented; recover the part's canonical orientation so the
-        // alternative packer reports `rotated` consistently with the allocator and the manifest.
-        const cw = p.rotated ? p.h : p.w;
-        const ch = p.rotated ? p.w : p.h;
-        return {
-          itemId: p.itemId, partId: p.partId, label: p.label, componentName: p.componentName,
-          w: cw, h: ch, cutOps: p.cutOps,
-          canRotate: part ? (part.canRotate !== false && part.grain !== 'length' && part.grain !== 'width') : true,
-        };
-      });
+      const pieces = bin.placements.map(p=>pieceInput(bin,p,parts,policy));
       const alt = findGuillotineArrangement(stock, pieces, kerf);
       if (alt) {
         // Adopt the guillotine-cuttable arrangement for this same stock copy. Counts, parts and stock
@@ -519,7 +527,7 @@ export function attachSheetCutPlans(sheetBins: CutBin[], parts: Array<{ id: stri
     }
   }
   // Round 6: resolve sheets that remain blocked by moving one piece to another compatible sheet copy.
-  reallocateBlockedSheets(sheetBins, parts, kerf);
+  reallocateBlockedSheets(sheetBins, parts, kerf, policy);
 }
 
 export type { GuillotineAlternative, GuillotinePlan };

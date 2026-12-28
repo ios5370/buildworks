@@ -1,4 +1,4 @@
-import type { Motion, Project, Scene, Solid, ValidationIssue, Vec3 } from './types';
+import type { DesignNode, Motion, Project, Scene, Solid, ValidationIssue, Vec3 } from './types';
 import { rotateY, boundsOvershoot, obbOverlap, solidAABB, zExtrudedPolygon, type OBBInput } from './geometry';
 import { intersectionArea } from './roofGeometry';
 
@@ -53,25 +53,28 @@ const MOTION_CODE: Record<Motion['kind'], string> = {
  * These are NOT a blanket same-component exclusion: every other internal overlap is reported.
  * Each rule documents the modeled joint or envelope approximation and a penetration bound.
  */
-function allowedInternalContact(a: Solid, b: Solid, depth: number): string | null {
+function allowedInternalContact(a: Solid, b: Solid, depth: number, componentType?: string): string | null {
+  // These are built-in generator-specific approximations, not name-based
+  // permission for a user-created assembly with similar component labels.
+  if(componentType!=='planter.box'&&componentType!=='deckbox.outdoor')return null;
   const an = a.name;
   const bn = b.name;
   const both = (reA: RegExp, reB: RegExp) => (reA.test(an) && reB.test(bn)) || (reA.test(bn) && reB.test(an));
   const roles = (ra: Solid['role'], rb: Solid['role']) => (a.role === ra && b.role === rb) || (a.role === rb && b.role === ra);
   // Planter corner posts pass through the bottom slat notch and sit inside the soil/gravel prism.
-  if (roles('frame', 'shelf') && both(/Corner post/, /Bottom slat/) && depth <= 1.6 + 1e-6) {
+  if (componentType==='planter.box' && roles('frame', 'shelf') && both(/Corner post/, /Bottom slat/) && depth <= 1.6 + 1e-6) {
     return 'Corner post passes through a notched bottom slat; the notch is not subtracted from the slat/post boxes (permitted depth ≤ 1.60 in).';
   }
-  if (roles('frame', 'soil') || roles('frame', 'gravel')) {
+  if (componentType==='planter.box' && (roles('frame', 'soil') || roles('frame', 'gravel'))) {
     if (both(/Corner post/, /Drainage gravel|Growing medium/) && depth <= 1.25 + 1e-6) {
       return 'Corner post occupies part of the planter interior; soil/gravel are modeled as the full interior prism without subtracting the post volume (permitted depth ≤ 1.25 in).';
     }
   }
   // Deck box corner posts are notched into the bottom panel; hasp is surface-mounted on lid/batten.
-  if (roles('frame', 'floor') && both(/Corner post/, /Bottom panel/) && depth <= 1.6 + 1e-6) {
+  if (componentType==='deckbox.outdoor' && roles('frame', 'floor') && both(/Corner post/, /Bottom panel/) && depth <= 1.6 + 1e-6) {
     return 'Corner post is notched through/housed into the bottom panel; the notch is not subtracted from the solid boxes (permitted depth ≤ 1.60 in).';
   }
-  if ((roles('lid', 'decor') || roles('trim', 'decor')) && both(/Hasp latch/, /Lid|batten/) && depth <= 0.2 + 1e-6) {
+  if (componentType==='deckbox.outdoor' && (roles('lid', 'decor') || roles('trim', 'decor')) && both(/Hasp latch/, /Lid|batten/) && depth <= 0.2 + 1e-6) {
     return 'Hasp latch is surface-mounted hardware; small embed into lid/batten is permitted up to 0.20 in.';
   }
   return null;
@@ -107,8 +110,21 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
     push({ key: 'space-empty', code: 'model.empty', severity: 'info', category: 'geometry', title: 'No components placed yet', message: 'Add a component or insert a reusable assembly to begin checking fit and clearances.' });
   }
 
-  const moduleSolids = scene.solids.filter((s) => !s.visualOnly && !s.permitContact);
+  // Solids marked by a legacy blanket contact flag are still physical solids.
+  // Only visual references may be omitted; use scoped pair rules below.
+  const moduleSolids = scene.solids.filter((s) => !s.visualOnly);
   const existingSolids = scene.existingSolids;
+  const componentTypes=new Map<string,string>();
+  const collectTypes=(nodes:DesignNode[],roots:string[]=[],depth=0)=>{
+    if(depth>8||!Array.isArray(nodes))return;
+    for(const n of nodes){
+      if(!n||typeof n.id!=='string')continue;
+      const root=roots[0]??n.id;
+      if(n.kind==='assembly')collectTypes(n.assembly?.nodes??[],[root],depth+1);
+      else if(!componentTypes.has(`${root}:${n.id}`))componentTypes.set(`${root}:${n.id}`,n.type);
+    }
+  };
+  collectTypes(project.design.nodes);
 
   // Existing object checks
   for (let i = 0; i < (project.existingObjects ?? []).length; i++) {
@@ -177,12 +193,29 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
     for (let j = i + 1; j < moduleSolids.length; j++) {
       const b = moduleSolids[j];
       const bBox = solidAABB(b);
-      // quick AABB reject
-      if (aBox.min[0] > bBox.max[0] - tol || bBox.min[0] > aBox.max[0] - tol || aBox.min[1] > bBox.max[1] - tol || bBox.min[1] > aBox.max[1] - tol || aBox.min[2] > bBox.max[2] - tol || bBox.min[2] > aBox.max[2] - tol) continue;
-      // Round 5: planar-profile solids extruded along Z (boxes, gables, new finished rafter/sheathing/gable
-      // prisms) are tested by their exact 2D profile intersection area x Z overlap. Touching faces/edges
-      // (zero area) are contact, not collision; no roof-specific exemptions are needed or allowed.
-      const az = zExtrudedPolygon(a); const bz = zExtrudedPolygon(b);
+      // Safe world-space rejection before the heavier exact profile work.
+      if ([0,1,2].some(k=>aBox.min[k]>=bBox.max[k] || bBox.min[k]>=aBox.max[k]))continue;
+      // Use a common local extrusion frame for equally oriented planar
+      // profiles. Rotation of the entire assembly must not turn an exact
+      // roof member check into an enclosing-box false collision.
+      const yaw = a.rotY ?? 0;
+      const delta = (((b.rotY ?? 0) - yaw)%360+360)%360;
+      const parallel = Math.min(delta,360-delta)<1e-6 || Math.abs(delta-180)<1e-6;
+      const localA = parallel ? {...a,center:rotateY(a.center,-yaw),rotY:0} : a;
+      const localB = parallel ? {...b,center:rotateY(b.center,-yaw),rotY:0} : b;
+      const az = parallel ? zExtrudedPolygon(localA) : null;
+      const bz = parallel ? zExtrudedPolygon(localB) : null;
+      if (bz && Math.abs(delta-180)<1e-6) {
+        // Opposite extrusion direction has the same thickness interval but
+        // its finished (including roll) local XY profile is mirrored in X.
+        bz.polygon = bz.polygon.map(([x,y])=>[2*localB.center[0]-x,y]);
+      }
+      // Physical overlap is rotation invariant; avoid comparing world-axis
+      // tolerances for exact common-frame pairs. For other shapes retain
+      // the conservative world-box broad-phase.
+      const pa = az&&bz ? {min:[Math.min(...az.polygon.map(p=>p[0])),Math.min(...az.polygon.map(p=>p[1])),az.z0],max:[Math.max(...az.polygon.map(p=>p[0])),Math.max(...az.polygon.map(p=>p[1])),az.z1]} : aBox;
+      const pb = az&&bz ? {min:[Math.min(...bz.polygon.map(p=>p[0])),Math.min(...bz.polygon.map(p=>p[1])),bz.z0],max:[Math.max(...bz.polygon.map(p=>p[0])),Math.max(...bz.polygon.map(p=>p[1])),bz.z1]} : bBox;
+      if ([0,1,2].some(k=>pa.min[k]>pb.max[k]-tol || pb.min[k]>pa.max[k]-tol)) continue;
       let ov: { overlaps: boolean; depth: number };
       if (az && bz) {
         const zov = Math.min(az.z1, bz.z1) - Math.max(az.z0, bz.z0);
@@ -195,7 +228,7 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
         if (!ov.overlaps) continue;
       }
       if (a.componentId === b.componentId) {
-        const allowed = allowedInternalContact(a, b, ov.depth);
+        const allowed = allowedInternalContact(a, b, ov.depth, componentTypes.get(`${a.rootNodeId}:${a.componentId}`));
         if (allowed) continue;
         // Same component: report each distinct solid pair. No broad same-component immunity.
         const pairKey = `${a.componentId}|${a.name}|${b.name}`;
@@ -218,7 +251,7 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
       severity: 'error',
       category: 'geometry',
       title: `Internal part clash in ${a.componentName}: "${a.name}" and "${b.name}"`,
-      message: `"${a.name}" overlaps "${b.name}" inside the same module by about ${pair.depth.toFixed(2)} in (exact 3D separating-axis check). There is no explicit pair-specific mating rule for this pair. Real joints are permitted only when listed as an explicit contact with a bounded depth; check that the components are not cutting through each other before cutting material.`,
+      message: `"${a.name}" overlaps "${b.name}" inside the same module by about ${pair.depth.toFixed(2)} in (modeled profile/SAT overlap screen). There is no explicit pair-specific mating rule for this pair. Real joints are permitted only when listed as an explicit contact with a bounded depth; check that the components are not cutting through each other before cutting material.`,
       componentId: a.componentId,
       nodeId: a.rootNodeId,
       data: { solidA: a.name, solidB: b.name, solidAId: a.id, solidBId: b.id, depthIn: +pair.depth.toFixed(3) },
@@ -304,7 +337,7 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
   for (const m of scene.motions) {
     // Composed pose motions have an independent oriented sampled contact analysis.
     // Their broad conservative envelope is not a precise contact verdict.
-    const broadOnly = scene.nodeSummaries.some(n=>n.componentId===m.componentId&&n.type==='composed.assembly') && m.movingSolidIds.length>0 && m.poseKind!=='none' && m.kind!=='access';
+    const broadOnly = componentTypes.get(`${m.rootNodeId}:${m.componentId}`)==='composed.assembly' && m.movingSolidIds.length>0 && m.poseKind!=='none';
     // Boundary
     const boundSides = new Map<string, number>();
     for (const env of m.envelopes) {

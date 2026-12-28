@@ -27,7 +27,7 @@ import { COMPONENTS, defaultsFor, getComponent, resolvedParams } from './compone
 import { newId } from './evaluate';
 import { EXISTING_OBJECT_PRESETS, existingObjectFromPreset, DEFAULT_TOOL_IDS, TOOL_CATALOG } from './catalog';
 import { instantiateLibraryItem } from './library';
-import { shedRoofDepthFor } from './shedSearch';
+import { followsAutomaticShedPlacement, recommendedShedPlacement } from './shedSearch';
 import { buildEnvelopePreset, type EnvelopePresetKey } from './envelope';
 
 export type Operation =
@@ -77,7 +77,7 @@ export type Operation =
   | { op: 'setBuildUpLocks'; patch: Partial<NonNullable<Project['buildUp']>['locks']> }
   | { op: 'setBuildUpLayer'; layerId: string; patch: Partial<FloorBuildUpLayer> }
   | { op: 'setBuildUpLayerThickness'; layerId: string; thicknessIn: number; source?: FloorBuildUpLayer['source']; evidence?: string }
-  | { op: 'setConnectionIntent'; intentId: string; patch: Partial<ConnectionIntent> }
+  | { op: 'setConnectionIntent'; intentId: string; patch: Partial<ConnectionIntent>; clearFasteners?: boolean }
   | { op: 'addConnectionIntent'; intent: ConnectionIntent }
   | { op: 'removeConnectionIntent'; intentId: string }
   | { op: 'setMaterialOverride'; override: MaterialOverride }
@@ -138,12 +138,7 @@ function findNode(project: Project, nodeId: string): DesignNode {
 
 function recomputeShedPlacement(project: Project, node: DesignNode) {
   if (node.type === 'shed.gable') {
-    const p = resolvedParams(node);
-    const depth = Number(p.depth ?? 96);
-    const roofDepth = shedRoofDepthFor(depth);
-    node.placement.x = project.space.width / 2;
-    node.placement.z = Math.max(roofDepth / 2 + 0.05, project.space.depth - roofDepth / 2 - 0.05);
-    if (node.placement.z + roofDepth / 2 > project.space.depth + 0.5) node.placement.z = project.space.depth - roofDepth / 2;
+    node.placement = recommendedShedPlacement(project,resolvedParams(node));
   }
 }
 
@@ -315,8 +310,9 @@ export function applyOperations(projectInput: Project, ops: Operation[], ctx: Op
           break;
         case 'setSpace': {
           const before = project.space;
+          const autoSheds=project.design.nodes.filter(n=>followsAutomaticShedPlacement(project,n));
           project.space = positiveSpacePatch(operation.patch, project.space);
-          for (const n of project.design.nodes) if (n.type === 'shed.gable') recomputeShedPlacement(project, n);
+          for (const n of autoSheds) recomputeShedPlacement(project, n);
           changes.push(`Space ${before.width}x${before.depth}x${before.height} → ${project.space.width}x${project.space.depth}x${project.space.height} in`);
           break;
         }
@@ -413,8 +409,9 @@ export function applyOperations(projectInput: Project, ops: Operation[], ctx: Op
           } else if (field.type === 'text') {
             value = String(value ?? '');
           }
+          const autoPlace=followsAutomaticShedPlacement(project,n);
           n.params = { ...defaultsFor(n.type), ...n.params, [operation.key]: value };
-          if (n.type === 'shed.gable' && ['width', 'depth', 'floorSystem', 'roofStyle'].includes(operation.key)) recomputeShedPlacement(project, n);
+          if (autoPlace && ['width', 'depth','roofOverhangEnd', 'floorSystem', 'roofStyle'].includes(operation.key)) recomputeShedPlacement(project, n);
           changes.push(`${n.name}: ${field.label} → ${typeof value === 'boolean' ? (value ? 'on' : 'off') : value}${field.unit ? ' ' + field.unit : ''}`);
           break;
         }
@@ -436,8 +433,9 @@ export function applyOperations(projectInput: Project, ops: Operation[], ctx: Op
             } else if (field.type === 'text') value = String(value ?? '');
             nextParams[key] = value;
           }
+          const autoPlace=followsAutomaticShedPlacement(project,n);
           n.params = nextParams;
-          if (n.type === 'shed.gable' && Object.keys(operation.patch).some((k) => ['width', 'depth', 'floorSystem', 'roofStyle'].includes(k))) recomputeShedPlacement(project, n);
+          if (autoPlace && Object.keys(operation.patch).some((k) => ['width', 'depth','roofOverhangEnd', 'floorSystem', 'roofStyle'].includes(k))) recomputeShedPlacement(project, n);
           changes.push(`${n.name}: updated ${Object.keys(operation.patch).join(', ')}`);
           break;
         }
@@ -485,7 +483,7 @@ export function applyOperations(projectInput: Project, ops: Operation[], ctx: Op
             n.params.primitives=n.params.primitives.map(input=>validateComposedPrimitive(n,input as Record<string,unknown>));
             assertComposedSet(n.params.primitives as ComposedPrimitive[]);
           }
-          if (operation.type === 'shed.gable') recomputeShedPlacement(project, n);
+          if (operation.type === 'shed.gable' && operation.placement===undefined) recomputeShedPlacement(project, n);
           project.design.nodes.push(n);
           added = { nodeId };
           changes.push(`Added ${def.label} "${n.name}" at (${placement.x.toFixed(1)}, ${placement.z.toFixed(1)})`);
@@ -721,9 +719,10 @@ export function applyOperations(projectInput: Project, ops: Operation[], ctx: Op
         case 'applyShedCandidate': {
           const shed = project.design.nodes.find((n) => n.type === 'shed.gable');
           if (!shed) throw new Error('No shed structure found in project.');
-          shed.params = { ...defaultsFor('shed.gable'), ...operation.params };
+          const autoPlace=followsAutomaticShedPlacement(project,shed);
+          shed.params = { ...defaultsFor('shed.gable'), ...shed.params, ...operation.params };
           if (operation.name) shed.name = operation.name;
-          recomputeShedPlacement(project, shed);
+          if(autoPlace)recomputeShedPlacement(project, shed);
           changes.push(`Applied shed candidate: ${shed.params.width} x ${shed.params.depth} in, ${shed.params.wallHeight} in walls, ${shed.params.floorSystem} floor`);
           break;
         }
@@ -734,8 +733,9 @@ export function applyOperations(projectInput: Project, ops: Operation[], ctx: Op
           const newW = num(Number(cur.width ?? 96) + (operation.deltaWidth ?? 0), 'Shed width', { min: 72, max: 192 });
           const newD = num(Number(cur.depth ?? 96) + (operation.deltaDepth ?? 0), 'Shed depth', { min: 72, max: 192 });
           const newH = num(Number(cur.wallHeight ?? 96) + (operation.deltaWallHeight ?? 0), 'Wall height', { min: 72, max: 120 });
+          const autoPlace=followsAutomaticShedPlacement(project,shed);
           shed.params = { ...cur, width: newW, depth: newD, wallHeight: newH };
-          recomputeShedPlacement(project, shed);
+          if(autoPlace)recomputeShedPlacement(project, shed);
           changes.push(`Resized shed: width ${cur.width} → ${newW} in, depth ${cur.depth} → ${newD} in${newH !== cur.wallHeight ? `, wall height ${cur.wallHeight} → ${newH} in` : ''}`);
           break;
         }
@@ -749,17 +749,15 @@ export function applyOperations(projectInput: Project, ops: Operation[], ctx: Op
             tags.add('Accepted: relax zero-sheet-cut rule but keep no-rip');
           } else if (operation.key === 'no-rips') {
             sc.noRips = false;
-            sc.requireOwnedTools = false;
             tags.add('Accepted: allow sheet rips');
           } else if (operation.key === 'owned-tools') {
             sc.requireOwnedTools = false;
-            const all = new Set([...project.tools.owned, ...TOOL_CATALOG.map((t) => t.id)]);
-            project.tools = { ...project.tools, owned: Array.from(all) };
+            // Allow obtaining missing tools without changing the user's actual inventory.
             tags.add('Accepted: borrow/rent/acquire missing tools');
           } else if (operation.key === 'min-area') {
             sc.minFloorAreaSqFt = num(operation.value, 'New minimum floor area', { allowZero: true, max: sc.maxFloorAreaSqFt });
             tags.add(`Accepted: lower minimum floor area to ${sc.minFloorAreaSqFt} sq ft`);
-          }
+          } else throw new Error('Unknown relaxation rule.');
           sc.acceptedRelaxations = Array.from(tags);
           project.shed = sc;
           changes.push(`Accepted labeled relaxation — ${operation.label}`);
@@ -775,6 +773,7 @@ export function applyOperations(projectInput: Project, ops: Operation[], ctx: Op
           const key = operation.key;
           const val = operation.value;
           if (key === 'noRips') {
+            if(typeof val!=='boolean')throw new Error('Never rip sheet goods must be on or off.');
             project.shed = { ...project.shed, noRips: !!val };
             changes.push(`Constraint "never rip sheet goods" → ${val ? 'ON (hard)' : 'OFF'}`);
           } else if (key === 'sheetCutPolicy') {
@@ -783,6 +782,7 @@ export function applyOperations(projectInput: Project, ops: Operation[], ctx: Op
             project.shed = { ...project.shed, sheetCutPolicy: val as ShedDesignConstraints['sheetCutPolicy'] };
             changes.push(`Sheet-cut policy → ${String(val)}`);
           } else if (key === 'requireOwnedTools') {
+            if(typeof val!=='boolean')throw new Error('Only owned tools must be on or off.');
             project.shed = { ...project.shed, requireOwnedTools: !!val };
             changes.push(`Hard "only owned tools" rule → ${val ? 'ON' : 'OFF'}`);
           } else if (key === 'sheetCutPolicyAllow') {
@@ -838,6 +838,7 @@ export function applyOperations(projectInput: Project, ops: Operation[], ctx: Op
           const patch: Partial<FloorBuildUpLayer> = operation.op === 'setBuildUpLayer' ? operation.patch : { thicknessIn: operation.thicknessIn, source: operation.source ?? 'field', evidence: operation.evidence };
           const next: FloorBuildUpLayer = { ...layer, ...patch };
           if (patch.thicknessIn !== undefined || operation.op === 'setBuildUpLayerThickness') next.thicknessIn = num(next.thicknessIn, `${layer.name} thickness`, { min: 0, max: 24 });
+          if(next.productKey==='')delete next.productKey;
           if (next.source && !['baseline', 'catalog', 'field', 'assumed', 'store-substitution'].includes(next.source)) throw new Error('Invalid layer evidence source.');
           if (next.name !== undefined && !String(next.name).trim()) throw new Error('Layer name cannot be empty.');
           const idx = project.buildUp.layers.findIndex((x) => x.id === layer.id);
@@ -852,7 +853,7 @@ export function applyOperations(projectInput: Project, ops: Operation[], ctx: Op
           if (idx < 0) throw new Error(`Connection intent "${operation.intentId}" not found.`);
           const current = list[idx];
           const next: ConnectionIntent = { ...current, ...operation.patch, members: { ...current.members, ...(operation.patch.members ?? {}) }, geometry: { ...current.geometry, ...(operation.patch.geometry ?? {}) }, demand: { ...current.demand, ...(operation.patch.demand ?? {}) } };
-          if (operation.patch.fasteners === undefined && 'fasteners' in operation.patch) delete (next as { fasteners?: unknown }).fasteners;
+          if (operation.clearFasteners === true || (operation.patch.fasteners === undefined && 'fasteners' in operation.patch)) delete (next as { fasteners?: unknown }).fasteners;
           else if (operation.patch.fasteners) next.fasteners = { ...(current.fasteners ?? {}), ...operation.patch.fasteners };
           if (!next.name?.trim()) throw new Error('Connection name cannot be empty.');
           if (next.schedulePreference && !['nails', 'screws', 'auto'].includes(next.schedulePreference)) throw new Error('Invalid schedule preference.');

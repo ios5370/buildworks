@@ -114,9 +114,11 @@ describe('primary acceptance flow — Tennessee shed prompt, revisions, infeasib
     const fork = reopened.forkProject(projectId, { name: 'Shed fork test' });
     expect(fork.project.id).not.toBe(projectId);
     expect(fork.project.forkedFrom?.projectId).toBe(projectId);
-    // continue main store with the undo stack intact
-    const back = store.restoreRevision(projectId, store.listRevisions(projectId)[0].id);
-    void back;
+    // The reopened writer now owns the newer durable state. Never let the stale original
+    // Store overwrite its restored/forked revisions. Continue through the verified reopened Store.
+    expect(() => store.restoreRevision(projectId, store.listRevisions(projectId)[0].id)).toThrow(/changed on disk/);
+    store = reopened;
+    expect(store.getProject(fork.project.id)).toBeDefined();
   });
 
   it('runs “Ban every sheet cut, including door cutouts.”, preserves hard infeasibility, and only relaxes after explicit acceptance', async () => {
@@ -282,6 +284,7 @@ describe('HTTP API, security and failure handling', () => {
       expect(providerStatus(cfg).hasKey).toBe(true);
       expect(JSON.stringify(providerStatus(cfg))).not.toContain('sk-test-secret');
       const badCfg = { ...cfg, baseUrl: 'http://127.0.0.1:9', enabled: true, model: 'fake-model' };
+      process.env.BUILDWORKS_API_KEY = 'synthetic-local-only-provider-failure';
       const errTest = await testProviderConnection(badCfg);
       expect(errTest.ok).toBe(false);
       expect(errTest.message).toMatch(/Network\/provider error|HTTP|timed out/i);

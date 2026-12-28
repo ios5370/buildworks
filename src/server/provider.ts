@@ -1,4 +1,5 @@
 import type { ProviderConfig } from '../engine/types';
+import { providerOrigin } from './providerOrigin';
 
 export interface ProviderStatus {
   hasKey: boolean;
@@ -10,29 +11,36 @@ export interface ProviderStatus {
   maxOutputTokens: number;
   temperature: number;
   note: string;
+  configurationBlocked?: boolean;
 }
 
-let storedKeyResolver: (() => string | undefined) | undefined;
+let storedKeyResolver: ((config: ProviderConfig) => string | undefined) | undefined;
+let hasBoundOrLegacy: (() => boolean) | undefined;
 /** Server wiring hook: resolve a backend-only stored credential (Windows DPAPI) when no env key is set. */
-export function configureStoredProviderKey(resolver: (() => string | undefined) | undefined): void { storedKeyResolver = resolver; }
+export function configureStoredProviderKey(resolver: ((config: ProviderConfig) => string | undefined) | undefined, hasAny?: () => boolean): void { storedKeyResolver = resolver; hasBoundOrLegacy = hasAny; }
 
 /** Detect the API key by presence only. The value never leaves this module. */
-function resolveKey(config: ProviderConfig): { key?: string; source?: string } {
-  const candidates: Array<[string, string | undefined]> = config.provider === 'deepseek'
-    ? [['DEEPSEEK_API_KEY', process.env.DEEPSEEK_API_KEY], ['BUILDWORKS_API_KEY', process.env.BUILDWORKS_API_KEY], ['OPENAI_API_KEY', process.env.OPENAI_API_KEY]]
-    : [['BUILDWORKS_API_KEY', process.env.BUILDWORKS_API_KEY], ['OPENAI_API_KEY', process.env.OPENAI_API_KEY], ['DEEPSEEK_API_KEY', process.env.DEEPSEEK_API_KEY]];
-  for (const [name, val] of candidates) {
-    if (val && val.trim()) return { key: val.trim(), source: name };
-  }
+function resolveKey(config: ProviderConfig): { key?: string; source?: string; blocked?: string } {
+  let origin: string;
+  try { origin = providerOrigin(config.baseUrl); } catch (e) { return {blocked:e instanceof Error ? e.message : 'Invalid provider URL.'}; }
+  // An OpenAI credential must never fall back to DeepSeek (or vice versa).
+  const candidates: Array<[string,string | undefined]> = [];
+  if (origin === 'https://api.deepseek.com' && config.provider === 'deepseek') candidates.push(['DEEPSEEK_API_KEY',process.env.DEEPSEEK_API_KEY]);
+  if (origin === 'https://api.openai.com' && config.provider === 'openai-compatible') candidates.push(['OPENAI_API_KEY',process.env.OPENAI_API_KEY]);
+  // Generic key is an explicit app-specific setting; optionally pin it to an origin.
+  const genericOrigin = process.env.BUILDWORKS_API_ORIGIN;
+  if (!genericOrigin || (() => {try {return providerOrigin(genericOrigin)===origin;}catch{return false;}})()) candidates.push(['BUILDWORKS_API_KEY',process.env.BUILDWORKS_API_KEY]);
+  for (const [name,val] of candidates) if (val?.trim()) return {key:val.trim(),source:name};
   try {
-    const stored = storedKeyResolver?.();
-    if (stored && stored.trim()) return { key: stored.trim(), source: 'Windows DPAPI stored credential (backend-only data file)' };
-  } catch { /* stored credential unavailable: stay key-free */ }
+    const stored = storedKeyResolver?.(config);
+    if (stored?.trim()) return {key:stored.trim(),source:'Windows DPAPI origin-bound credential'};
+  } catch { /* can't decrypt */ }
+  if (hasBoundOrLegacy?.() || process.env.DEEPSEEK_API_KEY?.trim() || process.env.OPENAI_API_KEY?.trim() || process.env.BUILDWORKS_API_KEY?.trim()) return {blocked:'No provider API key matches this selected origin. For a changed or legacy stored credential, save the correct provider settings and re-enter its key; for a custom compatible server use BUILDWORKS_API_KEY. No credential was sent.'};
   return {};
 }
 
 export function providerStatus(config: ProviderConfig): ProviderStatus {
-  const { key, source } = resolveKey(config);
+  const { key, source, blocked } = resolveKey(config);
   return {
     hasKey: !!key,
     keySource: source ?? null,
@@ -42,18 +50,36 @@ export function providerStatus(config: ProviderConfig): ProviderStatus {
     enabled: config.enabled,
     maxOutputTokens: config.maxOutputTokens,
     temperature: config.temperature,
-    note: key
+    configurationBlocked: !!blocked,
+    note: blocked ?? (key
       ? `API key detected via ${source} (value never displayed, returned to the browser or logged).`
-      : 'No provider API key detected. Enter a key in these settings (stored backend-only with Windows DPAPI) or set DEEPSEEK_API_KEY / BUILDWORKS_API_KEY / OPENAI_API_KEY in the server environment before starting BuildWorks. The app remains fully usable with the limited key-free local parser and structured editor.',
+      : 'No provider API key detected. Enter a key in these settings (stored backend-only with Windows DPAPI) or set DEEPSEEK_API_KEY / BUILDWORKS_API_KEY / OPENAI_API_KEY in the server environment before starting BuildWorks. The app remains fully usable with the limited key-free local parser and structured editor.'),
   };
 }
 
 function endpoint(baseUrl: string): string {
+  providerOrigin(baseUrl);
   const b = baseUrl.replace(/\/+$/, '');
   return b.endsWith('/chat/completions') ? b : `${b}/chat/completions`;
 }
 
-function safeError(body: string): string {
+function redact(text: string, key: string): string {
+  return String(text).split(key).join('[REDACTED]').replace(/sk-[A-Za-z0-9_-]+/g,'sk-***').replace(/Bearer\s+\S+/gi,'Bearer ***');
+}
+function containsSecret(value:unknown,key:string):boolean {
+  if(typeof value==='string')return value.includes(key);
+  if(Array.isArray(value))return value.some(v=>containsSecret(v,key));
+  if(value!==null&&typeof value==='object')return Object.entries(value).some(([k,v])=>k.includes(key)||containsSecret(v,key));
+  return false;
+}
+function safeUsage(value:unknown): {prompt_tokens?:number;completion_tokens?:number;total_tokens?:number} {
+  const out: {prompt_tokens?:number;completion_tokens?:number;total_tokens?:number} = {};
+  if(value&&typeof value==='object')for(const n of ['prompt_tokens','completion_tokens','total_tokens'] as const){
+    const v=(value as Record<string,unknown>)[n];if(typeof v==='number'&&Number.isSafeInteger(v)&&v>=0)out[n]=v;
+  }
+  return out;
+}
+function safeError(body: string, key: string): string {
   // Keep errors readable and never echo credentials; cap length.
   let msg = body;
   try {
@@ -62,11 +88,14 @@ function safeError(body: string): string {
   } catch {
     /* not JSON */
   }
-  return String(msg).replace(/sk-[A-Za-z0-9_-]+/g, 'sk-***').replace(/Bearer\s+\S+/gi, 'Bearer ***').slice(0, 400);
+  return redact(String(msg),key).slice(0,400);
 }
 
-async function callChat(config: ProviderConfig, apiKey: string, body: Record<string, unknown>, timeoutMs = 60000): Promise<{ ok: boolean; json?: any; status?: number; error?: string }> {
+async function callChat(config: ProviderConfig, apiKey: string, body: Record<string, unknown>, timeoutMs = 60000, signal?: AbortSignal): Promise<{ ok: boolean; json?: any; status?: number; error?: string }> {
   const ctrl = new AbortController();
+  const cancel=()=>ctrl.abort();
+  if(signal?.aborted) return {ok:false,error:'Request cancelled before provider call.'};
+  signal?.addEventListener('abort',cancel,{once:true});
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(endpoint(config.baseUrl), {
@@ -74,9 +103,25 @@ async function callChat(config: ProviderConfig, apiKey: string, body: Record<str
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({ model: config.model, temperature: config.temperature, ...body }),
       signal: ctrl.signal,
+      redirect: 'error',
     });
-    const text = await res.text();
-    if (!res.ok) return { ok: false, status: res.status, error: `HTTP ${res.status}: ${safeError(text)}` };
+    // A broken or malicious compatible endpoint must not allocate an unlimited response.
+    const reader = res.body?.getReader();
+    const parts: Uint8Array[] = [];
+    let bytes = 0;
+    if (reader) {
+      try {
+        for (;;) {
+          const part = await reader.read();
+          if (part.done) break;
+          bytes += part.value.byteLength;
+          if (bytes > 2 * 1024 * 1024) { await reader.cancel('Response size limit'); return {ok:false,status:res.status,error:'Provider response exceeded 2 MiB; no tool edits committed.'}; }
+          parts.push(part.value);
+        }
+      } finally { reader.releaseLock(); }
+    }
+    const text = Buffer.concat(parts).toString('utf8');
+    if (!res.ok) return { ok: false, status: res.status, error: `HTTP ${res.status}: ${safeError(text,apiKey)}` };
     try {
       return { ok: true, status: res.status, json: JSON.parse(text) };
     } catch {
@@ -84,9 +129,10 @@ async function callChat(config: ProviderConfig, apiKey: string, body: Record<str
     }
   } catch (err) {
     const msg = err instanceof Error ? (err.name === 'AbortError' ? 'Request timed out.' : err.message) : String(err);
-    return { ok: false, error: `Network/provider error: ${msg}` };
+    return { ok: false, error: `Network/provider error: ${redact(msg,apiKey)}` };
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort',cancel);
   }
 }
 
@@ -96,12 +142,15 @@ export async function testProviderConnection(config: ProviderConfig): Promise<{ 
   const started = Date.now();
   const res = await callChat(config, key, { messages: [{ role: 'user', content: 'Reply with exactly: OK' }], max_tokens: 5, stream: false }, 25000);
   if (!res.ok) return { ok: false, message: res.error ?? 'Connection failed.' };
+  const response = res.json?.choices?.[0]?.message?.content;
+  if (typeof response !== 'string' || response.trim().toUpperCase() !== 'OK') return {ok:false,message:'Provider returned JSON, but did not complete the expected test reply. Verify the model and endpoint.'};
+  const actualModel=redact(String(res.json?.model ?? config.model),key);
   return {
     ok: true,
-    model: res.json?.model ?? config.model,
+    model: actualModel,
     latencyMs: Date.now() - started,
-    usage: res.json?.usage,
-    message: `Connection succeeded to ${config.baseUrl.replace(/\/+$/, '')} using model ${res.json?.model ?? config.model} (${Date.now() - started} ms). Live model response: ${String(res.json?.choices?.[0]?.message?.content ?? '').trim().slice(0, 80)}`,
+    usage: safeUsage(res.json?.usage),
+    message: `Connection succeeded to ${config.baseUrl.replace(/\/+$/, '')} using model ${actualModel} (${Date.now() - started} ms). Live model response: ${redact(String(response),key).trim().slice(0, 80)}`,
   };
 }
 
@@ -129,8 +178,8 @@ const TOOLS = [
     type: 'function',
     function: {
       name: 'get_project_state',
-      description: 'Read the current project digest and analysis summary. Call this first if you need current values.',
-      parameters: { type: 'object', properties: {} },
+      description: 'Read actual project digest. For large models request nodeOffset, or exact nodeId with primitiveOffset and primitiveLimit (1–20) to inspect omitted primitives.',
+      parameters: { type: 'object', properties: {nodeOffset:{type:'number'},nodeId:{type:'string'},primitiveOffset:{type:'number'},primitiveLimit:{type:'number'}} },
     },
   },
   {
@@ -193,7 +242,7 @@ const TOOLS = [
   },
 ];
 
-export async function runProviderAgent(config: ProviderConfig, systemPrompt: string, userPrompt: string, executor: AgentExecutor, opts: { maxRounds?: number; timeoutMs?: number } = {}): Promise<AgentRunResult> {
+export async function runProviderAgent(config: ProviderConfig, systemPrompt: string, userPrompt: string, executor: AgentExecutor, opts: { maxRounds?: number; timeoutMs?: number; signal?: AbortSignal } = {}): Promise<AgentRunResult> {
   const { key, source } = resolveKey(config);
   const trace: AgentRunResult['trace'] = [];
   if (!key) return { ok: false, content: '', trace, rounds: 0, error: providerStatus(config).note };
@@ -206,29 +255,41 @@ export async function runProviderAgent(config: ProviderConfig, systemPrompt: str
   let usage: AgentRunResult['usage'] = {};
   let content = '';
   for (let round = 1; round <= maxRounds; round++) {
-    const res = await callChat(config, key, { messages, tools: TOOLS, tool_choice: 'auto', max_tokens: config.maxOutputTokens, stream: false }, opts.timeoutMs ?? 60000);
+    if(opts.signal?.aborted)return {ok:false,content:'',trace,usage,rounds:round,error:'Request cancelled; staged changes were not committed.'};
+    const res = await callChat(config, key, { messages, tools: TOOLS, tool_choice: 'auto', max_tokens: config.maxOutputTokens, stream: false }, opts.timeoutMs ?? 60000,opts.signal);
     if (!res.ok || !res.json) return { ok: false, content, trace, usage, rounds: round, error: `${res.error ?? 'Provider error'} (key source: ${source})` };
-    if (res.json.usage) usage = { prompt_tokens: (usage.prompt_tokens ?? 0) + (res.json.usage.prompt_tokens ?? 0), completion_tokens: (usage.completion_tokens ?? 0) + (res.json.usage.completion_tokens ?? 0), total_tokens: (usage.total_tokens ?? 0) + (res.json.usage.total_tokens ?? 0) };
+    if (res.json.usage) { const counts=safeUsage(res.json.usage); usage={prompt_tokens:(usage.prompt_tokens??0)+(counts.prompt_tokens??0),completion_tokens:(usage.completion_tokens??0)+(counts.completion_tokens??0),total_tokens:(usage.total_tokens??0)+(counts.total_tokens??0)}; }
     const msg = res.json.choices?.[0]?.message;
     if (!msg) return { ok: false, content, trace, usage, rounds: round, error: 'Provider response contained no message.' };
+    const choice = res.json.choices[0];
+    if (choice?.finish_reason === 'length' || choice?.finish_reason === 'content_filter') return {ok:false,content:'',trace,usage,rounds:round,error:'Provider reply was truncated or filtered; no staged edits committed.'};
     const toolCalls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
+    if (toolCalls.length > 24) return {ok:false,content:'',trace,usage,rounds:round,error:'Provider exceeded the tool-call limit; narrow the request.'};
     if (!toolCalls.length) {
-      content = String(msg.content ?? '').trim();
+      content = redact(String(msg.content ?? '').trim(),key);
+      if (!content) return {ok:false,content:'',trace,usage,rounds:round,error:'Provider returned an empty final answer.'};
       return { ok: true, content, trace, usage, rounds: round };
     }
     messages.push({ role: 'assistant', content: msg.content ?? null, tool_calls: toolCalls });
     for (const tc of toolCalls) {
+      if(opts.signal?.aborted)return {ok:false,content:'',trace,usage,rounds:round,error:'Request cancelled; staged changes were not committed.'};
       const name = String(tc.function?.name ?? '');
       let args: Record<string, unknown> = {};
       try {
         args = tc.function?.arguments ? JSON.parse(tc.function.arguments) : {};
       } catch {
-        args = {};
+        trace.push({tool:redact(name,key).slice(0,120),ok:false,summary:'Malformed tool arguments; no staged edits committed.'});
+        return {ok:false,content:'',trace,usage,rounds:round,error:'Provider returned malformed tool arguments; no staged edits committed.'};
+      }
+      if (!args || typeof args !== 'object' || Array.isArray(args) || !tc.id) return {ok:false,content:'',trace,usage,rounds:round,error:'Provider returned invalid tool-call structure.'};
+      if (containsSecret(args,key) || containsSecret(name,key)) {
+        trace.push({tool:redact(name,key).slice(0,120),ok:false,summary:'Provider attempted to echo the credential in tool arguments; all staged edits discarded.'});
+        return {ok:false,content:'',trace,usage,rounds:round,error:'Provider returned a credential in tool arguments. No staged edits were committed. Review or replace the provider credential.'};
       }
       const exec = await executor(name, args);
       const resultText = JSON.stringify(exec.result);
-      trace.push({ tool: name, ok: exec.ok, summary: summarizeTool(name, args, exec.result, exec.ok) });
-      messages.push({ role: 'tool', tool_call_id: tc.id, content: resultText.slice(0, 24000) });
+      trace.push({ tool: redact(name,key).slice(0,120), ok: exec.ok, summary: redact(summarizeTool(name, args, exec.result, exec.ok),key) });
+      messages.push({ role: 'tool', tool_call_id: tc.id, content: resultText.length <= 24000 ? resultText : JSON.stringify({truncated:true,note:'Tool output exceeded summary budget; request scoped state detail, never assume missing fields.',excerpt:resultText.slice(0,22000)}) });
     }
   }
   return { ok: false, content: content || 'I reached the tool-call round limit before finishing. No further changes were made. Re-run the request or give a narrower instruction.', trace, usage, rounds: maxRounds, error: content ? undefined : 'Tool-call round limit reached.' };

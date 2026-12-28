@@ -1,0 +1,43 @@
+PASS  app boots with 3D canvas after Round 2.2 build
+PASS  populated palette renders a searchable component/object library on first open - 49 cards
+PASS  searching "cinderblock" reaches the CMU / concrete block family with actual dimensions - CMU / concrete block, 8 x 8 x 16 nominal (actual 15.625 x 7.625 x 7.625 in)
+PASS  metric search (178 cm) reaches the 70 in human figure first and labels its stature/uncertainty - 🧍 | 70 in adult figure (5 ft 10 in) — illustrative default | 20 × 12 × 70 in | Also: human, person, figure, 178 cm, adult | Person
+PASS  palette covers storage, workshop tools, wall outlet, vehicles, people, stock boards/sheets and masonry with labeled confidence
+PASS  drag-and-drop from palette to Plan view places an editable object at a plan coordinate - placed at (98.0, 87.0); category Storage
+PASS  two adjustable human scale figures can be placed side by side and are reference-only (no purchase) - Shorter adult figure — 60 in (5 ft 0 in) 60in | 70 in adult figure (5 ft 10 in) — illustrative default 70in
+PASS  placing figures/totes/reference objects never generates purchases - subtotal 0 → 0
+PASS  figures and placed objects render in the dimensioned plan view - Empty garage space — PLAN | Revision 4 • Units: inches (imperial), 1 grid square = 12 in • Scale bar below • DRAFT — no fa
+PASS  drag-and-drop onto the 3D viewport places an object at the ground-plane drop point - 4 objects total
+PASS  selection inspector exposes revision-grounded Q&A for a clicked part/board
+PASS  “Why this one?” answers from part trace, stock/purchase source and revision evidence - why-this-part | grounded in rev 1 | sources: current project revision, analysis.inventory.cutList, analysis.scene.parts, analysis.scene.steps, analysis.issues, analysis.readi
+PASS  “What should I do before closing that wall?” lists hold points, measurements and cautions from the build sequence
+PASS  store-trip risk answer names unknown prices/stock, missing links/identity and unresolved items
+PASS  Operate tab exposes real moving solids for doors/drawers/totes/trays from the shared motion model - Modular Workbench — Drawer 1 (drawer, max  | Modular Workbench — Drawer 2 (drawer, max  | Modular Workbench — Drawer 3 (drawer, max  | Modular Workbench — Door 1 swing (door, ma
+PASS  scrubbing the mechanism slider drives the 3D moving-solid pose (and reports conflict state separately) - {"motion":"node_21b61989:bay1-m-drawer-0","t":"0.500","conflict":"0","explode":"0.00"}
+PASS  pose evaluation reports attempted position, max verified travel, limiting object or clear result, method and fidelity scope -  Pose is clear in sampled check |  | Attempted pose: 10.00 in (linear translation). No contact with static module solids, non-reference existing objects or room boundaries at this pose. |  | MAX SCREENED TRAVEL | 20.00 of 20 in | sa
+PASS  operating a mechanism never mutates project quantities or revisions
+PASS  exploded assembly slider is visual-only and exposes its factor
+PASS  BOM view shows stocked/purchased bins with dashed cut edges, kerf, retained factory edges, dimensions and reusable remnant/waste - bins 11
+PASS  fabrication/assembly timeline spans Materials → Fabrication → Assembly → Complete
+PASS  individual labeled fabricated components are listed with cut order, operations, status and install step
+PASS  selecting a BOM/cut segment selects its part, highlights solids in 3D (selected-part attribute) and opens the part trace - selectedPart=node_21b61989:wb-worktop
+PASS  clicking a board in 3D synchronizes the BOM view highlight (bidirectional trace)
+PASS  build log lets a physical unit be selected from the modeled cut list - #1 Storage Shed roof rafters (2x6) — Storage Shed
+PASS  recording a cut short creates a physical short-unit card and journal entry (design revision untouched) - 1 short unit(s)
+PASS  cut-short recovery offers physical reallocation / minimum extra purchase with prices and unknown-price warnings -  Recovery plan — Storage Shed roof rafters (2x6) | × | Required: linear lumber 2x6 5.5 × 62.449 in. Actual from short event: 58 in length. | Use shop stock:
+PASS  accepting recovery records the correct physical state without changing design revision - shop-stock
+PASS  salvaged offcut is recorded as a one-copy physical asset with actual dimensions - offcut:pe
+PASS  journal is append-only with physical entries visible and correction actions (not silent deletion)
+PASS  connection card shows verified LUS26Z SD screw schedule, per-connection/total counts, package rounding and tool/sequence/limits
+PASS  connection detail graphic is rendered and source/limits panels are available
+PASS  Compare offers the nail-vs-screw alternative with unknown price clearly excluded from known delta
+PASS  preview banner makes non-committed state explicit and leaves live revision unchanged - PREVIEW — NOT COMMITTED | Switch Typical 2x6 floor joists to double 2x6 carrying member (12 hangers) to nails | based on rev 1 · 1 change(s) · live revisi
+PASS  preview does not write a new revision before commit - rev 1
+PASS  discarding preview restores the live model view
+PASS  buildup tab shows the synthetic arithmetic (1.625 → 1.875 in), 1/16 door interference, lock conflict and NO perimeter trim
+PASS  buildup before/after section drawing and exterior framing-datum explanation are visible
+PASS  stopping finish at the opening boundary removes door interference and adds the localized transition strip to shopping (same revision pipeline) - interference=0, strip=18.98
+PASS  buildup Compare offers thinner layers, trim door, unlock floor, boundary options with explicit tradeoffs
+PASS  no browser console/page errors during Round 2.2 UI qualification
+
+Round 2.2 UI smoke: 41 passed, 0 failed

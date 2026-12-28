@@ -315,6 +315,7 @@ export function BuildLogPanel({ project, analysis, onChanged, toast }: { project
   const [actualLength, setActualLength] = useState('');
   const [actualWidth, setActualWidth] = useState('');
   const [actualHeight, setActualHeight] = useState('');
+  const [actualThickness,setActualThickness] = useState('');
   const [measureName, setMeasureName] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -367,15 +368,19 @@ export function BuildLogPanel({ project, analysis, onChanged, toast }: { project
     const len = actualLength.trim() !== '' ? Number(actualLength) : undefined;
     const wid = actualWidth.trim() !== '' ? Number(actualWidth) : undefined;
     const hgt = actualHeight.trim() !== '' ? Number(actualHeight) : undefined;
+    const thick = actualThickness.trim() !== '' ? Number(actualThickness) : undefined;
+    if ([len,wid,hgt,thick].some(v=>v!==undefined && (!Number.isFinite(v) || v<=0))) {toast('Measured dimensions must be positive finite numbers.', 'err');return;}
+    if(kind==='salvage' && (len===undefined || wid===undefined || thick===undefined)){toast('Enter actual length, width and thickness of the salvaged piece. Do not use trade/nominal dimensions.', 'err');return;}
     if ((kind === 'short' || kind === 'salvage') && len === undefined && wid === undefined) { toast('Actual length or width is required for a short cut / salvaged offcut.', 'err'); return; }
     if (kind === 'measure' && !measureName.trim()) { toast('Give the measurement/as-built item a name.', 'err'); return; }
     const base: any = { projectId: project.id, kind, unitId: kind === 'measure' || kind === 'salvage' ? undefined : selected.unitId, partId: selected.partId, qty: 1, note: note.trim() || undefined };
     if (len !== undefined) base.actualLengthIn = len;
     if (wid !== undefined) base.actualWidthIn = wid;
     if (hgt !== undefined) base.actualHeightIn = hgt;
+    if (thick !== undefined && kind==='salvage') base.actualThicknessIn = thick;
     if (kind === 'short' || kind === 'salvage' || kind === 'cut' || kind === 'measure') base.payload = { ...partPayload(), ...(kind === 'measure' ? { name: measureName.trim(), location: note.trim() || undefined } : {}) };
     const res = await postEvents([base], kind === 'short' ? 'Recorded short/damaged cut.' : kind === 'salvage' ? 'Salvaged offcut recorded as a single-use physical asset.' : kind === 'cut' ? 'Cut recorded.' : kind === 'install' ? 'Installed unit recorded.' : kind === 'measure' ? 'As-built measurement recorded.' : `Recorded ${kind}.`);
-    if (res) { setNote(''); if (kind === 'salvage') { setActualLength(''); setActualWidth(''); } }
+    if (res) { setNote(''); if (kind === 'salvage') { setActualLength(''); setActualWidth(''); setActualThickness(''); } }
   };
   const correctEvent = async (ev: PhysicalEvent) => {
     if (!window.confirm(`Append a compensating correction that reverses event #${ev.seq} (${ev.kind})? The original entry stays in the journal; design revisions are untouched.`)) return;
@@ -423,6 +428,7 @@ export function BuildLogPanel({ project, analysis, onChanged, toast }: { project
             <label>Actual width (in, sheets/offcuts)<input type="number" step="0.0625" value={actualWidth} onChange={(e) => setActualWidth(e.target.value)} placeholder="optional" /></label>
             <label>As-built name (measurement only)<input type="text" value={measureName} onChange={(e) => setMeasureName(e.target.value)} placeholder="e.g., rough opening width" /></label>
             <label>Height (in, measurement only)<input type="number" step="0.0625" value={actualHeight} onChange={(e) => setActualHeight(e.target.value)} placeholder="optional" /></label>
+            <label>Actual thickness (in, offcut)<input aria-label="Measured offcut thickness" type="number" min="0.001" step="any" value={actualThickness} onChange={e=>setActualThickness(e.target.value)} placeholder="required for salvage"/></label>
           </div>
           <label className="r2-field">Note / location / saw / reason<input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g., cut 1 in short on miter saw; left piece kept" /></label>
           <div className="r2-journal-buttons">
@@ -432,12 +438,12 @@ export function BuildLogPanel({ project, analysis, onChanged, toast }: { project
             <button className="btn btn-ghost btn-sm" disabled={busy || !selected} onClick={() => void record('salvage')}><Layers size={13} /> Salvage offcut (actual dims)</button>
             <button className="btn btn-ghost btn-sm" disabled={busy || !selected} onClick={() => void record('measure')}><Ruler size={13} /> Record as-built measurement</button>
           </div>
-          <div className="hint-line">Short cut requires actual length or width. Salvaging adds a single-copy offcut asset (with material/nominal from the selected part) that can be consumed by at most one later recovery — the same offcut cannot be used twice. Measurement events are as-built notes and do not silently rewrite the design.</div>
+          <div className="hint-line">Short cut requires actual length or width. Salvaging requires actual length, width and thickness; material and nominal identity come from the selected part. Confirm the saved piece matches that identity. This adds a single-copy offcut asset that can be consumed by at most one later recovery — the same offcut cannot be used twice. Measurement events are as-built notes and do not silently rewrite the design.</div>
           {recovery && (
             <div className="r2-recovery">
               <div className="r2-recovery-head"><strong><Wrench size={14} /> Recovery plan — {recovery.description}</strong><button className="icon-btn" onClick={() => setRecovery(null)}>×</button></div>
               <div className="muted small">Required: {recovery.required.kind} {recovery.required.material}{recovery.required.nominal ? ` ${recovery.required.nominal}` : recovery.required.thickness ? ` ${recovery.required.thickness} in` : ''} {fmt(recovery.required.widthIn)} × {fmt(recovery.required.lengthIn)} in. Actual from short event: {recovery.actual.lengthIn !== undefined ? `${fmt(recovery.actual.lengthIn)} in length` : ''}{recovery.actual.widthIn !== undefined ? `, ${fmt(recovery.actual.widthIn)} in width` : ''}.</div>
-              {recovery.alreadyRecovered && <div className="r2-status-box good"><strong>Already recovered</strong><p>A recovery, re-cut or install is already recorded for this short unit; no second material is allocated.</p></div>}
+              {recovery.alreadyRecovered && <div className="r2-status-box good"><strong>Recovery already recorded</strong><p>A recovery plan, re-cut or install is recorded for this short unit. A purchase plan is not evidence of a replacement cut or installation; no second material is allocated.</p>{recovery.notes.map((n,i)=><small key={i}>{n}</small>)}</div>}
               {!recovery.alreadyRecovered && <>
                 {recovery.options.map((o) => <label key={o.id} className={`r2-recovery-opt ${!o.feasible ? 'infeasible' : ''}`}><input type="radio" name="recovery-opt" checked={chosenOption === o.id} disabled={!o.feasible} onChange={() => setChosenOption(o.id)} /><div><strong>{o.label}{o.id === recovery.recommendedOptionId ? ' — least-cost valid option' : ''}</strong><p>{o.detail}</p>{o.warning && <small className="warn-text">{o.warning}</small>}</div></label>)}
                 {recovery.notes.map((n, i) => <div key={i} className="muted small">• {n}</div>)}

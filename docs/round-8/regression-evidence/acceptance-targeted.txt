@@ -1,0 +1,16 @@
+
+ RUN  v5.1.2 <candidate-root>
+
+ ✓ tests/acceptance.test.ts > primary acceptance flow — Tennessee shed prompt, revisions, infeasibility and explicit relaxation > runs the exact first prompt with the honest local parser and produces a traced draft package 5116ms
+ ✓ tests/acceptance.test.ts > primary acceptance flow — Tennessee shed prompt, revisions, infeasibility and explicit relaxation > runs “Make it two feet longer, retain the no-rip rule and show only what changed.” with real recomputation and labeled infeasibility 4954ms
+ ✓ tests/acceptance.test.ts > primary acceptance flow — Tennessee shed prompt, revisions, infeasibility and explicit relaxation > supports undo, redo, save and reopen persistence 9809ms
+ ✓ tests/acceptance.test.ts > primary acceptance flow — Tennessee shed prompt, revisions, infeasibility and explicit relaxation > runs “Ban every sheet cut, including door cutouts.”, preserves hard infeasibility, and only relaxes after explicit acceptance 18897ms
+ ✓ tests/acceptance.test.ts > HTTP API, security and failure handling > serves health/state, creates and edits projects, and blocks cross-origin mutation 661ms
+ ✓ tests/acceptance.test.ts > HTTP API, security and failure handling > exposes report, drawings, export bundle, exports listing and 404s 381ms
+ ✓ tests/acceptance.test.ts > HTTP API, security and failure handling > handles missing API key and provider errors clearly, without exposing the key or pretending to be live AI 184ms
+ ✓ tests/acceptance.test.ts > HTTP API, security and failure handling > exports real verified-identity catalog entries with unknown price, never fabricated numbers 7ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  23:10:04
+   Duration  41.37s (tests 98%, transform 1%, import 1%)

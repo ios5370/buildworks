@@ -1,0 +1,81 @@
+{
+  "round": 8,
+  "worktree": "C:\\Users\\Owner\\Desktop\\BuildWorks-Round-8",
+  "branch": "round-8",
+  "base_predecessor_commit": "f8c23fcb60fe58806742ef44e69b6eca30a0720b",
+  "base_predecessor_short": "f8c23fc",
+  "ancestry": [
+    "56e4f2e (required Round 5 roof/DPAPI baseline, ancestor)",
+    "85258f6 (Windows Round 5 candidate, ancestor)",
+    "1f8cf85 (Windows Round 6 candidate, ancestor)",
+    "f8c23fc (Windows Round 7 qualified candidate = parent)"
+  ],
+  "integration_zip_sha256": "f3f37d32af63f05e499a9808eda89a3aaa67cc4b674d1f04918761d38663ec71",
+  "supplied_patch_sha256": "eef4d7bb5f1d9128f97b838fdf4280bdaf8de365e35eb3fdc25ded3aef9a470a",
+  "manifest_patch_sha256": "eef4d7bb5f1d9128f97b838fdf4280bdaf8de365e35eb3fdc25ded3aef9a470a",
+  "patch_matches_manifest": true,
+  "supplied_cloud_source_product": "e3c0b785bdd9266f44535f70f31498805545ab1e",
+  "supplied_cloud_synthetic_parent": "31d8074a0a01cb177d7d0a205f109b3b93bd1477",
+  "supplied_cloud_final_docs_head": "2a021e1fb64d6073ed08c579097c250d470eced3",
+  "changed_files_candidate_sha_match": "54/54",
+  "local_R7_exact_base_matches": 37,
+  "local_R7_differs_from_supplied_base": [
+    "scripts/smoke-ui.mjs",
+    "src/engine/drillAccess.ts",
+    "src/server/store.ts",
+    "tests/round7-access.test.ts"
+  ],
+  "local_R7_files_new_in_R8_absent_locally": [
+    "scripts/smoke-round8-guide.mjs",
+    "src/audit/composedAudit.ts",
+    "src/server/fsLock.ts",
+    "src/server/providerOrigin.ts",
+    "src/web/DesignGuide.tsx",
+    "src/web/guide.css",
+    "src/web/guidedBrief.ts",
+    "tests/round8-decision-diff.test.ts",
+    "tests/round8-guided-brief.test.ts",
+    "tests/round8-independent-server-probe.test.ts",
+    "tests/round8-model-integrity.test.ts",
+    "tests/round8-procurement.test.ts",
+    "tests/round8-server-durability.test.ts"
+  ],
+  "line_ending_only_differences": [
+    "src/engine/drillAccess.ts",
+    "tests/round7-access.test.ts"
+  ],
+  "normalized_reverse_applied_base_identity": {
+    "src/engine/drillAccess.ts": true,
+    "tests/round7-access.test.ts": true
+  },
+  "apply_check_result": "git -c core.whitespace=cr-at-eol apply --check failed only on scripts/smoke-ui.mjs:221 (local R7 stronger assertions overlapped R8 changes)",
+  "apply_result": "git -c core.whitespace=cr-at-eol apply --exclude=scripts/smoke-ui.mjs succeeded once (53 files). scripts/smoke-ui.mjs reconciled manually from R8 candidate with R7 assertions retained; applied exactly once, no repeated apply.",
+  "reconciliation": [
+    {
+      "file": "scripts/smoke-ui.mjs",
+      "decision": "R8 candidate base + retained the stronger R7 checks: durable revision/analysis/96x96 restore instead of pill-only; settle + selected-panel text in addition to R8 Front multi-pixel data-selected-solid ray hit; wait-for-selector plus HTML/JSON held-draft verification; adopted R8 real offline tick export/reload instead of synthetic tick fixture."
+    },
+    {
+      "file": "src/server/store.ts",
+      "decision": "R8 durability/migration/lock/provider changes applied; local R7 seed migration flags preserved on seededExamples line; fresh startup remains 13 -> 13 and older workspaces still migrate once."
+    },
+    {
+      "file": "src/web/styles.css",
+      "decision": "R8 patch does not modify this file; local R7 Windows <=1400px roof fix (ridge SVG max-height 122px) preserved unchanged. R8 guide.css added separately."
+    },
+    {
+      "file": "src/engine/drillAccess.ts & tests/round7-access.test.ts",
+      "decision": "Only CRLF/LF differs after reverse-apply normalization; patch applied cleanly, no semantic conflict."
+    }
+  ],
+  "offline_copy_excluded": [
+    "node_modules",
+    ".git",
+    "dist",
+    "data runtime",
+    "exports runtime",
+    "credentials",
+    "package caches"
+  ],
+  "docs_copied": "docs/round-8 from supplied package plus synthetic-exports and integration-provenance"
+}

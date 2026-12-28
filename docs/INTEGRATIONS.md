@@ -114,3 +114,8 @@ Retailer pages were not fully fetched due to bot/JS access limits; product ident
 ## Windows Round 7 qualification note (2026-12-28)
 
 No new dependencies or assets added by Windows qualification. Supplied round7-source.diff was applied to the actual Windows `round-7` worktree; the only new catalog/manufacturer references and source registers are those already supplied in docs/round-7 (roof, hardware/drill access, window/envelope, masonry, deck, retailer observations). Manufacturer documents were not re-fetched during Windows qualification; their claims remain planning references with explicit unresolved installation/load/code scope. Fresh `npm ci` used the supplied package-lock; Vite/tsx/Vitest/Playwright-core versions unchanged.
+
+
+## Windows Round 8 qualification note (2026-12-28)
+
+No new dependencies or external assets added during Windows integration (fresh `npm ci` used supplied package-lock; 151 packages). Round 8 source added its own guide UI/styles, durability/provider helpers and regression suites; Windows qualification added only local scripts/evidence and an HTTP 400 validation-status correction plus regression test. Synthetic loopback provider and disposable Windows DPAPI key were used locally; no hosted provider endpoint, real credential, purchase or external publishing was contacted.

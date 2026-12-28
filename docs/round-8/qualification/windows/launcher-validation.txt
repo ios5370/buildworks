@@ -1,0 +1,11 @@
+# Round 8 Windows launcher structural validation (Windows PowerShell 5.1 parser; ASCII-only; no prior instances disturbed)
+scripts\start.ps1 : errors=0 nonAsciiBytes=0 bytes=4814
+scripts\stop.ps1 : errors=0 nonAsciiBytes=0 bytes=3089
+scripts\setup.ps1 : errors=0 nonAsciiBytes=0 bytes=1193
+scripts\indicator.ps1 : errors=0 nonAsciiBytes=0 bytes=9346
+BuildWorks.cmd : exists=True bytes=150
+Start BuildWorks.cmd : exists=True bytes=150
+Stop BuildWorks.cmd : exists=True bytes=123
+Repair BuildWorks.cmd : exists=True bytes=150
+
+Note: full scripts/start.ps1 end-to-end launch was NOT executed because its discovery range 8787-8805 would reopen existing preserved Round 5/6/7 instances on 8788/8789/8790. Direct real-server startup/second-owner refusal/dead-owner lock recovery/repeated startup were exercised with separate Node processes on isolated ports (server-evidence/server-checks.json, server-*.log).

@@ -53,7 +53,7 @@ export function buildComposed(params: Record<string, unknown>, ctx: GenContext):
   }
   const conflict = instanceConflict(primsRaw);
   if (conflict) {
-    b.check('composed.invalid-instance', 'error', 'geometry', 'Ambiguous instance identity', conflict);
+    b.check('composed.invalid-instance', 'error', 'geometry', 'Invalid composed assembly definition', conflict);
     return b.result();
   }
   // The generator and fit checks must resolve every chained attachment identically.
@@ -63,6 +63,7 @@ export function buildComposed(params: Record<string, unknown>, ctx: GenContext):
     if (r?.contactNote) b.check('composed.oblique-contact', 'warning','geometry','Full face bearing unverified',r.contactNote,{primitiveId:pr.id});
     if (r?.error) b.check('composed.invalid-primitive', 'error', 'geometry', 'Invalid composed primitive', r.error, { primitiveId: pr.id });
     if (pr.placeholder) b.check('composed.placeholder', 'error', 'geometry', 'Placeholder blocks readiness', pr.name, { primitiveId: pr.id });
+    if (pr.permitContact) b.check('composed.contact-bypass','error','geometry','Unqualified contact exemption cannot waive a collision',`${pr.name}: legacy permitContact is not a pair-specific modeled joint. This solid remains included in fit, collision and motion checks; resolve the actual geometry or remove the exemption.`,{primitiveId:pr.id});
     if ((pr.kind === 'panel' || pr.kind === 'board') && (pr.part === false || pr.visualOnly))
       b.check('composed.untracked', 'error', 'geometry', 'Physical member excluded from fabrication or collisions', pr.name, { primitiveId: pr.id });
   }
@@ -121,7 +122,7 @@ export function buildComposed(params: Record<string, unknown>, ctx: GenContext):
       const sid = b.addSolid({
         id: p(`s-${inst.instId}`), name: `${baseName}${suffix}`, role, center: inst.center, size: inst.size,
         materialId: primitiveMaterial(pr)??undefined,
-        partIds: partId ? [partId] : [], ...(inst.rotY ? { rotY: inst.rotY } : {}), ...(pr.visualOnly ? { visualOnly: true } : {}), ...(pr.permitContact !== undefined ? { permitContact: pr.permitContact } : {}), ...(pr.color ? { color: pr.color } : {}), ...(pr.weightLb !== undefined ? { weightLb: pr.weightLb } : {}),
+        partIds: partId ? [partId] : [], ...(inst.rotY ? { rotY: inst.rotY } : {}), ...(pr.visualOnly ? { visualOnly: true } : {}), /* No user-supplied blanket contact exemption. */ ...(pr.color ? { color: pr.color } : {}), ...(pr.weightLb !== undefined ? { weightLb: pr.weightLb } : {}),
       });
       const arr = solidIdsByPrim.get(pr.id) ?? []; arr.push(sid); solidIdsByPrim.set(pr.id, arr);
       if (pr.group) { const g = solidIdsByGroup.get(pr.group) ?? []; g.push(sid); solidIdsByGroup.set(pr.group, g); }
@@ -129,7 +130,7 @@ export function buildComposed(params: Record<string, unknown>, ctx: GenContext):
     if (makeParts && partIds.length) {
       b.addStep({ id: p(`step-${pr.id}`), title: `Fabricate and install ${baseName}`, instruction: pr.notes || `Cut ${partIds.length} ${pr.kind === 'board' ? `${pr.nominal} board length(s)` : `${pr.material ?? 'plywood'} panel(s)`} to the modeled dimensions and install at the attached/typed position. Verify dimensions against the measured space and manufacturer hardware instructions before cutting.`, tools: pr.cutOps ?? ['circular-saw', 'tape-measure', 'square', 'drill-driver'], hardware: [], partIds, dependsOn: pr.attach ? (()=>{const target=locatePrimitiveInstance(primsRaw,pr.attach.to,pr.attach.instance)?.primitive;return target && (target.kind==='board'||target.kind==='panel')&&target.part!==false?[p(`step-${target.id}`)]:[];})() : [], checkMeasurement: `Install ${partIds.length} component(s) at the modeled positions; verify square, level, clearances and attachment to supports.`, caution: 'Planning geometry only; verify loads, connections, supports and local code before construction.' });
     }
-    if (pr.motion) motionByGroup.set(pr.group ?? pr.id, pr.motion);
+    if (pr.motion && !motionByGroup.has(pr.group ?? pr.id)) motionByGroup.set(pr.group ?? pr.id, pr.motion);
   }
   // Motions (group-based so door leaf+frame or drawer box+front move together).
   for (const [group, spec] of motionByGroup) {
@@ -147,7 +148,9 @@ export function buildComposed(params: Record<string, unknown>, ctx: GenContext):
     let envCenter: Vec3 = [...center]; let envSize: Vec3 = [...size];
     const base: any = { id: p(`motion-${group}`), kind: spec.kind, name: spec.name || `${group} motion`, description: spec.note || (spec.kind === 'drawer' || spec.kind === 'slide' ? `Travel ${travel} in` : spec.kind === 'container' ? `Lift-out ${travel || 'vertical'} clearance` : `Hinged swing ${angle} deg`), envelopes: [], movingSolidIds: moving };
     if (spec.kind === 'drawer' || spec.kind === 'slide' || spec.kind === 'container') {
-      const dir = (spec.direction ?? (spec.kind === 'container' ? [0, 1, 0] : [0, 0, -1])) as Vec3;
+      const rawDir = (spec.direction ?? (spec.kind === 'container' ? [0, 1, 0] : [0, 0, -1])) as Vec3;
+      const norm=Math.hypot(...rawDir);
+      const dir=rawDir.map(n=>n/norm) as Vec3;
       base.travelIn = Math.max(0, travel); base.maxTravelIn = Math.max(0, travel); base.directionLocal = dir;
       const envSize: Vec3 = [size[0] + Math.abs(dir[0]) * travel, size[1] + Math.abs(dir[1]) * travel, size[2] + Math.abs(dir[2]) * travel];
       const envCenter: Vec3 = [center[0] + dir[0] * travel / 2, center[1] + dir[1] * travel / 2, center[2] + dir[2] * travel / 2];
@@ -161,7 +164,10 @@ export function buildComposed(params: Record<string, unknown>, ctx: GenContext):
         base.pivotAxisLocal=spec.pivotAxisIn.map(n=>n/norm);
       }
       base.hingeSign = spec.hingeSign ?? 1; base.maxAngleDeg = Math.max(0, angle); base.angleDeg = Math.max(0, angle);
-      const r = Math.max(size[0], size[2]); const envCenter: Vec3 = [pivot[0], center[1], pivot[2]];
+      // Outer radius is measured from the actual pivot to the farthest bounding
+      // corner. A pivot offset outside the group must not under-report sweep.
+      const r=Math.hypot(Math.max(Math.abs(min[0]-pivot[0]),Math.abs(max[0]-pivot[0])),Math.max(Math.abs(min[2]-pivot[2]),Math.abs(max[2]-pivot[2])));
+      const envCenter: Vec3 = [pivot[0], center[1], pivot[2]];
       if(spec.pivotAxisIn){
         const radii=[0,1,2].map(a=>Math.max(Math.abs(min[a]-pivot[a]),Math.abs(max[a]-pivot[a])));
         const radius=Math.hypot(...radii);
@@ -171,13 +177,16 @@ export function buildComposed(params: Record<string, unknown>, ctx: GenContext):
     }
     b.addMotion(base);
   }
-  // One installation step for motion hardware if referenced.
-  const installedMotionGroups = new Set(motionByGroup.keys());
-  for (const g of installedMotionGroups) {
-    const stepId = p(`step-motion-${g}`);
-    const primWithMotion = ordered.find((x) => (x.group ?? x.id) === g && x.motion);
-    const hardware = ordered.filter((x) => x.kind === 'bought' && x.group === g && x.itemKey).map((x) => x.itemKey!);
-    if (hardware.length) b.addStep({ id: stepId, title: `Install motion hardware for ${g}`, instruction: primWithMotion?.motion?.note || `Install and adjust hardware for ${g}. Confirm manufacturer drilling, mounting positions, limits and fastener schedule.`, tools: ['drill-driver', 'tape-measure', 'square'], hardware, partIds: [], dependsOn: [], checkMeasurement: 'Operate through the full range and verify no binding or unintended contact; confirm hardware ratings against actual product data.', caution: 'Motion approximation may not reflect manufacturer kinematics; verify product instructions and access before assembly.' });
+  // Purchased hardware already has a dedicated installation step. A
+  // mechanism check is not a second install: verify only after the group
+  // fabrication and hardware steps (including their own dependencies).
+  for (const g of motionByGroup.keys()) {
+    const groupMembers=ordered.filter(x=>(x.group??x.id)===g);
+    const hardware=groupMembers.filter(x=>x.kind==='bought'&&x.itemKey);
+    if (!hardware.length) continue;
+    const dependencies=groupMembers.map(x=>p(`step-${x.id}`)).filter(id=>b.steps.some(s=>s.id===id));
+    const primWithMotion=groupMembers.find(x=>x.motion);
+    b.addStep({ id: p(`verify-motion-${g}`), title: `Verify motion and adjustments for ${g}`, instruction: `After the members and hardware are installed, test and adjust the movement. ${primWithMotion?.motion?.note || 'Confirm manufacturer mounting positions, limits and fastener schedule.'}`, tools: ['drill-driver', 'tape-measure', 'square'], hardware: [], partIds: [], dependsOn: dependencies, checkMeasurement: 'Operate unloaded through the full range, verify no binding or unintended contact, and confirm hardware ratings against actual product data.', caution: 'Motion approximation may not reflect manufacturer kinematics; verify product instructions and access before assembly.' });
   }
   b.check('composed.scope', 'info', 'geometry', 'Composed assembly scope', 'Composed assemblies flow through typed primitives to stock allocation, parts, solids, motions, steps, BOM, exports and the fabrication auditor. Supports, loads, hardware-specific drilling and code compliance remain subject to separate engineering checks; placeholder primitives block readiness.', { primitives: primsRaw.length });
   return b.result();

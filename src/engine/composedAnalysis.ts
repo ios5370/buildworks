@@ -11,7 +11,7 @@ import { screenDrillAccess } from './drillAccess';
 import { findMaxVerifiedPose, evaluateMotionPose, evaluateSequencedAccess } from './mechanisms';
 import { resolvePrimitiveGeometry } from './components/composedGeometry';
 
-import { composeTransform, IDENTITY_XF, solidAABB, solidCorners, type Transform } from './geometry';
+import { composeTransform, IDENTITY_XF, solidAABB, solidCorners, obbOverlap, type Transform } from './geometry';
 type Any = any;
 const num = (v: unknown, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
 const constraint = (project: Project, key: string): Any => project.constraints.find((c) => c.key === key)?.value;
@@ -19,9 +19,10 @@ const push = (out: ValidationIssue[], code: string, severity: ValidationIssue['s
 
 /** Collect nested composed nodes in their actual parent-local placement frames. */
 function collectComposed(nodes: DesignNode[], parent = IDENTITY_XF, rootId?: string, depth = 0): Array<{node: DesignNode; xf: Transform; root: string}> {
-  if (depth > 32) return [];
+  if (depth > 8 || !Array.isArray(nodes)) return [];
   const out: Array<{node: DesignNode; xf: Transform; root: string}> = [];
   for (const node of nodes) {
+    if(!node||typeof node.id!=='string')continue;
     const xf = composeTransform(parent, node.placement ?? {x:0,y:0,z:0,rotY:0});
     const root = rootId ?? node.id;
     if (node.kind === 'assembly' && Array.isArray(node.assembly?.nodes)) out.push(...collectComposed(node.assembly!.nodes, xf, root, depth + 1));
@@ -82,37 +83,46 @@ export function evaluateComposedAssemblies(project: Project, scene: Scene, catal
       if (motionSummaries.length) push(issues, 'composed.motion-clear', 'pass', 'clearance', 'Modeled motion travel is clear', motionSummaries.join('; '), { clearCount: motionSummaries.length });
     }
 
-    // 2) Door + drawer together (simultaneous pose) and sequenced access
-    const door = motions.find((m) => (m.kind === 'door' || m.kind === 'access') && !/wing/i.test(m.name)) ?? motions.find((m) => m.kind === 'door' || m.kind === 'access');
-    const drawer = motions.find((m) => m.kind === 'drawer' || m.kind === 'slide');
-    if (door && drawer) {
+    // 2) Screen all modeled door/slide combinations, not just the first
+    // convenient pair. This is deliberately bounded and disclosed; matching
+    // pose fractions do not prove arbitrary independent motion schedules.
+    const doors= motions.filter(m=>m.kind==='door'||m.kind==='access');
+    const drawers=motions.filter(m=>m.kind==='drawer'||m.kind==='slide'||m.kind==='container');
+    const totalPairs=doors.length*drawers.length;
+    const budget=64;
+    let screened=0;
+    outer: for(const door of doors) for(const drawer of drawers) {
+      if(screened>=budget)break outer;
+      screened++;
       try {
         let firstHit: { t: number; pose: any } | null = null;
-        for (const t of [0.25, 0.5, 0.75, 1]) {
+        for (const t of [0,0.25, 0.5, 0.75, 1]) {
           const together = evaluateMotionPose(project, scene, drawer.id, t, { otherMotionId: door.id, otherT: t, eps: 0.06 });
           if (!together.clear) { firstHit = { t, pose: together }; break; }
         }
         if (firstHit) {
           const st = firstHit.pose.strikes[0];
-          push(issues, 'composed.motion-interference', 'warning', 'clearance', 'Door and drawer collide at an intermediate simultaneous pose', `${drawer.name} + ${door.name} at intermediate simultaneous pose t=${firstHit.t} for both motions: ${st ? st.message : 'contact detected'}. Provide sequencing/interlock guidance or reposition; do not assume both move together safely. Sample t=1 alone is not proof of clear intermediate motion.`, { drawerMotionId: drawer.id, doorMotionId: door.id, atT: firstHit.t, strike: st ? { moving: st.movingName, other: st.otherName, depthIn: st.depthIn } : null });
+          const when=firstHit.t===0?'closed simultaneous pose':firstHit.t===1?'fully open simultaneous pose':'intermediate simultaneous pose';
+          push(issues, 'composed.motion-interference', 'warning', 'clearance', `Door and pull-out collide at ${when}`, `${drawer.name} + ${door.name} at ${when} t=${firstHit.t} for both motions: ${st ? st.message : 'contact detected'}. Provide sequencing/interlock guidance or reposition; do not assume both move together safely. Sample t=1 alone is not proof of clear intermediate motion.`, { drawerMotionId: drawer.id, doorMotionId: door.id, atT: firstHit.t, strike: st ? { moving: st.movingName, other: st.otherName, depthIn: st.depthIn } : null });
         } else {
-          push(issues, 'composed.motion-joint-clear', 'pass', 'clearance', 'Door and drawer clear together across sampled simultaneous poses', `${door.name} and ${drawer.name} are clear at simultaneous t=0.25, 0.5, 0.75 and 1 in the sampled 3D SAT pose check.`, { drawerMotionId: drawer.id, doorMotionId: door.id });
+          push(issues, 'composed.motion-joint-clear', 'pass', 'clearance', 'Door and pull-out clear at sampled simultaneous poses', `${door.name} and ${drawer.name} are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.`, { drawerMotionId: drawer.id, doorMotionId: door.id });
         }
-      } catch (e: any) { push(issues, 'composed.motion-unverified', 'warning', 'clearance', 'Combined door/drawer pose could not be evaluated', String(e?.message ?? e)); }
+      } catch (e: any) { push(issues, 'composed.motion-unverified', 'warning', 'clearance', 'Combined door/pull-out pose could not be evaluated', String(e?.message ?? e),{drawerMotionId:drawer.id,doorMotionId:door.id}); }
     }
+    if(screened<totalPairs)push(issues,'composed.motion-unverified','warning','clearance','Some simultaneous combinations are not checked',`Automatic pair screening is bounded to ${budget} combinations; ${totalPairs-screened} of ${totalPairs} door/pull-out combinations were not automatically sampled. Inspect each remaining pair and actual timing before use.`,{screened,totalPairs});
 
     // 3) Distinct measured lidded totes / bins: fit within top/footprint and no bin-bin overlap
     const bins = prims.filter((p) => p.role === 'bin' || /tote|bin/i.test(String(p.name ?? '')) && p.kind === 'reference');
     if (bins.length) {
       const geo = resolvePrimitiveGeometry(prims);
-      const binBoxes = geo.filter((g) => bins.some((b) => g.primId === b.id)).flatMap((g) => g.instances.map((inst) => ({ primId: g.primId, name: g.name, center: inst.center, size: inst.size })));
+      const binBoxes = geo.filter((g) => bins.some((b) => g.primId === b.id)).flatMap((g) => g.instances.map((inst) => ({ primId: g.primId, name: g.name, center: inst.center, size: inst.size, rotY: inst.rotY })));
       const names = new Set(binBoxes.map((b) => b.name)); const dims = new Set(binBoxes.map((b) => b.size.map((x) => x.toFixed(3)).join('x')));
       if (binBoxes.length < bins.length) push(issues, 'composed.bin-missing', 'error', 'geometry', 'A measured tote/bin reference is missing geometry', `Expected ${bins.length} bin reference(s), resolved ${binBoxes.length}.`);
       let overlaps = 0; const pairMsgs: string[] = [];
       for (let i = 0; i < binBoxes.length; i++) for (let j = i + 1; j < binBoxes.length; j++) {
         const a = binBoxes[i], b = binBoxes[j];
-        const ov = [0, 1, 2].map((k) => Math.min(a.center[k] + a.size[k] / 2, b.center[k] + b.size[k] / 2) - Math.max(a.center[k] - a.size[k] / 2, b.center[k] - b.size[k] / 2));
-        if (ov.every((x) => x > 0.05)) { overlaps++; pairMsgs.push(`${a.name} vs ${b.name} overlap ${ov.map((x) => x.toFixed(2)).join(' x ')} in`); }
+        const ov = obbOverlap(a,b,0.05);
+        if (ov.overlaps) { overlaps++; pairMsgs.push(`${a.name} vs ${b.name}: approximately ${ov.depth.toFixed(2)} in minimum SAT-axis penetration`); }
       }
       if (overlaps) push(issues, 'composed.bin-overlap', 'error', 'geometry', 'Tote/bin references overlap', `${overlaps} overlapping pair(s): ${pairMsgs.slice(0, 4).join('; ')}. Adjust measured positions/bay sizes; overlapping totes cannot be extracted or serviced independently.`, { overlaps });
       else push(issues, 'composed.bin-fit', 'pass', 'geometry', 'Tote boxes do not overlap each other', `${binBoxes.length} bin reference(s) resolved with ${names.size} distinct identities and ${dims.size} distinct size set(s); no pairwise overlap in the modeled positions. Verify lid lips, handles and actual measured dimensions before building bays.`, { bins: binBoxes.length, distinctSizes: dims.size });

@@ -219,13 +219,24 @@ try {
   check('accepted relaxation is explicitly recorded', /Accepted relaxations recorded: Accepted: relax zero-sheet-cut rule but keep no-rip/i.test(await page.locator('.inspector-body').innerText()) || (await page.evaluate(async () => { const s = await (await fetch('/api/state')).json(); return JSON.stringify(s.projects.find((p) => p.id === s.activeProjectId).shed.acceptedRelaxations); })).includes('Accepted'));
   await shot('15-shed-feasible-accepted.png');
 
-  // 3D click on the shed after returning to validation tab (wait for layout settle and verify a real solid is selected)
+  // 3D click on the shed after returning to validation tab. Keep the Windows R7 layout
+  // settle, and use R8's clear Front view + multi-pixel real ray hit plus selected panel text.
   await tab('Validation');
   await settle(900); await page.waitForTimeout(350);
-  const box2 = await page.locator('.viewport3d-canvas canvas').boundingBox();
-  if (box2) { await page.mouse.click(box2.x + box2.width * 0.5, box2.y + box2.height * 0.56); await page.waitForTimeout(650); }
+  await page.locator('.vp-camera-bar button', {hasText:'Front'}).click();
+  await settle(700);
+  let pickedSolid='';
+  for (const [x,y] of [[.5,.56],[.5,.45],[.38,.50],[.62,.50],[.45,.38],[.55,.62]]) {
+    const box2=await page.locator('.viewport3d-canvas canvas').boundingBox();
+    if (!box2) break;
+    await page.mouse.click(box2.x + box2.width*x,box2.y + box2.height*y);
+    await page.waitForTimeout(300);
+    pickedSolid=(await page.locator('.stage').getAttribute('data-selected-solid'))||'';
+    if(pickedSolid && await page.locator('.selection-panel').count())break;
+  }
   const shedSelText = await page.locator('.selection-panel').innerText().catch(() => '');
-  check('3D selection also works for the shed', await page.locator('.selection-panel').count() >= 1 && /Shed|sheathing|rafter|plate|stud|panel|solid|part/i.test(shedSelText), shedSelText.slice(0, 120).replace(/\n/g, ' | '));
+  check('3D selection also works for the shed through a real canvas ray hit', !!pickedSolid && await page.locator('.selection-panel').count() >= 1 && /Shed|sheathing|rafter|plate|stud|panel|solid|part/i.test(shedSelText), `${pickedSolid} | ${shedSelText.slice(0, 120).replace(/\n/g, ' | ')}`);
+
   await shot('16-shed-selected-board.png');
 
   // ------------------------------------------------ v2 garage rolling workbench journey through the UI
@@ -284,7 +295,7 @@ try {
   const revBeforeApply = await page.evaluate(async () => { const st = await (await fetch('/api/state')).json(); const p = st.projects.find((x) => x.id === st.activeProjectId); return p ? p.revisionNumber : 0; });
   const applyBest = page.locator('.cand-card button', { hasText: 'Apply this candidate' }).first();
   if (await applyBest.count()) await applyBest.click();
-  // Wait for the actual committed revision and its matching zero-error analysis/status (not a fixed sleep on the old 8x10 revision).
+  // Wait for the actual committed revision and its matching zero-error analysis/status (not a fixed sleep on an older revision).
   await page.waitForFunction(async (prevRev) => {
     const st = await (await fetch('/api/state')).json();
     const p = st.projects.find((x) => x.id === st.activeProjectId);
@@ -295,7 +306,7 @@ try {
   }, revBeforeApply, { timeout: 60000 });
   await settle(700);
   const revAfterApply = await page.evaluate(async () => { const st = await (await fetch('/api/state')).json(); const p = st.projects.find((x) => x.id === st.activeProjectId); const a = await (await fetch('/api/projects/' + p.id + '/analysis')).json(); return { rev: p.revisionNumber, width: p.design.nodes[0].params.width, depth: p.design.nodes[0].params.depth, errors: a.counts.errors }; });
-  check('best 8x8 accepted candidate restored to zero errors after store-cut comparison', revAfterApply.rev > revBeforeApply && revAfterApply.width === 96 && revAfterApply.depth === 96 && revAfterApply.errors === 0 && /0 errors/.test(await page.locator('.status-pills').innerText()), `rev ${revBeforeApply}->${revAfterApply.rev}, ${revAfterApply.width}x${revAfterApply.depth}, ${revAfterApply.errors} errors; ${(await page.locator('.status-pills').innerText()).replace(/\n/g, ' ')}`);
+  check('best 8×8 accepted candidate restored to zero errors after store-cut comparison', revAfterApply.rev > revBeforeApply && revAfterApply.width === 96 && revAfterApply.depth === 96 && revAfterApply.errors === 0 && /0 errors/.test(await page.locator('.status-pills').innerText()), `rev ${revBeforeApply}->${revAfterApply.rev}, ${revAfterApply.width}x${revAfterApply.depth}, ${revAfterApply.errors} errors; ${(await page.locator('.status-pills').innerText()).replace(/\n/g, ' ')}`);
   await page.locator('.top-actions button.conv-toggle').click(); // close conversation for full-width dock
   await page.waitForTimeout(350);
 
@@ -323,7 +334,7 @@ try {
   await openProject('Detached storage shed');
   await tab('Purchases');
   await page.locator('.purchase-tools button', { hasText: 'Freeze shopping revision' }).click();
-  await page.waitForTimeout(900);
+  await page.waitForSelector('.purchase-tools a:has-text("Open frozen copy")',{timeout:30000});
   await settle(500);
   const freezeToast = await page.locator('.toast').innerText().catch(() => '');
   const freezeMatch = freezeToast.match(/Frozen shopping draft \(release held\) r(\d+)/i);
@@ -344,18 +355,32 @@ try {
   const portable = await ctx.newPage();
   await portable.goto(BASE + portableHref, { waitUntil: 'load', timeout: 30000 });
   const ptext = await portable.locator('body').innerText();
-  check('portable checklist is self-contained, phone-readable and has tick/export controls', /shopping checklist/i.test(ptext) && /Export ticks \(JSON\)/i.test(ptext) && await portable.locator('input[type=checkbox]').count() > 3 && /saved offline/i.test(ptext));
+  check('portable checklist is self-contained, phone-readable and has tick/export controls', /shopping checklist/i.test(ptext) && /Export ticks \(JSON\)/i.test(ptext) && await portable.locator('input[type=checkbox]').count() > 3);
   await portable.screenshot({ path: path.join(shots, '26-portable-checklist.png') });
+  // Tick and export from the actual revision-bound portable page; never synthesize
+  // an unbound fixture or borrow the previous revision's fingerprint.
+  const firstTick=portable.locator('#list input[data-f="owned"]').first();
+  const tickKey=await firstTick.getAttribute('data-k');
+  if(await firstTick.isChecked()) await firstTick.setChecked(false);
+  await firstTick.setChecked(true);
+  const packedTick=portable.locator('#list input[data-f="packed"]').first();
+  if(await packedTick.isChecked()) await packedTick.setChecked(false);
+  await packedTick.setChecked(true);
+  // The portable page truthfully reports persistence only after a write.
+  await portable.waitForFunction(()=>/saved offline/i.test(document.querySelector('#status')?.textContent ?? ''),null,{timeout:10000});
+  await portable.reload({waitUntil:'load'});
+  check('portable ticks are actually saved and recover on reload',await firstTick.isChecked()&&await packedTick.isChecked());
+  const downloadPromise=portable.waitForEvent('download');
+  await portable.locator('#exportTicks').click();
+  const download=await downloadPromise;
+  const tickFile=path.join(process.cwd(),'docs','evidence','test-ticks.json');
+  await download.saveAs(tickFile);
+  const exportedTicks=JSON.parse(fs.readFileSync(tickFile,'utf8'));
+  check('portable checklist produced a bound export from real ticks',exportedTicks.format==='buildworks-shopping-ticks' && !!exportedTicks.fingerprint && !!tickKey && exportedTicks.ticks[tickKey]?.owned && exportedTicks.ticks[tickKey]?.packed);
   await portable.close();
-  // reconcile ticks JSON through UI file input
-  const pidNow = await page.evaluate(async () => (await (await fetch('/api/state')).json()).activeProjectId);
-  const an = await page.evaluate(async (pid) => (await (await fetch('/api/projects/' + pid + '/analysis')).json()), pidNow);
-  const tickKey = an.inventory.purchases[0].requestedKey;
-  const tickFile = path.join(process.cwd(), 'docs', 'evidence', 'test-ticks.json');
-  fs.writeFileSync(tickFile, JSON.stringify({ format: 'buildworks-shopping-ticks', projectId: pidNow, revisionNumber: an.revisionNumber, ticks: { [tickKey]: { owned: true, packed: true, unavailable: false } } }));
   await page.locator('.purchase-tools input[type=file]').setInputFiles(tickFile);
-  await page.waitForTimeout(1800);
-  await settle(900);
+  await page.waitForFunction(async key=>{const s=await (await fetch('/api/state')).json();const p=s.projects.find(p=>p.id===s.activeProjectId);return p?.progress.shopping[key]?.owned && p.progress.shopping[key]?.packed}, tickKey,{timeout:30000});
+  await settle(500);
   const tickPersisted = await page.evaluate(async (args) => { const st = await (await fetch('/api/state')).json(); const p = st.projects.find((x) => x.id === st.activeProjectId); const v = p.progress.shopping[args.key]; return { rev: p.revisionNumber, owned: v?.owned, packed: v?.packed, totals: st.projects.find((x) => x.id === st.activeProjectId).progress ? true : false }; }, { key: tickKey });
   check('reconcile ticks JSON updates persisted shopping state as a new revision', tickPersisted.owned === true && tickPersisted.packed === true, JSON.stringify(tickPersisted));
   fs.rmSync(tickFile, { force: true });

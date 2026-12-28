@@ -1,0 +1,199 @@
+{
+  "startedAt": "2026-12-28T11:02:15.364Z",
+  "base": "http://127.0.0.1:8792",
+  "checks": {
+    "isolated browser audit starts on a fresh 13-project workspace": {
+      "ok": true,
+      "detail": "projects=13 workbench=Modular workbench with integrated storage roof=Gable roof joint — 8×8 shed"
+    },
+    "1920x1080 desktop workspace has no horizontal overflow, real canvas, visible sidebar and contained header": {
+      "ok": true,
+      "detail": "{\"innerWidth\":1920,\"innerHeight\":1080,\"dpr\":1,\"scale\":1,\"visualWidth\":1920,\"overflow\":0,\"bodyOverflow\":0,\"headerContained\":true,\"sidebarDisplay\":\"flex\",\"sidebarCollapsed\":false,\"sidebarWidth\":232,\"canvas\":{\"x\":588,\"y\":180.671875,\"width\":1332,\"height\":521.515625}}"
+    },
+    "existing project exposes optional Guide beside ordinary Design controls": {
+      "ok": true,
+      "detail": ""
+    },
+    "Guide presents measured limits, tools/hard rules, fit/unknowns, shopping and build sequence with honest draft status": {
+      "ok": true,
+      "detail": "{\"summaries\":[\"1 · Measure & set your limits\",\"2 · Shape the design\",\"3 · Check fit & details (0 errors)\",\"4 · Materials & shopping draft\",\"5 · Understand the build sequence\"],\"tools\":18,\"hasNoRips\":true,\"hasOwnedOnly\":true,\"draft\":true,\"next\":\"Suggested next stepReview the tools you need1 required tool not in your current shop profile. Adjust tools or design; never assume you can safely make a cut.Open next step\"}"
+    },
+    "Guide tools/cutting rules disclosure reveals real checkboxes and independent hard rules": {
+      "ok": true,
+      "detail": "tools/rules controls visible"
+    },
+    "expert Design inspector remains available after leaving Guide": {
+      "ok": true,
+      "detail": "Guide, Design, Layers, Palette, Needs, Objects, Library"
+    },
+    "1366x768 workspace fits without horizontal overflow and keeps canvas + header usable": {
+      "ok": true,
+      "detail": "{\"innerWidth\":1366,\"innerHeight\":768,\"dpr\":1,\"scale\":1,\"visualWidth\":1366,\"overflow\":0,\"bodyOverflow\":0,\"headerContained\":true,\"sidebarDisplay\":\"flex\",\"sidebarCollapsed\":false,\"sidebarWidth\":232,\"canvas\":{\"x\":588,\"y\":196.875,\"width\":778,\"height\":193.3125}}"
+    },
+    "compact sidebar can collapse to enlarge canvas and reopen at 1366x768": {
+      "ok": true,
+      "detail": "collapse=true expand=true"
+    },
+    "1093x614 narrow/125%-equivalent viewport keeps Guide reachable with zero horizontal overflow": {
+      "ok": true,
+      "detail": "{\"innerWidth\":1093,\"innerHeight\":614,\"dpr\":1,\"scale\":1,\"visualWidth\":1093,\"overflow\":0,\"bodyOverflow\":0,\"headerContained\":true,\"sidebarDisplay\":\"flex\",\"sidebarCollapsed\":false,\"sidebarWidth\":200,\"canvas\":{\"x\":0,\"y\":0,\"width\":0,\"height\":0}}"
+    },
+    "desktop browser journey produced no console/page errors": {
+      "ok": true,
+      "detail": ""
+    },
+    "1366x768 roof view keeps pitch/exact controls and linked ridge detail simultaneously visible (Windows R7 CSS correction preserved)": {
+      "ok": true,
+      "detail": "{\"overflow\":0,\"pitch\":{\"x\":244,\"y\":502.375,\"w\":564.4375,\"h\":132.875,\"bottom\":635.25,\"right\":808.4375,\"visible\":true},\"ridge\":{\"x\":816.4375,\"y\":502.375,\"w\":537.5625,\"h\":179.640625,\"bottom\":682.015625,\"right\":1354,\"visible\":true},\"panel\":{\"x\":232,\"y\":435.40625,\"w\":1134,\"h\":332.59375,\"bottom\":768,\"right\":1366,\"visible\":true},\"stage\":{\"x\":232,\"y\":120.203125,\"w\":1134,\"h\":647.796875,\"bottom\":768,\"right\":1366,\"visible\":true},\"ridgeSvgH\":122,\"slider\":{\"x\":258,\"y\":563.5625,\"w\":351.546875,\"h\":24,\"bottom\":587.5625,\"right\":609.546875,\"visible\":true},\"exact\":{\"x\":680.46875,\"y\":562.15625,\"w\":72,\"h\":26.796875,\"bottom\":588.953125,\"right\":752.46875,\"visible\":true},\"text\":\"Roof joint — finished geometry, pitch and rafter fabricationOne authoritative roof model drives the 3D view, section, collision checks, cut list, manifest evidence and auditor. Left/right rafters terminate on opposite ri\"}"
+    },
+    "roof view had no console/page errors after R8 integration": {
+      "ok": true,
+      "detail": ""
+    },
+    "CDP actual page scale 1.25 verified with rendered layout still contained and no horizontal overflow": {
+      "ok": true,
+      "detail": "{\"before\":{\"innerWidth\":1366,\"innerHeight\":768,\"dpr\":1,\"scale\":1,\"visualWidth\":1366,\"overflow\":0,\"bodyOverflow\":0,\"headerContained\":true,\"sidebarDisplay\":\"flex\",\"sidebarCollapsed\":false,\"sidebarWidth\":232,\"canvas\":{\"x\":588,\"y\":196.875,\"width\":778,\"height\":193.3125}},\"after\":{\"innerWidth\":1366,\"innerHeight\":768,\"dpr\":1,\"scale\":1.25,\"visualWidth\":1092.800048828125,\"overflow\":0,\"bodyOverflow\":0,\"headerContained\":true,\"sidebarDisplay\":\"flex\",\"sidebarCollapsed\":false,\"sidebarWidth\":232,\"canvas\":{\"x\":588,\"y\":196.875,\"width\":778,\"height\":193.3125}},\"verified\":true}"
+    },
+    "scale test had no console/page errors": {
+      "ok": true,
+      "detail": ""
+    },
+    "Windows-125%-equivalent CSS viewport (1093x614) with deviceScaleFactor 1.25 has zero horizontal overflow": {
+      "ok": true,
+      "detail": "{\"innerWidth\":1093,\"innerHeight\":614,\"dpr\":1.25,\"scale\":1,\"visualWidth\":1093,\"overflow\":0,\"bodyOverflow\":0,\"headerContained\":true,\"sidebarDisplay\":\"flex\",\"sidebarCollapsed\":false,\"sidebarWidth\":200,\"canvas\":{\"x\":200,\"y\":249.953125,\"width\":893,\"height\":263.671875}}"
+    },
+    "keyboard Tab traverses real named controls with a visible focus outline": {
+      "ok": true,
+      "detail": "{\"tabs\":[{\"tag\":\"BUTTON\",\"text\":\"New design\",\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\"},{\"tag\":\"BUTTON\",\"text\":\"Modular workbench with integrated storage Workbenches · r1\",\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\"},{\"tag\":\"BUTTON\",\"text\":\"Cedar slat planter box Planters & Garden · r1\",\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\"},{\"tag\":\"BUTTON\",\"text\":\"Outdoor storage bench / deck box Outdoor & Deck Boxes · r1\",\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\"},{\"tag\":\"BUTTON\",\"text\":\"Detached storage shed — Tennessee scenario Sheds & Structure\",\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\"},{\"tag\":\"BUTTON\",\"text\":\"Removable-bin storage rack Storage Systems · r1\",\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\"}],\"outlined\":12}"
+    },
+    "accessible-name heuristic finds no unnamed interactive controls on workbench/Guide workspace": {
+      "ok": true,
+      "detail": "{\"checked\":140,\"missingCount\":0,\"missing\":[],\"liveRegions\":0,\"headings\":[]}"
+    },
+    "new-design modal traps Tab, closes on Escape and returns focus to its trigger": {
+      "ok": true,
+      "detail": "{\"trapped\":true,\"focusReturned\":true,\"afterEsc\":{\"modal\":false,\"active\":\"New design\",\"activeClass\":\"btn btn-primary btn-block new-btn\"},\"modalTabs\":[{\"inside\":true,\"tag\":\"INPUT\",\"name\":\"\"},{\"inside\":true,\"tag\":\"BUTTON\",\"name\":\"Start blank\"},{\"inside\":true,\"tag\":\"BUTTON\",\"name\":\"Popular starting points\"},{\"inside\":true,\"tag\":\"BUTTON\",\"name\":\"Workbenches\"}]}"
+    },
+    "keyboard/modal audit had no console/page errors": {
+      "ok": true,
+      "detail": ""
+    },
+    "768x1024 tablet starts with compact sidebar collapsed, opens, selects real project and auto-collapses with no overflow": {
+      "ok": true,
+      "detail": "{\"t0\":{\"innerWidth\":768,\"innerHeight\":1024,\"dpr\":1,\"scale\":1,\"visualWidth\":768,\"overflow\":0,\"bodyOverflow\":0,\"headerContained\":true,\"sidebarDisplay\":\"none\",\"sidebarCollapsed\":true,\"sidebarWidth\":0,\"canvas\":{\"x\":0,\"y\":250.5625,\"width\":768,\"height\":673.0625}},\"tOpen\":true,\"tSelect\":true,\"tCollapsed\":true,\"tEnd\":{\"innerWidth\":768,\"innerHeight\":1024,\"dpr\":1,\"scale\":1,\"visualWidth\":768,\"overflow\":0,\"bodyOverflow\":0,\"headerContained\":true,\"sidebarDisplay\":\"none\",\"sidebarCollapsed\":true,\"sidebarWidth\":0,\"canvas\":{\"x\":0,\"y\":250.5625,\"width\":768,\"height\":673.0625}},\"errors\":[]}"
+    },
+    "phone 390x844 touch opens/selects/collapses compact sidebar and uses Guide/3D/Results focus without overflow or revision change": {
+      "ok": true,
+      "detail": "{\"p0Collapsed\":true,\"pOpen\":true,\"tapped\":true,\"pCollapsed\":true,\"guideVisible\":true,\"canvas\":{\"x\":0,\"y\":316.34375,\"width\":390,\"height\":409.71875},\"resultsVisible\":true,\"revBefore\":1,\"revAfter\":1,\"overflow\":0,\"headerContained\":true,\"errors\":[]}"
+    },
+    "exported frozen shopping HTML opens directly from local file offline with no server and self-contained controls": {
+      "ok": true,
+      "detail": "boxes=4 initialStatus=\"Ticks are local to this device and revision. Export them before closing.\" offline=true"
+    },
+    "offline HTML tick actually saves in browser storage, shows truthful saved status, and phone layout has zero overflow": {
+      "ok": true,
+      "detail": "status=\"Saved offline for this revision (5:02:41 AM).\" overflow=0"
+    },
+    "offline file tick state persists across full browser close/reopen without any network/app server": {
+      "ok": true,
+      "detail": "key=drawer-slide-20 persisted=true"
+    },
+    "offline Export ticks downloads revision/fingerprint-bound JSON from actual checked state": {
+      "ok": true,
+      "detail": "format=buildworks-shopping-ticks rev=1 fp=bw1-d31bccd6 keyPresent=true"
+    },
+    "offline ticks reconcile once into shopping state; exact retry duplicate; stale revision refused without applying": {
+      "ok": true,
+      "detail": "first=200 rev=1->2 retryDup=true staleStatus=409 revStable=true"
+    },
+    "failed local storage reports explicit warning rather than false saved state and still exports current ticks": {
+      "ok": true,
+      "detail": "initialWarning=true afterWarning=true exportedKey=true"
+    },
+    "roof holds propagate into the 1:1 rafter template: held notice/PDF generated, no calibration bar or cut template offered": {
+      "ok": true,
+      "detail": "{\"templateHeld\":{\"heldAttr\":\"right\",\"text\":\"Rafter template held — not for cutting Resolve all roof geometry and installed-contact findings before generating a full-size template. Panel span deviation -0.0625 in per gable is unresolved; choose and explicitly accept an option before o\",\"calibBars\":0,\"svgTemplates\":0},\"templatePdf\":{\"bytes\":49277,\"header\":\"%PDF-1.4\",\"pages\":1,\"mediaBoxes\":[\"612x792\"],\"rawPageCountRegex\":1}}"
+    },
+    "cut-label print CSS maps absolute inches at 96 px/in (3.55 x 1.02 in cards) and hides print toolbar": {
+      "ok": true,
+      "detail": "{\"cardCount\":91,\"cardWidth\":340.796875,\"cardHeight\":97.90625,\"expectedWidth\":340.79999999999995,\"expectedHeight\":97.92,\"toolbarDisplay\":\"none\",\"release\":null}"
+    },
+    "real Windows Chromium generated valid Letter/landscape PDFs for cut labels and drawing set with expected MediaBoxes/pages": {
+      "ok": true,
+      "detail": "{\"labels\":{\"bytes\":633818,\"header\":\"%PDF-1.4\",\"pages\":6,\"mediaBoxes\":[\"612x792\"],\"rawPageCountRegex\":6},\"drawingSet\":{\"bytes\":2076735,\"header\":\"%PDF-1.4\",\"pages\":17,\"mediaBoxes\":[\"792x612\"],\"rawPageCountRegex\":17},\"printPageBox\":{\"title\":\"BuildWorks drawings — Gable roof joint — 8×8 shed rev 1\",\"overflow\":0,\"pageCountText\":4,\"hasCalibration\":false},\"errors\":[]}"
+    }
+  },
+  "identity": {
+    "freshProjectCount": 13,
+    "workbenchId": "proj_d082a4e7",
+    "workbenchName": "Modular workbench with integrated storage",
+    "roofId": "proj_a601bc50",
+    "roofName": "Gable roof joint — 8×8 shed"
+  },
+  "offline": {
+    "file": "docs\\round-8\\qualification\\windows\\browser-evidence\\offline-checklists\\shopping-modular-workbench-with-integrated-storage-r1-20261228-050240-18687ad3.html",
+    "frozenBase": "shopping-modular-workbench-with-integrated-storage-r1-20261228-050240-18687ad3",
+    "key": "drawer-slide-20",
+    "savedStatus": "Saved offline for this revision (5:02:41 AM).",
+    "persisted": true,
+    "exportedTicksPath": "docs\\round-8\\qualification\\windows\\browser-evidence\\exported-ticks.json",
+    "reconcile": {
+      "firstStatus": 200,
+      "rev0": 1,
+      "rev1": 2,
+      "retryDuplicate": true,
+      "staleStatus": 409,
+      "revAfterStale": 2
+    },
+    "failedStorageWarning": "This browser could not save locally. Export ticks now before closing or reloading."
+  },
+  "pdf": {
+    "templateHeld": {
+      "heldAttr": "right",
+      "text": "Rafter template held — not for cutting Resolve all roof geometry and installed-contact findings before generating a full-size template. Panel span deviation -0.0625 in per gable is unresolved; choose and explicitly accept an option before o",
+      "calibBars": 0,
+      "svgTemplates": 0,
+      "bytes": 49277,
+      "header": "%PDF-1.4",
+      "pages": 1,
+      "mediaBoxes": [
+        "612x792"
+      ],
+      "rawPageCountRegex": 1,
+      "file": "docs\\round-8\\qualification\\windows\\browser-evidence\\rafter-template-held.pdf"
+    },
+    "cutLabels": {
+      "bytes": 633818,
+      "header": "%PDF-1.4",
+      "pages": 6,
+      "mediaBoxes": [
+        "612x792"
+      ],
+      "rawPageCountRegex": 6,
+      "calibration": {
+        "cardCount": 91,
+        "cardWidth": 340.796875,
+        "cardHeight": 97.90625,
+        "expectedWidth": 340.79999999999995,
+        "expectedHeight": 97.92,
+        "toolbarDisplay": "none",
+        "release": null
+      },
+      "file": "docs\\round-8\\qualification\\windows\\browser-evidence\\cut-labels.pdf"
+    },
+    "drawingSet": {
+      "bytes": 2076735,
+      "header": "%PDF-1.4",
+      "pages": 17,
+      "mediaBoxes": [
+        "792x612"
+      ],
+      "rawPageCountRegex": 17,
+      "file": "docs\\round-8\\qualification\\windows\\browser-evidence\\drawing-set-print.pdf"
+    },
+    "physicalPrinterRuler": "HOLD — no physical printer/ruler measurement in this automated Windows session"
+  },
+  "finishedAt": "2026-12-28T11:02:47.997Z",
+  "passed": 30,
+  "failed": []
+}

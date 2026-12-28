@@ -1,0 +1,558 @@
+{
+  "counts": {
+    "errors": 2,
+    "warnings": 5,
+    "passes": 6,
+    "infos": 3
+  },
+  "issues": [
+    {
+      "code": "clearance.object-zone",
+      "severity": "error",
+      "category": "clearance",
+      "title": "Variable-height storage and removable access panel intrudes into required clearance for \"Electrical service box reference — access not approved\"",
+      "message": "Conflicts with the front keep-clear zone (intrusion up to 12.38 in). Move the component or reduce/re-verify the object's clearance requirement.",
+      "componentId": "n_f57e7a7f",
+      "nodeId": "n_f57e7a7f",
+      "objectId": "obj_1f9dde52",
+      "id": "clr:zone-obj_1f9dde52|n_f57e7a7f"
+    },
+    {
+      "code": "space.internal-solid-clash",
+      "severity": "error",
+      "category": "geometry",
+      "title": "Internal part clash in Variable-height storage and removable access panel: \"tall-upright\" and \"mid-shelf\"",
+      "message": "\"tall-upright\" overlaps \"mid-shelf\" inside the same module by about 0.75 in (modeled profile/SAT overlap screen). There is no explicit pair-specific mating rule for this pair. Real joints are permitted only when listed as an explicit contact with a bounded depth; check that the components are not cutting through each other before cutting material.",
+      "componentId": "n_f57e7a7f",
+      "nodeId": "n_f57e7a7f",
+      "data": {
+        "solidA": "tall-upright",
+        "solidB": "mid-shelf",
+        "solidAId": "n_f57e7a7f:cmp-s-tall-upright",
+        "solidBId": "n_f57e7a7f:cmp-s-mid-shelf",
+        "depthIn": 0.75
+      },
+      "id": "clr:internal-n_f57e7a7f|tall-upright|mid-shelf"
+    },
+    {
+      "code": "clearance.motion-envelope-screen",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Broad envelope intersects Return wall — Open access door past return wall",
+      "message": "Variable-height storage and removable access panel — Open access door past return wall: Hinged swing 100 deg. The swept/required envelope overlaps \"Return wall\" by up to 6.00 in. Move the existing object or leave more clearance.",
+      "componentId": "n_f57e7a7f",
+      "nodeId": "n_f57e7a7f",
+      "motionId": "n_f57e7a7f:cmp-motion-door",
+      "objectId": "obj_356bee51",
+      "id": "clr:motion-obj-n_f57e7a7f:cmp-motion-door-existing:obj_356bee51"
+    },
+    {
+      "id": "composed-composed.motion-interference-4",
+      "code": "composed.motion-interference",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Door and pull-out collide at intermediate simultaneous pose",
+      "message": "large-bin motion + Open access door past return wall at intermediate simultaneous pose t=0.25 for both motions: Large measured bin contacts Open access door past return wall: return-wall-door at 5.00 in / 25.0° (overlap 2.22 in).. Provide sequencing/interlock guidance or reposition; do not assume both move together safely. Sample t=1 alone is not proof of clear intermediate motion.",
+      "data": {
+        "drawerMotionId": "n_f57e7a7f:cmp-motion-large-bin",
+        "doorMotionId": "n_f57e7a7f:cmp-motion-door",
+        "atT": 0.25,
+        "strike": {
+          "moving": "Large measured bin",
+          "other": "Open access door past return wall: return-wall-door",
+          "depthIn": 2.2181512058509227
+        }
+      },
+      "nodeId": "n_f57e7a7f",
+      "componentId": "n_f57e7a7f",
+      "rootNodeId": "n_f57e7a7f"
+    },
+    {
+      "id": "composed-composed.drill-unknown-8",
+      "code": "composed.drill-unknown",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Drill access unresolved",
+      "message": "Provide whole, finite, positive measured tool dimensions. Missing, malformed or contradictory tool profiles cannot establish clearance.",
+      "data": {
+        "componentId": "n_f57e7a7f"
+      },
+      "nodeId": "n_f57e7a7f",
+      "componentId": "n_f57e7a7f",
+      "rootNodeId": "n_f57e7a7f"
+    },
+    {
+      "id": "composed-composed.hardware-planning-reference-7",
+      "code": "composed.hardware-planning-reference",
+      "title": "Motion hardware is not a verified mounting and load schedule",
+      "message": "Catalog family identities (utility-hinge-pair) screen count and compatibility only. Verify complete current mounting instructions, drilling positions/setback/overlay, fastener substrate and count, load limits, travel and stops before use. Manufacturer catalog identity is not an approved installation.",
+      "category": "code",
+      "severity": "warning",
+      "data": {
+        "componentId": "n_f57e7a7f"
+      },
+      "nodeId": "n_f57e7a7f",
+      "componentId": "n_f57e7a7f",
+      "rootNodeId": "n_f57e7a7f"
+    },
+    {
+      "id": "tools-missing",
+      "code": "tool.missing-not-owned",
+      "severity": "warning",
+      "category": "tools",
+      "title": "1 required tool not marked as owned",
+      "message": "Plan to borrow, rent, or acquire: Table saw. Missing tools: table-saw. This does not invalidate the geometry, but you cannot complete the build with the currently listed tools.",
+      "data": {
+        "missing": "table-saw"
+      }
+    },
+    {
+      "id": "composed-composed.motion-uncertainty-1",
+      "code": "composed.motion-uncertainty",
+      "severity": "info",
+      "category": "clearance",
+      "title": "Motion checks are sampled approximations",
+      "message": "4 motion(s) checked from t=0 upward. sampled at 30 intervals (t resolution 0.0333, including t=0); exact 3D SAT per pose, not a continuous proof. Manufacturer hinge/runner kinematics, stops, deflection and operator hand access remain separate.",
+      "data": {
+        "motionCount": 4
+      },
+      "nodeId": "n_f57e7a7f",
+      "componentId": "n_f57e7a7f",
+      "rootNodeId": "n_f57e7a7f"
+    },
+    {
+      "id": "gen:3",
+      "code": "composed.scope",
+      "severity": "info",
+      "category": "geometry",
+      "title": "Composed assembly scope",
+      "message": "Composed assemblies flow through typed primitives to stock allocation, parts, solids, motions, steps, BOM, exports and the fabrication auditor. Supports, loads, hardware-specific drilling and code compliance remain subject to separate engineering checks; placeholder primitives block readiness.",
+      "componentId": "n_f57e7a7f",
+      "nodeId": "n_f57e7a7f",
+      "data": {
+        "primitives": 11
+      }
+    },
+    {
+      "id": "tools-outsource",
+      "code": "tool.outsourced-cuts",
+      "severity": "info",
+      "category": "tools",
+      "title": "Field cuts need a table saw or must be outsourced",
+      "message": "4 cut(s) require ripping sheet goods. You do not own a table saw/track saw; explicitly outsource these cuts (allow store straight cuts) or use the listed relaxation. Cuts: low-shelf (Variable-height storage and removable access panel); mid-shelf (Variable-height storage and removable access panel); access-panel (Variable-height storage and removable access panel); return-wall-door (Variable-height storage and removable access panel)"
+    },
+    {
+      "id": "composed-composed.sequenced-access-ok-0",
+      "code": "composed.sequenced-access-ok",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door-first sequence permits pull-out travel",
+      "message": "large-bin motion is blocked while Open access door past return wall is closed (intermediate collision), but the door-first sequence opens Open access door past return wall then pulls the drawer clear in sampled poses. Door-first sequence is clear in sampled poses; confirm hand access and that the user actually opens the door first (no automatic interlock is invented).",
+      "data": {
+        "motionId": "n_f57e7a7f:cmp-motion-large-bin",
+        "doorMotionId": "n_f57e7a7f:cmp-motion-door"
+      },
+      "nodeId": "n_f57e7a7f",
+      "componentId": "n_f57e7a7f",
+      "rootNodeId": "n_f57e7a7f"
+    },
+    {
+      "id": "composed-composed.motion-clear-2",
+      "code": "composed.motion-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Modeled motion travel is clear",
+      "message": "small-bin motion: clear through modeled travel 16.00 in; large-bin motion: clear only after opening Open access door past return wall first; Withdraw removable service panel: clear through modeled travel 16.00 in; Open access door past return wall: clear through modeled travel 100.0 deg",
+      "data": {
+        "clearCount": 4
+      },
+      "nodeId": "n_f57e7a7f",
+      "componentId": "n_f57e7a7f",
+      "rootNodeId": "n_f57e7a7f"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-3",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Open access door past return wall and small-bin motion are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_f57e7a7f:cmp-motion-small-bin",
+        "doorMotionId": "n_f57e7a7f:cmp-motion-door"
+      },
+      "nodeId": "n_f57e7a7f",
+      "componentId": "n_f57e7a7f",
+      "rootNodeId": "n_f57e7a7f"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-5",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Open access door past return wall and Withdraw removable service panel are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_f57e7a7f:cmp-motion-service-panel",
+        "doorMotionId": "n_f57e7a7f:cmp-motion-door"
+      },
+      "nodeId": "n_f57e7a7f",
+      "componentId": "n_f57e7a7f",
+      "rootNodeId": "n_f57e7a7f"
+    },
+    {
+      "id": "composed-composed.bin-fit-6",
+      "code": "composed.bin-fit",
+      "severity": "pass",
+      "category": "geometry",
+      "title": "Tote boxes do not overlap each other",
+      "message": "2 bin reference(s) resolved with 2 distinct identities and 2 distinct size set(s); no pairwise overlap in the modeled positions. Verify lid lips, handles and actual measured dimensions before building bays.",
+      "data": {
+        "bins": 2,
+        "distinctSizes": 2
+      },
+      "nodeId": "n_f57e7a7f",
+      "componentId": "n_f57e7a7f",
+      "rootNodeId": "n_f57e7a7f"
+    },
+    {
+      "id": "budget-ok",
+      "code": "inventory.budget",
+      "severity": "pass",
+      "category": "inventory",
+      "title": "Estimated checkout within budget",
+      "message": "Estimated store checkout $9.35 vs. budget $400.00 (margin $390.65). Compared with an all-new basket, estimated cash savings are $73.15.",
+      "data": {
+        "grandTotal": 9.35,
+        "budget": 400,
+        "savings": 73.15
+      }
+    }
+  ],
+  "readiness": [
+    {
+      "label": "Fit",
+      "applicable": true,
+      "state": "blocked",
+      "reasons": [
+        "Variable-height storage and removable access panel intrudes into required clearance for \"Electrical service box reference — access not approved\"",
+        "Internal part clash in Variable-height storage and removable access panel: \"tall-upright\" and \"mid-shelf\""
+      ],
+      "findings": [
+        {
+          "code": "clearance.object-zone",
+          "title": "Variable-height storage and removable access panel intrudes into required clearance for \"Electrical service box reference — access not approved\"",
+          "count": 1,
+          "issues": [
+            {
+              "id": "clr:zone-obj_1f9dde52|n_f57e7a7f",
+              "severity": "error",
+              "message": "Conflicts with the front keep-clear zone (intrusion up to 12.38 in). Move the component or reduce/re-verify the object's clearance requirement.",
+              "nodeId": "n_f57e7a7f",
+              "componentId": "n_f57e7a7f",
+              "objectId": "obj_1f9dde52"
+            }
+          ]
+        },
+        {
+          "code": "space.internal-solid-clash",
+          "title": "Internal part clash in Variable-height storage and removable access panel: \"tall-upright\" and \"mid-shelf\"",
+          "count": 1,
+          "issues": [
+            {
+              "id": "clr:internal-n_f57e7a7f|tall-upright|mid-shelf",
+              "severity": "error",
+              "message": "\"tall-upright\" overlaps \"mid-shelf\" inside the same module by about 0.75 in (modeled profile/SAT overlap screen). There is no explicit pair-specific mating rule for this pair. Real joints are permitted only when listed as an explicit contact with a bounded depth; check that the components are not cutting through each other before cutting material.",
+              "nodeId": "n_f57e7a7f",
+              "componentId": "n_f57e7a7f",
+              "data": {
+                "solidA": "tall-upright",
+                "solidB": "mid-shelf",
+                "solidAId": "n_f57e7a7f:cmp-s-tall-upright",
+                "solidBId": "n_f57e7a7f:cmp-s-mid-shelf",
+                "depthIn": 0.75
+              }
+            }
+          ]
+        }
+      ],
+      "scope": "Modeled dimensions and interference only; verify site and actual pieces."
+    },
+    {
+      "label": "Cutting",
+      "applicable": true,
+      "state": "blocked",
+      "reasons": [
+        "1 required tool not marked as owned",
+        "Confirm or obtain required tools: table-saw."
+      ],
+      "findings": [
+        {
+          "code": "tool.missing-not-owned",
+          "title": "1 required tool not marked as owned",
+          "count": 1,
+          "issues": [
+            {
+              "id": "tools-missing",
+              "severity": "warning",
+              "message": "Plan to borrow, rent, or acquire: Table saw. Missing tools: table-saw. This does not invalidate the geometry, but you cannot complete the build with the currently listed tools.",
+              "data": {
+                "missing": "table-saw"
+              }
+            }
+          ]
+        }
+      ],
+      "scope": "Stock/kerf/cut order screening, not a physical fabrication release."
+    },
+    {
+      "label": "Assembly",
+      "applicable": true,
+      "state": "unverified",
+      "reasons": [
+        "Drill access unresolved",
+        "Motion hardware is not a verified mounting and load schedule",
+        "Confirm actual mounting hardware, fasteners and access at each installation step."
+      ],
+      "findings": [
+        {
+          "code": "composed.drill-unknown",
+          "title": "Drill access unresolved",
+          "count": 1,
+          "issues": [
+            {
+              "id": "composed-composed.drill-unknown-8",
+              "severity": "warning",
+              "message": "Provide whole, finite, positive measured tool dimensions. Missing, malformed or contradictory tool profiles cannot establish clearance.",
+              "nodeId": "n_f57e7a7f",
+              "componentId": "n_f57e7a7f",
+              "rootNodeId": "n_f57e7a7f",
+              "data": {
+                "componentId": "n_f57e7a7f"
+              }
+            }
+          ]
+        },
+        {
+          "code": "composed.hardware-planning-reference",
+          "title": "Motion hardware is not a verified mounting and load schedule",
+          "count": 1,
+          "issues": [
+            {
+              "id": "composed-composed.hardware-planning-reference-7",
+              "severity": "warning",
+              "message": "Catalog family identities (utility-hinge-pair) screen count and compatibility only. Verify complete current mounting instructions, drilling positions/setback/overlay, fastener substrate and count, load limits, travel and stops before use. Manufacturer catalog identity is not an approved installation.",
+              "nodeId": "n_f57e7a7f",
+              "componentId": "n_f57e7a7f",
+              "rootNodeId": "n_f57e7a7f",
+              "data": {
+                "componentId": "n_f57e7a7f"
+              }
+            }
+          ]
+        }
+      ],
+      "scope": "Modeled steps and access only; manufacturer instructions and physical supports remain separate."
+    },
+    {
+      "label": "Operation",
+      "applicable": true,
+      "state": "unverified",
+      "reasons": [
+        "Broad envelope intersects Return wall — Open access door past return wall",
+        "Door and pull-out collide at intermediate simultaneous pose",
+        "Verify real product travel, removal paths, stops, support and stability throughout operation."
+      ],
+      "findings": [
+        {
+          "code": "clearance.motion-envelope-screen",
+          "title": "Broad envelope intersects Return wall — Open access door past return wall",
+          "count": 1,
+          "issues": [
+            {
+              "id": "clr:motion-obj-n_f57e7a7f:cmp-motion-door-existing:obj_356bee51",
+              "severity": "warning",
+              "message": "Variable-height storage and removable access panel — Open access door past return wall: Hinged swing 100 deg. The swept/required envelope overlaps \"Return wall\" by up to 6.00 in. Move the existing object or leave more clearance.",
+              "nodeId": "n_f57e7a7f",
+              "componentId": "n_f57e7a7f",
+              "motionId": "n_f57e7a7f:cmp-motion-door",
+              "objectId": "obj_356bee51"
+            }
+          ]
+        },
+        {
+          "code": "composed.motion-interference",
+          "title": "Door and pull-out collide at intermediate simultaneous pose",
+          "count": 1,
+          "issues": [
+            {
+              "id": "composed-composed.motion-interference-4",
+              "severity": "warning",
+              "message": "large-bin motion + Open access door past return wall at intermediate simultaneous pose t=0.25 for both motions: Large measured bin contacts Open access door past return wall: return-wall-door at 5.00 in / 25.0° (overlap 2.22 in).. Provide sequencing/interlock guidance or reposition; do not assume both move together safely. Sample t=1 alone is not proof of clear intermediate motion.",
+              "nodeId": "n_f57e7a7f",
+              "componentId": "n_f57e7a7f",
+              "rootNodeId": "n_f57e7a7f",
+              "data": {
+                "drawerMotionId": "n_f57e7a7f:cmp-motion-large-bin",
+                "doorMotionId": "n_f57e7a7f:cmp-motion-door",
+                "atT": 0.25,
+                "strike": {
+                  "moving": "Large measured bin",
+                  "other": "Open access door past return wall: return-wall-door",
+                  "depthIn": 2.2181512058509227
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "scope": "Sampled mechanism/clearance checks are not a proof of continuous travel or safe loads."
+    },
+    {
+      "label": "Shopping",
+      "applicable": true,
+      "state": "blocked",
+      "reasons": [
+        "Motion hardware is not a verified mounting and load schedule",
+        "Stair structure and electrical working clearance unverified — Step boxes are measured envelope approximations, not actual stair structure. Do not obstruct service access or modify electrical installation.",
+        "Model has unresolved errors; draft quantities are not an approved order.",
+        "1 purchase line(s) need current product identity/listing evidence.",
+        "1 purchase line(s) have an unknown or non-verified price.",
+        "1 purchase line(s) need selected-store stock confirmation.",
+        "Reconcile all applicable physical, product, cut and tool holds before ordering; this is a shopping draft."
+      ],
+      "findings": [
+        {
+          "code": "composed.hardware-planning-reference",
+          "title": "Motion hardware is not a verified mounting and load schedule",
+          "count": 1,
+          "issues": [
+            {
+              "id": "composed-composed.hardware-planning-reference-7",
+              "severity": "warning",
+              "message": "Catalog family identities (utility-hinge-pair) screen count and compatibility only. Verify complete current mounting instructions, drilling positions/setback/overlay, fastener substrate and count, load limits, travel and stops before use. Manufacturer catalog identity is not an approved installation.",
+              "nodeId": "n_f57e7a7f",
+              "componentId": "n_f57e7a7f",
+              "rootNodeId": "n_f57e7a7f",
+              "data": {
+                "componentId": "n_f57e7a7f"
+              }
+            }
+          ]
+        }
+      ],
+      "scope": "Purchase quantities are computational planning results; there is no verified shopping release."
+    },
+    {
+      "label": "Structure and site",
+      "applicable": true,
+      "state": "unverified",
+      "reasons": [
+        "Motion hardware is not a verified mounting and load schedule",
+        "Stair structure and electrical working clearance unverified — Step boxes are measured envelope approximations, not actual stair structure. Do not obstruct service access or modify electrical installation.",
+        "Load capacity, support and anchorage require review within the actual project scope."
+      ],
+      "findings": [
+        {
+          "code": "composed.hardware-planning-reference",
+          "title": "Motion hardware is not a verified mounting and load schedule",
+          "count": 1,
+          "issues": [
+            {
+              "id": "composed-composed.hardware-planning-reference-7",
+              "severity": "warning",
+              "message": "Catalog family identities (utility-hinge-pair) screen count and compatibility only. Verify complete current mounting instructions, drilling positions/setback/overlay, fastener substrate and count, load limits, travel and stops before use. Manufacturer catalog identity is not an approved installation.",
+              "nodeId": "n_f57e7a7f",
+              "componentId": "n_f57e7a7f",
+              "rootNodeId": "n_f57e7a7f",
+              "data": {
+                "componentId": "n_f57e7a7f"
+              }
+            }
+          ]
+        }
+      ],
+      "scope": "Selected engineering/environment screening only; no professional approval is issued."
+    },
+    {
+      "label": "Quantity accounting",
+      "applicable": true,
+      "state": "verified-within-scope",
+      "reasons": [],
+      "findings": [],
+      "scope": "Computed allocation quantities reconcile to the model; this is not product qualification or a separate packet audit."
+    },
+    {
+      "label": "Build release",
+      "applicable": true,
+      "state": "blocked",
+      "reasons": [
+        "Planning draft only. No construction or fabrication release is issued."
+      ],
+      "findings": [],
+      "scope": "An independent packet audit does not authorize construction."
+    }
+  ],
+  "parts": {
+    "n_f57e7a7f:cmp-part-low-upright-left": {
+      "kind": "linear",
+      "material": "lumber",
+      "nominal": "2x4",
+      "thickness": 1.5,
+      "width": 3.5,
+      "length": 22
+    },
+    "n_f57e7a7f:cmp-part-low-upright-right": {
+      "kind": "linear",
+      "material": "lumber",
+      "nominal": "2x4",
+      "thickness": 1.5,
+      "width": 3.5,
+      "length": 22
+    },
+    "n_f57e7a7f:cmp-part-middle-upright": {
+      "kind": "linear",
+      "material": "lumber",
+      "nominal": "2x4",
+      "thickness": 1.5,
+      "width": 3.5,
+      "length": 38
+    },
+    "n_f57e7a7f:cmp-part-tall-upright": {
+      "kind": "linear",
+      "material": "lumber",
+      "nominal": "2x4",
+      "thickness": 1.5,
+      "width": 3.5,
+      "length": 52
+    },
+    "n_f57e7a7f:cmp-part-low-shelf": {
+      "kind": "sheet",
+      "material": "plywood",
+      "thickness": 0.75,
+      "width": 18,
+      "length": 18
+    },
+    "n_f57e7a7f:cmp-part-mid-shelf": {
+      "kind": "sheet",
+      "material": "plywood",
+      "thickness": 0.75,
+      "width": 18,
+      "length": 18
+    },
+    "n_f57e7a7f:cmp-part-access-panel": {
+      "kind": "sheet",
+      "material": "plywood",
+      "thickness": 0.75,
+      "width": 18,
+      "length": 18
+    },
+    "n_f57e7a7f:cmp-part-return-wall-door": {
+      "kind": "sheet",
+      "material": "plywood",
+      "thickness": 0.75,
+      "width": 28,
+      "length": 18
+    }
+  }
+}

@@ -84,6 +84,10 @@ export function linearStockCompatibility(req: LinearLike, stock: LinearLike, per
   if (norm(req.material) !== norm(stock.material)) {
     reasons.push(`material mismatch: required ${req.material}, candidate is ${stock.material}`);
   }
+  if (![req.thickness,req.width,req.length,stock.thickness,stock.width,stock.length].every(n => Number.isFinite(n) && n > 0)) {
+    reasons.push('Required and supplied actual cross-section and length must be finite positive measurements.');
+    return { ok: false, reasons };
+  }
   const reqT = Math.min(req.thickness, req.width), reqW = Math.max(req.thickness, req.width);
   const stT = Math.min(stock.thickness, stock.width), stW = Math.max(stock.thickness, stock.width);
   let transform: StockTransform | undefined;
@@ -131,6 +135,10 @@ export function sheetStockCompatibility(
   const label = `${stock.material} ${fmt(stock.thickness)} in sheet (${fmt(stock.binWidth)} x ${fmt(stock.binLength)} in usable)`;
   if (norm(req.material) !== norm(stock.material)) {
     reasons.push(`sheet material mismatch: required ${req.material}, candidate is ${stock.material}`);
+  }
+  if (![req.thickness,req.width,req.length,stock.thickness,stock.binWidth,stock.binLength].every(n => Number.isFinite(n) && n > 0)) {
+    reasons.push('Required and supplied actual sheet dimensions and thickness must be finite positive measurements.');
+    return { ok: false, reasons };
   }
   if (Math.abs(stock.thickness - req.thickness) > EPS) {
     // Real dimensional mismatch (e.g. nominal 7/16 vs 15/32): do not hide under a loose tolerance.
@@ -306,6 +314,9 @@ function qualifies(reqField: keyof QualificationFields, required: string, effect
   const r = norm(required) ?? '';
   const e = norm(effective[reqField]) ?? '';
   if (!e) return false;
+  // Do not convert ambiguous/negative descriptions into certifications merely
+  // because the requested text happens to appear in the supplied label.
+  if (/\b(not|unknown|unverified|unrated|untreated|confirm|verify|unconfirmed|non[- ]?rated)\b/.test(e) && e !== r) return false;
   if (reqField === 'treatment') {
     if (r.includes('ground-contact') || r.includes('ground contact')) return /ground.?contact/.test(e);
     if (r.includes('pressure') || r.includes('treated')) return /treated|ground.?contact/.test(e);

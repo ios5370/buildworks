@@ -657,7 +657,7 @@ describe('Round 4 — LOCAL SIMULATED provider: in-app tool loop, malformed outp
     const store = new Store(dir, { dataDir: path.join(dir, 'data') });
     const project = store.state.projects.find((p) => p.blueprintId === 'workbench.modular')!;
     const beforeRev = project.revisionNumber;
-    // 1) Malformed JSON arguments on apply_operations -> executor rejects empty args, trace records failed tool, model can still finish.
+    // 1) Malformed arguments are a protocol failure; record exact failed tool and discard staging rather than inventing empty arguments.
     await withMockServer([
       (_b, res) => json(res, toolCall('call_bad_args', 'apply_operations', '{not valid json')),
       (_b, res) => json(res, finalMsg('The tool call had invalid arguments, so nothing changed.')),
@@ -667,8 +667,8 @@ describe('Round 4 — LOCAL SIMULATED provider: in-app tool loop, malformed outp
       expect(res.mode).toBe('provider'); expect(res.changed).toBe(false);
       expect(store.getProject(project.id)!.revisionNumber).toBe(beforeRev);
       expect(res.assistantMessage.toolTrace?.[0]).toMatchObject({ tool: 'apply_operations', ok: false });
-      expect(res.assistantMessage.content).toMatch(/nothing changed/i);
-      expect(res.assistantMessage.error).toBeFalsy();
+      expect(res.assistantMessage.content).toMatch(/malformed tool arguments; no staged edits committed/i);
+      expect(res.assistantMessage.error).toBe(true);
     });
     // 2) Invalid JSON body / HTTP 500 -> explicit provider failure, NO silent local-parser fallback and no revision change.
     await withMockServer([

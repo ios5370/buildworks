@@ -16,7 +16,9 @@ import { buildDefaultCatalog, defaultInventory } from '../engine/catalog';
 import { createProjectFromBlueprint } from '../engine/templates';
 import { createRound6BenchExample, createRound6RackExample } from '../engine/round6Examples';
 import { applyOperations, type Operation } from '../engine/operations';
-import { appendPhysicalEvents, PhysicalJournalError, type PhysicalEventInput, type PhysicalEvent } from '../engine/physical';
+import { providerOrigin } from './providerOrigin';
+import { acquireLocalLock } from './fsLock';
+import { appendPhysicalEvents, validatePhysicalJournal, PhysicalJournalError, type PhysicalEventInput, type PhysicalEvent } from '../engine/physical';
 
 const MAX_REVISIONS_PER_PROJECT = 40;
 const MAX_CHAT_MESSAGES = 200;
@@ -181,6 +183,10 @@ export class Store {
   readonly backupFile: string;
   readonly exportsDir: string;
   state: WorkspaceState;
+  private durableState!: WorkspaceState;
+  private diskDigest?: string;
+  private transactionDepth = 0;
+  private transactionDirty = false;
 
   constructor(rootDir: string, opts: { dataDir?: string } = {}) {
     this.dataDir = opts.dataDir ?? process.env.BUILDWORKS_DATA_DIR ?? path.join(rootDir, 'data');
@@ -190,6 +196,7 @@ export class Store {
     fs.mkdirSync(this.dataDir, { recursive: true });
     fs.mkdirSync(this.exportsDir, { recursive: true });
     this.state = this.load();
+    this.durableState = clone(this.state);
   }
 
   private seed(): WorkspaceState {
@@ -246,38 +253,80 @@ export class Store {
     };
   }
 
+  private readState(file: string, captured?: Buffer): { state: WorkspaceState; raw: Buffer } {
+    const raw = captured ?? fs.readFileSync(file);
+    const parsed = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw)) as WorkspaceState;
+    // A syntactically valid but malformed workspace must not masquerade as a new empty installation.
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.projects)) throw new Error('Workspace is missing its project catalogue.');
+    if (parsed.schemaVersion !== undefined && parsed.schemaVersion !== 1) throw new Error('Unsupported workspace schema version. Preserve this file and open it with the compatible BuildWorks version.');
+    for (const k of ['inventory','library','catalog','revisions','redo','chat','journal'] as const) {
+      if (parsed[k] !== undefined && !Array.isArray(parsed[k])) throw new Error(`Malformed workspace field: ${k}.`);
+    }
+    const ids = new Set<string>();
+    const knownSchema=(p:Project)=>p.schemaVersion===undefined||Number(p.schemaVersion)===1||p.schemaVersion===2;
+    for (const p of parsed.projects) {
+      if(p&&!knownSchema(p))throw new Error('Unsupported project schema version. Preserve this workspace and open it with the compatible BuildWorks version.');
+      if (!p || typeof p.id !== 'string' || !p.id || ids.has(p.id) || !p.design || !Array.isArray(p.design.nodes) || !p.preferences || !Number.isSafeInteger(p.revisionNumber) || p.revisionNumber < 1) throw new Error('Workspace contains a malformed or duplicate project identity.');
+      ids.add(p.id);
+    }
+    for(const r of [...(parsed.revisions??[]),...(parsed.redo??[]).map(x=>x.revision)]) if(r?.snapshot&&!knownSchema(r.snapshot)) throw new Error('Unsupported project schema version in retained history; workspace preserved.');
+    return { state: parsed, raw };
+  }
+
+  private digest(raw: string | Buffer): string { return crypto.createHash('sha256').update(raw).digest('hex'); }
+
   private load(): WorkspaceState {
-    if (!fs.existsSync(this.dataFile)) {
-      const s = this.seed();
-      this.writeState(s);
+    const hasMain = fs.existsSync(this.dataFile);
+    const hasBackup = fs.existsSync(this.backupFile);
+    // Read the actual primary once; failure to read is not permission to replace it.
+    const primaryRaw = hasMain ? fs.readFileSync(this.dataFile) : undefined;
+    if (!hasMain && !hasBackup) {
+      const s = this.migrate(this.seed());
+      this.writeState(s, false);
       return s;
     }
-    try {
-      const raw = fs.readFileSync(this.dataFile, 'utf8');
-      const parsed = JSON.parse(raw) as WorkspaceState;
-      return this.migrate(parsed);
-    } catch (err) {
-      // Preserve a corrupt file, then attempt backup.
-      const stamp = Date.now();
-      try {
-        fs.copyFileSync(this.dataFile, `${this.dataFile}.corrupt-${stamp}`);
-      } catch {
-        /* ignore */
+    if (hasMain) {
+      let loaded: ReturnType<Store['readState']> | undefined;
+      try { loaded=this.readState(this.dataFile,primaryRaw); }
+      catch (err) {
+        if (err instanceof Error && /^Unsupported (workspace|project) schema version/.test(err.message)) throw err;
+        try { fs.writeFileSync(`${this.dataFile}.corrupt-${Date.now()}-${crypto.randomUUID().slice(0,8)}`,primaryRaw!,{flag:'wx',mode:0o600}); }
+        catch { throw new Error('Workspace could not be opened or safely preserved. No data were replaced. Restore a verified backup or check folder permissions.'); }
       }
-      if (fs.existsSync(this.backupFile)) {
+      if (loaded) {
+        this.diskDigest=this.digest(loaded.raw);
+        const original=JSON.stringify(loaded.state);
         try {
-          const parsed = JSON.parse(fs.readFileSync(this.backupFile, 'utf8')) as WorkspaceState;
-          const migrated = this.migrate(parsed);
-          this.writeState(migrated);
+          const migrated=this.migrate(loaded.state);
+          // Persist additive upgrades once so generated example IDs and catalogue migrations are
+          // stable across restarts; previous valid file is kept as the backup.
+          if(JSON.stringify(migrated)!==original) this.writeState(migrated);
           return migrated;
-        } catch {
-          /* fall through to seed */
-        }
+        } catch(err) { throw new Error(`Workspace migration could not be completed. Existing primary data was not replaced by an empty workspace. ${err instanceof Error ? err.message : ''}`); }
       }
-      const seeded = this.seed();
-      this.writeState(seeded);
-      return seeded;
     }
+    if (hasBackup) {
+      try {
+        const { state,raw:backupRaw } = this.readState(this.backupFile);
+        const recovered = this.migrate(state);
+        // The primary may be missing or corrupt. DO NOT replace the good backup with its bytes.
+        this.writeState(recovered,false,{primary:primaryRaw===undefined?null:this.digest(primaryRaw),backup:this.digest(backupRaw)});
+        return recovered;
+      } catch (err) {
+        throw new Error(`Workspace recovery failed. Primary and backup are preserved; no empty workspace was created. ${err instanceof Error ? err.message : ''}`);
+      }
+    }
+    throw new Error('The workspace cannot be read and no verified backup exists. Original data preserved; recover a backup or choose a separate new data folder.');
+  }
+
+  private hydrateProject(p:Project):Project {
+    if(p.schemaVersion!==undefined && Number(p.schemaVersion)!==1 && p.schemaVersion!==2) throw new Error('Unsupported project schema version. Do not downgrade this project.');
+    p.progress ??= { completedSteps: [], shopping: {} };
+    p.progress.completedSteps ??= []; p.progress.shopping ??= {};
+    p.constraints ??= []; p.assumptions ??= []; p.unknowns ??= [];
+    p.preferences.substitutes ??= {};
+    p.schemaVersion=2;
+    return p;
   }
 
   private migrate(state: WorkspaceState): WorkspaceState {
@@ -305,7 +354,9 @@ export class Store {
     if (!Array.isArray(s.catalog)) s.catalog = [];
     if (!Array.isArray(s.journal)) s.journal = [];
     if (!Array.isArray(s.seededExamples)) s.seededExamples = [];
-    s.provider = { ...DEFAULT_PROVIDER, ...(s.provider ?? {}) };
+    const oldProvider=s.provider??DEFAULT_PROVIDER;
+    s.provider = { provider:oldProvider.provider??DEFAULT_PROVIDER.provider,baseUrl:oldProvider.baseUrl??DEFAULT_PROVIDER.baseUrl,model:oldProvider.model??DEFAULT_PROVIDER.model,maxOutputTokens:oldProvider.maxOutputTokens??DEFAULT_PROVIDER.maxOutputTokens,temperature:oldProvider.temperature??DEFAULT_PROVIDER.temperature,enabled:oldProvider.enabled??DEFAULT_PROVIDER.enabled };
+
     // Add new Round 2 example projects once when upgrading an existing workspace, without touching user projects.
     const round2Examples: Array<{ bp: string; name: string }> = [
       { bp: 'detail.floor-buildup', name: 'Doorway floor buildup — what-if finishes' },
@@ -335,10 +386,6 @@ export class Store {
       s.seededExamples.push('envelope.physical-wall');
     }
     // Round 5: add the corrected roof-joint demo project once (no changes to user projects or accepted revisions).
-    for (const pr of s.projects) {
-      // Round 6: generated roof demo name becomes immutable; live dimensions are shown separately. User renames are preserved.
-      if (/^Gable roof joint\s*[-\u2014]\s*8[x\u00d7]8 shed\b/i.test(pr.name)) pr.name = 'Gable roof joint - 8x8 shed';
-    }
     if (!s.seededExamples.includes('roof.ridge-joint')) {
       const roofEx = createRoofJointExample();
       s.projects.push(roofEx);
@@ -373,35 +420,84 @@ export class Store {
     // Merge new default catalog entries, and enrich only exact old sample rows.
     s.catalog = mergeCatalogDefaults(s.catalog, buildDefaultCatalog());
     if (!s.activeProjectId || !s.projects.some((p) => p.id === s.activeProjectId)) s.activeProjectId = s.projects[0]?.id;
-    for (const p of s.projects) {
-      p.progress ??= { completedSteps: [], shopping: {} };
-      p.progress.completedSteps ??= [];
-      p.progress.shopping ??= {};
-      p.constraints ??= [];
-      p.assumptions ??= [];
-      p.unknowns ??= [];
-      p.preferences.substitutes ??= {};
-      if (p.schemaVersion !== 2) p.schemaVersion = 2;
-    }
+    for(const p of s.projects) this.hydrateProject(p);
     return s;
   }
 
-  private writeState(state: WorkspaceState): void {
-    state.updatedAt = nowIso();
-    const tmp = `${this.dataFile}.tmp-${process.pid}`;
-    fs.writeFileSync(tmp, JSON.stringify(state, null, 2), 'utf8');
-    if (fs.existsSync(this.dataFile)) {
-      try {
-        fs.copyFileSync(this.dataFile, this.backupFile);
-      } catch {
-        /* backup failure is non-fatal */
-      }
+  private writeFileAtomically(file: string, data: string|Buffer): void {
+    const tmp = `${file}.tmp-${process.pid}-${crypto.randomUUID().slice(0,8)}`;
+    let fd: number | undefined;
+    try {
+      fd = fs.openSync(tmp, 'wx', 0o600);
+      fs.writeFileSync(fd, data, 'utf8');
+      fs.fsyncSync(fd);
+      fs.closeSync(fd); fd = undefined;
+      fs.renameSync(tmp, file);
+    } finally {
+      if (fd !== undefined) try { fs.closeSync(fd); } catch { /* best effort */ }
+      try { fs.unlinkSync(tmp); } catch { /* renamed or unavailable */ }
     }
-    fs.renameSync(tmp, this.dataFile);
+  }
+
+  private writeState(state: WorkspaceState, preserveBackup = true, recovering?:{primary:string|null;backup:string}): void {
+    const unlock=acquireLocalLock(path.join(this.dataDir,'workspace-write.lock'),'Workspace write');
+    try {
+    // Reject another process's intervening writes, even if revision numbers were reused after undo.
+    const exists = fs.existsSync(this.dataFile);
+    const raw = exists ? fs.readFileSync(this.dataFile) : undefined;
+    if (recovering) {
+      const primaryDigest=raw===undefined?null:this.digest(raw);
+      const backupDigest=fs.existsSync(this.backupFile)?this.digest(fs.readFileSync(this.backupFile)):null;
+      if(primaryDigest!==recovering.primary||backupDigest!==recovering.backup) throw new Error('Primary or backup changed during recovery. Reopen the newest workspace; no recovered stale copy was written.');
+    }
+    if (!recovering && this.diskDigest !== undefined && (raw === undefined || this.digest(raw) !== this.diskDigest)) {
+      throw new Error('Workspace changed on disk by another process. Your edit was not saved; reopen this workspace before retrying.');
+    }
+    if (!recovering && this.diskDigest === undefined && exists) {
+      throw new Error('Workspace was created by another process. Reopen rather than overwriting it.');
+    }
+    state.updatedAt = nowIso();
+    const next = JSON.stringify(state, null, 2);
+    if (preserveBackup && raw !== undefined) this.writeFileAtomically(this.backupFile, raw);
+    this.writeFileAtomically(this.dataFile, next);
+    this.diskDigest = this.digest(next);
+    // Best-effort POSIX directory fsync; Windows does not expose fsync of a directory.
+    if (process.platform !== 'win32') {
+      try { const fd = fs.openSync(this.dataDir, 'r'); try { fs.fsyncSync(fd); } finally { fs.closeSync(fd); } } catch { /* unsupported filesystem */ }
+    }
+    } finally { unlock(); }
   }
 
   save(): void {
-    this.writeState(this.state);
+    if (this.transactionDepth) { this.transactionDirty = true; return; }
+    try {
+      this.writeState(this.state);
+      this.durableState = clone(this.state);
+    } catch (e) {
+      this.state = clone(this.durableState);
+      throw e;
+    }
+  }
+
+  /** One synchronous durable save for a multi-step mutation. No network or other await inside. */
+  runAtomic<T>(fn: () => T): T {
+    if (this.transactionDepth) return fn();
+    const previous = clone(this.state);
+    this.transactionDepth = 1;
+    this.transactionDirty = false;
+    try {
+      const result = fn();
+      if (result && typeof (result as { then?: unknown }).then === 'function') throw new Error('Store transaction must be synchronous.');
+      this.transactionDepth = 0;
+      if (this.transactionDirty) this.save();
+      return result;
+    } catch (e) {
+      this.state = previous;
+      throw e;
+    } finally {
+      this.transactionDepth = 0;
+      this.transactionDirty = false;
+    }
   }
 
   getProject(id: string): Project | undefined {
@@ -455,7 +551,7 @@ export class Store {
     const existing = this.getProject(projectInput.id);
     if (!existing) throw new Error('Project not found.');
     const revs = this.listRevisions(projectInput.id);
-    const maxRev = Math.max(existing.revisionNumber, ...revs.map((r) => r.revisionNumber), 1);
+    const maxRev = Math.max(existing.revisionNumber, ...revs.map((r) => r.revisionNumber), ...(this.state.redo??[]).filter(r=>r.projectId===existing.id).map(r=>r.revision.revisionNumber), 1);
     if (opts.expectedBaseRevision !== undefined && opts.expectedBaseRevision !== existing.revisionNumber) {
       throw new Error(`Revision conflict: edit was based on revision ${opts.expectedBaseRevision}, but the project is now at revision ${existing.revisionNumber}. Reload and reapply.`);
     }
@@ -489,7 +585,7 @@ export class Store {
     const prev = revs[revs.length - 2];
     this.state.revisions = this.state.revisions.filter((r) => r.id !== current.id);
     this.state.redo = [...(this.state.redo ?? []), { projectId, revision: current }];
-    const restored = clone(prev.snapshot);
+    const restored = this.hydrateProject(clone(prev.snapshot));
     restored.revisionNumber = prev.revisionNumber;
     restored.updatedAt = nowIso();
     const idx = this.state.projects.findIndex((p) => p.id === projectId);
@@ -506,7 +602,7 @@ export class Store {
     if (!existing) return { message: 'Project not found.' };
     if (existing.locked) return { message: 'Project is locked.' };
     this.state.redo = stack.filter((x) => x !== entry);
-    const restored = clone(entry.revision.snapshot);
+    const restored = this.hydrateProject(clone(entry.revision.snapshot));
     restored.updatedAt = nowIso();
     const idx = this.state.projects.findIndex((p) => p.id === projectId);
     this.state.projects[idx] = restored;
@@ -522,14 +618,15 @@ export class Store {
     const revs = this.listRevisions(projectId);
     const target = revs.find((r) => r.id === revisionId || String(r.revisionNumber) === String(revisionId));
     if (!target) throw new Error('Revision not found.');
-    const restored = clone(target.snapshot);
-    restored.revisionNumber = Math.max(existing.revisionNumber, ...revs.map((r) => r.revisionNumber)) + 1;
+    const restored = this.hydrateProject(clone(target.snapshot));
+    restored.revisionNumber = Math.max(existing.revisionNumber, ...revs.map((r) => r.revisionNumber), ...(this.state.redo??[]).filter(r=>r.projectId===projectId).map(r=>r.revision.revisionNumber)) + 1;
     restored.updatedAt = nowIso();
     restored.lastChangeSummary = [`Restored content from revision ${target.revisionNumber}`];
     const idx = this.state.projects.findIndex((p) => p.id === projectId);
     this.state.projects[idx] = restored;
     const rev = this.revisionRecord(restored, `Restored from rev ${target.revisionNumber}`, restored.lastChangeSummary, opts.analysis);
     this.state.revisions.push(rev);
+    this.state.redo = (this.state.redo ?? []).filter(x => x.projectId !== projectId);
     this.state.activeProjectId = projectId;
     this.save();
     return { project: restored, revision: rev };
@@ -545,13 +642,14 @@ export class Store {
       if (!target) throw new Error('Revision not found.');
       base = target.snapshot;
     }
-    const fork = clone(base);
+    const fork = this.hydrateProject(clone(base));
     fork.id = `proj_${crypto.randomUUID().slice(0, 8)}`;
     fork.name = opts.name?.trim() || `${base.name} (fork)`;
     fork.createdAt = nowIso();
     fork.updatedAt = nowIso();
     fork.revisionNumber = 1;
     fork.locked = false;
+    fork.progress = { completedSteps: [], shopping: {} };
     fork.forkedFrom = { projectId, revisionNumber: base.revisionNumber };
     fork.lastChangeSummary = [`Forked from "${base.name}" revision ${base.revisionNumber}`];
     this.state.projects.push(fork);
@@ -574,11 +672,14 @@ export class Store {
   }
 
   /** Append validated physical events; duplicate sourceIds are ignored idempotently. */
-  appendJournal(projectId: string, inputs: PhysicalEventInput[]): { events: PhysicalEvent[]; appended: PhysicalEvent[]; duplicates: PhysicalEventInput[] } {
+  appendJournal(projectId: string, inputs: PhysicalEventInput[], validate?: (prospective: PhysicalEvent[]) => void): { events: PhysicalEvent[]; appended: PhysicalEvent[]; duplicates: PhysicalEventInput[] } {
     if (!this.getProject(projectId)) throw new PhysicalJournalError('Project not found.');
     const res = appendPhysicalEvents(this.state.journal ?? [], inputs.map((x) => ({ ...x, projectId })), { projectId });
     if (res.appended.length) {
-      this.state.journal = [...(this.state.journal ?? []), ...res.appended];
+      const prospective = [...(this.state.journal ?? []), ...res.appended];
+      validatePhysicalJournal(prospective, this.state.inventory, res.appended.map(e=>e.id));
+      validate?.(prospective);
+      this.state.journal = prospective;
       this.save();
     }
     return res;
@@ -589,11 +690,18 @@ export class Store {
   }
 
   setInventory(inventory: InventoryItem[]): InventoryItem[] {
-    for (const it of inventory) {
+    const next = clone(inventory);
+    const ids = new Set<string>();
+    for (const it of next) {
       if (!Number.isFinite(it.qty) || it.qty < 0) throw new Error(`Inventory quantity for "${it.name}" must be zero or positive.`);
       if (!it.id) it.id = `inv_${crypto.randomUUID().slice(0, 8)}`;
+      if (ids.has(it.id)) throw new Error('Inventory rows must have unique physical stock identities.');
+      ids.add(it.id);
+      if (!it.name?.trim() || !it.itemKey?.trim() || !['item','sheet','linear'].includes(it.kind) || !Number.isFinite(it.unitCost) || it.unitCost < 0) throw new Error('Invalid inventory identity, kind or cost.');
+      if (it.kind === 'sheet' && (![it.actualWidth,it.actualLength,it.thickness].every(v=>Number.isFinite(v)&&v>0))) throw new Error('Sheet inventory needs positive actual dimensions.');
+      if (it.kind === 'linear' && (!Number.isFinite(it.length) || it.length<=0 || !it.nominal?.trim())) throw new Error('Linear inventory needs a positive stock length and nominal size.');
     }
-    this.state.inventory = clone(inventory);
+    this.state.inventory = next;
     this.save();
     return this.state.inventory;
   }
@@ -613,11 +721,19 @@ export class Store {
   }
 
   upsertCatalog(item: PurchaseCatalogItem): PurchaseCatalogItem {
-    if (!item.itemKey?.trim()) throw new Error('Catalog itemKey is required.');
+    if (!item.itemKey?.trim() || ['__proto__','constructor','prototype'].includes(item.itemKey)) throw new Error('Valid catalog itemKey is required.');
+    if (!['sheet','linear','item'].includes(item.kind) || !item.name?.trim()) throw new Error('Catalogue row needs a supported kind and name.');
+    if (item.price !== undefined && item.price !== null && (!Number.isFinite(item.price)||item.price<0)) throw new Error('Price must be nonnegative or unknown.');
+    if (item.packQty !== undefined && (!Number.isSafeInteger(item.packQty)||item.packQty<1)) throw new Error('Package quantity must be a positive whole count.');
+    for (const k of ['width','length','thickness','actualWidth','actualLength','actualThickness','capacityLb','coverageSqFt'] as const) if (item[k] !== undefined && (!Number.isFinite(item[k])||Number(item[k])<=0)) throw new Error(`Invalid catalogue dimension or rating: ${k}.`);
+    if (item.sourceUrl !== undefined && item.sourceUrl.trim()) {
+      let url:URL; try {url=new URL(item.sourceUrl);} catch {throw new Error('Enter a valid product source URL.');}
+      if (!['http:','https:'].includes(url.protocol) || url.username || url.password) throw new Error('Product source must be a normal HTTP(S) URL without credentials.');
+    }
     const it = clone(item);
     const idx = this.state.catalog.findIndex((c) => c.itemKey === it.itemKey);
     if (idx >= 0) this.state.catalog[idx] = { ...this.state.catalog[idx], ...it, source: 'edited' };
-    else this.state.catalog.push({ ...it, source: 'imported' });
+    else this.state.catalog.push({ ...it, department:it.department??'Other',supplier:it.supplier??'Manual entry',price:it.price??null,priceConfidence:it.priceConfidence??'unknown',availability:it.availability??'unknown',packQty:it.packQty??1,unit:it.unit??(it.kind==='linear'?'board':it.kind==='sheet'?'sheet':'each'), source:'imported' });
     this.save();
     return this.state.catalog.find((c) => c.itemKey === it.itemKey)!;
   }
@@ -628,12 +744,12 @@ export class Store {
   }
 
   setProvider(patch: Partial<ProviderConfig>): ProviderConfig {
-    const p = { ...this.state.provider, ...patch };
-    if (!p.baseUrl.startsWith('https://') && !p.baseUrl.startsWith('http://127.0.0.1') && !p.baseUrl.startsWith('http://localhost')) {
-      throw new Error('Provider base URL must be https:// (or loopback http for a local compatible server).');
-    }
-    p.maxOutputTokens = Math.max(64, Math.min(8000, Number(p.maxOutputTokens) || 1400));
-    p.temperature = Math.max(0, Math.min(1.5, Number(p.temperature) || 0.2));
+    const cur=this.state.provider;
+    const p: ProviderConfig = {provider:patch.provider??cur.provider,baseUrl:patch.baseUrl??cur.baseUrl,model:patch.model??cur.model,maxOutputTokens:patch.maxOutputTokens??cur.maxOutputTokens,temperature:patch.temperature??cur.temperature,enabled:patch.enabled??cur.enabled};
+    providerOrigin(p.baseUrl);
+    if (!['deepseek','openai-compatible'].includes(p.provider) || typeof p.model !== 'string' || !p.model.trim() || typeof p.enabled !== 'boolean') throw new Error('Invalid provider settings.');
+    p.maxOutputTokens = Math.max(64, Math.min(8000, Math.round(Number.isFinite(Number(p.maxOutputTokens)) ? Number(p.maxOutputTokens) : 1400)));
+    p.temperature = Math.max(0, Math.min(1.5, Number.isFinite(Number(p.temperature)) ? Number(p.temperature) : 0.2));
     this.state.provider = p;
     this.save();
     return p;

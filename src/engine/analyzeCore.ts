@@ -13,8 +13,7 @@ import type {
 import { evaluateScene } from './evaluate';
 import { validateClearances } from './clearances';
 import { computeCutExceptions, validateModels } from './validators';
-import { makeCatalogResolver, optimizeInventory } from './inventory';
-import { attachSheetCutPlans } from './cutSequence';
+import { makeCatalogResolver, optimizeInventory, allocatedCutScene } from './inventory';
 import { roofModelForProject } from './roofGeometry';
 import { verifyInstalledRoofContact } from './roofInstalled';
 import { evaluateComposedAssemblies } from './composedAnalysis';
@@ -132,12 +131,12 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
     });
   }
 
-  const cutExceptions = computeCutExceptions(scene, project.tools.owned ?? []);
+  let cutExceptions = computeCutExceptions(scene, project.tools.owned ?? []);
   const hasShed = project.design.nodes.some((n) => n.kind === 'component' && n.type === 'shed.gable');
   const scForCuts = project.shed;
   const outsourcedRipParts = cutExceptions.ripSheet;
-  const supplierCutsUsed = hasShed && scForCuts.allowSupplierCuts ? Math.min(outsourcedRipParts, Math.max(0, scForCuts.maxSupplierCuts ?? 0)) : 0;
-  const supplierCutsExcess = hasShed ? Math.max(0, outsourcedRipParts - (scForCuts.allowSupplierCuts ? Math.max(0, scForCuts.maxSupplierCuts ?? 0) : 0)) : 0;
+  let supplierCutsUsed = hasShed && scForCuts.allowSupplierCuts ? Math.min(outsourcedRipParts, Math.max(0, scForCuts.maxSupplierCuts ?? 0)) : 0;
+  let supplierCutsExcess = hasShed ? Math.max(0, outsourcedRipParts - (scForCuts.allowSupplierCuts ? Math.max(0, scForCuts.maxSupplierCuts ?? 0) : 0)) : 0;
 
   // Round 2: layered floor/finish buildup + connection library (independent decision scopes).
   const buildUp = evaluateBuildUp(project);
@@ -186,9 +185,26 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
     caution: 'Water-route and thermal results are screening calculations only. Hidden defects remain in the issue list until repaired. No condensation immunity, watertightness, energy-code compliance or sealed engineering is claimed.',
   } : null;
   const sceneForPlan: Scene = (extraItems.length || envelopeStep || extrasStep) ? { ...scene, items: extraItems.length ? [...scene.items, ...extraItems] : scene.items, steps: [...scene.steps, ...(extrasStep ? [extrasStep] : []), ...(envelopeStep ? [envelopeStep] : [])] } : scene;
-  const plan = optimizeInventory(sceneForPlan, project, inventory, catalog);
-  attachSheetCutPlans(plan.sheetBins, sceneForPlan.parts, Math.max(0, project.preferences.kerfIn ?? 0.125));
-  const tools = toolReport(project, scene, cutExceptions);
+  let plan = optimizeInventory(sceneForPlan, project, inventory, catalog);
+  const allocatedScene = allocatedCutScene(scene, plan);
+  cutExceptions = computeCutExceptions(allocatedScene, project.tools.owned ?? []);
+  const finalSupplier = hasShed && scForCuts.allowSupplierCuts ? Math.min(cutExceptions.ripSheet, Math.max(0,scForCuts.maxSupplierCuts??0)) : 0;
+  // Sheet geometry is unchanged when a service line changes. Reevaluate purchase
+  // quantity and fees so physical actual dimensions cannot silently bypass allowance.
+  if(finalSupplier !== supplierCutsUsed){
+    const old=sceneForPlan.items.find(i=>i.id==='supplier:panel-cuts');
+    if(old){old.qty=finalSupplier;old.description=`Store panel-saw straight cuts (${finalSupplier} rip parts explicitly outsourced)`;}
+    else {
+      sceneForPlan.items=[...sceneForPlan.items,{id:'supplier:panel-cuts',itemKey:'supplier-panel-cut',qty:finalSupplier,description:`Store panel-saw straight cuts (${finalSupplier} rip parts explicitly outsourced)`,componentId:'supplier',componentName:'Store cut service',rootNodeId:'supplier'}];
+      const step=sceneForPlan.steps.find(s=>s.id==='extras:install');
+      if(step){step.hardware=[...step.hardware,'supplier-panel-cut'];step.hardwareItemKeys=[...step.hardwareItemKeys,'supplier-panel-cut'];}
+      else sceneForPlan.steps=[...sceneForPlan.steps,{id:'extras:install',localId:'install',componentId:'extras',componentName:'Store cut service',rootNodeId:'extras',title:'Verify outsourced cuts',instruction:'Arrange listed store straight cuts. Verify actual dimensions before assembly.',tools:['tape-measure'],hardware:['supplier-panel-cut'],hardwareItemKeys:['supplier-panel-cut'],partIds:[],dependsOn:[],checkMeasurement:'Compare each cut with the planned finished size.',reviewPoint:true}];
+    }
+    supplierCutsUsed=finalSupplier;
+    plan=optimizeInventory(sceneForPlan,project,inventory,catalog);
+  }
+  supplierCutsExcess=hasShed ? Math.max(0,cutExceptions.ripSheet-supplierCutsUsed) : cutExceptions.ripSheet;
+  const tools = toolReport(project, allocatedScene, cutExceptions);
   const outsourcedFeeLine = plan.purchases.find((p) => p.catalogKey === 'supplier-panel-cut');
   const toolsWithSupplier = { ...tools, outsourcedCuts: cutExceptions.partsRequiringOutsource };
 
@@ -223,10 +239,14 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
     }
   }
   const budget = project.preferences.budget ?? 0;
+  const costIncomplete = plan.unmakeable.length > 0 || plan.purchases.some(p=>p.unitPrice===null);
+  if (budget > 0 && costIncomplete) {
+    issues.push({id:'budget-incomplete',code:'inventory.budget-incomplete',severity:'warning',category:'inventory',title:'Budget comparison incomplete',message:'Unpriced or unallocated items are excluded from the known subtotal. Resolve them before relying on the remaining budget or making a purchase trip.'});
+  }
   if (plan.totals.grandTotal > budget + 0.01 && budget > 0) {
     issues.push({ id: 'budget-over', code: 'inventory.budget-exceeded', severity: 'warning', category: 'inventory', title: 'Estimated checkout exceeds budget', message: `Estimated store checkout (purchases + contingency + tax) is $${plan.totals.grandTotal.toFixed(2)} vs. budget $${budget.toFixed(2)}. Reduce scope, use more stock, or record a higher budget.`, data: { grandTotal: plan.totals.grandTotal, budget } });
-  } else if (budget > 0) {
-    issues.push({ id: 'budget-ok', code: 'inventory.budget', severity: 'pass', category: 'inventory', title: 'Estimated checkout within budget', message: `Estimated store checkout $${plan.totals.grandTotal.toFixed(2)} vs. budget $${budget.toFixed(2)} (margin $${plan.totals.budgetRemaining.toFixed(2)}). Cash outlay is lower than buying everything new by about $${plan.totals.cashSavings.toFixed(2)} thanks to shop inventory.`, data: { grandTotal: plan.totals.grandTotal, budget, savings: plan.totals.cashSavings } });
+  } else if (budget > 0 && !costIncomplete) {
+    issues.push({ id: 'budget-ok', code: 'inventory.budget', severity: 'pass', category: 'inventory', title: 'Estimated checkout within budget', message: `Estimated store checkout $${plan.totals.grandTotal.toFixed(2)} vs. budget $${budget.toFixed(2)} (margin $${plan.totals.budgetRemaining.toFixed(2)}). ${plan.purchaseComparison?.complete !== false ? `Compared with an all-new basket, estimated cash savings are $${plan.totals.cashSavings.toFixed(2)}.` : 'An all-new basket cannot be compared until its missing products or prices are resolved.'}`, data: { grandTotal: plan.totals.grandTotal, budget, savings: plan.totals.cashSavings } });
   }
 
   // Explicit constraint enforcement (independent of candidate filtering)
@@ -333,7 +353,7 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
   const stockState: StatusState = stockErr.length ? 'fail' : 'pass';
   const stockDetails = stockErr.length
     ? stockErr.slice(0, 5).map((i) => i.title)
-    : [`${plan.sheetBins.length} sheet(s) / ${plan.linearBins.length} board(s) allocated; sheet yield ${plan.totals.sheetYieldPct.toFixed(1)}%, linear yield ${plan.totals.linearYieldPct.toFixed(1)}%.`, plan.stockUsage.length ? `${plan.stockUsage.length} inventory line(s) used, saving about $${plan.totals.cashSavings.toFixed(2)} vs. buying all new.` : 'No shop inventory consumed; all material is purchased.', plan.unmakeable.length ? `${plan.unmakeable.length} part(s) cannot be made.` : 'Every part is placed on a stock or purchased sheet/board with kerf accounted for.'];
+    : [`${plan.sheetBins.length} sheet(s) / ${plan.linearBins.length} board(s) allocated; sheet yield ${plan.totals.sheetYieldPct.toFixed(1)}%, linear yield ${plan.totals.linearYieldPct.toFixed(1)}%.`, plan.stockUsage.length ? `${plan.stockUsage.length} inventory line(s) allocated. ${plan.purchaseComparison?.complete !== false ? `Estimated savings $${plan.totals.cashSavings.toFixed(2)} vs. all-new.` : 'An all-new cost comparison is incomplete.'}` : 'No shop inventory consumed; all material is purchased.', plan.unmakeable.length ? `${plan.unmakeable.length} part(s) cannot be made.` : 'Every part is placed on a stock or purchased sheet/board with kerf accounted for.'];
 
   const shopIssues = issues.filter((i) => i.category === 'shopping');
   const shopHard = shopIssues.filter((i) => i.severity === 'error');
@@ -343,9 +363,9 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
   const missingPnCount = plan.purchases.filter((p) => !p.productNumber).length;
   const estCount = plan.purchases.filter((p) => p.priceConfidence !== 'verified').length;
   const shoppingDetails = plan.purchases.length === 0
-    ? ['No purchases required — current stock covers all parts and hardware.']
+    ? [plan.unmakeable.length ? 'Some items cannot be allocated; the empty purchase list is not proof the current stock is sufficient.' : 'No purchases required — current stock covers all parts and hardware.']
     : [
-        `${plan.purchases.length} purchase line(s); exact subtotal $${plan.totals.purchaseSubtotal.toFixed(2)}, checkout with ${project.preferences.contingencyPct}% contingency and ${project.preferences.taxRatePct}% tax ≈ $${plan.totals.grandTotal.toFixed(2)}.`,
+        `${plan.purchases.length} purchase line(s); known priced subtotal $${plan.totals.purchaseSubtotal.toFixed(2)}, checkout with ${project.preferences.contingencyPct}% contingency and ${project.preferences.taxRatePct}% tax ≈ $${plan.totals.grandTotal.toFixed(2)}.`,
         missingPriceCount ? `${missingPriceCount} line(s) have no price and are excluded from the subtotal.` : 'All lines have prices.',
         `${estCount} line(s) use sample estimates rather than verified live prices; ${missingPnCount} line(s) lack a product number.`,
         'Quantities are computed from model parts, coverage rules, package rounding and inventory; tool needs are listed separately.',

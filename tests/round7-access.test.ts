@@ -223,3 +223,11 @@ describe('Round 7 catalog migration of earlier workspaces',()=> {
     } finally { if(oldExports===undefined)delete process.env.BUILDWORKS_EXPORTS_DIR;else process.env.BUILDWORKS_EXPORTS_DIR=oldExports;fs.rmSync(dir,{recursive:true,force:true}); }
   });
 });
+
+it('does not defer a physical reference that has only a numerical install order and no real install step',()=>{
+ const p=profiles(add(make(),backing,mount,block('permanent-obstacle',[0,30,2],[.5,1,1],99)),profile);
+ const blocked=issue(p,'composed.drill-access-blocked');
+ expect(blocked?.message).toMatch(/permanent-obstacle/);
+ expect(blocked?.data?.suggestedInstallOrder).toBeUndefined();
+ expect(issue(p,'composed.drill-access-clear')).toBeUndefined();
+});

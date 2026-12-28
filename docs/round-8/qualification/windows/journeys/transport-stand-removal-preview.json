@@ -1,0 +1,979 @@
+{
+  "counts": {
+    "errors": 0,
+    "warnings": 26,
+    "passes": 26,
+    "infos": 9
+  },
+  "issues": [
+    {
+      "id": "composed-composed.motion-interference-5",
+      "code": "composed.motion-interference",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Door and pull-out collide at intermediate simultaneous pose",
+      "message": "Pull out drawer 1 (undermount) + Fold left wing down at intermediate simultaneous pose t=0.25 for both motions: Drawer 1 bottom (1/2 plywood) contacts Rolling bench with two fold-down leaves: Hinged bay door (3/4 plywood) at 4.00 in (overlap 2.50 in).. Provide sequencing/interlock guidance or reposition; do not assume both move together safely. Sample t=1 alone is not proof of clear intermediate motion.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-drawer",
+        "doorMotionId": "n_c5a33d75:cmp-motion-wing",
+        "atT": 0.25,
+        "strike": {
+          "moving": "Drawer 1 bottom (1/2 plywood)",
+          "other": "Rolling bench with two fold-down leaves: Hinged bay door (3/4 plywood)",
+          "depthIn": 2.5
+        }
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-interference-6",
+      "code": "composed.motion-interference",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Door and pull-out collide at intermediate simultaneous pose",
+      "message": "Pull out drawer 2 (side-mount) + Fold left wing down at intermediate simultaneous pose t=0.25 for both motions: Drawer 2 bottom (1/2 plywood) contacts Rolling bench with two fold-down leaves: Hinged bay door (3/4 plywood) at 3.25 in (overlap 1.25 in).. Provide sequencing/interlock guidance or reposition; do not assume both move together safely. Sample t=1 alone is not proof of clear intermediate motion.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-drawer2",
+        "doorMotionId": "n_c5a33d75:cmp-motion-wing",
+        "atT": 0.25,
+        "strike": {
+          "moving": "Drawer 2 bottom (1/2 plywood)",
+          "other": "Rolling bench with two fold-down leaves: Hinged bay door (3/4 plywood)",
+          "depthIn": 1.25
+        }
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-interference-14",
+      "code": "composed.motion-interference",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Door and pull-out collide at intermediate simultaneous pose",
+      "message": "Pull out drawer 1 (undermount) + Fold right wing down at intermediate simultaneous pose t=0.25 for both motions: Drawer 1 bottom (1/2 plywood) contacts Rolling bench with two fold-down leaves: Hinged bay door (3/4 plywood) at 4.00 in (overlap 2.50 in).. Provide sequencing/interlock guidance or reposition; do not assume both move together safely. Sample t=1 alone is not proof of clear intermediate motion.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-drawer",
+        "doorMotionId": "n_c5a33d75:cmp-motion-wing-right",
+        "atT": 0.25,
+        "strike": {
+          "moving": "Drawer 1 bottom (1/2 plywood)",
+          "other": "Rolling bench with two fold-down leaves: Hinged bay door (3/4 plywood)",
+          "depthIn": 2.5
+        }
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-interference-15",
+      "code": "composed.motion-interference",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Door and pull-out collide at intermediate simultaneous pose",
+      "message": "Pull out drawer 2 (side-mount) + Fold right wing down at intermediate simultaneous pose t=0.25 for both motions: Drawer 2 bottom (1/2 plywood) contacts Rolling bench with two fold-down leaves: Hinged bay door (3/4 plywood) at 3.25 in (overlap 1.25 in).. Provide sequencing/interlock guidance or reposition; do not assume both move together safely. Sample t=1 alone is not proof of clear intermediate motion.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-drawer2",
+        "doorMotionId": "n_c5a33d75:cmp-motion-wing-right",
+        "atT": 0.25,
+        "strike": {
+          "moving": "Drawer 2 bottom (1/2 plywood)",
+          "other": "Rolling bench with two fold-down leaves: Hinged bay door (3/4 plywood)",
+          "depthIn": 1.25
+        }
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-interference-23",
+      "code": "composed.motion-interference",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Door and pull-out collide at intermediate simultaneous pose",
+      "message": "Pull out drawer 1 (undermount) + Open hinged bay door at intermediate simultaneous pose t=0.25 for both motions: Drawer 1 front (3/4 plywood) contacts Open hinged bay door: Hinged bay door (3/4 plywood) at 4.00 in / 23.8° (overlap 2.72 in).. Provide sequencing/interlock guidance or reposition; do not assume both move together safely. Sample t=1 alone is not proof of clear intermediate motion.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-drawer",
+        "doorMotionId": "n_c5a33d75:cmp-motion-door",
+        "atT": 0.25,
+        "strike": {
+          "moving": "Drawer 1 front (3/4 plywood)",
+          "other": "Open hinged bay door: Hinged bay door (3/4 plywood)",
+          "depthIn": 2.7181877474996106
+        }
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-interference-24",
+      "code": "composed.motion-interference",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Door and pull-out collide at intermediate simultaneous pose",
+      "message": "Pull out drawer 2 (side-mount) + Open hinged bay door at intermediate simultaneous pose t=0.25 for both motions: Drawer 2 front (3/4 plywood) contacts Open hinged bay door: Hinged bay door (3/4 plywood) at 3.25 in / 23.8° (overlap 2.03 in).. Provide sequencing/interlock guidance or reposition; do not assume both move together safely. Sample t=1 alone is not proof of clear intermediate motion.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-drawer2",
+        "doorMotionId": "n_c5a33d75:cmp-motion-door",
+        "atT": 0.25,
+        "strike": {
+          "moving": "Drawer 2 front (3/4 plywood)",
+          "other": "Open hinged bay door: Hinged bay door (3/4 plywood)",
+          "depthIn": 2.031704138160025
+        }
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.drill-unknown-35",
+      "code": "composed.drill-unknown",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Mount geometry unresolved",
+      "message": "4 in swivel locking caster set (4): a finite mounting point, nonzero drill axis and finite install order are required.",
+      "data": {
+        "componentId": "n_c5a33d75",
+        "primitiveId": "caster-set",
+        "mountTarget": null,
+        "installOrder": 5
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.drill-unknown-36",
+      "code": "composed.drill-unknown",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Mount geometry unresolved",
+      "message": "Adjustable leveling feet set of 4 (planning reference): a finite mounting point, nonzero drill axis and finite install order are required.",
+      "data": {
+        "componentId": "n_c5a33d75",
+        "primitiveId": "leveling-set",
+        "mountTarget": null,
+        "installOrder": 6
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.drill-unknown-37",
+      "code": "composed.drill-unknown",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Drill screening incomplete",
+      "message": "Blum CLIP top 155 deg concealed hinges 71B7550 (planning ref): missing fastener length/head and insertion geometry, exact mounting substrate/instance. No full clearance claim. Review hand/wrist posture, fastener penetration and support, cables and physical obstacles before work.",
+      "data": {
+        "componentId": "n_c5a33d75",
+        "primitiveId": "hinge-set",
+        "mountTarget": null,
+        "installOrder": 30,
+        "unknown": "fastener length/head and insertion geometry, exact mounting substrate/instance"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.drill-unknown-38",
+      "code": "composed.drill-unknown",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Drill screening incomplete",
+      "message": "Blum TANDEM 563H 18 in undermount runner pair (planning ref): missing fastener length/head and insertion geometry, exact mounting substrate/instance. No full clearance claim. Review hand/wrist posture, fastener penetration and support, cables and physical obstacles before work.",
+      "data": {
+        "componentId": "n_c5a33d75",
+        "primitiveId": "runner-undermount",
+        "mountTarget": null,
+        "installOrder": 35,
+        "unknown": "fastener length/head and insertion geometry, exact mounting substrate/instance"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.drill-unknown-39",
+      "code": "composed.drill-unknown",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Drill screening incomplete",
+      "message": "18 in side-mount ball-bearing runner pair (planning ref): missing fastener length/head and insertion geometry, exact mounting substrate/instance. No full clearance claim. Review hand/wrist posture, fastener penetration and support, cables and physical obstacles before work.",
+      "data": {
+        "componentId": "n_c5a33d75",
+        "primitiveId": "runner-sidemount",
+        "mountTarget": null,
+        "installOrder": 36,
+        "unknown": "fastener length/head and insertion geometry, exact mounting substrate/instance"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.drill-unknown-40",
+      "code": "composed.drill-unknown",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Drill screening incomplete",
+      "message": "Utility hinge pair for folding wing (planning): missing fastener length/head and insertion geometry, exact mounting substrate/instance. No full clearance claim. Review hand/wrist posture, fastener penetration and support, cables and physical obstacles before work.",
+      "data": {
+        "componentId": "n_c5a33d75",
+        "primitiveId": "wing-hinge",
+        "mountTarget": null,
+        "installOrder": 31,
+        "unknown": "fastener length/head and insertion geometry, exact mounting substrate/instance"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.drill-unknown-41",
+      "code": "composed.drill-unknown",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Drill screening incomplete",
+      "message": "Right wing hinge planning reference: missing fastener length/head and insertion geometry, exact mounting substrate/instance. No full clearance claim. Review hand/wrist posture, fastener penetration and support, cables and physical obstacles before work.",
+      "data": {
+        "componentId": "n_c5a33d75",
+        "primitiveId": "wing-right-hinge",
+        "mountTarget": null,
+        "installOrder": 31,
+        "unknown": "fastener length/head and insertion geometry, exact mounting substrate/instance"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.drill-unknown-42",
+      "code": "composed.drill-unknown",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Mount geometry unresolved",
+      "message": "Documented component identity blum-clip-plate-173h7100: a finite mounting point, nonzero drill axis and finite install order are required.",
+      "data": {
+        "componentId": "n_c5a33d75",
+        "primitiveId": "hinge-plate",
+        "mountTarget": null,
+        "installOrder": 28
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.drill-unknown-43",
+      "code": "composed.drill-unknown",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Mount geometry unresolved",
+      "message": "Documented component identity blum-tandem-lock-left: a finite mounting point, nonzero drill axis and finite install order are required.",
+      "data": {
+        "componentId": "n_c5a33d75",
+        "primitiveId": "runner-lock-l",
+        "mountTarget": null,
+        "installOrder": 28
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.drill-unknown-44",
+      "code": "composed.drill-unknown",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Mount geometry unresolved",
+      "message": "Documented component identity blum-tandem-lock-right: a finite mounting point, nonzero drill axis and finite install order are required.",
+      "data": {
+        "componentId": "n_c5a33d75",
+        "primitiveId": "runner-lock-r",
+        "mountTarget": null,
+        "installOrder": 28
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "transport-0",
+      "code": "transport.blocked",
+      "severity": "warning",
+      "category": "clearance",
+      "title": "Doorway size prevents modeled transport",
+      "message": "Leaves extended, before folding: posed assembly envelope 145.000 × 38.500 in; measured opening 104 × 80 in; remaining clearance after 0.5 in each-side allowance: -42.000 × 40.500 in. Rectangular opening fit only; turns, thresholds, caster swivel, operator/car/wall path and locking need separate checks.",
+      "data": {
+        "posedWidthIn": 145,
+        "posedHeightIn": 38.5,
+        "widthMarginIn": -42,
+        "heightMarginIn": 40.5,
+        "caseLabel": "Leaves extended, before folding"
+      },
+      "nodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.hardware-planning-reference-34",
+      "code": "composed.hardware-planning-reference",
+      "title": "Motion hardware is not a verified mounting and load schedule",
+      "message": "Catalog family identities (caster-4in-swivel-lock, leveling-foot-set4, blum-clip-top-155-71b7550, blum-tandem-563h-18, side-mount-runner-18, utility-hinge-pair, blum-clip-plate-173h7100, blum-tandem-lock-left, blum-tandem-lock-right) screen count and compatibility only. Verify complete current mounting instructions, drilling positions/setback/overlay, fastener substrate and count, load limits, travel and stops before use. Manufacturer catalog identity is not an approved installation.",
+      "category": "code",
+      "severity": "warning",
+      "data": {
+        "componentId": "n_c5a33d75"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.slope-leveling-33",
+      "code": "composed.slope-leveling",
+      "severity": "warning",
+      "category": "geometry",
+      "title": "Sloped-floor leveling requirement computed — verify measured slope and product range",
+      "message": "Floor-plane slope X 1.25%, Z -0.6% across the modeled top footprint requires 1.344 in leveling range (declared 1.500 in); rolling state is repositioning only — secure casters and obtain stable foot support before work. Actual foot contact geometry, brake reach, caster sweep, load/capacity and stability remain unverified.",
+      "data": {
+        "slopePct": 1.25,
+        "slopeXPct": 1.25,
+        "slopeZPct": -0.6,
+        "crossSlopeDeltaIn": 1.344,
+        "levelingRangeIn": 1.5,
+        "rollingMode": true
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "budget-incomplete",
+      "code": "inventory.budget-incomplete",
+      "severity": "warning",
+      "category": "inventory",
+      "title": "Budget comparison incomplete",
+      "message": "Unpriced or unallocated items are excluded from the known subtotal. Resolve them before relying on the remaining budget or making a purchase trip."
+    },
+    {
+      "id": "price-missing-blum-clip-plate-173h7100",
+      "code": "shopping.missing-price",
+      "severity": "warning",
+      "category": "shopping",
+      "title": "Price missing: Blum CLIP 0 mm cam-adjustable wing mounting plate 173H7100 (each)",
+      "message": "No verified or estimated price is available for \"Blum CLIP 0 mm cam-adjustable wing mounting plate 173H7100 (each)\" (4 eachs needed). Add a price in Catalog before relying on the total.",
+      "data": {
+        "itemKey": "blum-clip-plate-173h7100",
+        "requestedKey": "blum-clip-plate-173h7100"
+      }
+    },
+    {
+      "id": "price-missing-blum-tandem-lock-left",
+      "code": "shopping.missing-price",
+      "severity": "warning",
+      "category": "shopping",
+      "title": "Price missing: Blum TANDEM 563 standard locking device T51.1801L (each)",
+      "message": "No verified or estimated price is available for \"Blum TANDEM 563 standard locking device T51.1801L (each)\" (1 each needed). Add a price in Catalog before relying on the total.",
+      "data": {
+        "itemKey": "blum-tandem-lock-left",
+        "requestedKey": "blum-tandem-lock-left"
+      }
+    },
+    {
+      "id": "price-missing-blum-tandem-lock-right",
+      "code": "shopping.missing-price",
+      "severity": "warning",
+      "category": "shopping",
+      "title": "Price missing: Blum TANDEM 563 standard locking device T51.1801R (each)",
+      "message": "No verified or estimated price is available for \"Blum TANDEM 563 standard locking device T51.1801R (each)\" (1 each needed). Add a price in Catalog before relying on the total.",
+      "data": {
+        "itemKey": "blum-tandem-lock-right",
+        "requestedKey": "blum-tandem-lock-right"
+      }
+    },
+    {
+      "id": "price-missing-sheet-plywood-0-472",
+      "code": "shopping.missing-price",
+      "severity": "warning",
+      "category": "shopping",
+      "title": "Price missing: SANDEPLY 12mm Sande Plywood — listed actual 0.472 in",
+      "message": "No verified or estimated price is available for \"SANDEPLY 12mm Sande Plywood — listed actual 0.472 in\" (1 sheet needed). Add a price in Catalog before relying on the total.",
+      "data": {
+        "itemKey": "sheet-plywood-0-472",
+        "requestedKey": "sheet-plywood-0-472"
+      }
+    },
+    {
+      "id": "stability-1",
+      "code": "stability.outside-margin",
+      "severity": "warning",
+      "category": "structural",
+      "title": "Support stability screen holds",
+      "message": "Adverse loaded extension without stands — held: estimated mass 441.03 lb, gravity projection [68.56, -0.38] in, signed support-edge margin -23.563 in (required screen ≥ 1.000 in). Rigid static screen only; no proof of brakes, floor strength, dynamic loads, fastener/wing capacity or safe transport.",
+      "data": {
+        "marginIn": -23.56257613926836,
+        "requiredMarginIn": 1,
+        "totalEstimatedLb": 441.02671786999997,
+        "unknownSolidMasses": 0,
+        "caseLabel": "Adverse loaded extension without stands — held"
+      },
+      "nodeId": "n_c5a33d75"
+    },
+    {
+      "id": "tools-missing",
+      "code": "tool.missing-not-owned",
+      "severity": "warning",
+      "category": "tools",
+      "title": "1 required tool not marked as owned",
+      "message": "Plan to borrow, rent, or acquire: Table saw. Missing tools: table-saw. This does not invalidate the geometry, but you cannot complete the build with the currently listed tools.",
+      "data": {
+        "missing": "table-saw"
+      }
+    },
+    {
+      "id": "composed-composed.motion-uncertainty-2",
+      "code": "composed.motion-uncertainty",
+      "severity": "info",
+      "category": "clearance",
+      "title": "Motion checks are sampled approximations",
+      "message": "12 motion(s) checked from t=0 upward. sampled at 30 intervals (t resolution 0.0333, including t=0); exact 3D SAT per pose, not a continuous proof. Manufacturer hinge/runner kinematics, stops, deflection and operator hand access remain separate.",
+      "data": {
+        "motionCount": 12
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.drill-access-clear-45",
+      "code": "composed.drill-access-clear",
+      "severity": "info",
+      "category": "clearance",
+      "title": "Modeled drill boxes clear; scope incomplete",
+      "message": "Blum CLIP top 155 deg concealed hinges 71B7550 (planning ref): modeled boxes clear for compact driver (left/right hand), large driver (left/right hand); Blum TANDEM 563H 18 in undermount runner pair (planning ref): modeled boxes clear for compact driver (left/right hand), large driver (left/right hand); 18 in side-mount ball-bearing runner pair (planning ref): modeled boxes clear for compact driver (left/right hand), large driver (left/right hand); Utility hinge pair for folding wing (planning): modeled boxes clear for compact driver (left/right hand), large driver (left/right hand); Right wing hinge planning reference: modeled boxes clear for compact driver (left/right hand), large driver (left/right hand). Screened within modeled box geometry and declared sequence only; not a guarantee of safe drilling.",
+      "data": {
+        "componentId": "n_c5a33d75",
+        "fullyScreened": 0,
+        "partiallyScreened": 10
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.drill-access-uncertainty-46",
+      "code": "composed.drill-access-uncertainty",
+      "severity": "info",
+      "category": "clearance",
+      "title": "Scope of drill approach screening",
+      "message": "Individually sized bit, extension, chuck, body, battery, mirrored hand envelopes, straight withdrawal sweep and fastener insertion are checked when measured. Legacy inputs without those dimensions use conservative whole-tool screening and explicitly remain unverified. Equal-order members, other assemblies, existing objects and workspace boundaries count as present. Box screening cannot establish substrate/fastener strength, wrist/cable movement, arbitrary approach or missing site obstacles.",
+      "data": {
+        "componentId": "n_c5a33d75",
+        "profileCount": 2
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "transport-1",
+      "code": "transport.screened",
+      "severity": "info",
+      "category": "clearance",
+      "title": "Doorway size screened",
+      "message": "Leaves folded, stands carried separately: posed assembly envelope 97.472 × 38.500 in; measured opening 104 × 80 in; remaining clearance after 0.5 in each-side allowance: 5.528 × 40.500 in. Rectangular opening fit only; turns, thresholds, caster swivel, operator/car/wall path and locking need separate checks.",
+      "data": {
+        "posedWidthIn": 97.472,
+        "posedHeightIn": 38.5,
+        "widthMarginIn": 5.528000000000006,
+        "heightMarginIn": 40.5,
+        "caseLabel": "Leaves folded, stands carried separately"
+      },
+      "nodeId": "n_c5a33d75"
+    },
+    {
+      "id": "gen:0",
+      "code": "composed.scope",
+      "severity": "info",
+      "category": "geometry",
+      "title": "Composed assembly scope",
+      "message": "Composed assemblies flow through typed primitives to stock allocation, parts, solids, motions, steps, BOM, exports and the fabrication auditor. Supports, loads, hardware-specific drilling and code compliance remain subject to separate engineering checks; placeholder primitives block readiness.",
+      "componentId": "n_c5a33d75",
+      "nodeId": "n_c5a33d75",
+      "data": {
+        "primitives": 55
+      }
+    },
+    {
+      "id": "gen:1",
+      "code": "composed.scope",
+      "severity": "info",
+      "category": "geometry",
+      "title": "Composed assembly scope",
+      "message": "Composed assemblies flow through typed primitives to stock allocation, parts, solids, motions, steps, BOM, exports and the fabrication auditor. Supports, loads, hardware-specific drilling and code compliance remain subject to separate engineering checks; placeholder primitives block readiness.",
+      "componentId": "n_de01ea21",
+      "nodeId": "n_de01ea21",
+      "data": {
+        "primitives": 4
+      }
+    },
+    {
+      "id": "gen:2",
+      "code": "composed.scope",
+      "severity": "info",
+      "category": "geometry",
+      "title": "Composed assembly scope",
+      "message": "Composed assemblies flow through typed primitives to stock allocation, parts, solids, motions, steps, BOM, exports and the fabrication auditor. Supports, loads, hardware-specific drilling and code compliance remain subject to separate engineering checks; placeholder primitives block readiness.",
+      "componentId": "n_242200c8",
+      "nodeId": "n_242200c8",
+      "data": {
+        "primitives": 4
+      }
+    },
+    {
+      "id": "stability-0",
+      "code": "stability.screened",
+      "severity": "info",
+      "category": "structural",
+      "title": "Declared support stability case screened",
+      "message": "Rolled on sloping floor, no payload: estimated mass 141.03 lb, gravity projection [2.73, -1.69] in, signed support-edge margin 8.564 in (required screen ≥ 1.000 in). Rigid static screen only; no proof of brakes, floor strength, dynamic loads, fastener/wing capacity or safe transport.",
+      "data": {
+        "marginIn": 8.56369378282136,
+        "requiredMarginIn": 1,
+        "totalEstimatedLb": 141.02671786999994,
+        "unknownSolidMasses": 0,
+        "caseLabel": "Rolled on sloping floor, no payload"
+      },
+      "nodeId": "n_c5a33d75"
+    },
+    {
+      "id": "tools-outsource",
+      "code": "tool.outsourced-cuts",
+      "severity": "info",
+      "category": "tools",
+      "title": "Field cuts need a table saw or must be outsourced",
+      "message": "19 cut(s) require ripping sheet goods. You do not own a table saw/track saw; explicitly outsource these cuts (allow store straight cuts) or use the listed relaxation. Cuts: Lower tote shelf (3/4 plywood) (Rolling bench with two fold-down leaves); Upper tote shelf (3/4 plywood) (Rolling bench with two fold-down leaves); Drawer bay divider (3/4 plywood) (Rolling bench with two fold-down leaves); Top panel - tote bay · 0.472 in panel (Rolling bench with two fold-down leaves); Top strip - right front · 0.472 in panel (Rolling bench with two fold-down leaves)."
+    },
+    {
+      "id": "composed-composed.sequenced-access-ok-0",
+      "code": "composed.sequenced-access-ok",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door-first sequence permits pull-out travel",
+      "message": "Pull out drawer 1 (undermount) is blocked while Open hinged bay door is closed (intermediate collision), but the door-first sequence opens Open hinged bay door then pulls the drawer clear in sampled poses. Door-first sequence is clear in sampled poses; confirm hand access and that the user actually opens the door first (no automatic interlock is invented).",
+      "data": {
+        "motionId": "n_c5a33d75:cmp-motion-drawer",
+        "doorMotionId": "n_c5a33d75:cmp-motion-door"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.sequenced-access-ok-1",
+      "code": "composed.sequenced-access-ok",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door-first sequence permits pull-out travel",
+      "message": "Pull out drawer 2 (side-mount) is blocked while Open hinged bay door is closed (intermediate collision), but the door-first sequence opens Open hinged bay door then pulls the drawer clear in sampled poses. Door-first sequence is clear in sampled poses; confirm hand access and that the user actually opens the door first (no automatic interlock is invented).",
+      "data": {
+        "motionId": "n_c5a33d75:cmp-motion-drawer2",
+        "doorMotionId": "n_c5a33d75:cmp-motion-door"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-clear-3",
+      "code": "composed.motion-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Modeled motion travel is clear",
+      "message": "Lift out plain insert: clear through modeled travel 12.00 in; Fold left wing down: clear through modeled travel 90.0 deg; Fold right wing down: clear through modeled travel 90.0 deg; Pull out drawer 1 (undermount): clear only after opening Open hinged bay door first; Pull out drawer 2 (side-mount): clear only after opening Open hinged bay door first; Open hinged bay door: clear through modeled travel 95.0 deg; Extract Tote 1 measured (27 gal class, synthetic): clear through modeled travel 20.00 in; Extract Tote 2 measured (mismatched, synthetic): clear through modeled travel 20.00 in; Extract Tote 3 measured (largest, synthetic): clear through modeled travel 20.00 in; Extract Tote 4 measured (small, synthetic): clear through modeled travel 20.00 in; Extract Tote 5 measured (mismatched, synthetic): clear through modeled travel 20.00 in; Extract Tote 6 measured (mismatched, synthetic): clear through modeled travel 20.00 in",
+      "data": {
+        "clearCount": 12
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-4",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Fold left wing down and Lift out plain insert are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-plain-insert",
+        "doorMotionId": "n_c5a33d75:cmp-motion-wing"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-7",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Fold left wing down and Extract Tote 1 measured (27 gal class, synthetic) are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-tote-1",
+        "doorMotionId": "n_c5a33d75:cmp-motion-wing"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-8",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Fold left wing down and Extract Tote 2 measured (mismatched, synthetic) are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-tote-2",
+        "doorMotionId": "n_c5a33d75:cmp-motion-wing"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-9",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Fold left wing down and Extract Tote 3 measured (largest, synthetic) are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-tote-3",
+        "doorMotionId": "n_c5a33d75:cmp-motion-wing"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-10",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Fold left wing down and Extract Tote 4 measured (small, synthetic) are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-tote-4",
+        "doorMotionId": "n_c5a33d75:cmp-motion-wing"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-11",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Fold left wing down and Extract Tote 5 measured (mismatched, synthetic) are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-tote-5",
+        "doorMotionId": "n_c5a33d75:cmp-motion-wing"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-12",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Fold left wing down and Extract Tote 6 measured (mismatched, synthetic) are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-tote-6",
+        "doorMotionId": "n_c5a33d75:cmp-motion-wing"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-13",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Fold right wing down and Lift out plain insert are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-plain-insert",
+        "doorMotionId": "n_c5a33d75:cmp-motion-wing-right"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-16",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Fold right wing down and Extract Tote 1 measured (27 gal class, synthetic) are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-tote-1",
+        "doorMotionId": "n_c5a33d75:cmp-motion-wing-right"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-17",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Fold right wing down and Extract Tote 2 measured (mismatched, synthetic) are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-tote-2",
+        "doorMotionId": "n_c5a33d75:cmp-motion-wing-right"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-18",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Fold right wing down and Extract Tote 3 measured (largest, synthetic) are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-tote-3",
+        "doorMotionId": "n_c5a33d75:cmp-motion-wing-right"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-19",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Fold right wing down and Extract Tote 4 measured (small, synthetic) are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-tote-4",
+        "doorMotionId": "n_c5a33d75:cmp-motion-wing-right"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-20",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Fold right wing down and Extract Tote 5 measured (mismatched, synthetic) are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-tote-5",
+        "doorMotionId": "n_c5a33d75:cmp-motion-wing-right"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-21",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Fold right wing down and Extract Tote 6 measured (mismatched, synthetic) are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-tote-6",
+        "doorMotionId": "n_c5a33d75:cmp-motion-wing-right"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-22",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Open hinged bay door and Lift out plain insert are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-plain-insert",
+        "doorMotionId": "n_c5a33d75:cmp-motion-door"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-25",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Open hinged bay door and Extract Tote 1 measured (27 gal class, synthetic) are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-tote-1",
+        "doorMotionId": "n_c5a33d75:cmp-motion-door"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-26",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Open hinged bay door and Extract Tote 2 measured (mismatched, synthetic) are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-tote-2",
+        "doorMotionId": "n_c5a33d75:cmp-motion-door"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-27",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Open hinged bay door and Extract Tote 3 measured (largest, synthetic) are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-tote-3",
+        "doorMotionId": "n_c5a33d75:cmp-motion-door"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-28",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Open hinged bay door and Extract Tote 4 measured (small, synthetic) are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-tote-4",
+        "doorMotionId": "n_c5a33d75:cmp-motion-door"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-29",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Open hinged bay door and Extract Tote 5 measured (mismatched, synthetic) are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-tote-5",
+        "doorMotionId": "n_c5a33d75:cmp-motion-door"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.motion-joint-clear-30",
+      "code": "composed.motion-joint-clear",
+      "severity": "pass",
+      "category": "clearance",
+      "title": "Door and pull-out clear at sampled simultaneous poses",
+      "message": "Open hinged bay door and Extract Tote 6 measured (mismatched, synthetic) are clear at matching fractions t=0, 0.25, 0.5, 0.75 and 1. Different timing or multiple moving groups still need a separately checked sequence.",
+      "data": {
+        "drawerMotionId": "n_c5a33d75:cmp-motion-tote-6",
+        "doorMotionId": "n_c5a33d75:cmp-motion-door"
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.bin-fit-31",
+      "code": "composed.bin-fit",
+      "severity": "pass",
+      "category": "geometry",
+      "title": "Tote boxes do not overlap each other",
+      "message": "6 bin reference(s) resolved with 6 distinct identities and 6 distinct size set(s); no pairwise overlap in the modeled positions. Verify lid lips, handles and actual measured dimensions before building bays.",
+      "data": {
+        "bins": 6,
+        "distinctSizes": 6
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    },
+    {
+      "id": "composed-composed.height-ok-32",
+      "code": "composed.height-ok",
+      "severity": "pass",
+      "category": "geometry",
+      "title": "Finished working height matches the fixed requirement",
+      "message": "Modeled top surface 38.500 in vs required 38.500 in (difference 0.000 in).",
+      "data": {
+        "modeledTopY": 38.5,
+        "requiredWorkingHeightIn": 38.5
+      },
+      "nodeId": "n_c5a33d75",
+      "componentId": "n_c5a33d75",
+      "rootNodeId": "n_c5a33d75"
+    }
+  ],
+  "diff": {
+    "fromRevision": 7,
+    "toRevision": 7,
+    "geometry": [
+      "\"Left independent support stand (carry separately)\" placement: (95, 0, 260) → (85, 0, 170), rotation 0° → 0°",
+      "\"Right independent support stand (carry separately)\" placement: (225, 0, 260) → (105, 0, 170), rotation 0° → 0°"
+    ],
+    "cost": [],
+    "cuts": [],
+    "tools": [],
+    "checks": [
+      "Checks: errors 2 → 0, warnings 43 → 26, passes 12 → 26, info 10 → 9",
+      "UPDATED warning: Door and pull-out collide at intermediate simultaneous pose (6 findings)",
+      "NO LONGER REPORTED in current model: Motion is blocked before full travel (not a physical approval)",
+      "NO LONGER REPORTED in current model: Broad envelope intersects Left independent support stand (carry separately) — Fold left wing down (not a physical approval)",
+      "NO LONGER REPORTED in current model: Broad envelope intersects Right independent support stand (carry separately) — Fold right wing down (not a physical approval)",
+      "NO LONGER REPORTED in current model: Broad envelope intersects Right independent support stand (carry separately) — Open hinged bay door (not a physical approval)"
+    ],
+    "constraints": [
+      "Constraint \"Synthetic static support/load screens\": [{\"nodeId\":\"n_c5a33d75\",\"label\":\"Parked leveled, separately supported leaves\",\"supportPointsIn\":[[-45,-10.25],[-45,10.25],[45,-10.25],[45,10.25],[-65,-7],[-65,7],[65,-7],[65,7]]… → [{\"nodeId\":\"n_c5a33d75\",\"label\":\"Rolled on sloping floor, no payload\",\"supportPointsIn\":[[-45,-10.25],[-45,10.25],[45,-10.25],[45,10.25]],\"floorSlopePct\":[1.25,-0.6],\"payloads\":…",
+      "Evidence needed: Detached stands stored separately"
+    ]
+  }
+}

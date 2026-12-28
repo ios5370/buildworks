@@ -42,12 +42,23 @@ function evaluateNode(
   prefixName: string,
   depth: number,
   out: EvalCounters,
+  seen: Set<string>,
 ): void {
   if (depth > MAX_ASSEMBLY_DEPTH) {
-    out.errors.push({ nodeId: rootNodeId, message: `Assembly nesting exceeds ${MAX_ASSEMBLY_DEPTH} levels; evaluation stopped for "${node.name}".` });
+    out.errors.push({ nodeId: rootNodeId, message: `Assembly nesting exceeds ${MAX_ASSEMBLY_DEPTH} levels; evaluation stopped for "${node?.name??'unnamed node'}".` });
     return;
   }
+  if (!node || typeof node.id!=='string'||!node.id) {
+    out.errors.push({nodeId:rootNodeId,message:'A nested design node is missing a stable identity.'});return;
+  }
+  if (seen.has(node.id)) {
+    out.errors.push({nodeId:rootNodeId,message:`Duplicate design node id "${node.id}" detected (${node.name}) in the design hierarchy.`});return;
+  }
+  seen.add(node.id);
   const placement = node.placement ?? { x: 0, y: 0, z: 0, rotY: 0 };
+  if(![placement.x,placement.y,placement.z,placement.rotY].every(Number.isFinite)){
+    out.errors.push({nodeId:rootNodeId,message:`Invalid placement of "${node.name}"; position and rotation must be finite numbers. Correct the imported measurement before evaluating geometry.`});return;
+  }
   if (node.kind === 'assembly') {
     if (!node.assembly || !Array.isArray(node.assembly.nodes)) {
       out.errors.push({ nodeId: rootNodeId, message: `Reusable assembly "${node.name}" has no embedded snapshot data.` });
@@ -60,7 +71,7 @@ function evaluateNode(
     const asmXf = composeTransform(parentXf, placement);
     const namePrefix = prefixName ? `${prefixName} / ${node.name}` : node.name;
     for (const child of node.assembly.nodes) {
-      evaluateNode(child, asmXf, rootNodeId, namePrefix, depth + 1, out);
+      evaluateNode(child, asmXf, rootNodeId, namePrefix, depth + 1, out, seen);
     }
     return;
   }
@@ -220,16 +231,11 @@ export function evaluateScene(project: Project): Scene {
     const nodes = project.design?.nodes ?? [];
     const seen = new Set<string>();
     for (const node of nodes) {
-      if (!node.id) {
-        out.errors.push({ message: `A design node named "${node.name}" is missing its stable id.` });
+      if (!node || typeof node.id !== 'string' || !node.id) {
+        out.errors.push({ message: `A design node named "${node?.name??'unnamed'}" is missing its stable id.` });
         continue;
       }
-      if (seen.has(node.id)) {
-        out.errors.push({ nodeId: node.id, message: `Duplicate design node id "${node.id}" detected (${node.name}).` });
-        continue;
-      }
-      seen.add(node.id);
-      evaluateNode(node, IDENTITY_XF, node.id, '', 0, out);
+      evaluateNode(node, IDENTITY_XF, node.id, '', 0, out, seen);
     }
   } finally {
     currentProject = null;
@@ -239,7 +245,10 @@ export function evaluateScene(project: Project): Scene {
 
   // Node summaries (top-level)
   const nodeSummaries: NodeSummary[] = [];
+  const summarized=new Set<string>();
   for (const node of project.design?.nodes ?? []) {
+    if(!node||typeof node.id!=='string'||!node.id||summarized.has(node.id))continue;
+    summarized.add(node.id);
     const solids = out.solids.filter((s) => s.rootNodeId === node.id);
     const boxes = solids.map((s) => solidAABB(s));
     const bounds = mergeAABBs(boxes) ?? { min: [0, 0, 0] as Vec3, max: [0, 0, 0] as Vec3 };
@@ -280,9 +289,9 @@ export function cloneNodesWithNewIds(nodes: DesignNode[]): DesignNode[] {
     ...n,
     id: newId('n'),
     placement: { ...n.placement },
-    params: { ...n.params },
+    params: structuredClone(n.params),
     assembly: n.assembly
-      ? { ...n.assembly, nodes: cloneNodesWithNewIds(n.assembly.nodes) }
+      ? { ...structuredClone(n.assembly), nodes: cloneNodesWithNewIds(n.assembly.nodes) }
       : undefined,
   }));
 }

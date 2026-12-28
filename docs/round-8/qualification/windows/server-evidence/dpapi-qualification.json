@@ -1,0 +1,9 @@
+{
+  "windowsPlatform": "win32",
+  "credentialFileBytes": 436,
+  "encryptedAtRest": true,
+  "responseNoSecret": true,
+  "originBoundBlockWithoutCall": true,
+  "movedWorkspaceDecrypts": true,
+  "afterDeleteFileExists": false
+}

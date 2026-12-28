@@ -305,7 +305,9 @@ try {
   const page3 = await ctx.newPage();
   await page3.setViewportSize({ width: 390, height: 844 });
   await page3.goto(BASE, { waitUntil: 'domcontentloaded' }); await page3.waitForTimeout(1500);
-  // Close overlay sidebar on phone to expose workspace, then open a project via API-friendly reload: click project then toggle sidebar.
+  // Compact R8 opens with the project sidebar collapsed to give the canvas room.
+  // Open the real sidebar through its visible control before choosing a project.
+  if (await page3.locator('.app.sidebar-collapsed').count()) await page3.getByRole('button', { name: 'Show project sidebar', exact: true }).click();
   await page3.locator('.project-item', { hasText: 'Modular workbench' }).first().click(); await page3.waitForTimeout(1800);
   const phoneCollapsed = await page3.locator('.app.sidebar-collapsed').count() === 1;
   const overflow390 = await page3.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth);

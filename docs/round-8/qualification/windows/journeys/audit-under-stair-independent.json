@@ -1,0 +1,156 @@
+{
+  "ok": false,
+  "auditVersion": 1,
+  "auditedAt": "2026-12-28T11:11:45.627Z",
+  "packet": {
+    "manifestFormat": "buildworks-fabrication-manifest",
+    "projectId": "proj_8aa12678",
+    "projectName": "R7 under-stair storage — stepped measured envelope",
+    "revisionNumber": 5,
+    "fingerprint": "9f977478d75227b8"
+  },
+  "counts": {
+    "errors": 2,
+    "warnings": 0,
+    "stocks": 3,
+    "demands": 8,
+    "cuts": 8,
+    "hardware": 1,
+    "steps": 10,
+    "accessories": 0
+  },
+  "totals": {
+    "inventoryCopies": 3,
+    "purchaseCopies": 0,
+    "purchasedPacks": 1,
+    "byPart": [
+      {
+        "partId": "n_f57e7a7f:cmp-part-access-panel",
+        "labelCode": "P001",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_1_dwak#1"
+        ]
+      },
+      {
+        "partId": "n_f57e7a7f:cmp-part-low-shelf",
+        "labelCode": "P002",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_1_dwak#1"
+        ]
+      },
+      {
+        "partId": "n_f57e7a7f:cmp-part-low-upright-left",
+        "labelCode": "P003",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_6_6syx#2"
+        ]
+      },
+      {
+        "partId": "n_f57e7a7f:cmp-part-low-upright-right",
+        "labelCode": "P004",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_6_6syx#2"
+        ]
+      },
+      {
+        "partId": "n_f57e7a7f:cmp-part-mid-shelf",
+        "labelCode": "P005",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_1_dwak#1"
+        ]
+      },
+      {
+        "partId": "n_f57e7a7f:cmp-part-middle-upright",
+        "labelCode": "P006",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_6_6syx#1"
+        ]
+      },
+      {
+        "partId": "n_f57e7a7f:cmp-part-return-wall-door",
+        "labelCode": "P007",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_1_dwak#1"
+        ]
+      },
+      {
+        "partId": "n_f57e7a7f:cmp-part-tall-upright",
+        "labelCode": "P008",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_6_6syx#1"
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "SPATIAL_DISCONNECTED",
+      "severity": "error",
+      "title": "Solid member has no physical contact/support path to the assembly",
+      "message": "Solid \"Small measured bin\" (role bin) is spatially isolated: its nearest other modelled member is more than 1 in away, so no bearing/contact/support path exists in the packet geometry.",
+      "affected": "Small measured bin (n_f57e7a7f:cmp-s-small-bin)",
+      "fixHint": "Restore the member to its supported position or correct the assembly; file agreement alone does not prove support."
+    },
+    {
+      "code": "SPATIAL_DISCONNECTED",
+      "severity": "error",
+      "title": "Solid member has no physical contact/support path to the assembly",
+      "message": "Solid \"access-panel\" (role panel) is spatially isolated: its nearest other modelled member is more than 1 in away, so no bearing/contact/support path exists in the packet geometry.",
+      "affected": "access-panel (n_f57e7a7f:cmp-s-access-panel)",
+      "fixHint": "Restore the member to its supported position or correct the assembly; file agreement alone does not prove support."
+    }
+  ],
+  "checked": [
+    "packet.format-version",
+    "fingerprint.project-vs-manifest",
+    "allowances.project-vs-manifest",
+    "files.shopping-csv-fingerprint",
+    "summary.counts",
+    "stocks.ids-unique",
+    "stocks.capacity-and-identity",
+    "demands.unit-ids-unique",
+    "demands.part-quantities",
+    "cuts.unit-coverage",
+    "cuts.stock-compatibility",
+    "cuts.linear-kerf-trim-fit",
+    "cuts.sheet-placement-fit-kerf-overlap",
+    "cuts.guillotine-sequence",
+    "stocks.usage-accounting",
+    "geometry.unit-solid-links",
+    "geometry.section-vs-solid",
+    "hardware.unique-and-quantities",
+    "steps.hardware-and-dependencies",
+    "steps.installation-graph",
+    "steps.unit-installation",
+    "obligations.project-derived",
+    "accessories.required-obligations",
+    "procurement.shopping-csv-reconciliation",
+    "spatial.room-bounds",
+    "spatial.assembly-connectivity",
+    "material.qualification",
+    "geometry.composed-frozen-source-replay"
+  ],
+  "limits": [
+    "Geometry-based fabrication audit; not a sealed engineering check and not a substitute for local code/product instructions.",
+    "Sheet/board cut order is checked for fit, overlap, kerf and trim. In v2 packets sheetCutPlans is replayed as full straight cuts with kerf bands and trim cuts; saw-table support, blade condition, clamp access and operator skill are not simulated. v1 packets have no cut plans, so that check is skipped.",
+    "Composed source replay checks typed occurrence axes, positions, attachment geometry and prerequisites; it does not establish physical bearing, connection capacity or continuous motion clearance.",
+    "Hardware schedules are limited to the manifest item quantities; fastener adequacy, uplift and connection design remain separate scope-limited checks.",
+    "The auditor never repairs the frozen record; create a corrected revision and re-export."
+  ]
+}

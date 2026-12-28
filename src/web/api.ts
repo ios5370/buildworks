@@ -1,3 +1,7 @@
+export class ApiError extends Error {
+  constructor(message: string, public readonly status: number) {super(message);this.name='ApiError';}
+}
+
 export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; raw?: boolean } = {}): Promise<T> {
   const res = await fetch(path, {
     method: opts.method ?? (opts.body !== undefined ? 'POST' : 'GET'),
@@ -16,7 +20,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
         /* ignore */
       }
     }
-    throw new Error(msg);
+    throw new ApiError(msg,res.status);
   }
   if (opts.raw) return res as unknown as T;
   return (await res.json()) as T;

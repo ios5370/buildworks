@@ -179,6 +179,9 @@ export function screenDrillAccess(project: Project, scene: Scene, componentId: s
       const stepId = `${componentId}:cmp-step-${p.id}`;
       if (requiredSteps.has(stepId)) return true;
       const sPos = steps.get(stepId);
+      // A reference or untracked physical item has no actual installation
+      // step. A numerical order alone is not evidence it can be absent.
+      if (sPos === undefined) return true;
       return verifyCurrentSteps && sPos !== undefined && mountPos !== undefined && sPos < mountPos;
     };
     const evaluate = (profile: Tool, candidate: number, verifyCurrentSteps: boolean): Attempt => {

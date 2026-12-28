@@ -299,9 +299,13 @@ describe('robustness — stale/invalid inventory, duplicates and missing catalog
   it('budget exceedance and missing prices are flagged separately', () => {
     const p = createProjectFromBlueprint({ blueprintId: 'workbench.modular' });
     const r = applyOperations(p, [{ op: 'setPreferences', patch: { budget: 10 } }, { op: 'substituteCatalogItem', requestedKey: 'drawer-slide-20', substituteKey: 'lumber-2x4-96-lowes-verified' }]);
-    const a = analyzeWithoutSearch(r.project, inv(), catalog);
+    const invalid = analyzeWithoutSearch(r.project, inv(), catalog);
+    expect(invalid.inventory.unmakeable.length).toBeGreaterThan(0); // lumber is not a drawer slide
+    const budgetProject = applyOperations(p,[{op:'setPreferences',patch:{budget:10}}]).project;
+    const a = analyzeWithoutSearch(budgetProject, inv(), catalog.map(c=>c.itemKey==='drawer-slide-20'?{...c,price:null}:c));
     expect(a.issues.some((i) => i.code === 'inventory.budget-exceeded')).toBe(true);
     expect(a.issues.some((i) => i.code === 'shopping.missing-price')).toBe(true);
+    expect(a.issues.some(i=>i.code==='inventory.budget-incomplete')).toBe(true);
     // missing price makes shopping incomplete status warn/fail, not pass
     expect(a.statuses.find((s) => s.id === 'shopping')!.state).not.toBe('pass');
   });

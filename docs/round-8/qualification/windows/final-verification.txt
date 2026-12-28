@@ -1,0 +1,52 @@
+# Round 8 Windows final verification (final working tree before commit; includes qualification-discovered 400 status corrections and regression test)
+## npm ci exit=0 ms=13980
+
+added 151 packages in 13s
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+## npm run build exit=0 ms=2903
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32mΓ£ô built in 732ms[39m
+## npm test exit=0 ms=52192
+Tests 244/244 passed, failed 0, files 30
+  acceptance.test.ts: 8/8
+  engine.test.ts: 16/16
+  round2.test.ts: 17/17
+  round22.test.ts: 7/7
+  round3.test.ts: 12/12
+  round4.test.ts: 16/16
+  round5.test.ts: 11/11
+  round6-composed.test.ts: 6/6
+  round6.test.ts: 11/11
+  round7-access.test.ts: 15/15
+  round7-axis-motion.test.ts: 4/4
+  round7-deck.test.ts: 2/2
+  round7-envelope.test.ts: 5/5
+  round7-geometry.test.ts: 8/8
+  round7-icf.test.ts: 4/4
+  round7-isolation.test.ts: 1/1
+  round7-masonry.test.ts: 4/4
+  round7-provider-atomic.test.ts: 1/1
+  round7-readiness.test.ts: 3/3
+  round7-roof.test.ts: 8/8
+  round7-stability.test.ts: 2/2
+  round7-transport.test.ts: 1/1
+  round7.test.ts: 3/3
+  round8-decision-diff.test.ts: 4/4
+  round8-guided-brief.test.ts: 7/7
+  round8-independent-server-probe.test.ts: 10/10
+  round8-model-integrity.test.ts: 16/16
+  round8-procurement.test.ts: 16/16
+  round8-server-durability.test.ts: 16/16
+  v2.test.ts: 10/10
+## npm run acceptance exit=0 ms=71770
+PASS  CLI: undo moves revision stack ΓÇö Undid revision 2; restored revision 1 ("Initial blueprint").
+PASS  Provider key detection by presence only; live AI not claimed without key ΓÇö no API key in environment ΓåÆ key-free local parser tested; live provider path not exercised
+
+Acceptance: 21/21 passed. Evidence written to docs/evidence/acceptance-latest.md

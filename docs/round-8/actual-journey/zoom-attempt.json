@@ -1,0 +1,15 @@
+{
+  "baseline": {
+    "horizontalOverflow": 0,
+    "headerContained": true,
+    "nonOverlapping": true,
+    "devicePixelRatio": 1,
+    "innerWidth": 1366
+  },
+  "observed": {
+    "devicePixelRatio": 1,
+    "innerWidth": 1366,
+    "scale": 1
+  },
+  "verified": false
+}

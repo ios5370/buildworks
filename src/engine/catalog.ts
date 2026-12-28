@@ -792,14 +792,14 @@ export function buildDefaultCatalog(): PurchaseCatalogItem[] {
       notes: 'Assumption: $5 per straight cut and availability of a store panel-saw service must be confirmed with your local Lowe\'s. Used only when supplier cuts are explicitly allowed; counted separately from field cuts.',
       sourceUrl: undefined,
     }),
-    item('caster-4.5in-owned', '4.5 in casters already owned (garage journey fixture — not for purchase)', 'Hardware', 'set', 0.0, {
+    item('caster-4.5in-owned', '4.5 in casters already owned (garage journey fixture — not for purchase)', 'Hardware', 'set', null, {
       motionHardware: { role: 'caster', family: 'synthetic-owned-caster-set', sellUnit: 'set', handedness: 'universal', evidence: 'planning-reference' },
       capacityLb: 350,
       casterHeightIn: 4.5,
       wheelDiameterIn: 3.5,
       weightLb: 11.2,
       supplier: 'Already owned (synthetic journey fixture)',
-      availability: 'in-stock',
+      availability: 'unavailable',
       notes: 'Synthetic fixture representing casters the user already owns; mounting height 4.5 in, 350 lb each. Not a real product and not for purchase.',
       sourceUrl: undefined,
     }),

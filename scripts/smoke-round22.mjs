@@ -220,14 +220,29 @@ try {
     await page.waitForSelector('.r2-recovery', { timeout: 15000 }); await page.waitForTimeout(400);
     const recText = await page.locator('.r2-recovery').innerText();
     check('cut-short recovery offers physical reallocation / minimum extra purchase with prices and unknown-price warnings', /least-cost valid option|Options|Use shop stock|salvaged offcut|Buy 1 replacement/i.test(recText) && /purchase|extra purchase|Minimum additional purchase/i.test(recText), recText.slice(0, 150).replace(/\n/g, ' | '));
+    const recoveryProbe=await page.evaluate(async()=>{
+      const st=await (await fetch('/api/state')).json();const pid=st.activeProjectId;
+      const physical=await (await fetch('/api/projects/'+pid+'/physical')).json();
+      const short=physical.journal.findLast(e=>e.kind==='short');
+      const r=await (await fetch('/api/projects/'+pid+'/journal/recovery/'+encodeURIComponent(short.id))).json();
+      const chosen=r.plan.options.find(o=>o.id===r.plan.recommendedOptionId);
+      return {kind:chosen?.kind,revision:st.projects.find(p=>p.id===pid).revisionNumber};
+    });
     await page.locator('.r2-recovery button', { hasText: 'Record selected recovery' }).click();
-    await page.waitForTimeout(1400); await settle(500);
-    check('accepting recovery consumes/reallocates material and clears the short unit without changing design revision', await page.locator('.r2-short-card').count() < shortCount && /RECOVERY/.test(await page.locator('.r2-journal-list').innerText()));
+    await page.waitForFunction(()=>/RECOVERY/.test(document.querySelector('.r2-journal-list')?.textContent ?? ''),null,{timeout:30000}); await settle(500);
+    const currentRev=await page.evaluate(async()=>{const s=await (await fetch('/api/state')).json();return s.projects.find(p=>p.id===s.activeProjectId).revisionNumber});
+    check('accepting recovery records the correct physical state without changing design revision', !!recoveryProbe.kind && currentRev===recoveryProbe.revision && (recoveryProbe.kind==='additional-purchase' ? await page.locator('.r2-short-card').count()>=shortCount : await page.locator('.r2-short-card').count()<shortCount) && /RECOVERY/.test(await page.locator('.r2-journal-list').innerText()),recoveryProbe.kind);
     // Salvage a leftover offcut as a single-use physical asset.
     await unitSelect.selectOption(raftersOpt.value);
     const nums = page.locator('.r2-journal-form input[type=number]');
+    const actualSection=await page.evaluate(async uid=>{
+      const st=await(await fetch('/api/state')).json(), a=await(await fetch('/api/projects/'+st.activeProjectId+'/analysis')).json();
+      const stock=a.scene.parts.find(p=>uid.startsWith(p.id+'#'))?.stock;
+      return {width:stock?.width, thickness:stock?.thickness};
+    },raftersOpt.value);
     await nums.nth(0).fill('24');
-    await nums.nth(1).fill('3.5');
+    await nums.nth(1).fill(String(actualSection.width));
+    await page.getByLabel('Measured offcut thickness').fill(String(actualSection.thickness));
     await page.locator('.r2-journal-form .r2-field input').last().fill('UI smoke: leftover offcut');
     await page.locator('.r2-journal-buttons button', { hasText: 'Salvage offcut' }).click();
     await page.waitForTimeout(1300);

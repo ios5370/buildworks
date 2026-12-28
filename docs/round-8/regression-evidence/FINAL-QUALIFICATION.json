@@ -1,0 +1,44 @@
+{
+  "product_commit": "e3c0b785bdd9266f44535f70f31498805545ab1e",
+  "fresh_clean_install": "pass",
+  "clean_build": "pass",
+  "host": {
+    "passed": 243,
+    "failed": 0
+  },
+  "acceptance": {
+    "passed": 21,
+    "failed": 0
+  },
+  "browser_ui_commit": "88bd9b383320500412f415dc713e038fa8dba3c1",
+  "browser_source_note": "Final product differs only by frozen checklist partial-write cleanup and new fault-injection test. Exact final host suite covers both successful freeze/portable checklist and the injected failure after partial writing. No browser code differences.",
+  "browser": {
+    "smoke-round22": {
+      "passed": 41,
+      "failed": 0
+    },
+    "smoke-round3": {
+      "passed": 49,
+      "failed": 0
+    },
+    "smoke-round4": {
+      "passed": 26,
+      "failed": 0
+    },
+    "smoke-round5": {
+      "passed": 22,
+      "failed": 0
+    },
+    "smoke-ui": {
+      "passed": 55,
+      "failed": 0
+    },
+    "smoke-round8-guide": {
+      "passed": 27,
+      "failed": 0
+    }
+  },
+  "browser_total": 220,
+  "patch_exact_changed_file_verification": "54/54",
+  "native_Windows_physical_and_hosted_provider": "not qualified"
+}

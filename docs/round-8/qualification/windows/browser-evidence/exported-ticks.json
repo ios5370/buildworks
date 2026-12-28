@@ -1,0 +1,15 @@
+{
+  "format": "buildworks-shopping-ticks",
+  "projectId": "proj_d082a4e7",
+  "projectName": "Modular workbench with integrated storage",
+  "revisionNumber": 1,
+  "fingerprint": "bw1-d31bccd6",
+  "frozen": true,
+  "exportedAt": "2026-12-28T11:02:43.092Z",
+  "ticks": {
+    "drawer-slide-20": {
+      "owned": true,
+      "packed": true
+    }
+  }
+}

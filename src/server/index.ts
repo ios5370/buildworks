@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import fs from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
+import { acquireLocalLock } from './fsLock';
 import { spawn } from 'node:child_process';
 import type { Analysis, LibraryItem, Project, PurchaseCatalogItem } from '../engine/types';
 import { analyzeProject } from '../engine/analyze';
@@ -15,8 +16,9 @@ import { diffStates } from '../engine/diff';
 import { createExportBundle } from './exports';
 import { buildPortableChecklistHtml, shoppingFingerprint } from '../engine/portableChecklist';
 import { Store } from './store';
-import { handleChatMessage } from './chat';
+import { handleChatMessage, type ChatResult } from './chat';
 import { providerStatus, testProviderConnection, configureStoredProviderKey } from './provider';
+import { providerOrigin } from './providerOrigin';
 import { readStoredProviderKey, saveStoredProviderKey, clearStoredProviderKey } from './credentials';
 import { computePreview, generateAlternatives } from '../engine/alternatives';
 import { buildPhysicalLedger, planShortCutRecovery, acceptRecoveryOption, physicalSummary, PhysicalJournalError, appendPhysicalEvents, type PhysicalEventInput } from '../engine/physical';
@@ -28,6 +30,19 @@ import { answerProjectQuestion } from '../engine/qa';
 import crypto from 'node:crypto';
 
 const APP_VERSION = '1.0.0';
+class RequestError extends Error {
+  constructor(message: string, readonly status = 400) { super(message); }
+}
+const localAuthority = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?$/i;
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return '[' + value.map(stableJson).join(',') + ']';
+  if (value !== null && typeof value === 'object') {
+    const record = value as Record<string,unknown>;
+    return '{' + Object.keys(record).sort().map(k => JSON.stringify(k) + ':' + stableJson(record[k])).join(',') + '}';
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
 
 function safeName(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'project';
@@ -39,11 +54,11 @@ function stamp(d = new Date()): string {
 }
 
 export function createApp(store: Store) {
-  configureStoredProviderKey(() => readStoredProviderKey(store.dataDir));
+  configureStoredProviderKey(config => readStoredProviderKey(store.dataDir,config.baseUrl), () => !!readStoredProviderKey(store.dataDir));
   const BUILD_INFO = {
-  label: process.env.BUILDWORKS_BUILD_LABEL || 'Round 7 candidate (local build)',
+  label: process.env.BUILDWORKS_BUILD_LABEL || 'Round 8 candidate (local build)',
   commit: process.env.BUILDWORKS_COMMIT || 'working-tree',
-  round: Number(process.env.BUILDWORKS_ROUND || 7),
+  round: Number(process.env.BUILDWORKS_ROUND || 8),
 };
 const app = express();
   app.disable('x-powered-by');
@@ -51,6 +66,10 @@ const app = express();
 
   // Loopback/origin protections: only same-origin browser requests from this loopback app are accepted for mutations.
   app.use((req, res, next) => {
+    // Browser DNS rebinding can reach a loopback-bound server with an attacker-controlled Host.
+    // Protect reads (private plans) as well as writes; normal CLI and browsers use a literal loopback URL.
+    if (!localAuthority.test(req.headers.host ?? '')) { res.status(403).json({ error: 'Use the local BuildWorks address (localhost or 127.0.0.1).' }); return; }
+    if (['POST','PUT','PATCH','DELETE'].includes(req.method) && req.headers['sec-fetch-site'] === 'cross-site') { res.status(403).json({error:'Cross-site mutation rejected.'}); return; }
     const origin = req.headers.origin;
     if (origin && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
       try {
@@ -70,6 +89,25 @@ const app = express();
 
   // Non-committing previews live only in this server process; commit is revision-checked and explicit.
   const previews = new Map<string, { token: string; projectId: string; baseRevision: number; baseInputFingerprint: string; label: string; project: Project; analysis: Analysis; changes: string[]; diff: ReturnType<typeof diffStates>; createdAt: string }>();
+  const prunePreviews = () => {
+    const cutoff=Date.now()-30*60*1000;
+    for (const [token,rec] of previews) if (Date.parse(rec.createdAt)<cutoff) previews.delete(token);
+    while(previews.size>=30) { const oldest=previews.keys().next().value; if(oldest===undefined) break; previews.delete(oldest); }
+  };
+  const retainPreview = (token: string, rec: (typeof previews extends Map<string,infer R> ? R : never)) => { prunePreviews(); previews.set(token,rec); };
+  const findPreview = (token:string) => { const rec=previews.get(token); if(rec && Date.parse(rec.createdAt)<Date.now()-30*60*1000){previews.delete(token);return undefined;}return rec; };
+  const chatPreviewTokens=new Map<string,string>();
+  const chatResponse = (result:ChatResult,requestId?:string) => {
+    const {proposal,...rest}=result;
+    if(!proposal) return rest;
+    const p=store.getProject(result.projectId);
+    if(!p || inputBinding(p)!==proposal.baseInputFingerprint || p.revisionNumber!==proposal.baseRevision) throw new RequestError('The workspace changed before this preview was registered. Nothing committed; retry.',409);
+    const token='pv_'+crypto.randomUUID();
+    const rec={token,projectId:p.id,baseRevision:proposal.baseRevision,baseInputFingerprint:proposal.baseInputFingerprint,label:proposal.label,project:proposal.project,analysis:proposal.analysis,changes:proposal.changes,diff:proposal.diff,createdAt:new Date().toISOString()};
+    retainPreview(token,rec);
+    if(requestId){chatPreviewTokens.set(requestId,token);for(const [id,t] of chatPreviewTokens)if(!findPreview(t))chatPreviewTokens.delete(id);}
+    return {...rest,preview:{...rec,committed:false}};
+  };
   const previewCtx = () => ({ library: store.state.library, catalog: catalog(), inventory: inventory() });
   const ledgerFor = (p: Project, a: Analysis) => buildPhysicalLedger(p, a, store.state.inventory, store.journalFor(p.id), store.state.journal ?? []);
 
@@ -123,10 +161,18 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
       for (const k of ['provider', 'baseUrl', 'model', 'maxOutputTokens', 'temperature', 'enabled'] as const) {
         if (k in body) patch[k] = body[k];
       }
-      if (patch.provider && !['deepseek', 'openai-compatible'].includes(String(patch.provider))) throw new Error('Provider must be "deepseek" or "openai-compatible".');
-      if (patch.baseUrl !== undefined && typeof patch.baseUrl !== 'string') throw new Error('Base URL must be text.');
-      if (patch.model !== undefined && (typeof patch.model !== 'string' || !patch.model.trim())) throw new Error('Model must be non-empty text.');
-      store.setProvider(patch as never);
+      if (patch.provider && !['deepseek', 'openai-compatible'].includes(String(patch.provider))) throw new RequestError('Provider must be "deepseek" or "openai-compatible".', 400);
+      if (patch.baseUrl !== undefined && typeof patch.baseUrl !== 'string') throw new RequestError('Base URL must be text.', 400);
+      if (patch.baseUrl !== undefined) {
+        try { providerOrigin(String(patch.baseUrl)); } catch (e) { throw new RequestError(e instanceof Error ? e.message : 'Invalid provider base URL.', 400); }
+      }
+      if (patch.model !== undefined && (typeof patch.model !== 'string' || !patch.model.trim())) throw new RequestError('Model must be non-empty text.', 400);
+      if (patch.enabled !== undefined && typeof patch.enabled !== 'boolean') throw new RequestError('Provider enabled setting must be true or false.', 400);
+      try { store.setProvider(patch as never); }
+      catch (e) {
+        if (!(e as NodeJS.ErrnoException)?.code) throw new RequestError(e instanceof Error ? e.message : 'Invalid provider settings.', 400);
+        throw e;
+      }
       res.json(providerStatus(store.state.provider));
     } catch (e) {
       next(e);
@@ -142,7 +188,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
     try {
       const apiKey = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : '';
       if (!apiKey) throw new Error('API key cannot be empty.');
-      saveStoredProviderKey(store.dataDir, apiKey);
+      saveStoredProviderKey(store.dataDir, apiKey, store.state.provider.baseUrl);
       res.json({ ...providerStatus(store.state.provider), storedCredential: true, message: 'API key stored backend-only (Windows DPAPI, current user). Value never returned to the browser.' });
     } catch (e) { next(e); }
   });
@@ -251,7 +297,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
       const token = `pv_${crypto.randomUUID().slice(0, 10)}`;
       const label = String(req.body?.label || 'What-if preview');
       const rec = { token, projectId: p.id, baseRevision: p.revisionNumber, baseInputFingerprint: inputBinding(p), label, project: preview.project, analysis: preview.analysis, changes: preview.changes, diff: preview.diff, createdAt: new Date().toISOString() };
-      previews.set(token, rec);
+      retainPreview(token, rec);
       res.status(201).json({ token, projectId: p.id, baseRevision: p.revisionNumber, label, createdAt: rec.createdAt, changes: preview.changes, diff: preview.diff, project: preview.project, analysis: preview.analysis, committed: false });
     } catch (e) {
       next(e);
@@ -260,7 +306,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
 
   app.get('/api/projects/:id/preview/:token', (req, res, next) => {
     try {
-      const rec = previews.get(String(req.params.token));
+      const rec = findPreview(String(req.params.token));
       if (!rec || rec.projectId !== req.params.id) throw new Error('Preview not found or expired.');
       res.json({ ...rec, committed: false });
     } catch (e) {
@@ -272,7 +318,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
-      const rec = previews.get(String(req.params.token));
+      const rec = findPreview(String(req.params.token));
       if (!rec || rec.projectId !== p.id) throw new Error('Preview not found or expired. Create it again before committing.');
       if (p.revisionNumber !== rec.baseRevision) throw new Error(`Preview conflict: it was based on revision ${rec.baseRevision}, but the project is now at revision ${p.revisionNumber}. Nothing was committed; discard and preview again.`);
       if (inputBinding(p) !== rec.baseInputFingerprint) throw new Error('Preview inputs changed: project/catalog/inventory differs from the displayed preview. Nothing was committed; discard and preview again.');
@@ -289,7 +335,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
 
   app.delete('/api/projects/:id/preview/:token', (req, res, next) => {
     try {
-      const rec = previews.get(String(req.params.token));
+      const rec = findPreview(String(req.params.token));
       if (rec && rec.projectId === req.params.id) previews.delete(rec.token);
       res.json({ ok: true, cancelled: !!rec });
     } catch (e) {
@@ -343,8 +389,8 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
       const raw = req.body?.events ?? (req.body?.event ? [req.body.event] : undefined);
       if (!Array.isArray(raw) || raw.length === 0) throw new Error('Provide one or more physical events.');
       const inputs = raw.map((e: PhysicalEventInput) => ({ ...e, projectId: p.id }));
-      const result = store.appendJournal(p.id, inputs);
       const a = cachedAnalyze(p);
+      const result = store.appendJournal(p.id, inputs, prospective => { buildPhysicalLedger(p, a, store.state.inventory, prospective.filter(e => e.projectId === p.id), prospective); });
       const ledger = ledgerFor(p, a);
       res.status(201).json({ appended: result.appended, duplicates: result.duplicates, journal: store.journalFor(p.id), ledger, summary: physicalSummary(ledger, p.id), message: `${result.appended.length} physical event(s) recorded${result.duplicates.length ? `; ${result.duplicates.length} duplicate import(s) ignored` : ''}. Design revisions were not changed.` });
     } catch (e) {
@@ -392,7 +438,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
         sourceId: req.body?.sourceId ? String(req.body.sourceId) : undefined,
         payload: { shortEventId: plan.shortEventId, optionKind: opt.kind, optionId: opt.id, assetId: opt.assetId, inventoryId: opt.inventoryId, catalogKey: opt.catalogKey, extraPurchase: opt.kind === 'additional-purchase', extraPurchaseCost: opt.cost, extraPurchaseUnknownPrice: opt.unknownPrice, shortRequirement: plan.required },
       };
-      const result = store.appendJournal(p.id, [evInput]);
+      const result = store.appendJournal(p.id, [evInput], prospective => { buildPhysicalLedger(p, a, store.state.inventory, prospective.filter(e => e.projectId === p.id), prospective); });
       const newAnalysis = cachedAnalyze(p);
       const newLedger = ledgerFor(p, newAnalysis);
       res.status(201).json({ appended: result.appended, duplicates: result.duplicates, journal: store.journalFor(p.id), ledger: newLedger, summary: physicalSummary(newLedger, p.id), plan, message: `Recovery recorded: ${opt.label}. ${opt.kind === 'additional-purchase' ? 'This is an extra purchase plan — buy and record the part when acquired.' : 'The selected physical stock/offcut is now consumed and cannot be used twice.'}` });
@@ -407,20 +453,47 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
-      const ticks = req.body?.ticks;
-      if (!ticks || typeof ticks !== 'object') throw new Error('Ticks object is required.');
-      const fingerprint = String(req.body?.sourceId ?? req.body?.fingerprint ?? crypto.createHash('sha256').update(JSON.stringify(ticks)).digest('hex').slice(0, 16));
-      if ((p.progress.appliedTickImports ?? []).includes(fingerprint)) {
-        res.json({ project: p, analysis: cachedAnalyze(p), duplicate: true, applied: 0, message: `Tick import ${fingerprint} was already reconciled; nothing changed and no new revision was created.`, fingerprint });
+      const body = req.body ?? {};
+      const ticks = body.ticks;
+      if (!ticks || typeof ticks !== 'object' || Array.isArray(ticks)) throw new RequestError('Choose a valid BuildWorks shopping ticks file.');
+      const keys = Object.keys(ticks);
+      if (!keys.length || keys.length > 5000) throw new RequestError('Ticks file is empty or has too many shopping lines.');
+      // Portable files must carry their exact project/revision/plan identity. The old raw API
+      // shape remains a deliberate current-project manual update, not a stale portable import.
+      const isPortable = ['format','projectId','revisionNumber','fingerprint','frozen','exportedAt'].some(k => k in body);
+      const prev = cachedAnalyze(p);
+      const lineKeys = new Set(prev.inventory.purchases.map(line => line.requestedKey));
+      const fields = new Set(['owned','packed','substituted','unavailable','note','ownedQty']);
+      for (const key of keys) {
+        const patch = ticks[key];
+        if (['__proto__','constructor','prototype'].includes(key) || !patch || typeof patch !== 'object' || Array.isArray(patch) || !Object.keys(patch).length) throw new RequestError('Invalid shopping tick row.');
+        for (const [field,value] of Object.entries(patch)) {
+          if (!fields.has(field) || (field === 'note' ? typeof value !== 'string' || value.length > 2000 : field === 'ownedQty' ? !Number.isSafeInteger(value) || Number(value) < 0 : typeof value !== 'boolean')) throw new RequestError(`Invalid value for shopping tick "${field}".`);
+        }
+      }
+      if (isPortable && (body.format !== 'buildworks-shopping-ticks' || body.projectId !== p.id || !Number.isSafeInteger(body.revisionNumber) || typeof body.fingerprint !== 'string' || !body.fingerprint)) {
+        throw new RequestError('This checklist belongs to another project or lacks its verified revision/fingerprint. Reopen the correct project or export a fresh checklist. Nothing changed.', 409);
+      }
+      const fingerprint = crypto.createHash('sha256').update(stableJson({projectId:p.id, base:isPortable ? [body.revisionNumber,body.fingerprint] : ['manual',p.revisionNumber,inputBinding(p)], ticks})).digest('hex');
+      // A direct manual toggle is idempotent only while the current fields already match.
+      // Returning to a formerly used value after correction must still be a new deliberate update.
+      if (!isPortable && keys.every(k=>Object.entries(ticks[k]).every(([field,value])=>(p.progress.shopping[k] as Record<string,unknown>|undefined)?.[field]===value))) {
+        res.json({project:p,analysis:prev,duplicate:true,applied:0,message:'These manual shopping fields are already up to date; no new revision was created.',fingerprint});return;
+      }
+      if (isPortable && (p.progress.appliedTickImports ?? []).includes(fingerprint)) {
+        res.json({ project: p, analysis: prev, duplicate: true, applied: 0, message: 'These exact ticks were already reconciled; nothing changed and no new revision was created.', fingerprint });
         return;
       }
-      const prev = cachedAnalyze(p);
+      if (isPortable && (body.revisionNumber !== p.revisionNumber || body.fingerprint !== shoppingFingerprint(p, prev))) {
+        throw new RequestError('This portable checklist is from a different revision or its stock/catalog/plan changed. Export a fresh checklist and re-enter the relevant checks; no stale shopping ticks were applied.', 409);
+      }
+      if (keys.some(k => !lineKeys.has(k))) throw new RequestError('A tick references a shopping line that is no longer present. Export a fresh checklist; nothing was applied.', 409);
       const ops: Operation[] = [{ op: 'reconcileShoppingTicks', ticks: ticks as Record<string, any>, fingerprint }];
       const applied = applyOperations(p, ops, { library: store.state.library, catalog: catalog(), inventory: inventory() });
       const nextAnalysis = cachedAnalyze(applied.project);
       const committed = store.commitProject({ ...applied.project, lastChangeSummary: applied.changes }, { expectedBaseRevision: p.revisionNumber, label: 'Reconcile offline shopping ticks', summary: applied.changes, analysis: nextAnalysis });
       const analysis = cachedAnalyze(committed.project);
-      res.json({ project: committed.project, revision: committed.revision, analysis, diff: diffStates({ project: p, analysis: prev }, { project: committed.project, analysis }), duplicate: false, applied: Object.keys(ticks).length, message: `Reconciled ${Object.keys(ticks).length} tick(s) as revision ${committed.revision.revisionNumber}; idempotency fingerprint ${fingerprint}. Design, quantities and inventory unchanged.`, fingerprint });
+      res.json({ project: committed.project, revision: committed.revision, analysis, diff: diffStates({ project: p, analysis: prev }, { project: committed.project, analysis }), duplicate: false, applied: Object.keys(ticks).length, message: `Reconciled ${Object.keys(ticks).length} tick(s) as revision ${committed.revision.revisionNumber}; idempotency fingerprint ${fingerprint}. Design and physical inventory unchanged; review any updated shopping quantities.`, fingerprint });
     } catch (e) {
       next(e);
     }
@@ -574,25 +647,46 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
     }
   });
 
-  app.post('/api/projects/:id/chat', async (req, res, next) => {
-    try {
-      const p = getProjectOr404(req, res);
-      if (!p) return;
-      const message = String(req.body?.message ?? '');
-      const result = await handleChatMessage(store, p.id, message);
-      res.json(result);
-    } catch (e) {
-      next(e);
+  const chatInFlight = new Map<string,{projectId?:string;message:string}>();
+  async function dispatchChat(req:Request,res:Response,projectId?:string) {
+    const message=typeof req.body?.message==='string'?req.body.message.trim():'';
+    if(!message||message.length>50000)throw new RequestError('Enter a message up to 50,000 characters.');
+    const rawId=req.body?.requestId;
+    const requestId=rawId===undefined?undefined:String(rawId);
+    if(requestId!==undefined&&!/^[A-Za-z0-9_-]{16,100}$/.test(requestId))throw new RequestError('Invalid conversation request identity.');
+    const originProject=projectId??store.state.activeProjectId??store.state.projects[0]?.id;
+    // Check a durable receipt before checking revision. The first operation may have committed
+    // but the network response was lost. Same intent returns the evidence, not another edit.
+    if(requestId){
+      const matches=store.state.chat.filter(m=>m.requestId===requestId);
+      if(matches.length){
+        const user=matches.find(m=>m.role==='user'),assistant=matches.find(m=>m.role==='assistant');
+        if(!user||user.content!==message||user.requestBaseProjectId!==originProject)throw new RequestError('Conversation request ID was already used for another intent or project.',409);
+        if(!assistant)throw new RequestError('This conversation request is already recorded but its reply is incomplete. Refresh and review the saved revision before retrying.',409);
+        const project=assistant.projectId?store.getProject(assistant.projectId):undefined;
+        const previewToken=chatPreviewTokens.get(requestId),preview=previewToken?findPreview(previewToken):undefined;
+        return res.json({projectId:project?.id??assistant.projectId,project,analysis:project?cachedAnalyze(project):undefined,userMessage:user,assistantMessage:assistant,changed:false,duplicate:true,originalRevision:assistant.requestResultRevision,mode:assistant.mode??'local-parser',...(preview?{preview:{...preview,committed:false}}:{}),message:'Request was already recorded; the current saved state is shown. No duplicate edit was applied.'});
+      }
+      if(chatInFlight.has(requestId))throw new RequestError('This request is already running. Wait or refresh before trying the same request again.',409);
     }
+    if(originProject){const p=store.getProject(originProject);if(!p)throw new RequestError('Project not found.',404);if(!requireCurrentAnalysisInput(req,res,p))return;}
+    const controller=new AbortController();
+    const closed=()=>{if(!res.writableEnded)controller.abort();};
+    res.once('close',closed);req.once('aborted',closed);
+    if(requestId)chatInFlight.set(requestId,{projectId:originProject,message});
+    try {
+      const result=await handleChatMessage(store,originProject,message,{requestId,signal:controller.signal});
+      if(!res.destroyed&&!controller.signal.aborted)res.json(chatResponse(result,requestId));
+    } finally {
+      if(requestId)chatInFlight.delete(requestId);
+      res.off('close',closed);req.off('aborted',closed);
+    }
+  }
+  app.post('/api/projects/:id/chat', async (req,res,next)=>{
+    try{await dispatchChat(req,res,String(req.params.id));}catch(e){if(!res.destroyed)next(e);}
   });
-
-  app.post('/api/chat', async (req, res, next) => {
-    try {
-      const result = await handleChatMessage(store, req.body?.projectId ? String(req.body.projectId) : undefined, String(req.body?.message ?? ''));
-      res.json(result);
-    } catch (e) {
-      next(e);
-    }
+  app.post('/api/chat', async (req,res,next)=>{
+    try{await dispatchChat(req,res,req.body?.projectId?String(req.body.projectId):undefined);}catch(e){if(!res.destroyed)next(e);}
   });
 
   app.delete('/api/projects/:id/chat', (req, res, next) => {
@@ -637,9 +731,13 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
   app.put('/api/inventory', (req, res, next) => {
     try {
       const inv = req.body?.inventory;
-      if (!Array.isArray(inv)) throw new Error('inventory must be an array.');
-      const saved = store.setInventory(inv);
-      res.json({ inventory: saved });
+      if (!Array.isArray(inv)) throw new RequestError('inventory must be an array.', 400);
+      try { res.json({ inventory: store.setInventory(inv) }); }
+      catch (e) {
+        // Validation failures are caller input errors; real filesystem save failures keep status 500.
+        if (!(e as NodeJS.ErrnoException)?.code) throw new RequestError(e instanceof Error ? e.message : 'Invalid inventory rows.', 400);
+        throw e;
+      }
     } catch (e) {
       next(e);
     }
@@ -649,12 +747,29 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
     try {
       const p = getProjectOr404(req, res);
       if (!p) return;
+      const prior = (store.state.inventoryDeductions ?? []).find(r=>r.projectId===p.id);
+      if (prior) {
+        if (prior.inputFingerprint === req.body?.expectedInputFingerprint && prior.revisionNumber === req.body?.expectedRevision) {
+          res.json({inventory:store.state.inventory,analysis:cachedAnalyze(p),duplicate:true,receipt:prior,message:'This exact inventory deduction was already recorded; nothing deducted again.'});
+          return;
+        }
+        throw new RequestError('This project already has a bulk stock deduction. For actual remaining materials use the physical journal or edit inventory deliberately; fork the design for a separate build. Do not deduct the whole project again.',409);
+      }
+      if (typeof req.body?.expectedInputFingerprint !== 'string' || !Number.isSafeInteger(req.body?.expectedRevision)) throw new RequestError('Review the current stock plan and supply its exact displayed revision and fingerprint before deducting materials.',409);
+      if (!requireCurrentAnalysisInput(req,res,p)) return;
       const analysis = cachedAnalyze(p);
-      if (analysis.counts.errors > 0) throw new Error('Resolve red validation errors before deducting stock from inventory.');
-      if (analysis.inventory.unmakeable.length) throw new Error('Cannot deduct inventory while parts are unmakeable.');
-      const updated = inventory().map((it) => ({ ...it, qty: Math.max(0, analysis.inventory.inventoryRemaining[it.id] ?? it.qty) }));
-      store.setInventory(updated);
-      res.json({ inventory: store.state.inventory, analysis: cachedAnalyze(p), message: 'Deducted sheets/boards and hardware used by this revision from shop inventory. Cut-offs are not added back automatically; add usable offcuts as new stock rows if you want them counted.' });
+      if (analysis.counts.errors > 0) throw new RequestError('Resolve red validation errors before deducting stock from inventory.');
+      if (analysis.inventory.unmakeable.length) throw new RequestError('Cannot deduct inventory while parts are unmakeable.');
+      const updated = inventory().map((it) => ({ ...it, qty: Math.max(0,analysis.inventory.inventoryRemaining[it.id] ?? it.qty) }));
+      const rows=updated.flatMap((it,i)=>it.qty<inventory()[i].qty?[{id:it.id,before:inventory()[i].qty,after:it.qty}]:[]);
+      if (!rows.length) {res.json({inventory:store.state.inventory,analysis,duplicate:false,message:'Nothing to deduct: no existing shop material was allocated.'});return;}
+      const receipt={projectId:p.id,revisionNumber:p.revisionNumber,inputFingerprint:inputBinding(p),at:new Date().toISOString(),rows};
+      store.runAtomic(()=>{
+        store.setInventory(updated);
+        store.state.inventoryDeductions=[...(store.state.inventoryDeductions??[]),receipt];
+        store.save();
+      });
+      res.json({ inventory: store.state.inventory, analysis: cachedAnalyze(p), duplicate:false, receipt, message: 'Deducted the recorded stock quantities once from shop inventory. The new quote reflects the remaining shop stock, not a physical cut or completed build. Track real consumption/offcuts in the journal; this bulk deduction cannot be repeated for the same project.' });
     } catch (e) {
       next(e);
     }
@@ -686,12 +801,16 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
     try {
       const items = req.body?.items as PurchaseCatalogItem[];
       if (!Array.isArray(items) || !items.length) throw new Error('No catalog rows supplied.');
-      let n = 0;
-      for (const it of items.slice(0, 500)) {
-        if (!it?.itemKey) continue;
-        store.upsertCatalog({ ...it, kind: it.kind || 'item', name: it.name || it.itemKey });
-        n++;
-      }
+      if (items.length > 500) throw new RequestError('Import at most 500 catalogue rows at once; nothing has been imported.');
+      const seen = new Set<string>();
+      const n = store.runAtomic(() => {
+        for (const raw of items) {
+          if (!raw || typeof raw.itemKey !== 'string' || !raw.itemKey.trim() || seen.has(raw.itemKey)) throw new RequestError('Catalogue import has a missing or duplicate item key. Correct the file and retry; no rows were saved.');
+          seen.add(raw.itemKey);
+          store.upsertCatalog({ ...raw, kind: raw.kind || 'item', name: raw.name || raw.itemKey });
+        }
+        return seen.size;
+      });
       res.json({ imported: n, catalog: store.state.catalog });
     } catch (e) {
       next(e);
@@ -875,8 +994,22 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
         store: p.preferences.store, lines: a.inventory.purchases, totals: a.inventory.totals, stockUsage: a.inventory.stockUsage,
         progress: p.progress.shopping, toolsMissing: a.toolReport.required.filter((x) => !x.owned), constraints: p.constraints, unknowns: p.unknowns.map((u) => ({ label: u.label, resolved: !!u.resolved })),
       };
-      fs.writeFileSync(path.join(dir, `${base}.json`), JSON.stringify(snapshot, null, 2), 'utf8');
-      fs.writeFileSync(path.join(dir, `${base}.html`), buildPortableChecklistHtml(p, a, { frozen: true, frozenAt, fingerprint }), 'utf8');
+      const json = JSON.stringify(snapshot, null, 2);
+      const html = buildPortableChecklistHtml(p, a, { frozen: true, frozenAt, fingerprint });
+      const jsonFile = path.join(dir, `${base}.json`), htmlFile = path.join(dir, `${base}.html`);
+      const written: string[] = [];
+      const writeExclusive = (file: string, content: string) => {
+        const fd = fs.openSync(file, 'wx', 0o600);
+        // Own the path as soon as creation succeeds, including partial-write
+        // and flush failures. Never unlink a pre-existing file on collision.
+        written.push(file);
+        try { fs.writeFileSync(fd, content, 'utf8'); fs.fsyncSync(fd); }
+        finally { fs.closeSync(fd); }
+      };
+      try {
+        writeExclusive(jsonFile, json);
+        writeExclusive(htmlFile, html);
+      } catch (err) { for (const file of written) try { fs.unlinkSync(file); } catch { /* preserve original error */ } throw err; }
       res.json({ folder: 'shopping-revisions', base, fingerprint, state: 'draft-held', canReleaseShopping: false, canReleaseFabrication: false, readiness: a.readiness, inputFingerprint: inputBinding(p), revisionNumber: p.revisionNumber, frozenAt, path: dir, jsonFile: `${base}.json`, htmlFile: `${base}.html`, lines: a.inventory.purchases.length, totals: a.inventory.totals });
     } catch (e) {
       next(e);
@@ -888,7 +1021,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
       const file = String(req.params.file).replace(/[\\/]/g, '_');
       if (!/^shopping-[a-z0-9-]+\.(json|html)$/.test(file)) throw new Error('Invalid frozen checklist filename.');
       const full = path.resolve(store.dataDir, 'shopping-revisions', file);
-      if (!full.startsWith(path.resolve(store.dataDir, 'shopping-revisions') + path.sep) || !fs.existsSync(full)) throw new Error('Frozen checklist not found.');
+      if (!full.startsWith(path.resolve(store.dataDir, 'shopping-revisions') + path.sep) || !fs.existsSync(full) || !fs.lstatSync(full).isFile()) throw new RequestError('Frozen checklist not found.', 404);
       if (file.endsWith('.html')) res.type('text/html; charset=utf-8').send(fs.readFileSync(full, 'utf8'));
       else res.type('application/json; charset=utf-8').send(fs.readFileSync(full, 'utf8'));
     } catch (e) {
@@ -910,7 +1043,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
 
   app.get('/api/exports', (_req, res, next) => {
     try {
-      const entries = fs.readdirSync(store.exportsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => {
+      const entries = fs.readdirSync(store.exportsDir, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.staging-')).map((e) => {
         const full = path.join(store.exportsDir, e.name);
         const stat = fs.statSync(full);
         const zipName = `${e.name}.zip`;
@@ -933,18 +1066,12 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
   app.post('/api/exports/:folder/open', (req, res, next) => {
     try {
       const dir = safeExportDir(String(req.params.folder));
-      if (!fs.existsSync(dir)) throw new Error('Export folder not found.');
-      if (process.platform === 'win32') {
-        const child = spawn('explorer.exe', [dir], { detached: true, stdio: 'ignore' });
-        child.unref();
-      } else if (process.platform === 'darwin') {
-        const child = spawn('open', [dir], { detached: true, stdio: 'ignore' });
-        child.unref();
-      } else {
-        const child = spawn('xdg-open', [dir], { detached: true, stdio: 'ignore' });
-        child.unref();
-      }
-      res.json({ ok: true, path: dir });
+      if (!fs.existsSync(dir) || !fs.lstatSync(dir).isDirectory()) throw new RequestError('Export folder not found.', 404);
+      const command = process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+      const child = spawn(command, [dir], { detached: true, stdio: 'ignore' });
+      // A missing file manager raises an asynchronous error, which previously crashed the server.
+      child.once('error', () => { if (!res.headersSent) res.status(503).json({error:'Could not open the folder automatically. Use the saved export path or download the ZIP.',path:dir}); });
+      child.once('spawn', () => { child.unref(); if (!res.headersSent) res.json({ok:true,path:dir}); });
     } catch (e) {
       next(e);
     }
@@ -955,7 +1082,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
       const file = String(req.params.file).replace(/[\\/]/g, '_');
       if (!file.endsWith('.zip')) throw new Error('Only .zip downloads are served here.');
       const full = path.resolve(store.exportsDir, file);
-      if (!full.startsWith(path.resolve(store.exportsDir) + path.sep) || !fs.existsSync(full)) throw new Error('Export not found.');
+      if (!full.startsWith(path.resolve(store.exportsDir) + path.sep) || !fs.existsSync(full) || !fs.lstatSync(full).isFile()) throw new RequestError('Export not found.', 404);
       res.download(full, file);
     } catch (e) {
       next(e);
@@ -981,7 +1108,7 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
 
   // Error handler
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    const status = err instanceof OperationError ? 400 : err instanceof SyntaxError ? 400 : 500;
+    const status = err instanceof RequestError ? err.status : err instanceof OperationError || err instanceof SyntaxError ? 400 : err instanceof Error && (/Revision conflict|Workspace changed on disk/.test(err.message)) ? 409 : 500;
     const message = err instanceof Error ? err.message : String(err);
     if (status >= 500) console.error('[api error]', message);
     res.status(status).json({ error: message, ...(err instanceof OperationError ? { operationIndex: err.index, operation: err.operation } : {}) });
@@ -991,10 +1118,11 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
 }
 
 function findPort(port: number): Promise<number> {
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return Promise.reject(new Error('Invalid server port.'));
   return new Promise((resolve, reject) => {
     const srv = net.createServer();
-    srv.once('error', () => {
-      srv.close();
+    srv.once('error', (err: NodeJS.ErrnoException) => {
+      if (err.code !== 'EADDRINUSE' || port >= 65535) { reject(err); return; }
       resolve(findPort(port + 1));
     });
     srv.once('listening', () => srv.close(() => resolve(port)));
@@ -1002,35 +1130,40 @@ function findPort(port: number): Promise<number> {
   });
 }
 
+/** A different port is not a different workspace. Refuse a second owner of the same data folder. */
+export function acquireWorkspaceLock(dataDir: string): () => void {
+  return acquireLocalLock(path.join(dataDir,'server-owner.lock'),'BuildWorks workspace');
+}
+
 export async function startServer() {
   const rootDir = process.env.BUILDWORKS_ROOT || process.cwd();
-  const store = new Store(rootDir);
-  const app = createApp(store);
-  const basePort = Number(process.env.PORT || 8787);
-  const port = await findPort(basePort);
-  const server = app.listen(port, '127.0.0.1', () => {
-    const url = `http://127.0.0.1:${port}`;
-    console.log(`[BuildWorks] running at ${url}`);
-    console.log(`[BuildWorks] data: ${store.dataFile}`);
-    console.log(`[BuildWorks] exports: ${store.exportsDir}`);
-    try {
-      fs.mkdirSync(path.join(rootDir, 'data'), { recursive: true });
-      fs.writeFileSync(path.join(rootDir, 'data', 'server-url.txt'), url, 'utf8');
-    } catch {
-      /* ignore */
-    }
-  });
-  server.on('error', (err) => {
-    console.error('[BuildWorks] server error:', err);
-  });
-  const shutdown = (signal: string) => {
-    console.log(`[BuildWorks] ${signal} received — shutting down gracefully.`);
-    server.close(() => process.exit(0));
-    setTimeout(() => process.exit(0), 2500).unref();
-  };
-  process.on('SIGINT', () => shutdown('SIGINT'));
-  process.on('SIGTERM', () => shutdown('SIGTERM'));
-  return { server, store, port, url: `http://127.0.0.1:${port}` };
+  const dataDir = process.env.BUILDWORKS_DATA_DIR ?? path.join(rootDir,'data');
+  const release = acquireWorkspaceLock(dataDir);
+  let store: Store;
+  try { store = new Store(rootDir); } catch (e) { release(); throw e; }
+  try {
+    const app = createApp(store);
+    const basePort = Number(process.env.PORT || 8787);
+    const port = await findPort(basePort);
+    const server = app.listen(port, '127.0.0.1', () => {
+      const url = `http://127.0.0.1:${port}`;
+      console.log(`[BuildWorks] running at ${url}`);
+      console.log(`[BuildWorks] data: ${store.dataFile}`);
+      console.log(`[BuildWorks] exports: ${store.exportsDir}`);
+      try { fs.writeFileSync(path.join(store.dataDir, 'server-url.txt'), url, {encoding:'utf8',mode:0o600}); } catch { /* health is authoritative */ }
+    });
+    server.on('error', (err) => { release(); console.error('[BuildWorks] server error:', err); process.exitCode = 1; });
+    server.once('close', release);
+    process.once('exit', release);
+    const shutdown = (signal: string) => {
+      console.log(`[BuildWorks] ${signal} received — shutting down gracefully.`);
+      server.close(() => { release(); process.exit(0); });
+      setTimeout(() => { release(); process.exit(0); }, 2500).unref();
+    };
+    process.once('SIGINT', () => shutdown('SIGINT'));
+    process.once('SIGTERM', () => shutdown('SIGTERM'));
+    return { server, store, port, url: `http://127.0.0.1:${port}` };
+  } catch (e) { release(); throw e; }
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]).endsWith(path.join('src', 'server', 'index.ts'));

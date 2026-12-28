@@ -1656,6 +1656,8 @@ export interface CutBin {
   treatment?: string;
   species?: string;
   exposure?: string;
+  /** Actual supplied directional axis (normalized from catalog / measured stock). */
+  strengthAxis?: 'length' | 'width' | 'none';
   label: string;
   kind: 'sheet' | 'linear';
   material: string;
@@ -1754,6 +1756,8 @@ export interface InventoryPlan {
   /** Cheap/incompatible stock that was deliberately skipped, with the reason. */
   allocationRejections?: Array<{ stockId: string; name: string; kind: 'sheet' | 'linear' | 'purchase-bin'; reason: string; partIds: string[] }>;
   unmakeable: Array<{ partId: string; description: string; reason: string }>;
+  /** Hypothetical all-new vs actual checkout is exact only when both baskets are complete and priced. */
+  purchaseComparison?: { complete: boolean; reasons: string[] };
   itemRequirements: Array<{
     itemKey: string;
     name: string;
@@ -1819,7 +1823,7 @@ export interface ShedCandidateSummary {
   feasible: boolean;
   hardViolations: string[];
   softViolations: string[];
-  score: { fieldCuts: number; purchaseCost: number; usableAreaSqFt: number; sheetSheets: number; sheetRips: number; outsourcedCuts?: number };
+  score: { fieldCuts: number; purchaseCost: number; costComplete?: boolean; unknownPriceLines?: number; usableAreaSqFt: number; sheetSheets: number; sheetRips: number; outsourcedCuts?: number };
   cutExceptions: CutExceptionCounts;
   notes: string[];
   params: Record<string, unknown>;
@@ -1960,6 +1964,10 @@ export interface ProviderConfig {
 
 export interface ChatMessage {
   id: ID;
+  /** Optional idempotent client intent binding, persisted with the message/revision. */
+  requestId?: string;
+  requestBaseProjectId?: ID;
+  requestResultRevision?: number;
   projectId?: ID;
   role: 'user' | 'assistant' | 'system';
   content: string;
@@ -1985,6 +1993,8 @@ export interface WorkspaceState {
   activeProjectId?: string;
   /** durable append-only physical event journal (workspace-wide, project-scoped) */
   journal?: import('./physical').PhysicalEvent[];
+  /** Durable deliberate bulk deductions; physical inventory does not roll back with an unrelated design revision. */
+  inventoryDeductions?: Array<{projectId: ID; revisionNumber:number; inputFingerprint:string; at:string; rows:Array<{id:ID;before:number;after:number}>}>;
   /** one-time migration marker for example projects seeded in an upgrade */
   seededExamples?: string[];
   updatedAt: string;

@@ -1,0 +1,346 @@
+{
+  "ok": true,
+  "auditVersion": 1,
+  "auditedAt": "2026-12-28T11:11:45.419Z",
+  "packet": {
+    "manifestFormat": "buildworks-fabrication-manifest",
+    "projectId": "proj_6c6b5bc0",
+    "projectName": "R7 rolling bench — two fold-down wings · planning hold",
+    "revisionNumber": 8,
+    "fingerprint": "ace7dfb1c8ab0c12"
+  },
+  "counts": {
+    "errors": 0,
+    "warnings": 0,
+    "stocks": 7,
+    "demands": 31,
+    "cuts": 31,
+    "hardware": 9,
+    "steps": 46,
+    "accessories": 0
+  },
+  "totals": {
+    "inventoryCopies": 6,
+    "purchaseCopies": 1,
+    "purchasedPacks": 15,
+    "byPart": [
+      {
+        "partId": "n_de01ea21:cmp-part-leg-0",
+        "labelCode": "P001",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_6_6syx#1"
+        ]
+      },
+      {
+        "partId": "n_de01ea21:cmp-part-leg-1",
+        "labelCode": "P002",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_6_6syx#1"
+        ]
+      },
+      {
+        "partId": "n_de01ea21:cmp-part-rail-0",
+        "labelCode": "P003",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_6_6syx#1"
+        ]
+      },
+      {
+        "partId": "n_de01ea21:cmp-part-rail-1",
+        "labelCode": "P004",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_6_6syx#2"
+        ]
+      },
+      {
+        "partId": "n_242200c8:cmp-part-leg-0",
+        "labelCode": "P005",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_6_6syx#2"
+        ]
+      },
+      {
+        "partId": "n_242200c8:cmp-part-leg-1",
+        "labelCode": "P006",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_6_6syx#2"
+        ]
+      },
+      {
+        "partId": "n_242200c8:cmp-part-rail-0",
+        "labelCode": "P007",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_6_6syx#3"
+        ]
+      },
+      {
+        "partId": "n_242200c8:cmp-part-rail-1",
+        "labelCode": "P008",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_6_6syx#3"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-d1-back",
+        "labelCode": "P009",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_2_8nx5#1"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-d1-bottom",
+        "labelCode": "P010",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_2_8nx5#1"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-d1-front",
+        "labelCode": "P011",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_1_dwak#1"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-d1-left",
+        "labelCode": "P012",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_2_8nx5#1"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-d1-right",
+        "labelCode": "P013",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_2_8nx5#1"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-d2-bottom",
+        "labelCode": "P014",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_2_8nx5#1"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-d2-front",
+        "labelCode": "P015",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_1_dwak#1"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-divider",
+        "labelCode": "P016",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_1_dwak#1"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-door-leaf",
+        "labelCode": "P017",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_1_dwak#1"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-wing",
+        "labelCode": "P018",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "purchase:sheet-plywood-0-472#1"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-leg-1",
+        "labelCode": "P019",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_6_6syx#3"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-leg-2",
+        "labelCode": "P020",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_6_6syx#3"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-leg-3",
+        "labelCode": "P021",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_6_6syx#4"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-leg-4",
+        "labelCode": "P022",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_6_6syx#4"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-shelf-lower",
+        "labelCode": "P023",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_1_dwak#1"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-saw-insert",
+        "labelCode": "P024",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "purchase:sheet-plywood-0-472#1"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-wing-right",
+        "labelCode": "P025",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "purchase:sheet-plywood-0-472#1"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-top-left",
+        "labelCode": "P026",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "purchase:sheet-plywood-0-472#1"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-top-rback",
+        "labelCode": "P027",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "purchase:sheet-plywood-0-472#1"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-top-rfront",
+        "labelCode": "P028",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "purchase:sheet-plywood-0-472#1"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-top-rinner",
+        "labelCode": "P029",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "purchase:sheet-plywood-0-472#1"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-top-router",
+        "labelCode": "P030",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "purchase:sheet-plywood-0-472#1"
+        ]
+      },
+      {
+        "partId": "n_c5a33d75:cmp-part-shelf-upper",
+        "labelCode": "P031",
+        "units": 1,
+        "cuts": 1,
+        "stockIds": [
+          "inv_1_dwak#1"
+        ]
+      }
+    ]
+  },
+  "issues": [],
+  "checked": [
+    "packet.format-version",
+    "fingerprint.project-vs-manifest",
+    "allowances.project-vs-manifest",
+    "files.shopping-csv-fingerprint",
+    "summary.counts",
+    "stocks.ids-unique",
+    "stocks.capacity-and-identity",
+    "demands.unit-ids-unique",
+    "demands.part-quantities",
+    "cuts.unit-coverage",
+    "cuts.stock-compatibility",
+    "cuts.linear-kerf-trim-fit",
+    "cuts.sheet-placement-fit-kerf-overlap",
+    "cuts.guillotine-sequence",
+    "stocks.usage-accounting",
+    "geometry.unit-solid-links",
+    "geometry.section-vs-solid",
+    "hardware.unique-and-quantities",
+    "steps.hardware-and-dependencies",
+    "steps.installation-graph",
+    "steps.unit-installation",
+    "obligations.project-derived",
+    "accessories.required-obligations",
+    "procurement.shopping-csv-reconciliation",
+    "spatial.room-bounds",
+    "spatial.assembly-connectivity",
+    "material.qualification",
+    "geometry.composed-frozen-source-replay"
+  ],
+  "limits": [
+    "Geometry-based fabrication audit; not a sealed engineering check and not a substitute for local code/product instructions.",
+    "Sheet/board cut order is checked for fit, overlap, kerf and trim. In v2 packets sheetCutPlans is replayed as full straight cuts with kerf bands and trim cuts; saw-table support, blade condition, clamp access and operator skill are not simulated. v1 packets have no cut plans, so that check is skipped.",
+    "Composed source replay checks typed occurrence axes, positions, attachment geometry and prerequisites; it does not establish physical bearing, connection capacity or continuous motion clearance.",
+    "Hardware schedules are limited to the manifest item quantities; fastener adequacy, uplift and connection design remain separate scope-limited checks.",
+    "The auditor never repairs the frozen record; create a corrected revision and re-export."
+  ]
+}

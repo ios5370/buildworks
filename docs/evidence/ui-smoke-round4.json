@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-28T05:04:31.194Z",
+  "ranAt": "2026-12-28T11:10:21.753Z",
   "base": "http://127.0.0.1:8792",
   "passed": 26,
   "total": 26,
@@ -68,7 +68,7 @@
     {
       "name": "Cut list exposes printable cut labels, phone cut workflow and tiled floor-layout pages",
       "ok": true,
-      "detail": "/api/projects/proj_93f3e903/labels?revision=2&inputFingerprint=bwi-128519-e30febe0-241d07e0, /api/projects/proj_93f3e903/cut-workflow?revision=2&inputFingerprint=bwi-128519-e30febe0-241d07e0, /api/projects/proj_93f3e903/floor-layout/tiled?revision=2&inputFingerprint=bwi-128519-e30febe0-241d07e0, /api/projects/proj_93f3e903/cutlist.csv?revision=2&inputFingerprint=bwi-128519-e30febe0-241d07e0"
+      "detail": "/api/projects/proj_ce269e21/labels?revision=2&inputFingerprint=bwi-128524-edfaa78-1f5692c, /api/projects/proj_ce269e21/cut-workflow?revision=2&inputFingerprint=bwi-128524-edfaa78-1f5692c, /api/projects/proj_ce269e21/floor-layout/tiled?revision=2&inputFingerprint=bwi-128524-edfaa78-1f5692c, /api/projects/proj_ce269e21/cutlist.csv?revision=2&inputFingerprint=bwi-128524-edfaa78-1f5692c"
     },
     {
       "name": "printable cut-labels page renders one label per cut unit with stable unit IDs and print CSS",
@@ -88,7 +88,7 @@
     {
       "name": "in-app independent audit runs on the committed packet and reports categories, readiness, checks and unsupported scope",
       "ok": true,
-      "detail": "Quantities and links reconcile. 33 evidence/qualification items need review (16 material evidence). This is not an approval.\nRevision 2 · fingerprint c57381ff76"
+      "detail": "Quantities and links reconcile. 33 evidence/qualification items need review (16 material evidence). This is not an approval.\nRevision 2 · fingerprint 78f9218a1b"
     },
     {
       "name": "audit splits material qualification evidence (REVIEW) from passing packet/cut/installation/spatial categories",

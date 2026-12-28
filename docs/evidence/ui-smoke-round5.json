@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-28T05:06:53.433Z",
+  "ranAt": "2026-12-28T11:10:45.392Z",
   "base": "http://127.0.0.1:8792",
   "passed": 22,
   "total": 22,
@@ -13,7 +13,7 @@
     {
       "name": "app clearly stamps the served candidate label and exact build commit",
       "ok": true,
-      "detail": "Round 7 qualification (isolated 8792) · commit r7-qual"
+      "detail": "Round 8 browser smoke-round5 · commit r8-browser-f"
     },
     {
       "name": "Roof joint mode opens with the corrected demo at 4.5:12 and verified joint status",
@@ -48,12 +48,12 @@
     {
       "name": "Ridge isolated view selects the ridge board and hides other solids without editing geometry",
       "ok": true,
-      "detail": "node_6f661172:shed-s-ridge"
+      "detail": "node_8da6ccc2:shed-s-ridge"
     },
     {
       "name": "Left rafter view selects and zooms the actual left rafter; fabrication switches to left profile",
       "ok": true,
-      "detail": "node_6f661172:shed-s-rafter-l-0"
+      "detail": "node_8da6ccc2:shed-s-rafter-l-0"
     },
     {
       "name": "Right rafter view selects the actual right rafter",
@@ -98,12 +98,12 @@
     {
       "name": "1366×768: no horizontal overflow; pitch control and linked ridge section are both visible in the viewport",
       "ok": true,
-      "detail": "overflow=0, pitch bottom=697, ridge bottom=743"
+      "detail": "overflow=0, pitch bottom=659, ridge bottom=705"
     },
     {
       "name": "export bundle includes roofEvidence manifest, ridge section, wall seat, both fabrication SVGs and printable templates",
       "ok": true,
-      "detail": "26 files, gable-roof-joint-8-8-shed-r3-20261227-230652"
+      "detail": "26 files, gable-roof-joint-8-8-shed-r3-20261228-051044-973725b8"
     },
     {
       "name": "exported manifest carries roofEvidence profiles/cuts/joint contract with independent reconstruction marker",

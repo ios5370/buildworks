@@ -284,6 +284,7 @@ export function buildFabricationManifest(project: Project, analysis: Analysis): 
   }
   const stockByBin = new Map(stocks.map((s) => [s.binId, s]));
 
+  const physicalSheetOps = new Map(analysis.inventory.sheetBins.flatMap(b=>b.placements.map(p=>[p.itemId,p.cutOps] as const)));
   const demands: ManifestDemandUnit[] = [];
   for (const part of sortedParts) {
     const qty = Math.max(0, Math.round(part.qty));
@@ -301,7 +302,7 @@ export function buildFabricationManifest(project: Project, analysis: Analysis): 
           width: part.stock.width, length: part.stock.length,
           grade: part.stock.grade, treatment: part.stock.treatment, exposure: part.stock.exposure, species: part.stock.species, strengthAxis: part.stock.strengthAxis,
         },
-        purchaseKey: part.purchaseKey, cutOps: part.cutOps?.length ? [...part.cutOps] : part.stock.kind === 'sheet' ? ['none'] : ['crosscut'],
+        purchaseKey: part.purchaseKey, cutOps: physicalSheetOps.get(unitId) ?? (part.cutOps?.length ? [...part.cutOps] : part.stock.kind === 'sheet' ? ['none'] : ['crosscut']),
         qty, canRotate: part.canRotate, note: part.note,
         expectedSolidId: solid, relatedSolidIds: m?.relatedSolidIds ?? [], linkMethod: m?.method ?? 'unknown',
       });
@@ -319,7 +320,7 @@ export function buildFabricationManifest(project: Project, analysis: Analysis): 
       cuts.push({
         cutId: `${p.itemId}@${bin.stockId ?? bin.id}`, unitId: p.itemId, partId: p.partId, labelCode: labels[p.partId] ?? 'P???', localLabel: `${labels[p.partId] ?? 'P???'}-${p.itemId.split('#').pop()}`,
         stockId: stock.stockId, binId: bin.id, source: bin.source, kind: 'sheet', cutOrder: order,
-        cutOps: part ? (part.cutOps?.length ? [...part.cutOps] : ['none']) : [...p.cutOps],
+        cutOps: [...p.cutOps],
         xIn: p.x, yIn: p.y, widthIn: p.w, heightIn: p.h, rotated: p.rotated,
         trimIn: trim, kerfIn: kerf,
         dimensions: { widthIn: part?.stock.kind === 'sheet' ? part.stock.width : Math.min(p.w, p.h), lengthIn: part?.stock.kind === 'sheet' ? part.stock.length : Math.max(p.w, p.h), thicknessIn: part?.stock.thickness },

@@ -62,9 +62,9 @@ export function computePreview(project: Project, analysis: Analysis, operations:
 
 function moneyKnown(a: Analysis): { subtotal: number; grand: number; unknownLines: number; unavailable: number; complete: boolean } {
   const lines = a.inventory.purchases;
-  const unknownLines = lines.filter((l) => l.unitPrice === null || l.unitPrice === undefined).length;
+  const unknownLines = lines.filter((l) => l.packsToBuy>0&&(l.unitPrice === null || l.unitPrice === undefined)).length;
   const unavailable = lines.filter((l) => l.availability === 'unavailable').length;
-  return { subtotal: a.inventory.totals.purchaseSubtotal, grand: a.inventory.totals.grandTotal, unknownLines, unavailable, complete: unknownLines === 0 };
+  return { subtotal: a.inventory.totals.purchaseSubtotal, grand: a.inventory.totals.grandTotal, unknownLines, unavailable, complete: unknownLines === 0 && unavailable === 0 && a.inventory.unmakeable.length === 0 };
 }
 
 function makeAlternative(
@@ -84,7 +84,7 @@ function makeAlternative(
     const preview = computePreview(project, analysis, operations, ctx);
     const live = moneyKnown(analysis);
     const alt = moneyKnown(preview.analysis);
-    const unknownDelta = live.unknownLines > 0 || alt.unknownLines > 0;
+    const unknownDelta = !live.complete || !alt.complete;
     return {
       id,
       title,
@@ -105,7 +105,7 @@ function makeAlternative(
         grandTotal: alt.grand,
         knownDelta: Math.round((alt.grand - live.grand) * 100) / 100,
         unknownPriceLines: alt.unknownLines,
-        unknownDelta: unknownDelta && (live.unknownLines === 0 || alt.unknownLines > live.unknownLines),
+        unknownDelta,
         unavailableCount: alt.unavailable,
         checkoutComplete: alt.complete && live.complete,
       },
@@ -114,7 +114,12 @@ function makeAlternative(
         harder: tradeoffs.harder ?? [],
         irreversibleNext: tradeoffs.irreversibleNext ?? [],
         measureNow: tradeoffs.measureNow ?? [],
-        locksPreserved: operations.every((o) => o.op !== 'setLocked' && o.op !== 'setNodeParam' && o.op !== 'setParamsForType' && o.op !== 'applyShedCandidate' && o.op !== 'adjustShedSize' || !project.locked),
+        locksPreserved: project.locked===preview.project.locked &&
+          project.constraints.filter(c=>c.kind==='hard').every(c=>{const n=preview.project.constraints.find(x=>x.id===c.id);return !!n&&n.kind==='hard'&&n.key===c.key&&JSON.stringify(n.value)===JSON.stringify(c.value);}) &&
+          (!project.shed.noRips || preview.project.shed.noRips) &&
+          (!project.shed.requireOwnedTools || preview.project.shed.requireOwnedTools) &&
+          (project.shed.sheetCutPolicy!=='hard-zero'||preview.project.shed.sheetCutPolicy==='hard-zero') &&
+          JSON.stringify(project.buildUp?.locks??null)===JSON.stringify(preview.project.buildUp?.locks??null),
       },
       notes,
     };
@@ -136,11 +141,11 @@ export function generateAlternatives(project: Project, analysis: Analysis, inven
     const picks: typeof s.candidates = [];
     for (const id of ids) { const c = s.candidates.find((x) => x.id === id); if (c && !picks.some((p) => p.id === c.id)) picks.push(c); }
     for (const c of picks.slice(0, 3)) {
-      const badges = [s.feasibleRankings.fewestFieldCuts === c.id ? 'fewest field cuts' : '', s.feasibleRankings.lowestPurchaseCost === c.id ? 'lowest known checkout' : '', s.feasibleRankings.greatestUsableArea === c.id ? 'greatest usable area' : ''].filter(Boolean).join(', ');
+      const badges = [s.feasibleRankings.fewestFieldCuts === c.id ? 'fewest field cuts' : '', s.feasibleRankings.lowestPurchaseCost === c.id ? 'lowest fully priced estimated basket' : '', s.feasibleRankings.greatestUsableArea === c.id ? 'greatest usable area' : ''].filter(Boolean).join(', ');
       const alt = makeAlternative(
         `shed-${c.id}`,
         `${c.label} — ${badges || 'feasible candidate'}`,
-        `Apply the bounded-solver candidate ${c.label}: ${c.score.fieldCuts} field-cut sheet parts, ${c.score.sheetRips} rip(s), estimated checkout $${c.score.purchaseCost.toFixed(2)}, ${c.score.usableAreaSqFt} sq ft floor area.`,
+        `Apply the bounded-solver candidate ${c.label}: ${c.score.fieldCuts} field-cut sheet parts, ${c.score.sheetRips} rip(s), ${c.score.costComplete===false?'known subtotal (incomplete prices)':'estimated checkout'} $${c.score.purchaseCost.toFixed(2)}, ${c.score.usableAreaSqFt} sq ft floor area.`,
         'design',
         `Apply shed candidate ${c.label}`,
         [{ op: 'applyShedCandidate', params: c.params }],
@@ -194,14 +199,14 @@ export function generateAlternatives(project: Project, analysis: Analysis, inven
       if (alt) out.push(alt);
     }
     const missing = analysis.toolReport.missing;
-    if (missing.length > 0) {
+    if (missing.length > 0 && project.shed.requireOwnedTools) {
       const alt = makeAlternative(
         'shed-borrow-missing-tools',
-        `Borrow/rent the missing tool(s): ${missing.join(', ')}`,
-        'Preview marking the missing tool(s) as available for this build (borrow/rent) so no sheet-cut relaxation is assumed. Tool availability/cost is a user input, not a store quote.',
+        'Allow a plan that requires borrowing or renting tools (keep ownership factual)',
+        `Relax only the owned-tools-only rule; missing tools (${missing.join(', ')}) remain required and unowned. The no-rip rule stays unchanged. Rental/acquisition and cost require independent confirmation.`,
         'tool',
         `Borrow/rent: ${missing.join(', ')}`,
-        [{ op: 'setTools', owned: [...project.tools.owned, ...missing] }],
+        [{ op: 'acceptRelaxation', key:'owned-tools', label:'Explicitly permit borrowed/rented tools; retain actual owned-tool list' }],
         project, analysis, ctx,
         {
           unchanged: ['Geometry, sheet layout and no-rip rule', 'Purchase lines (no tool purchase assumed)'],
@@ -219,9 +224,10 @@ export function generateAlternatives(project: Project, analysis: Analysis, inven
   const bench = project.design.nodes.find((n) => n.kind === 'component' && n.type === 'workbench.modular');
   if (bench) {
     const curCaster = String(bench.params.casterType ?? 'none');
-    const opts = ['4.5in-owned', '4in', '5in-heavy'].filter((x) => x !== curCaster);
+    const hasFixture = inventory.some(i=>i.kind==='item'&&i.itemKey==='caster-4.5in-owned'&&i.qty>=1);
+    const opts = [...(hasFixture?['4.5in-owned']:[]), '4in', '5in-heavy'].filter((x) => x !== curCaster);
     for (const opt of opts) {
-      const label = opt === '4.5in-owned' ? 'Use the 4.5 in casters you already own' : opt === '4in' ? 'Use a 4 in caster set' : 'Use a heavier 5 in caster set';
+      const label = opt === '4.5in-owned' ? 'Compare the 4.5 in caster set in listed shop inventory (verify actual set)' : opt === '4in' ? 'Use a 4 in caster set' : 'Use a heavier 5 in caster set';
       const alt = makeAlternative(
         `bench-caster-${opt}`,
         label,
@@ -256,7 +262,7 @@ export function generateAlternatives(project: Project, analysis: Analysis, inven
         `Re-evaluate the same connection geometry and demand with the ${flip} schedule. Both options are checked against the exact fastener groups, supporting member, coating and demand; the two schedules do not have equivalent capacity.`,
         'connection',
         `Switch ${intent.name} to ${flip}`,
-        [{ op: 'setConnectionIntent', intentId: intent.id, patch: { schedulePreference: flip, fasteners: undefined } }],
+        [{ op: 'setConnectionIntent', intentId: intent.id, patch: { schedulePreference: flip }, clearFasteners: true }],
         project, analysis, ctx,
         {
           unchanged: ['Connection geometry, members, span and demand basis', 'All other project modules and shopping lines'],
@@ -358,7 +364,7 @@ export function generateAlternatives(project: Project, analysis: Analysis, inven
           `Hold the base datum and locked finished floor at ${(bu.locks.targetFinishedIn ?? be.baselineTotalIn).toFixed(3)} in by reducing "${reducible.name}" by ${need.toFixed(3)} in. Confirm the thinner product is acceptable for structural, moisture and finish requirements.`,
           'finish-layers',
           `Reduce "${reducible.name}" by ${need.toFixed(3)} in`,
-          [{ op: 'setBuildUpLayer', layerId: reducible.id, patch: { thicknessIn: Math.round((reducible.thicknessIn - need) * 1e6) / 1e6, source: 'catalog', evidence: 'Alternative preview: compatible thinner layer (verify product data)' } }],
+          [{ op: 'setBuildUpLayer', layerId: reducible.id, patch: { thicknessIn: Math.round((reducible.thicknessIn - need) * 1e6) / 1e6, source: 'assumed', productKey:'', evidence: 'Dimensional scenario only: find and verify a compatible thinner product before purchase' } }],
           project, analysis, ctx,
           {
             unchanged: ['Base datum and finished-floor lock', 'Door gap and exterior sheathing reference'],

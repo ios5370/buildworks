@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { Analysis, Project } from '../engine/types';
@@ -66,6 +66,15 @@ function makePrismGeometry(profile: Array<[number, number]>, d: number): THREE.B
 export default function Viewport3D(props: Props) {
   const { project, analysis, selectedSolidId, selectedPartId, selectedUnitSolidIds, hiddenLayerKeys, hiddenSolidIds, opacityBySolid, zoomRequest, pose, poseConflict, explode = 0, setExplode, onSelectSolid, showClearances, xray, isolate, clipY, clipX, setShowClearances, setXray, setIsolate, setClipY, setClipX } = props;
   const mountRef = useRef<HTMLDivElement>(null);
+  const pickerRef=useRef<HTMLInputElement>(null);
+  const [pickerOpen,setPickerOpen]=useState(false);
+  const [partQuery,setPartQuery]=useState('');
+  useEffect(()=>{setPickerOpen(false); setPartQuery('');},[project.id]);
+  useEffect(()=>{if(pickerOpen)pickerRef.current?.focus();},[pickerOpen]);
+  const pickerMatches=useMemo(()=>{
+    const q=partQuery.trim().toLowerCase();
+    return analysis.scene.solids.filter(s=>!s.visualOnly && (!q || [s.name,s.componentName,s.id,s.role].some(v=>String(v).toLowerCase().includes(q))));
+  },[analysis.scene.solids,partQuery]);
   const stateRef = useRef<{
     renderer?: THREE.WebGLRenderer;
     scene?: THREE.Scene;
@@ -618,19 +627,29 @@ export default function Viewport3D(props: Props) {
     if (!renderer || !camera) return;
     const el = renderer.domElement;
     let downX = 0, downY = 0;
-    const onDown = (e: PointerEvent) => { downX = e.clientX; downY = e.clientY; };
+    let pointer: number | null = null;
+    const onDown = (e: PointerEvent) => { if(!e.isPrimary || e.button!==0){pointer=null;return;} pointer=e.pointerId;downX = e.clientX; downY = e.clientY; };
     const onUp = (e: PointerEvent) => {
+      if (e.pointerId !== pointer || !e.isPrimary || e.button!==0) {pointer=null;return;}
+      pointer=null;
       if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) return;
       const rect = el.getBoundingClientRect();
       const mouse = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
       const ray = new THREE.Raycaster();
+      camera.updateMatrixWorld();
       ray.setFromCamera(mouse, camera);
       const meshes = (stateRef.current.clickable ?? []).filter((m) => m.visible);
       const hits = ray.intersectObjects(meshes, false);
-      if (hits.length) {
-        const id = hits[0].object.userData?.solidId as string | undefined;
+      const valid = hits.find(hit=>{
+        const m=hit.object as THREE.Mesh;
+        const planes=(m.material as THREE.Material).clippingPlanes ?? [];
+        return !planes.some(plane=>plane.distanceToPoint(hit.point)<-1e-6);
+      });
+      if (valid) {
+        const id = valid.object.userData?.solidId as string | undefined;
         propsRef.current.onSelectSolid(id ?? null);
       }
+
     };
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('pointerup', onUp);
@@ -659,8 +678,15 @@ export default function Viewport3D(props: Props) {
           <button onClick={() => fitPreset('top')} title="Top-down plan view">Top</button>
           <button onClick={() => fitPreset('front')} title="Front elevation view">Front</button>
           <button onClick={() => fitPreset('fit')} title="Fit whole model to view (or double-click the canvas)">Fit</button>
+          <button onClick={()=>setPickerOpen(v=>!v)} aria-expanded={pickerOpen} title="Find and inspect a real modeled part by name">Find part</button>
         </div>
       </div>
+      {pickerOpen && <div className="vp-part-picker" role="region" aria-label="Find modeled part">
+        <div className="row-between"><label htmlFor={`part-search-${project.id}`}>Find a modeled part</label><button className="btn btn-ghost btn-sm" onClick={()=>setPickerOpen(false)} aria-label="Close part finder">Close</button></div>
+        <input ref={pickerRef} id={`part-search-${project.id}`} value={partQuery} onChange={e=>setPartQuery(e.target.value)} placeholder="Search part or module name…" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setPickerOpen(false);}}}/>
+        <div className="muted small">{pickerMatches.length} matched · choose a part to highlight and inspect. {pickerMatches.length>60?'Showing first 60; search to narrow.':''}</div>
+        <div className="vp-part-picker-list">{pickerMatches.slice(0,60).map(s=><button key={s.id} className={`vp-part-choice ${s.id===selectedSolidId?'selected':''}`} onClick={()=>{onSelectSolid(s.id);setPickerOpen(false);}}><strong>{s.name}</strong><small>{s.componentName} · {s.role}{hiddenSet.has(s.id)?' · hidden (select to reveal)':''}</small></button>)}</div>
+      </div>}
       <div className="vp-canvas-frame">
         <div ref={mountRef} className="viewport3d-canvas" onDoubleClick={() => fitPreset('fit')} />
       </div>

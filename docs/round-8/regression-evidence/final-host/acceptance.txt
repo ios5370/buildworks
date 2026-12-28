@@ -1,0 +1,23 @@
+PASS  Automated Vitest suite (engine + acceptance + API/security) — 243/243 tests passed
+PASS  Primary prompt → shed design + bounded search (local parser, no AI key) — rev 2; 61 evaluated; 10 feasible; best: 8 x 8 ft (96 x 96 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters; cuts 10, rips 0, checkout $1396.85
+PASS  No zero-sheet-cut candidate exists in bounds; compromise is quantified, not silently accepted — At least 10 sheet part(s) must be field-cut (minimum 2 opening cutout part(s), 4 diagonal gable cut(s)) — e.g. 8 x 8 ft (96 x 96 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters.
+PASS  Jurisdiction, availability, engineering review and construction readiness are not auto-passed — code=unresolved, availability=unresolved, engineering=draft-for-review, construct=false
+PASS  Follow-up: two feet longer, retain no-rip, show only what changed — rev 3; depth 96→120; 2 rip(s) flagged on 8x10
+PASS  Conversation undo/redo through revisions — undo → depth 96, redo → depth 120, rev 3
+PASS  Follow-up: ban every sheet cut → explicit infeasibility + relaxation (nothing silently relaxed) — 61 evaluated; 1 quantified relaxation(s): Would make 10 candidate(s) feasible; fewest sheet cuts = 10 sheet part(s) (e.g. 8 x 8 ft (96 x 96 in) gable roof, 96 in walls, framed floor, 2x6 joists, 2x4 rafters).
+PASS  Explicitly accepted relaxation + best candidate → feasible 8×8, zero rips, zero errors — rev 5; 10 field-cut sheet parts (2 full-panel opening cutouts, 4 roof crosscuts, 4 gable diagonals); 8 intact full sheets; 0 rips; checkout $1396.85; sheet yield 94.2%
+PASS  Inventory-aware procurement: shop stock used before purchases, cash savings reported — 20 purchase line(s); stock value used $227.46; cash saved $245.26 vs all-new $1642.10
+PASS  Tools status honestly flags missing non-saw tools without invalidating geometry — not marked owned: level, sawhorses, ladder, jigsaw, clamps, caulk-gun
+PASS  Official TN source context present; local jurisdiction remains unresolved — Tennessee, municipality="" county="" jurisdictionResolved=false
+PASS  Example export bundle written (folder + ZIP + drawing/cut-map/OBJ/CSV/report/portable checklist) — 26 files; 479.1 KB zip; docs/examples/shed-tennessee-accepted-7a4b1961
+PASS  Report contains draft banner, solver bounds/rejections, sources, limitations and unresolved review list — 189099 chars
+PASS  CLI: projects --json lists seeded projects — 16 projects
+PASS  CLI: create blueprint project — CLI Garage
+PASS  CLI: chat with the same local parser/revision pipeline — rev 2; mode local-parser
+PASS  CLI: validate exits 1 for the infeasible 8×10/no-rip revision but still emits JSON — exit 1; errors 1
+PASS  CLI: apply typed operations (add existing object) creates next revision — rev 2; changes: Added existing object "Water heater (50 gal)" (22 x 22 x 60 in)
+PASS  CLI: export bundle + ZIP — 26 files
+PASS  CLI: undo moves revision stack — Undid revision 2; restored revision 1 ("Initial blueprint").
+PASS  Provider key detection by presence only; live AI not claimed without key — no API key in environment → key-free local parser tested; live provider path not exercised
+
+Acceptance: 21/21 passed. Evidence written to docs/evidence/acceptance-latest.md

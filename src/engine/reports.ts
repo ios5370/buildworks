@@ -11,7 +11,8 @@ import { CONNECTION_SOURCES } from './connections';
 const esc = (s: string) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function csvCell(v: unknown): string {
-  const s = v === null || v === undefined ? '' : Array.isArray(v) ? v.join('; ') : String(v);
+  let s = v === null || v === undefined ? '' : Array.isArray(v) ? v.join('; ') : String(v);
+  if (typeof v !== 'number' && /^[\s\uFEFF]*[=+@-]/.test(s)) s = "'" + s; // Preserve untrusted text, never spreadsheet formulas
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
@@ -68,13 +69,13 @@ function shedSearchMarkdown(project: Project, analysis: Analysis): string[] {
     out.push('### Feasible candidates (ranked by fewest field sheet cuts, then cost, then area)', '');
     out.push('| Rank | Candidate | Area sq ft | Field-cut sheet parts | Sheet rips | Checkout est. | Sheets | Notes |', '|---:|---|---:|---:|---:|---:|---:|---|');
     for (const cand of s.candidates.slice(0, 20)) {
-      out.push(`| ${cand.ranked ?? ''} | ${cand.label} | ${cand.score.usableAreaSqFt} | ${cand.score.fieldCuts} | ${cand.score.sheetRips} | ${formatMoney(cand.score.purchaseCost)} | ${cand.score.sheetSheets} | ${cand.softViolations.join(' ') || cand.notes[0] || ''} |`);
+      out.push(`| ${cand.ranked ?? ''} | ${cand.label} | ${cand.score.usableAreaSqFt} | ${cand.score.fieldCuts} | ${cand.score.sheetRips} | ${formatMoney(cand.score.purchaseCost)}${cand.score.costComplete===false ? " (known items only; incomplete)" : ""} | ${cand.score.sheetSheets} | ${cand.softViolations.join(' ') || cand.notes[0] || ''} |`);
     }
     out.push('');
     const name = (id?: string) => s.candidates.find((x) => x.id === id)?.label ?? '—';
     out.push('**Distinct objective winners (fewer than three if candidates coincide):**', '');
     out.push(`- Fewest field sheet cuts: ${name(s.feasibleRankings.fewestFieldCuts)}`);
-    out.push(`- Lowest estimated checkout: ${name(s.feasibleRankings.lowestPurchaseCost)}`);
+    out.push(`- Lowest estimated checkout (fully priced baskets only): ${s.feasibleRankings.lowestPurchaseCost ? name(s.feasibleRankings.lowestPurchaseCost) : "unresolved — no fully priced feasible basket"}`);
     out.push(`- Greatest usable floor area within limits: ${name(s.feasibleRankings.greatestUsableArea)}`, '');
   } else {
     out.push('_No feasible candidate under the active hard rules._', '');
@@ -160,18 +161,17 @@ function purchasingMarkdown(project: Project, analysis: Analysis): string[] {
   out.push(`- Exact purchase subtotal (priced lines): **${formatMoney(t.purchaseSubtotal)}**${plan.purchases.some((p) => p.unitPrice === null) ? ' — excludes lines with unknown prices, which must be completed before relying on this total' : ''}`);
   out.push(`- Contingency (${project.preferences.contingencyPct}% of subtotal): ${formatMoney(t.contingency)}`);
   out.push(`- Estimated sales tax (${project.preferences.taxRatePct}% placeholder): ${formatMoney(t.tax)}`);
-  out.push(`- **Estimated store checkout (cash): ${formatMoney(t.grandTotal)}**`);
-  out.push(`- Budget: ${formatMoney(t.budget)}; remaining: **${formatMoney(t.budgetRemaining)}**`);
+  out.push(`- **${plan.unmakeable.length || plan.purchases.some(p=>p.unitPrice===null) ? "Estimated checkout of known priced items (incomplete)" : "Estimated store checkout (cash)"}: ${formatMoney(t.grandTotal)}**`);
+  out.push(`- Budget: ${formatMoney(t.budget)}; ${plan.unmakeable.length || plan.purchases.some(p=>p.unitPrice===null) ? "remaining budget unresolved (incomplete allocation/prices)" : `remaining: **${formatMoney(t.budgetRemaining)}**`}`);
   out.push(`- Value of shop stock consumed at replacement cost: ${formatMoney(t.stockValueUsed)} (not cash outlay)`);
-  out.push(`- Buying everything new instead would cost about ${formatMoney(t.allNewCost)}; **cash saved by using inventory: ${formatMoney(t.cashSavings)}**`);
+  out.push(plan.purchaseComparison?.complete === false ? `- All-new comparison incomplete — ${plan.purchaseComparison.reasons.join("; ")}. Do not rely on a numeric savings estimate.` : `- Buying everything new instead would cost about ${formatMoney(t.allNewCost)}; **cash saved by using inventory: ${formatMoney(t.cashSavings)}**`);
   out.push(`- Inventory coverage: sheet yield ${t.sheetYieldPct.toFixed(1)}%, linear yield ${t.linearYieldPct.toFixed(1)}%; sheet regions ${plan.sheetBins.length}, linear regions ${plan.linearBins.length}.`, '');
   // Pre-departure
-  const longest = Math.max(0, ...plan.purchases.filter((p) => p.kind === 'linear').map((p) => Number(p.requestedKey.split('-').pop()) || 0));
+  const longest = Math.max(0, ...plan.linearBins.filter(b=>b.source==='purchase').map(b=>b.length));
   const transport: string[] = [];
-  if (plan.purchases.some((p) => p.kind === 'sheet')) transport.push('4 x 8 ft sheet goods require a full-size truck/trailer or delivery — plan tie-downs and weather protection.');
+  const boughtSheets = plan.sheetBins.filter(b=>b.source==='purchase');
+  if (boughtSheets.length) transport.push(`Largest purchased sheet dimensions: \${Math.max(...boughtSheets.map(b=>b.width)).toFixed(3)} in wide, \${Math.max(...boughtSheets.map(b=>b.length)).toFixed(3)} in long (maximums may be different sheets). Confirm vehicle capacity, secure transport and weather protection or arrange delivery.`);
   if (longest > 96) transport.push(`Longest lumber item is ${longest / 12} ft (${longest} in) — confirm vehicle length/rack and flag any overhang.`);
-  const loadWeight = plan.purchases.reduce((sum, p) => sum + (p.unitPrice !== null ? 0 : 0), 0); // pricing not weight; explicit weight estimate below
-  void loadWeight;
   const heavy = plan.purchases.filter((p) => /shingle|concrete|sheet|plywood|OSB|door/i.test(p.name)).map((p) => `${p.name} ×${p.packsToBuy}`);
   if (heavy.length) transport.push(`Heavy/bulky items: ${heavy.slice(0, 5).join('; ')} — bring help or arrange delivery; check vehicle payload.`);
   out.push('### Pre-departure summary', '');
@@ -523,7 +523,8 @@ export function shoppingChecklistMarkdown(project: Project, analysis: Analysis):
   }
   lines.push('## Totals', '');
   const t = analysis.inventory.totals;
-  lines.push(`- Priced subtotal: ${formatMoney(t.purchaseSubtotal)} (unknown-price lines excluded and flagged)`, `- Contingency: ${formatMoney(t.contingency)} · Tax placeholder: ${formatMoney(t.tax)}`, `- Estimated checkout: ${formatMoney(t.grandTotal)} · Budget remaining: ${formatMoney(t.budgetRemaining)}`, '');
+  const incomplete = analysis.inventory.unmakeable.length > 0 || analysis.inventory.purchases.some(p=>p.unitPrice===null);
+  lines.push(`- Priced subtotal: ${formatMoney(t.purchaseSubtotal)} (unknown-price lines excluded and flagged)`, `- Contingency: ${formatMoney(t.contingency)} · Tax placeholder: ${formatMoney(t.tax)}`, `- Estimated checkout of ${incomplete?'known items only':'all priced items'}: ${formatMoney(t.grandTotal)} · Budget remaining: ${incomplete?'unresolved until all items and prices are known':formatMoney(t.budgetRemaining)}`, '');
   lines.push('## Do not forget', '', '- Confirm live prices/stock at your store; sample estimates are not live quotes.', '- Heavy/bulky items: sheet goods, shingles, concrete, door. Bring help, straps and weather protection or arrange delivery.', '- Verify actual sheet/board dimensions and thickness before cutting. Do not substitute sheet goods without rerunning the cut check.', '');
   return lines.join('\n');
 }

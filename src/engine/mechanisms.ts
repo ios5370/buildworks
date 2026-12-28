@@ -86,12 +86,15 @@ function eulerYXZFromBasis(ex: Vec3, ey: Vec3, ez: Vec3): {rotX:number;rotY:numb
 /** Transform one solid by a motion pose. */
 export function poseSolid(s: Solid, m: Motion, t: number): Solid {
   if (!m.movingSolidIds?.includes(s.id)) return s;
+  if (!Number.isFinite(t)) throw Error('Motion pose must be a finite fraction.');
   const tt = Math.max(0, Math.min(1, t));
-  if (m.poseKind === 'translate' && m.directionWorld) {
-    const d = motionMax(m) * tt;
+  if (m.poseKind === 'translate') {
+    if(!m.directionWorld||!m.directionWorld.every(Number.isFinite)||Math.hypot(...m.directionWorld)<1e-9)throw Error('Translation requires a valid movement direction.');
+    const d = motionMax(m) * tt / Math.hypot(...m.directionWorld);
     return { ...s, center: [s.center[0] + m.directionWorld[0] * d, s.center[1] + m.directionWorld[1] * d, s.center[2] + m.directionWorld[2] * d] as Vec3 };
   }
-  if (m.poseKind === 'rotateY' && m.pivotWorld) {
+  if (m.poseKind === 'rotateY') {
+    if(!m.pivotWorld||!m.pivotWorld.every(Number.isFinite))throw Error('Rotation requires a finite pivot.');
     const a = motionMax(m) * tt * (m.hingeSign ?? 1);
     const rel: Vec3 = [s.center[0] - m.pivotWorld[0], s.center[1] - m.pivotWorld[1], s.center[2] - m.pivotWorld[2]];
     const r = rotateY(rel, a);
@@ -113,38 +116,57 @@ export function poseSolid(s: Solid, m: Motion, t: number): Solid {
 /** Apply one pose (or multiple simultaneous motions) to the scene's solids for rendering/collision. */
 export function poseScene(scene: Scene, poses: Array<{ motionId: string; t: number }>): Solid[] {
   let solids = scene.solids;
+  const posedIds=new Set<string>();
   for (const p of poses) {
-    const m = scene.motions.find((x) => x.id === p.motionId);
-    if (!m) continue;
+    const m = requirePoseMotion(scene,p.motionId);
+    if(!Number.isFinite(p.t)||p.t<0||p.t>1)throw Error('Motion pose must be a finite fraction from zero to one.');
+    for(const id of m.movingSolidIds){
+      if(posedIds.has(id))throw Error('Two simultaneous motions share a moving solid; linked-motion kinematics are not modeled.');
+      posedIds.add(id);
+    }
     solids = solids.map((s) => poseSolid(s, m, p.t));
   }
   return solids;
 }
 
+function requirePoseMotion(scene:Scene,id:string):Motion{
+  const found=scene.motions.filter(m=>m.id===id);
+  if(found.length!==1)throw Error(`Motion "${id}" is missing or ambiguous in this revision.`);
+  const m=found[0];
+  if(!Array.isArray(m.movingSolidIds)||!m.movingSolidIds.length||new Set(m.movingSolidIds).size!==m.movingSolidIds.length||
+     m.movingSolidIds.some(id=>!scene.solids.some(s=>s.id===id&&!s.visualOnly))||
+     !['translate','rotateY','rotateAxis'].includes(m.poseKind??'none')||
+     !Number.isFinite(motionMax(m))||motionMax(m)<=0){
+    throw Error(`Motion "${m.name}" has no complete physical moving-solid definition; a pose cannot be screened.`);
+  }
+  return m;
+}
+
 /** Detailed collision check for a pose (or two simultaneous motions). Does not include the broad motion envelope checks. */
 export function evaluateMotionPose(project: Project, scene: Scene, motionId: string, t: number, opts: { otherMotionId?: string; otherT?: number; eps?: number } = {}): PoseEvaluation {
-  const m = scene.motions.find((x) => x.id === motionId);
-  if (!m) throw new Error(`Motion "${motionId}" not found in this revision.`);
+  const m=requirePoseMotion(scene,motionId);
+  if(!Number.isFinite(t)||t<0||t>1)throw Error('Motion pose must be a finite fraction from zero to one.');
   const eps = opts.eps ?? 0.06;
+  if(!Number.isFinite(eps)||eps<0)throw Error('Contact threshold must be finite and nonnegative.');
   const movingMap = new Map<string, Solid>();
   const primaryIds = new Set<string>();
   const otherIds = new Set<string>();
-  const poses = [{ motionId, t }];
+  // Track each actual moving solid, not only its component. Two motions may
+  // not drive the same solid without an explicit linked kinematic model.
   for (const s of scene.solids) {
     if (m.movingSolidIds.includes(s.id)) { movingMap.set(s.id, poseSolid(s, m, t)); primaryIds.add(s.id); }
   }
   let otherM: Motion | undefined;
   if (opts.otherMotionId) {
-    otherM = scene.motions.find((x) => x.id === opts.otherMotionId);
-    if (otherM) {
-      const ot = opts.otherT ?? t;
-      poses.push({ motionId: otherM.id, t: ot });
-      for (const s of scene.solids) if (otherM.movingSolidIds.includes(s.id) && !movingMap.has(s.id)) { movingMap.set(s.id, poseSolid(s, otherM, ot)); otherIds.add(s.id); }
-    }
+    otherM=requirePoseMotion(scene,opts.otherMotionId);
+    const ot=opts.otherT??t;
+    if(!Number.isFinite(ot)||ot<0||ot>1)throw Error('Other motion pose must be a finite fraction from zero to one.');
+    if(otherM.movingSolidIds.some(id=>primaryIds.has(id)))throw Error('Two simultaneous motions share a moving solid; linked-motion kinematics are not modeled.');
+    for(const s of scene.solids)if(otherM.movingSolidIds.includes(s.id)){movingMap.set(s.id,poseSolid(s,otherM,ot));otherIds.add(s.id);}
   }
   const movingIds = new Set(movingMap.keys());
   // Static solids: all non-moving module solids plus other solids in the same component not belonging to these motions.
-  const staticSolids = scene.solids.filter((s) => !movingIds.has(s.id) && !s.visualOnly && !s.permitContact);
+  const staticSolids = scene.solids.filter((s) => !movingIds.has(s.id) && !s.visualOnly);
   // Existing objects (skip declared reference-only / Person planning figures so a human can stand near a motion without becoming a construction collision;
   // figures are still checked via access/clearance zones and space bounds).
   const existing = scene.existingSolids.filter((s) => {
@@ -193,28 +215,29 @@ export function evaluateMotionPose(project: Project, scene: Scene, motionId: str
     if (!prev || s.depthIn > prev.depthIn) worst.set(k, s);
   }
   const uniq = Array.from(worst.values()).sort((a, b) => b.depthIn - a.depthIn);
-  const resolution = 1 / 60;
-  const uncertainty = `sampled at 60 intervals (t resolution ${resolution.toFixed(4)} ≈ ${(motionMax(m) / 60).toFixed(2)} ${isRotating(m) ? 'deg' : 'in'}) + 6 bisection refinement steps; 3D SAT exact per pose`;
+  const resolution = 0; // one pose; no path resolution can be inferred
+  const uncertainty = 'One 3D SAT pose checked; travel path not verified. A separate range scan is sampled at 60 intervals by default.';
   return {
     motionId, name: m.name, otherMotionId: opts.otherMotionId, t: Math.max(0, Math.min(1, t)), pose, clear: uniq.length === 0, strikes: uniq,
     method: '3D separating-axis test per posed solid against all static module solids, non-reference existing objects and room boundaries. Does not include envelope-only access zones.',
     resolution, uncertaintyLabel: uncertainty,
     fidelity: m.fidelity ?? 'Envelope-only motion; no separate moving solid transforms are defined for this item (pose view not available).',
-    maxVerifiedT: 1, maxVerifiedTravelIn: m.poseKind === 'translate' ? motionMax(m) : 0, maxVerifiedAngleDeg: isRotating(m) ? motionMax(m) : 0,
-    limitingReason: 'No contact found in the sampled range',
+    maxVerifiedT: 0, maxVerifiedTravelIn: 0, maxVerifiedAngleDeg: 0,
+    limitingReason: uniq.length?'Contact found at this pose; starting travel range has not been scanned.':'No contact found at this pose; starting travel range has not been scanned.',
   };
 }
 
 /** Find the largest verified fraction before first contact (0..1) and report exact limiting object/reason. */
-export function findMaxVerifiedPose(project: Project, scene: Scene, motionId: string, opts: { steps?: number; otherMotionId?: string; eps?: number } = {}): PoseEvaluation {
-  const m = scene.motions.find((x) => x.id === motionId);
-  if (!m) throw new Error(`Motion "${motionId}" not found.`);
+export function findMaxVerifiedPose(project: Project, scene: Scene, motionId: string, opts: { steps?: number; otherMotionId?: string; otherT?: number; eps?: number } = {}): PoseEvaluation {
+  const m=requirePoseMotion(scene,motionId);
   const N = opts.steps ?? 60;
-  const evalAt = (t: number) => evaluateMotionPose(project, scene, motionId, t, { eps: opts.eps, otherMotionId: opts.otherMotionId });
+  if(!Number.isInteger(N)||N<1||N>1000)throw Error('Range scan intervals/steps must be an integer from 1 to 1000.');
+  const relation=opts.otherMotionId?(opts.otherT===undefined?' The other motion was swept at the same pose fraction.':` The other motion was held at t=${opts.otherT}.`):'';
+  const evalAt=(t:number)=>evaluateMotionPose(project,scene,motionId,t,{eps:opts.eps,otherMotionId:opts.otherMotionId,otherT:opts.otherT});
   // Always scan from t=0 upward. A clear full-travel endpoint does NOT prove intermediate poses are clear
   // (e.g., a mid-swing obstacle hit only around 45 degrees). Non-monotonic paths are handled by first-failure scan.
   const initial=evalAt(0);
-  if(!initial.clear) return {...initial,clear:false,maxVerifiedT:0,maxVerifiedTravelIn:0,maxVerifiedAngleDeg:0,firstContact:initial.strikes[0],limitingObject:initial.strikes[0]?.otherName,limitingReason:'Contact already present at the starting pose. Correct the closed geometry before relying on travel screening.'};
+  if(!initial.clear) return {...initial,clear:false,maxVerifiedT:0,maxVerifiedTravelIn:0,maxVerifiedAngleDeg:0,firstContact:initial.strikes[0],limitingObject:initial.strikes[0]?.otherName,limitingReason:'Contact already present at the starting pose. Correct the closed geometry before relying on travel screening.'+relation};
   let failT = -1;
   let failEv: PoseEvaluation | null = null;
   for (let i = 1; i <= N; i++) {
@@ -224,7 +247,7 @@ export function findMaxVerifiedPose(project: Project, scene: Scene, motionId: st
   }
   if (failT < 0) {
     const full = evalAt(1);
-    return { ...full, maxVerifiedT: 1, maxVerifiedTravelIn: m.poseKind === 'translate' ? motionMax(m) : 0, maxVerifiedAngleDeg: isRotating(m) ? motionMax(m) : 0, firstContact: undefined, limitingReason: 'No contact detected through the full modeled travel at the sampled poses. This is sampled (60 intervals), not a continuous proof; hardware stops and unmodeled objects still govern.' };
+    return { ...full, resolution:1/N, maxVerifiedT: 1, maxVerifiedTravelIn: m.poseKind === 'translate' ? motionMax(m) : 0, maxVerifiedAngleDeg: isRotating(m) ? motionMax(m) : 0, firstContact: undefined, uncertaintyLabel:`sampled at ${N} intervals (t resolution ${(1/N).toFixed(4)}, including t=0); exact 3D SAT per pose, not a continuous proof.`+relation, limitingReason:`No contact detected through the full modeled travel at the sampled poses (${N} intervals). Hardware stops and unmodeled objects still govern.`+relation };
   }
   let lo = Math.max(0, failT - 1 / N);
   let hi = failT;
@@ -239,6 +262,7 @@ export function findMaxVerifiedPose(project: Project, scene: Scene, motionId: st
   const firstStrike = failE.strikes[0];
   return {
     ...atMax,
+    resolution:1/N,
     clear: false, // full modeled travel is not clear; maxVerified* is the safe limit found before first contact
     strikes: failE.strikes,
     maxVerifiedT: lo,
@@ -247,7 +271,7 @@ export function findMaxVerifiedPose(project: Project, scene: Scene, motionId: st
     firstContact: firstStrike ? { ...firstStrike, atT: hi, atTravelIn: poseOf(m, hi).travelIn, atAngleDeg: poseOf(m, hi).angleDeg } : undefined,
     limitingObject: firstStrike?.otherName,
     limitingReason: firstStrike ? `First contact at t=${hi.toFixed(4)} (${poseOf(m, hi).label}) with ${firstStrike.otherName}: ${firstStrike.message}` : 'Contact detected; limiting object could not be isolated.',
-    uncertaintyLabel: `sampled at ${N} intervals + 6 bisection refinement steps; located first contact in [${lo.toFixed(4)}, ${hi.toFixed(4)}] t (≈ ${(motionMax(m) * (hi - lo)).toFixed(2)} ${isRotating(m) ? 'deg' : 'in'} bracket). Exact 3D SAT per pose. Non-monotonic paths are scanned from t=0 upward.`,
+    uncertaintyLabel: `sampled at ${N} intervals + 6 bisection refinement steps; located first contact in [${lo.toFixed(4)}, ${hi.toFixed(4)}] t (≈ ${(motionMax(m) * (hi - lo)).toFixed(2)} ${isRotating(m) ? 'deg' : 'in'} bracket). Exact 3D SAT per pose. Non-monotonic paths are scanned from t=0 upward.`+relation,
   };
 }
 

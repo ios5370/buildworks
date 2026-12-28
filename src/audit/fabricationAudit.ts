@@ -1,4 +1,5 @@
 import { auditInstalledRearWindows } from './windowAudit';
+import { auditComposedAssemblyRecords } from './composedAudit';
 /**
  * Independent fabrication auditor.
  *
@@ -374,6 +375,7 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
       add('CUT_LENGTH_MISMATCH', 'Cut length differs from demanded part length', `Unit ${c.localLabel}: cut length ${c.lengthIn} in ≠ demanded ${d.stock.length} in.`, base);
     }
     if (c.kind === 'sheet') {
+      if(c.rotated && (d.canRotate===false||['length','width'].includes(lc(d.stock.strengthAxis))))add('CUT_ROTATION_FORBIDDEN','Sheet cut rotation violates the frozen grain/axis restriction',`Unit ${c.localLabel}: rotation by 90 degrees is forbidden by its explicit demand orientation; equal dimensions are not permission to swap grain direction.`,base);
       const expW = c.rotated ? d.stock.length : d.stock.width;
       const expH = c.rotated ? d.stock.width : d.stock.length;
       if (!near(c.widthIn ?? 0, expW, 0.006) || !near(c.heightIn ?? 0, expH, 0.006)) {
@@ -1330,6 +1332,13 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
     }
   }
 
+  // ----- Independent replay of typed composed occurrences / attachment placements -----
+  if(nativeV2&&project){
+    const composed=auditComposedAssemblyRecords(project,m);
+    if(composed.checked||composed.issues.length)journal('geometry.composed-frozen-source-replay');
+    issues.push(...composed.issues);
+  }
+
   // ----- Rear window independent installed-opening check -----
   const windowIssues = auditInstalledRearWindows(project, geometry, hardware);
   if (windowIssues.length) journal('geometry.window-installed-opening');
@@ -1364,6 +1373,7 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
       limits: [
         'Geometry-based fabrication audit; not a sealed engineering check and not a substitute for local code/product instructions.',
         'Sheet/board cut order is checked for fit, overlap, kerf and trim. In v2 packets sheetCutPlans is replayed as full straight cuts with kerf bands and trim cuts; saw-table support, blade condition, clamp access and operator skill are not simulated. v1 packets have no cut plans, so that check is skipped.',
+        'Composed source replay checks typed occurrence axes, positions, attachment geometry and prerequisites; it does not establish physical bearing, connection capacity or continuous motion clearance.',
         'Hardware schedules are limited to the manifest item quantities; fastener adequacy, uplift and connection design remain separate scope-limited checks.',
         'The auditor never repairs the frozen record; create a corrected revision and re-export.',
       ],

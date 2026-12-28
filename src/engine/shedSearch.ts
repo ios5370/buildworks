@@ -4,13 +4,26 @@ import type {
   Project,
   PurchaseCatalogItem,
   ShedCandidateSummary,
+  DesignNode,
   ShedDesignConstraints,
   ShedSearchResult,
   ValidationIssue,
 } from './types';
 import { analyzeWithoutSearch } from './analyzeCore';
 import { RAFTER_SECTIONS, nominalSection } from './catalog';
+import { roofDeckDepthFor, shedSheathingSpec } from './roofGeometry';
 import { bendingStress, pointDeflection, sectionI, uniformDeflection } from './validators';
+
+/** Price is a secondary tiebreaker only when known for the complete
+ * basket. Never compare lower bounds as though they were actual totals. */
+export function compareCandidateCost(a:ShedCandidateSummary,b:ShedCandidateSummary):number {
+  const aComplete=a.score.costComplete!==false,bComplete=b.score.costComplete!==false;
+  if(aComplete!==bComplete)return aComplete?-1:1;
+  return aComplete ? a.score.purchaseCost-b.score.purchaseCost : (a.score.unknownPriceLines??0)-(b.score.unknownPriceLines??0);
+}
+export function lowestPricedCandidate(candidates:ShedCandidateSummary[]): ShedCandidateSummary | undefined {
+  return candidates.filter(c=>c.feasible && c.score.costComplete!==false).sort((a,b)=>compareCandidateCost(a,b)||a.score.fieldCuts-b.score.fieldCuts||b.score.usableAreaSqFt-a.score.usableAreaSqFt)[0];
+}
 
 const RAFTERS = ['2x4', '2x6', '2x8', '2x10'] as const;
 const JOISTS = ['2x6', '2x8', '2x10', '2x12'] as const;
@@ -62,6 +75,23 @@ export function shedRoofDepthFor(depth: number): number {
   return n * OSB_ACTUAL_W + (n - 1) * PANEL_GAP;
 }
 
+/** Recommend the automatic initial position using actual modeled roof depth.
+ * A deliberate placement survives parameter/space edits and alternatives. */
+export function recommendedShedPlacement(project:Project,params:Record<string,unknown>):DesignNode['placement'] {
+  const depth=Number(params.depth??96), end=Number(params.roofOverhangEnd??0);
+  const roofDepth=roofDeckDepthFor(depth+2*end,shedSheathingSpec(project).actualWidth,depth).actualRoofDepth;
+  return {x:project.space.width/2,y:0,z:project.space.depth-roofDepth/2-.05,rotY:0};
+}
+export function followsAutomaticShedPlacement(project:Project,node:DesignNode):boolean {
+  if(node.type!=='shed.gable')return false;
+  // Recognize prior automatic positions (including the rounded original
+  // blueprint within 0.1 in) without adding hidden persistent state.
+  try {
+    const p=recommendedShedPlacement(project,node.params),q=node.placement;
+    return Math.abs(p.x-q.x)<.1&&Math.abs(p.z-q.z)<.1&&Math.abs(q.y)<1e-6&&Math.abs(q.rotY)<1e-6;
+  } catch { return false; }
+}
+
 function estimatedHeight(wallHeight: number, width: number, pitchRatio: number, floorSystem: string, rafterNominal: string): number {
   const floorTop = floorSystem === 'slab' ? 4.0 : 3.5 + nominalSection('2x6').width + 0.75;
   const frameW = width - 0.875;
@@ -103,6 +133,7 @@ export function searchShedCandidates(project: Project, inventory: InventoryItem[
   const constraints: ShedDesignConstraints = project.shed;
   const shedNode = project.design.nodes.find((n) => n.kind === 'component' && n.type === 'shed.gable');
   const baseParams: Record<string, unknown> = shedNode ? { ...shedNode.params } : {};
+  const autoPlace=!shedNode||followsAutomaticShedPlacement(project,shedNode);
   const widthLimitSpace = project.space.width;
   const depthLimitSpace = Math.max(0, project.space.depth - 44); // door swing/approach clearance allowance
   const pitchInPerFt = Number(baseParams.pitch ?? 3);
@@ -131,14 +162,16 @@ export function searchShedCandidates(project: Project, inventory: InventoryItem[
           const joistNom = chooseJoist(width, joistSpacing, project.loads.floorLiveLoadPsf, 10);
           const rafterNom = chooseRafter(width, ovSide, pitchRatio, rafterSpacing, project.loads.roofLiveLoadPsf, 12);
           const estH = estimatedHeight(wallHeight, width, pitchRatio, floorSystem, rafterNom);
-          const roofRunDepth = shedRoofDepthFor(depth);
+          let roofRunDepth:number;
+          try{roofRunDepth=roofDeckDepthFor(depth+2*Number(baseParams.roofOverhangEnd??0),shedSheathingSpec(project).actualWidth,depth).actualRoofDepth;}
+          catch(e){rejected.push({label:`${fmtFeet(width)} x ${fmtFeet(depth)} ft roof`,reasons:[`Roof-strip layout unresolved: ${e instanceof Error?e.message:String(e)}`]});continue;}
           const centerZ = project.space.depth - roofRunDepth / 2 - 0.05;
           const frontApproachStart = centerZ - depth / 2 - 1.75 - 36 - 4; // door hinge face + swing/approach + side margin
           const preReasons: string[] = [];
           if (width > constraints.maxWidthIn + 0.01) preReasons.push(`width ${width} in exceeds search maximum ${constraints.maxWidthIn} in`);
           if (depth > constraints.maxDepthIn + 0.01) preReasons.push(`depth ${depth} in exceeds search maximum ${constraints.maxDepthIn} in`);
-          if (width > widthLimitSpace + 0.01) preReasons.push(`width ${width} in exceeds available space width ${widthLimitSpace} in`);
-          if (frontApproachStart < 0) preReasons.push(`roof/gable depth ${roofRunDepth.toFixed(2)} in + shed depth ${depth} in + 36 in door approach does not fit inside ${project.space.depth} in space depth`);
+          if (autoPlace && width > widthLimitSpace + 0.01) preReasons.push(`width ${width} in exceeds available space width ${widthLimitSpace} in`);
+          if (autoPlace && frontApproachStart < 0) preReasons.push(`roof/gable depth ${roofRunDepth.toFixed(2)} in + shed depth ${depth} in + 36 in door approach does not fit inside ${project.space.depth} in space depth`);
           if (estH > project.space.height + 0.5) preReasons.push(`estimated ridge height ${estH.toFixed(1)} in exceeds available height ${project.space.height} in`);
           const label = `${fmtFeet(width)} x ${fmtFeet(depth)} ft (${width} x ${depth} in) ${roofStyle} roof, ${wallHeight} in walls, ${floorSystem === 'slab' ? 'slab floor' : 'framed floor'}${floorSystem === 'framed' ? `, ${joistNom} joists` : ''}, ${rafterNom} rafters`;
           if (preReasons.length) {
@@ -157,8 +190,8 @@ export function searchShedCandidates(project: Project, inventory: InventoryItem[
             rafterNominal: rafterNom,
             joistNominal: joistNom,
             floorSystem,
-            roofOverhangEnd: 0,
-            doorOffset: 0,
+            roofOverhangEnd: Number(baseParams.roofOverhangEnd??0),
+            doorOffset: Number(baseParams.doorOffset??0),
           };
           const node = shedNode ?? {
             id: 'shed-candidate',
@@ -171,12 +204,7 @@ export function searchShedCandidates(project: Project, inventory: InventoryItem[
           const placedNode = {
             ...node,
             params,
-            placement: {
-              x: project.space.width / 2,
-              y: 0,
-              z: project.space.depth - roofRunDepth / 2 - 0.05,
-              rotY: 0,
-            },
+            placement: autoPlace?recommendedShedPlacement(project,params):{...node.placement},
           };
           const candidateProject: Project = {
             ...project,
@@ -212,9 +240,13 @@ export function searchShedCandidates(project: Project, inventory: InventoryItem[
           const roofInfo = analysis.issues.find((i) => i.code === 'shed.roof-plan');
           if (roofInfo) notes.push(roofInfo.message.split('. ').slice(0, 2).join('. '));
           if (analysis.roof && !analysis.roof.readiness.ready) notes.push('Planning candidate only — roof fabrication held: ' + [...new Set(analysis.roof.readiness.blocks.map(b => b.code))].join(', ') + '.');
-          if (analysis.inventory.totals.cashSavings > 0.01) notes.push(`Uses shop inventory: saves about $${analysis.inventory.totals.cashSavings.toFixed(2)} vs. buying all new.`);
+          if (analysis.inventory.purchaseComparison?.complete !== false && analysis.inventory.totals.cashSavings > 0.01) notes.push(`Uses shop inventory: saves about $${analysis.inventory.totals.cashSavings.toFixed(2)} vs. buying all new.`);
+          if (analysis.inventory.purchaseComparison?.complete === false) notes.push('All-new cost comparison incomplete; displayed prices cover known items only.');
           if (floorSystem === 'slab') notes.push('Slab option is conceptual; frost depth, reinforcement, anchorage and site drainage remain unresolved (local review).');
           if (areaSqFt >= 120 && areaSqFt <= 200) notes.push('At or below the common 200 sq ft IRC R105.2 accessory-structure exemption size, but permit exemptions and zoning still depend on the local jurisdiction and use.');
+          const unknownPriceLines=analysis.inventory.purchases.filter(p=>p.packsToBuy>0 && (p.unitPrice===null || !Number.isFinite(p.unitPrice))).length;
+          const costComplete=unknownPriceLines===0 && analysis.inventory.unmakeable.length===0;
+          if(!costComplete)notes.push(`Checkout incomplete: ${unknownPriceLines} unknown-price line(s); totals show known priced purchases only. This candidate is not comparable as cheapest checkout.`);
           const summary: ShedCandidateSummary = {
             id: `cand-${width}x${depth}-w${wallHeight}-${floorSystem}`,
             label,
@@ -233,6 +265,7 @@ export function searchShedCandidates(project: Project, inventory: InventoryItem[
             score: {
               fieldCuts: cuts,
               purchaseCost: analysis.totals.grandTotal,
+              costComplete, unknownPriceLines,
               usableAreaSqFt: Math.round(areaSqFt * 10) / 10,
               sheetSheets: analysis.inventory.sheetBins.length,
               sheetRips: rips,
@@ -267,15 +300,15 @@ export function searchShedCandidates(project: Project, inventory: InventoryItem[
 
   const feasible = evaluated.filter((c) => c.flags.feasible).map((c) => c.summary);
   // Ranking objectives
-  const byCuts = [...feasible].sort((a, b) => a.score.fieldCuts - b.score.fieldCuts || a.score.sheetRips - b.score.sheetRips || a.score.purchaseCost - b.score.purchaseCost || b.score.usableAreaSqFt - a.score.usableAreaSqFt);
-  const byCost = [...feasible].sort((a, b) => a.score.purchaseCost - b.score.purchaseCost || a.score.fieldCuts - b.score.fieldCuts || b.score.usableAreaSqFt - a.score.usableAreaSqFt);
-  const byArea = [...feasible].sort((a, b) => b.score.usableAreaSqFt - a.score.usableAreaSqFt || a.score.fieldCuts - b.score.fieldCuts || a.score.purchaseCost - b.score.purchaseCost);
+  const byCuts = [...feasible].sort((a, b) => a.score.fieldCuts - b.score.fieldCuts || a.score.sheetRips - b.score.sheetRips || compareCandidateCost(a,b) || b.score.usableAreaSqFt - a.score.usableAreaSqFt);
+  const lowestCost = lowestPricedCandidate(feasible);
+  const byArea = [...feasible].sort((a, b) => b.score.usableAreaSqFt - a.score.usableAreaSqFt || a.score.fieldCuts - b.score.fieldCuts || compareCandidateCost(a,b));
   const ranked = [...byCuts];
   ranked.forEach((c, i) => (c.ranked = i + 1));
 
   const feasibleRankings: ShedSearchResult['feasibleRankings'] = {
     fewestFieldCuts: byCuts[0]?.id,
-    lowestPurchaseCost: byCost[0]?.id,
+    lowestPurchaseCost: lowestCost?.id,
     greatestUsableArea: byArea[0]?.id,
   };
 
@@ -308,7 +341,7 @@ export function searchShedCandidates(project: Project, inventory: InventoryItem[
   if (constraints.sheetCutPolicy === 'hard-zero') {
     const relaxed = baseValid.filter((c) => c.flags.ripsOk && c.flags.toolsOk && c.summary.cutExceptions.totalFieldSheetCuts > 0);
     if (relaxed.length > 0) {
-      relaxed.sort((a, b) => a.summary.cutExceptions.totalFieldSheetCuts - b.summary.cutExceptions.totalFieldSheetCuts || a.summary.score.purchaseCost - b.summary.score.purchaseCost);
+      relaxed.sort((a, b) => a.summary.cutExceptions.totalFieldSheetCuts - b.summary.cutExceptions.totalFieldSheetCuts || compareCandidateCost(a.summary,b.summary));
       const least = relaxed[0].summary.cutExceptions.totalFieldSheetCuts;
       relaxations.push({
         change: 'Relax "Ban every sheet cut" to "No rips; prefer the fewest field sheet cuts"',
@@ -370,6 +403,8 @@ export function searchShedCandidates(project: Project, inventory: InventoryItem[
     } else {
       message = `${feasible.length} feasible candidate(s) meet all hard constraints and preferences. Best by fewest field cuts: ${best.label}.`;
     }
+    if (!lowestCost) message += ' No feasible candidate has a fully priced checkout; geometry rankings remain available, but no lowest-cost winner can be named.';
+    else if(feasible.some(c=>c.score.costComplete===false)) message += ' Cost ranking compares only candidates with every purchase price supplied; other baskets remain incomplete.';
   } else if (evaluated.length === 0) {
     status = 'infeasible';
     message = 'No candidates could be evaluated within the current bounds and available space. Widen available space/constraints or review the pre-screen rejections.';
@@ -390,7 +425,7 @@ export function searchShedCandidates(project: Project, inventory: InventoryItem[
     feasibleRankings,
     relaxations,
     searchMode: 'enumerated',
-    optimalityClaim: 'Optimality is not claimed over continuous dimensions. The solver enumerates the finite footprint/wall/floor/roof set in constraints, rejects any candidate with a hard violation before ranking, and ranks feasible candidates by three published objectives (fewest field sheet cuts, lowest estimated checkout, greatest usable floor area).',
+    optimalityClaim: 'Optimality is not claimed over continuous dimensions. The solver enumerates the finite footprint/wall/floor/roof set in constraints, rejects any candidate with a hard violation before ranking, and ranks feasible candidates by three published objectives (fewest field sheet cuts, lowest estimated checkout among fully priced baskets, greatest usable floor area). An incomplete-price candidate remains geometrically feasible but cannot win by unknown-price savings.',
   };
 }
 

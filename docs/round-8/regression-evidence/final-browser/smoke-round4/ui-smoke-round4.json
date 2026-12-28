@@ -1,0 +1,140 @@
+{
+  "ranAt": "2026-12-28T05:36:25.910Z",
+  "base": "http://127.0.0.1:8796",
+  "passed": 26,
+  "total": 26,
+  "failed": [],
+  "results": [
+    {
+      "name": "seeded workspace includes the Round 4 physical envelope diagnosis/repair example beside existing projects",
+      "ok": true,
+      "detail": "16 projects"
+    },
+    {
+      "name": "new physical wall example opens on resolved rev 2 with real geometry overlays and no physical errors (only window/door review + qualification warnings)",
+      "ok": true,
+      "detail": "{\"findings\":[\"envelope.window-opening-obligations:warning\"],\"walls\":[{\"id\":\"wall-a\",\"cov\":100,\"miss\":0,\"blocked\":0,\"air\":0},{\"id\":\"wall-b\",\"cov\":100,\"miss\":0,\"blocked\":0,\"air\":0}],\"overlays\":5}"
+    },
+    {
+      "name": "one obvious active task: Floor Layout is the only emphasized mode on entry (Design is not simultaneously active)",
+      "ok": true,
+      "detail": "Floor Layout"
+    },
+    {
+      "name": "topbar labels price as an estimate and reports unpriced items separately (no false checkout certainty)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "minimap auto-collapses when Fit All already shows the whole plan",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "minimap appears automatically once zoomed in beyond the fit overview",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Fit All collapses the minimap again",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Floor Layout ↔ 3D split is resizable by dragging the separator; canvas reflows without overlap",
+      "ok": true,
+      "detail": "3D pane 608 -> 738 px"
+    },
+    {
+      "name": "Water & Heat shows geometry-derived physical wall inspection with actual net/installed/missing areas, intentional opening excluded and source labels",
+      "ok": true,
+      "detail": "Physical envelope inspection — geometry-derived findings (no preset defect switches)\nDerived from actual wall, opening, insulation-piece, obstruction, lap and e"
+    },
+    {
+      "name": "physical diagnostic overlays are also present in the 2D Plan SVG",
+      "ok": true,
+      "detail": "status=200, overlays=5"
+    },
+    {
+      "name": "Cut list derives a separate physical full-straight-cut (guillotine) sequence from the placements; every shed-variant sheet is producible",
+      "ok": true,
+      "detail": "14/14 sheets feasible"
+    },
+    {
+      "name": "a sheet cut plan lists numbered split/trim cuts with fence positions and kerf/factory-edge notes",
+      "ok": true,
+      "detail": "Purchase: 7/16 in x 4 ft x 8 ft OSB sheathing #8 - 3 full straight cut(s) 3 piece(s) on 47.88 x 95.88 in #1 Crosscut at y = 61.782 in split "
+    },
+    {
+      "name": "Cut list exposes printable cut labels, phone cut workflow and tiled floor-layout pages",
+      "ok": true,
+      "detail": "/api/projects/proj_a7e35d77/labels?revision=2&inputFingerprint=bwi-128524-c0fcbf7d-fc160cb5, /api/projects/proj_a7e35d77/cut-workflow?revision=2&inputFingerprint=bwi-128524-c0fcbf7d-fc160cb5, /api/projects/proj_a7e35d77/floor-layout/tiled?revision=2&inputFingerprint=bwi-128524-c0fcbf7d-fc160cb5, /api/projects/proj_a7e35d77/cutlist.csv?revision=2&inputFingerprint=bwi-128524-c0fcbf7d-fc160cb5"
+    },
+    {
+      "name": "printable cut-labels page renders one label per cut unit with stable unit IDs and print CSS",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "tiled floor-layout page splits the master drawing into indexed overlapping letter pages",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "phone cut workflow page has viewport, guillotine steps, unit checklist ticks stored locally only and journal disclaimer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "in-app independent audit runs on the committed packet and reports categories, readiness, checks and unsupported scope",
+      "ok": true,
+      "detail": "Quantities and links reconcile. 33 evidence/qualification items need review (16 material evidence). This is not an approval.\nRevision 2 · fingerprint 4cfcc1a3a1"
+    },
+    {
+      "name": "audit splits material qualification evidence (REVIEW) from passing packet/cut/installation/spatial categories",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "clicking an audit finding selects its exact part/unit, shows the measured discrepancy and offers correction-preview (or explicit unsupported)",
+      "ok": true,
+      "detail": "code=QUALIFICATION_EVIDENCE_MISSING"
+    },
+    {
+      "name": "geometry-derived physical envelope findings are surfaced next to packet audit without being mixed into packet PASS/FAIL counts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "unsupported auto-correction is explicitly refused (no invented grade/evidence, frozen packet unchanged, no preview created)",
+      "ok": true,
+      "detail": "The packet cannot invent a grade, span rating or treatment. Replace the product with documented compliant stock/catalog evidence, then re-export; no automatic corrected revision is offered."
+    },
+    {
+      "name": "physical example keeps diagnosed rev 1 and repaired rev 2 as explicit revisions",
+      "ok": true,
+      "detail": "1:Diagnosed physical defect geometry (preset defect flags off) | 2:Repaired physical envelope comparison"
+    },
+    {
+      "name": "audit API returns exact legacy-compatible checks and counts for the live packet",
+      "ok": true,
+      "detail": "91 units, 0 errors, 33 warnings"
+    },
+    {
+      "name": "1366×768: audit panel and workspace fit without horizontal page overflow",
+      "ok": true,
+      "detail": "overflow 0"
+    },
+    {
+      "name": "no live provider claim: provider status is read honestly (key present only if actually configured)",
+      "ok": true,
+      "detail": "hasKey=false"
+    },
+    {
+      "name": "no browser console/page errors during the Round 4 journey",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "consoleErrors": []
+}

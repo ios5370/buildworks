@@ -1,13 +1,13 @@
 {
-  "ranAt": "2026-12-28T05:16:01.771Z",
-  "testSummary": "174/174 tests passed",
+  "ranAt": "2026-12-28T11:04:40.631Z",
+  "testSummary": "244/244 tests passed",
   "passed": 21,
   "total": 21,
   "record": [
     {
       "name": "Automated Vitest suite (engine + acceptance + API/security)",
       "ok": true,
-      "detail": "174/174 tests passed"
+      "detail": "244/244 tests passed"
     },
     {
       "name": "Primary prompt → shed design + bounded search (local parser, no AI key)",
@@ -62,12 +62,12 @@
     {
       "name": "Example export bundle written (folder + ZIP + drawing/cut-map/OBJ/CSV/report/portable checklist)",
       "ok": true,
-      "detail": "26 files; 477.2 KB zip; docs\\examples\\shed-tennessee-accepted"
+      "detail": "26 files; 479.3 KB zip; docs\\examples\\shed-tennessee-accepted-13f4762a"
     },
     {
       "name": "Report contains draft banner, solver bounds/rejections, sources, limitations and unresolved review list",
       "ok": true,
-      "detail": "187802 chars"
+      "detail": "189098 chars"
     },
     {
       "name": "CLI: projects --json lists seeded projects",
@@ -111,7 +111,7 @@
     }
   ],
   "exampleBundle": {
-    "folder": "shed-tennessee-accepted",
+    "folder": "shed-tennessee-accepted-13f4762a",
     "files": [
       "project.json",
       "analysis.json",
@@ -140,6 +140,6 @@
       "physical-journal.json",
       "README.txt"
     ],
-    "sizeBytes": 488638
+    "sizeBytes": 490782
   }
 }
