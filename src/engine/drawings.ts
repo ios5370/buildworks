@@ -1,4 +1,5 @@
 import type { Analysis, Project, Solid } from './types';
+import { zExtrudedPolygon } from './geometry';
 import { formatFtIn, formatInchesSmart, sqft } from './units';
 import { sectionAtX, sectionAtY, sectionPathData, type SectionPolygon } from './sections';
 
@@ -158,6 +159,15 @@ export function renderElevationSvg(project: Project, analysis: Analysis, side: '
   const depthCoord = (s: Solid) => (side === 'front' ? s.center[2] : side === 'back' ? -s.center[2] : side === 'left' ? s.center[0] : -s.center[0]);
   const solids = analysis.scene.solids.filter((s) => !s.visualOnly).sort((a, b) => depthCoord(a) - depthCoord(b) || a.center[1] - b.center[1]);
   for (const s of solids) {
+    // Round 5: front/back elevations show the true installed profile of prism members (rafters, gables, trimmed wall sheathing).
+    if ((side === 'front' || side === 'back') && s.shape === 'prism' && s.profile && Math.abs(s.rotX) < 1e-6 && Math.abs(s.rotY) < 1e-6 && Math.abs(s.rotZ) < 1e-6) {
+      const zp = zExtrudedPolygon(s);
+      if (zp && zp.polygon.length >= 3) {
+        const pts = zp.polygon.map(([wx, wy]) => { const u = side === 'back' ? horizontal - wx : wx; return `${(ox + u * scale).toFixed(2)},${py(wy).toFixed(2)}`; }).join(' ');
+        out.push(`<polygon points="${pts}" fill="${s.color}" fill-opacity="${s.opacity}" stroke="#111111" stroke-width="0.7" fill-rule="evenodd" data-solid-id="${esc(s.id)}"/>`);
+        continue;
+      }
+    }
     let u0 = uMin(s), u1 = uMax(s);
     if (side === 'back' || side === 'right') {
       const a = horizontal - u1, b = horizontal - u0;

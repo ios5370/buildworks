@@ -18,6 +18,7 @@ import Viewport3D from './Viewport3D';
 import { AskBox, BuildupPanel, BuildLogPanel, ComparePanel, ConnectionsPanel } from './Round2Panels';
 import { BomViewPanel, MechanismsPanel, PalettePanel, type PalettePayload } from './Round22Panels';
 import { AuditPanel, EnvelopePanel, FloorLayoutPanel, LayerTreePanel, type LayerViewState } from './Round3Panels';
+import { RoofJointPanel, computeRoofPresetView, boundsForSolids, type RoofViewPreset } from './Round5Panels';
 import { buildLayerModel, buildLayerRenderState, type LayerGroupBy } from '../engine/layers';
 import { buildPartUnitMappings, partIdFromUnit, solidsForUnit } from '../engine/unitMapping';
 import { buildBomModel } from '../engine/bomView';
@@ -28,7 +29,7 @@ import { evaluateMotionPose } from '../engine/mechanisms';
 // ---------------------------------------------------------------------------
 type View = 'project' | 'inventory' | 'catalog' | 'library' | 'exports';
 type InspectorTab = 'design' | 'palette' | 'requirements' | 'objects' | 'layers' | 'library' | 'selection';
-type ResultsTab = 'validation' | 'bom' | 'cutlist' | 'purchases' | 'stock' | 'assembly' | 'operate' | 'envelope' | 'audit' | 'shed' | 'connections' | 'buildup' | 'buildlog' | 'compare' | 'revisions';
+type ResultsTab = 'validation' | 'bom' | 'cutlist' | 'purchases' | 'stock' | 'assembly' | 'operate' | 'envelope' | 'roof' | 'audit' | 'shed' | 'connections' | 'buildup' | 'buildlog' | 'compare' | 'revisions';
 type Selection = { kind: 'solid' | 'part' | 'purchase' | 'bin' | 'unit'; id: string; unitIds?: string[]; stockId?: string } | null;
 const EMPTY_LAYER_STATE: LayerViewState = { hidden: [], opacity: {}, locked: [], isolate: null };
 function uiGet<T>(key: string, fallback: T): T { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; } }
@@ -1118,7 +1119,7 @@ function ConversationPanel({ project, state, provider, onClose, onSend, onOpenSe
         )}
         {msgs.map((m: any) => (
           <div key={m.id} className={`conv-bubble ${m.role} ${m.error ? 'error' : ''}`}>
-            <div className="bubble-meta">{m.role === 'user' ? 'You' : m.mode === 'provider' ? `BuildWorks · live provider${m.error ? ' error' : ''}` : `BuildWorks · local keyword parser${m.error ? ' error' : ''}`} <span>{new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span></div>
+            <div className="bubble-meta">{m.role === 'user' ? 'You' : m.mode === 'provider' ? `BuildWorks · ${m.providerLabel ?? 'live provider'}${m.error ? ' error' : ''}` : `BuildWorks · local keyword parser${m.error ? ' error' : ''}`} <span>{new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span></div>
             {m.toolTrace?.length > 0 && <div className="bubble-trace">{m.toolTrace.map((t: any, i: number) => <span key={i} className={t.ok ? 'ok' : 'bad'} title={t.summary}>{t.tool}</span>)}</div>}
             {m.role === 'assistant' ? <MarkdownLite text={m.content} /> : <p>{m.content}</p>}
           </div>
@@ -1348,12 +1349,16 @@ function NewDesignModal({ onClose, onCreate }: { onClose: () => void; onCreate: 
 
 function ProviderModal({ provider, onClose, refresh, toast }: { provider: any; onClose: () => void; refresh: () => Promise<void>; toast: (m: string, k?: string) => void }) {
   const [baseUrl, setBaseUrl] = useState(provider.baseUrl); const [model, setModel] = useState(provider.model); const [maxTokens, setMaxTokens] = useState(provider.maxOutputTokens); const [temp, setTemp] = useState(provider.temperature); const [enabled, setEnabled] = useState(provider.enabled); const [prov, setProv] = useState(provider.provider); const [testing, setTesting] = useState(false); const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
-  const save = async () => { try { await api('/api/provider', { method: 'PUT', body: { baseUrl, model, maxOutputTokens: Number(maxTokens), temperature: Number(temp), enabled, provider: prov } }); await refresh(); toast('Provider settings saved', 'ok'); } catch (e) { toast((e as Error).message, 'err'); } };
+  const [apiKey, setApiKey] = useState(''); const [credBusy, setCredBusy] = useState(false);
+  const saveKey = async () => { const k = apiKey.trim(); if (!k) { toast('Enter an API key first.', 'info'); return; } setCredBusy(true); try { const r = await api('/api/provider/credential', { method: 'PUT', body: { apiKey: k } }); setApiKey(''); await refresh(); toast(r.message || 'API key stored backend-only.', 'ok'); } catch (e) { toast((e as Error).message, 'err'); } finally { setCredBusy(false); } };
+  const removeKey = async () => { setCredBusy(true); try { await api('/api/provider/credential', { method: 'DELETE' }); await refresh(); toast('Stored provider credential removed from the backend.', 'ok'); } catch (e) { toast((e as Error).message, 'err'); } finally { setCredBusy(false); } };
+  const save = async () => { try { if (apiKey.trim()) { await api('/api/provider/credential', { method: 'PUT', body: { apiKey: apiKey.trim() } }); setApiKey(''); } await api('/api/provider', { method: 'PUT', body: { baseUrl, model, maxOutputTokens: Number(maxTokens), temperature: Number(temp), enabled, provider: prov } }); await refresh(); toast('Provider settings saved', 'ok'); } catch (e) { toast((e as Error).message, 'err'); } };
   const test = async () => { setTesting(true); setTestResult(null); try { await save(); const r = await api('/api/provider/test', { method: 'POST', body: {} }); setTestResult(r); } catch (e) { setTestResult({ ok: false, message: (e as Error).message }); } finally { setTesting(false); } };
   return (
     <Modal title="Conversation & model provider settings" onClose={onClose}>
       <div className={`provider-status ${provider.hasKey ? 'ok' : 'missing'}`}>{provider.hasKey ? <CheckCircle2 size={16} /> : <Info size={16} />}<div><strong>{provider.hasKey ? 'API key detected' : 'No API key detected'}</strong><p>{provider.note}</p></div></div>
-      <div className="info-callout"><ShieldAlert size={15} /><div>The key is read on the server from <code>DEEPSEEK_API_KEY</code>, <code>BUILDWORKS_API_KEY</code> or <code>OPENAI_API_KEY</code> and never sent to the browser or logged. There is no key input field here by design; set it in your environment and restart, or keep using the key-free local parser and structured editor. A chat subscription is not an API key.</div></div>
+      <div className="info-callout"><ShieldAlert size={15} /><div>The key is resolved on the server from <code>DEEPSEEK_API_KEY</code> / <code>BUILDWORKS_API_KEY</code> / <code>OPENAI_API_KEY</code> first, then from a backend-only Windows DPAPI credential file in the ignored runtime data folder (<code>data/provider-credential.dpapi</code>, current Windows user). The value is never returned to the browser, stored in project data/browser storage or logged. A chat subscription is not an API key. No key configured? The key-free local parser remains available and clearly labelled.</div></div>
+      <div className="field provider-key-field"><span>Enter provider API key (backend-only storage)</span><div className="btn-row"><input type="password" autoComplete="off" spellCheck={false} placeholder={provider.hasKey ? 'Key present — enter a new key to replace' : 'Paste API key (never shown again)'} value={apiKey} onChange={(e) => setApiKey(e.target.value)} data-provider-key-input="1" /><button className="btn btn-ghost btn-sm" onClick={() => void saveKey()} disabled={credBusy || !apiKey.trim()}>{credBusy ? <Loader2 size={14} className="spin" /> : <ShieldAlert size={14} />} Save key on backend</button>{provider.keySource && /DPAPI|stored/i.test(provider.keySource) ? <button className="btn btn-ghost btn-sm" onClick={() => void removeKey()} disabled={credBusy}>Remove stored key</button> : null}</div><small className="muted">The key travels once over loopback HTTPS-less local connection to the local backend process, is encrypted with Windows DPAPI for this user, and is never echoed. Environment keys take precedence.</small></div>
       <div className="grid-2">
         <SelectField label="Provider interface" value={prov} options={[{ value: 'deepseek', label: 'DeepSeek (OpenAI-compatible API)' }, { value: 'openai-compatible', label: 'Other OpenAI-compatible endpoint' }]} onChange={setProv} />
         <TextField label="Base URL" value={baseUrl} onCommit={setBaseUrl} help="DeepSeek official: https://api.deepseek.com" />
@@ -1380,7 +1385,10 @@ export default function App() {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [computing, setComputing] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('design');
-  const [resultsTab, setResultsTab] = useState<ResultsTab>('validation');
+  const [resultsTab, setResultsTab] = useState<ResultsTab>(() => { try { return new URLSearchParams(window.location.search).get('mode') === 'roof' ? 'roof' : 'validation'; } catch { return 'validation'; } });
+  const [roofHiddenIds, setRoofHiddenIds] = useState<string[]>([]);
+  const [roofViewPreset, setRoofViewPreset] = useState<RoofViewPreset>('complete');
+  const pitchSeqRef = useRef(0);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
@@ -1481,6 +1489,7 @@ export default function App() {
     setShowConversation(false); setChatInput('');
     setClipY(project.space.height + 1); setClipX(project.space.width + 1);
     setPreview(null); setExplode(0); setMechanismPose(null);
+    setRoofHiddenIds([]); setRoofViewPreset('complete');
     // Round 3: restore visual-only layer state and group-by for this project; default analytical
     // buildup details and the seeded workshop envelope example to their meaningful stage.
     const savedLayers = uiGet<LayerViewState>(`bw-layers-${project.id}`, EMPTY_LAYER_STATE);
@@ -1502,6 +1511,20 @@ export default function App() {
   useEffect(() => { if (project?.id) uiSet(`bw-layers-${project.id}`, { hidden: layerState.hidden, opacity: layerState.opacity, locked: layerState.locked }); }, [layerState, project?.id]);
   useEffect(() => { if (project?.id) uiSet(`bw-layergroup-${project.id}`, layerGroupBy); }, [layerGroupBy, project?.id]);
   useEffect(() => { if (project?.id && stageMode) uiSet(`bw-stagemode-${project.id}`, stageMode); }, [stageMode, project?.id]);
+  // Round 5: deep-link demo/inspection views (?mode=roof&roof=peel-roof) after the project analysis is ready.
+  useEffect(() => {
+    if (!project || !freshAnalysis?.roof) return;
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get('mode') !== 'roof') return;
+    const preset = ((sp.get('roof') as RoofViewPreset | null) ?? 'peel-roof');
+    const solids = freshAnalysis.scene.solids;
+    const view = computeRoofPresetView(solids, preset);
+    const zb = boundsForSolids(view.focus.length ? view.focus : solids, 1.2);
+    setResultsTab('roof'); setRoofHiddenIds(view.hidden); setRoofViewPreset(preset); setStageMode('3d'); setInspectorCollapsed(true);
+    if (view.selectSolidId) { setSelectedSolidId(view.selectSolidId); setSelection({ kind: 'solid', id: view.selectSolidId }); }
+    if (zb) setZoomRequest({ ...zb, nonce: Date.now() });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project?.id, !!freshAnalysis?.roof]);
 
   // Keyboard: Escape steps back predictably (menu/drawer → selection → conversation); Alt+Shift layer shortcuts are viewing-only.
   useEffect(() => {
@@ -1653,6 +1676,41 @@ export default function App() {
       await refresh();
     } catch (e) { toast(`Could not commit preview: ${(e as Error).message}. Nothing was committed.`, 'err'); }
   }, [preview, project, toast, refresh]);
+
+  // Round 5: live pitch preview on drag; release commits a fresh preview directly (preserves selection/camera/peel view).
+  const previewPitchValue = useCallback(async (value: number, release: boolean) => {
+    if (release) return; // release uses commitPitchValue
+    if (!project) return;
+    const node = project.design.nodes.find((n) => n.kind === 'component' && n.type === 'shed.gable');
+    if (!node) return;
+    const seq = ++pitchSeqRef.current;
+    try {
+      const res = await api(`/api/projects/${project.id}/preview`, { body: { operations: [{ op: 'setNodeParam', nodeId: node.id, key: 'pitch', value }], label: `Roof pitch ${value}:12`, baseRevision: project.revisionNumber } });
+      if (seq !== pitchSeqRef.current) return; // a newer drag or commit superseded this response
+      setPreview({ token: res.token, project: res.project, analysis: res.analysis, label: res.label, baseRevision: res.baseRevision, changes: res.changes, diff: res.diff });
+      setShowConversation(false); setModal(null);
+    } catch (e) { toast(`Roof pitch preview failed: ${(e as Error).message}`, 'err'); }
+  }, [project, toast]);
+  const commitPitchValue = useCallback(async (value: number) => {
+    if (!project) return;
+    const node = project.design.nodes.find((n) => n.kind === 'component' && n.type === 'shed.gable');
+    if (!node) return;
+    const current = Number((node.params as any)?.pitch ?? 3);
+    ++pitchSeqRef.current; // invalidate any in-flight drag preview
+    if (Math.abs(value - current) < 1e-9) {
+      if (preview) { try { await api(`/api/projects/${project.id}/preview/${preview.token}`, { method: 'DELETE' }); } catch { /* ignore */ } setPreview(null); }
+      toast('Roof pitch unchanged; preview discarded.', 'info');
+      return;
+    }
+    try {
+      const res = await api(`/api/projects/${project.id}/preview`, { body: { operations: [{ op: 'setNodeParam', nodeId: node.id, key: 'pitch', value }], label: `Roof pitch ${value}:12`, baseRevision: project.revisionNumber } });
+      const cres = await api(`/api/projects/${project.id}/preview/${res.token}/commit`, { body: {} });
+      setPreview(null);
+      updateProjectInState(cres.project, cres.analysis);
+      toast(`Committed roof pitch ${value}:12 as revision ${cres.project.revisionNumber}. Geometry, sections, cut list, evidence and auditor checks recalculated.`, 'ok');
+      await refresh();
+    } catch (e) { toast(`Roof pitch commit failed: ${(e as Error).message}. Previous accepted geometry kept.`, 'err'); }
+  }, [project, preview, toast, refresh]);
 
   const reconcileTicks = useCallback(async (ticks: Record<string, any>) => {
     if (!project) throw new Error('No project selected.');
@@ -1812,6 +1870,18 @@ export default function App() {
   const poseConflictNow = (() => { if (!mechanismPose || !dp || !a) return false; try { return !evaluateMotionPose(dp, a.scene, mechanismPose.motionId, mechanismPose.t, mechanismPose.otherMotionId ? { otherMotionId: mechanismPose.otherMotionId, otherT: mechanismPose.otherT } : {}).clear; } catch { return false; } })();
   const journalCount = (state.journal ?? []).filter((e: any) => e.projectId === dp?.id).length;
   const modalNodeForSave = modal?.type === 'save-assembly' ? (project?.design.nodes.find((n) => n.id === modal.nodeId) ?? null) : null;
+  const applyRoofPreset = (preset: RoofViewPreset) => {
+    const solids = a?.scene.solids ?? [];
+    if (!solids.length) return;
+    const view = computeRoofPresetView(solids, preset);
+    setRoofHiddenIds(view.hidden); setRoofViewPreset(preset);
+    setIsolate(false); setClipY((dp?.space.height ?? 144) + 1); setClipX((dp?.space.width ?? 240) + 1);
+    setStageMode('3d'); setInspectorCollapsed(true); setShowConversation(false);
+    if (view.selectSolidId) { setSelectedSolidId(view.selectSolidId); setSelection({ kind: 'solid', id: view.selectSolidId }); setInspectorTab('selection'); } else { setSelectedSolidId(null); if (selection?.kind === 'solid') setSelection(null); }
+    const zb = boundsForSolids(view.focus.length ? view.focus : solids, preset === 'complete' ? 1.35 : 1.18);
+    if (zb) setZoomRequest({ center: zb.center, span: zb.span, nonce: Date.now() });
+  };
+  const effectiveHiddenSolidIds = Array.from(new Set([...(layerRender.hiddenSolidIds ?? []), ...roofHiddenIds]));
 
   return (
     <div className={`app ${sidebarCollapsed ? 'sidebar-collapsed' : ''} tools-open-${toolsOpen ? '1' : '0'}`}>
@@ -1827,6 +1897,7 @@ export default function App() {
                 <div className="top-title">
                   <div className="title-line"><strong>{dp.name}</strong><span className="tag subtle">{categoryName(dp.category)}</span><span className="tag subtle">rev {dp.revisionNumber}</span>{dp.locked && <span className="tag lock"><Lock size={11} /> locked</span>}{dp.forkedFrom && <span className="tag subtle">fork</span>}{computing && <span className="recomputing"><Loader2 size={12} className="spin" /> recomputing…</span>}</div>
                   <div className="status-pills">
+                    {(state as any).buildInfo && <span className="tag build-stamp" data-build-stamp="1" title="Build label, commit and URL of this running candidate">{(state as any).buildInfo.label} · commit {(state as any).buildInfo.commit} · {window.location.origin}</span>}
                     {counts && <><span className={`status-pill ${counts.errors ? 'bad' : 'ok'}`}><AlertTriangle size={12} /> {counts.errors} error{counts.errors === 1 ? '' : 's'}</span><span className={`status-pill ${counts.warnings ? 'warn' : 'ok'}`}><TriangleAlert size={12} /> {counts.warnings} warning{counts.warnings === 1 ? '' : 's'}</span><span className="status-pill ok"><CheckCircle2 size={12} /> {counts.passes} pass</span></>}
                     <button className="link-btn primary" title="Estimated subtotal including configured contingency/tax. Prices are sample estimates/dated snapshots unless marked verified; unpriced lines are excluded and still need confirmation — not a checkout guarantee." onClick={() => { setResultsTab('purchases'); setShowConversation(false); }}><ShoppingCart size={12} /> {a ? `Est. ${money(a.totals.grandTotal)} · ${a.inventory.purchases.length} line${a.inventory.purchases.length === 1 ? '' : 's'}${a.inventory.purchases.some((p) => p.unitPrice === null) ? ` · ${a.inventory.purchases.filter((p) => p.unitPrice === null).length} unpriced` : ''}` : '…'}</button>
                   </div>
@@ -1854,6 +1925,7 @@ export default function App() {
                 <button className={`mode-btn ${['bom', 'cutlist', 'purchases', 'stock'].includes(resultsTab) ? 'on' : ''}`} onClick={() => { setInspectorTab('design'); setResultsTab('bom'); setStageMode('3d'); setInspectorCollapsed(true); setToolsOpen(false); }}><ShoppingCart size={14} /> Cut &amp; Buy</button>
                 <button className={`mode-btn ${['assembly', 'buildlog'].includes(resultsTab) ? 'on' : ''}`} onClick={() => { setInspectorTab('design'); setResultsTab('assembly'); setStageMode('3d'); setInspectorCollapsed(true); setToolsOpen(false); }}><Hammer size={14} /> Build</button>
                 <button className={`mode-btn ${resultsTab === 'envelope' ? 'on' : ''}`} onClick={() => { setInspectorTab('design'); setResultsTab('envelope'); setStageMode('3d'); setInspectorCollapsed(true); setToolsOpen(false); }}><Droplets size={14} /> Water &amp; Heat</button>
+                <button className={`mode-btn ${resultsTab === 'roof' ? 'on' : ''}`} data-roof-mode-btn="1" onClick={() => { setInspectorTab('design'); setResultsTab('roof'); setStageMode('3d'); setInspectorCollapsed(true); setToolsOpen(false); }}><Ruler size={14} /> Roof joint</button>
                 <button className={`mode-btn ${resultsTab === 'audit' ? 'on' : ''}`} onClick={() => { setResultsTab('audit'); setStageMode('3d'); setInspectorCollapsed(true); setToolsOpen(false); }}><BadgeCheck size={14} /> Audit</button>
                 <button className={`mode-btn ${stageMode === 'detail' ? 'on' : ''}`} onClick={() => { if (project?.blueprintId === 'detail.floor-buildup' || project?.buildUp?.enabled) { setStageMode('detail'); setResultsTab('buildup'); setToolsOpen(false); } else { setInspectorTab('layers'); setToolsOpen(false); } }}><Ruler size={14} /> Section</button>
               </div>
@@ -1868,7 +1940,7 @@ export default function App() {
                       {([['3d', '3D view'], ['plan', 'Plan view'], ['floor', 'Floor Layout (all materials)'], ...(dp.buildUp ? [['detail', 'Buildup section detail'] as [string, string]] : [])] as Array<[string, string]>).map(([id, label]) => <button key={id} role="menuitem" className={stageMode === id ? 'on' : ''} onClick={() => { setStageMode(id as any); setToolsOpen(false); }}>{label}</button>)}
                     </div>
                     <div className="tools-col"><span className="side-label in-panel">Results &amp; verification</span>
-                      {([['validation', 'Validation & issues'], ['bom', 'BOM view & cut diagrams'], ['cutlist', 'Cut list'], ['purchases', 'Purchases & checklist'], ['stock', 'Stock plan'], ['assembly', 'Assembly steps'], ['envelope', 'Water, air & insulation'], ['audit', 'Independent packet audit'], ['operate', 'Operate mechanisms'], ...(hasShed ? [['shed', 'Shed solver'] as [ResultsTab, string]] : []), ...(a?.connections?.length ? [['connections', 'Connections & fasteners'] as [ResultsTab, string]] : []), ...(a?.buildUp ? [['buildup', 'Floor buildup'] as [ResultsTab, string]] : []), ['buildlog', 'Build log & recovery'], ['compare', 'Compare & preview'], ['revisions', 'Revisions & history']] as Array<[ResultsTab, string]>).map(([id, label]) => <button key={id} role="menuitem" className={resultsTab === id ? 'on' : ''} onClick={() => { setResultsTab(id); setToolsOpen(false); }}>{label}</button>)}
+                      {([['validation', 'Validation & issues'], ['bom', 'BOM view & cut diagrams'], ['cutlist', 'Cut list'], ['purchases', 'Purchases & checklist'], ['stock', 'Stock plan'], ['assembly', 'Assembly steps'], ['envelope', 'Water, air & insulation'], ['roof', 'Roof joint & rafter fabrication'], ['audit', 'Independent packet audit'], ['operate', 'Operate mechanisms'], ...(hasShed ? [['shed', 'Shed solver'] as [ResultsTab, string]] : []), ...(a?.connections?.length ? [['connections', 'Connections & fasteners'] as [ResultsTab, string]] : []), ...(a?.buildUp ? [['buildup', 'Floor buildup'] as [ResultsTab, string]] : []), ['buildlog', 'Build log & recovery'], ['compare', 'Compare & preview'], ['revisions', 'Revisions & history']] as Array<[ResultsTab, string]>).map(([id, label]) => <button key={id} role="menuitem" className={resultsTab === id ? 'on' : ''} onClick={() => { setResultsTab(id); setToolsOpen(false); }}>{label}</button>)}
                     </div>
                   </div>
                 )}
@@ -1911,7 +1983,7 @@ export default function App() {
                   )}
                 </div>
               </section>
-              <section className={`stage ${stageMode === 'floor' ? 'floor-mode' : ''}`}>
+              <section className={`stage ${stageMode === 'floor' ? 'floor-mode' : ''} ${resultsTab === 'roof' ? 'roof-mode' : ''}`} data-selected-solid={selectedSolidId ?? ''} data-roof-preset={roofViewPreset}>
                 <div className="stage-bar">
                   <div className="seg view-seg"><button className={stageMode === '3d' ? 'on' : ''} onClick={() => setStageMode('3d')}><Boxes size={14} /> 3D view</button><button className={stageMode === 'plan' ? 'on' : ''} onClick={() => setStageMode('plan')}><MapPin size={14} /> Plan view</button><button className={stageMode === 'floor' ? 'on' : ''} onClick={() => { setStageMode('floor'); setInspectorCollapsed(true); }}><LayoutGrid size={14} /> Floor Layout</button>{dp.buildUp && <button className={stageMode === 'detail' ? 'on' : ''} onClick={() => setStageMode('detail')}><Ruler size={14} /> Section detail</button>}<button className={`view-action ${layersOpen ? 'on' : ''}`} onClick={() => setLayersOpen((v) => !v)} title="Open visual layer controls without leaving the stage"><Layers size={14} /> Layers{layerRender.hiddenCount > 0 ? ` (${layerRender.hiddenCount} hidden)` : ''}</button></div>
                   {a && <div className="stage-info"><span><Ruler size={13} /> Space {fmt(dp.space.width)} × {fmt(dp.space.depth)} × {fmt(dp.space.height)}</span><span><Weight size={13} /> {formatWeight(a.totals.estimatedWeightLb)}</span><span><Layers size={13} /> {a.scene.solids.length} solids</span><button className="link-btn" onClick={() => { setResultsTab('revisions'); }}><RotateCcw size={12} /> rev {dp.revisionNumber} history</button></div>}
@@ -1920,14 +1992,14 @@ export default function App() {
                   {!a ? <div className="vp-loading"><Loader2 size={28} className="spin" /><div>Building geometry, running clearance/load checks, packing stock and searching candidates…</div></div> : (
                     <>
                       {stageMode === '3d' && (
-                        <Viewport3D project={dp} analysis={a} selectedSolidId={selectedSolidId} selectedPartId={selection?.kind === 'part' ? selection.id : null} selectedUnitSolidIds={unitSolidIds} selectedPartContext={selection?.kind === 'unit' ? partIdFromUnit(selection.id) : null} hiddenSolidIds={layerRender.hiddenSolidIds} opacityBySolid={layerRender.opacityBySolid} zoomRequest={zoomRequest} pose={mechanismPose} poseConflict={poseConflictNow} explode={explode} setExplode={setExplode} onPaletteDrop={onPaletteDrop3D} onSelectSolid={selectSolid} showClearances={showClearances} xray={xray} isolate={isolate} clipX={clipX} clipY={clipY} setShowClearances={setShowClearances} setXray={setXray} setIsolate={setIsolate} setClipX={setClipX} setClipY={setClipY} />
+                        <Viewport3D project={dp} analysis={a} selectedSolidId={selectedSolidId} selectedPartId={selection?.kind === 'part' ? selection.id : null} selectedUnitSolidIds={unitSolidIds} selectedPartContext={selection?.kind === 'unit' ? partIdFromUnit(selection.id) : null} hiddenSolidIds={effectiveHiddenSolidIds} opacityBySolid={layerRender.opacityBySolid} zoomRequest={zoomRequest} pose={mechanismPose} poseConflict={poseConflictNow} explode={explode} setExplode={setExplode} onPaletteDrop={onPaletteDrop3D} onSelectSolid={selectSolid} showClearances={showClearances} xray={xray} isolate={isolate} clipX={clipX} clipY={clipY} setShowClearances={setShowClearances} setXray={setXray} setIsolate={setIsolate} setClipX={setClipX} setClipY={setClipY} />
                       )}
                       {stageMode === 'plan' && (
-                        <div className="plan-view" onClick={() => setStageMode('3d')} onDragOver={(e) => { if (e.dataTransfer.types.includes('application/x-buildworks-palette')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }} onDrop={(e) => { e.stopPropagation(); void onPlanDrop(e); }} title="Drop palette cards here to place at the pointer; click to return to 3D"><div className="plan-svg" dangerouslySetInnerHTML={{ __html: renderPlanSvg(dp!, a, { width: 1200, hiddenSolidIds: layerRender.hiddenSolidIds, hiddenExistingIds: layerRender.hiddenExistingIds, opacityBySolid: layerRender.opacityBySolid, revealSolidIds: planRevealIds }) }} /></div>
+                        <div className="plan-view" onClick={() => setStageMode('3d')} onDragOver={(e) => { if (e.dataTransfer.types.includes('application/x-buildworks-palette')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }} onDrop={(e) => { e.stopPropagation(); void onPlanDrop(e); }} title="Drop palette cards here to place at the pointer; click to return to 3D"><div className="plan-svg" dangerouslySetInnerHTML={{ __html: renderPlanSvg(dp!, a, { width: 1200, hiddenSolidIds: effectiveHiddenSolidIds, hiddenExistingIds: layerRender.hiddenExistingIds, opacityBySolid: layerRender.opacityBySolid, revealSolidIds: planRevealIds }) }} /></div>
                       )}
                       {stageMode === 'floor' && (
                         <FloorLayoutPanel key={`${dp.id}-${dp.revisionNumber}`} project={dp} analysis={a} inventory={state.inventory} selectedUnitIds={selection?.kind === 'unit' ? (selection.unitIds?.length ? selection.unitIds : [selection.id]) : []} selectedSolidId={selection?.kind === 'solid' ? selectedSolidId : null} selectedPartId={selection?.kind === 'part' ? selection.id : null} onSelectUnit={selectUnit} onSelectStock={selectStock} onSelectPurchase={selectPurchase} toast={toast} defaultSplit={dp.envelope?.use === 'intermittent-workshop'} render3D={() => (
-                          <Viewport3D project={dp} analysis={a} selectedSolidId={selectedSolidId} selectedPartId={selection?.kind === 'part' ? selection.id : null} selectedUnitSolidIds={unitSolidIds} selectedPartContext={selection?.kind === 'unit' ? partIdFromUnit(selection.id) : null} hiddenSolidIds={layerRender.hiddenSolidIds} opacityBySolid={layerRender.opacityBySolid} zoomRequest={zoomRequest} pose={mechanismPose} poseConflict={poseConflictNow} explode={explode} setExplode={setExplode} onPaletteDrop={onPaletteDrop3D} onSelectSolid={selectSolid} showClearances={showClearances} xray={xray} isolate={isolate} clipX={clipX} clipY={clipY} setShowClearances={setShowClearances} setXray={setXray} setIsolate={setIsolate} setClipX={setClipX} setClipY={setClipY} />
+                          <Viewport3D project={dp} analysis={a} selectedSolidId={selectedSolidId} selectedPartId={selection?.kind === 'part' ? selection.id : null} selectedUnitSolidIds={unitSolidIds} selectedPartContext={selection?.kind === 'unit' ? partIdFromUnit(selection.id) : null} hiddenSolidIds={effectiveHiddenSolidIds} opacityBySolid={layerRender.opacityBySolid} zoomRequest={zoomRequest} pose={mechanismPose} poseConflict={poseConflictNow} explode={explode} setExplode={setExplode} onPaletteDrop={onPaletteDrop3D} onSelectSolid={selectSolid} showClearances={showClearances} xray={xray} isolate={isolate} clipX={clipX} clipY={clipY} setShowClearances={setShowClearances} setXray={setXray} setIsolate={setIsolate} setClipX={setClipX} setClipY={setClipY} />
                         )} />
                       )}
                       {stageMode === 'detail' && (
@@ -1944,7 +2016,8 @@ export default function App() {
                 </div>
                 <div className="results-dock">
                   <div className="results-tabs">
-                    {([['validation', 'Validation', <ShieldAlert key="i" size={14} />, a ? a.counts.errors + a.counts.warnings : 0], ['bom', 'BOM view', <Layers key="i" size={14} />, a ? a.inventory.sheetBins.length + a.inventory.linearBins.length : 0], ['cutlist', 'Cut list', <ListChecks key="i" size={14} />, a?.inventory.totals.partsCount ?? 0], ['purchases', 'Purchases', <ShoppingCart key="i" size={14} />, a?.inventory.purchases.length ?? 0], ['stock', 'Stock plan', <Layers key="i" size={14} />, a ? a.inventory.sheetBins.length + a.inventory.linearBins.length : 0], ['assembly', 'Assembly', <ClipboardList key="i" size={14} />, a?.scene.steps.length ?? 0], ['operate', 'Operate', <Play key="i" size={14} />, a ? a.scene.motions.filter((m) => m.movingSolidIds?.length > 0 && (m.poseKind === 'translate' || m.poseKind === 'rotateY')).length : 0], ...(a?.envelope ? [['envelope', 'Water & Heat', <Droplets key="i" size={14} />, a.envelope.issues.filter((i) => i.severity === 'error').length] as [ResultsTab, string, ReactNode, number]] : []), ['audit', 'Audit', <BadgeCheck key="i" size={14} />, 0], ...(hasShed ? [['shed', 'Shed solver', <Warehouse key="i" size={14} />, a?.shed?.candidates.length ?? 0] as [ResultsTab, string, ReactNode, number]] : []), ...(a?.connections?.length ? [['connections', 'Connections', <Wrench key="i" size={14} />, a.connections.length] as [ResultsTab, string, ReactNode, number]] : []), ...(a?.buildUp ? [['buildup', 'Build-up', <Layers key="i" size={14} />, 1] as [ResultsTab, string, ReactNode, number]] : []), ['buildlog', 'Build log', <ClipboardList key="i" size={14} />, journalCount], ['compare', 'Compare', <Sparkles key="i" size={14} />, 0], ['revisions', 'Revisions', <RotateCcw key="i" size={14} />, dp.revisionNumber]] as Array<[ResultsTab, string, ReactNode, number]>).map(([id, label, icon, count]) => (
+                    {([['validation', 'Validation', <ShieldAlert key="i" size={14} />, a ? a.counts.errors + a.counts.warnings : 0], ['bom', 'BOM view', <Layers key="i" size={14} />, a ? a.inventory.sheetBins.length + a.inventory.linearBins.length : 0], ['cutlist', 'Cut list', <ListChecks key="i" size={14} />, a?.inventory.totals.partsCount ?? 0], ['purchases', 'Purchases', <ShoppingCart key="i" size={14} />, a?.inventory.purchases.length ?? 0], ['stock', 'Stock plan', <Layers key="i" size={14} />, a ? a.inventory.sheetBins.length + a.inventory.linearBins.length : 0], ['assembly', 'Assembly', <ClipboardList key="i" size={14} />, a?.scene.steps.length ?? 0], ['operate', 'Operate', <Play key="i" size={14} />, a ? a.scene.motions.filter((m) => m.movingSolidIds?.length > 0 && (m.poseKind === 'translate' || m.poseKind === 'rotateY')).length : 0], ...(a?.roof ? [['roof', 'Roof joint', <Ruler key="i" size={14} />, a.issues.filter((i) => /^roof\./.test(i.code) && i.severity === 'error').length] as [ResultsTab, string, ReactNode, number]] : []),
+                    ...(a?.envelope ? [['envelope', 'Water & Heat', <Droplets key="i" size={14} />, a.envelope.issues.filter((i) => i.severity === 'error').length] as [ResultsTab, string, ReactNode, number]] : []), ['audit', 'Audit', <BadgeCheck key="i" size={14} />, 0], ...(hasShed ? [['shed', 'Shed solver', <Warehouse key="i" size={14} />, a?.shed?.candidates.length ?? 0] as [ResultsTab, string, ReactNode, number]] : []), ...(a?.connections?.length ? [['connections', 'Connections', <Wrench key="i" size={14} />, a.connections.length] as [ResultsTab, string, ReactNode, number]] : []), ...(a?.buildUp ? [['buildup', 'Build-up', <Layers key="i" size={14} />, 1] as [ResultsTab, string, ReactNode, number]] : []), ['buildlog', 'Build log', <ClipboardList key="i" size={14} />, journalCount], ['compare', 'Compare', <Sparkles key="i" size={14} />, 0], ['revisions', 'Revisions', <RotateCcw key="i" size={14} />, dp.revisionNumber]] as Array<[ResultsTab, string, ReactNode, number]>).map(([id, label, icon, count]) => (
                       <button key={id} className={resultsTab === id ? 'on' : ''} onClick={() => setResultsTab(id)}>{icon}<span>{label}</span><em className={id === 'validation' && a && a.counts.errors > 0 ? 'err' : ''}>{count}</em></button>
                     ))}
                     <span className="flex-spacer" />
@@ -1957,6 +2030,7 @@ export default function App() {
                         {resultsTab === 'bom' && <BomViewPanel project={dp} analysis={a} selectedPartIds={bomSelectedPartIds} selectedUnitId={selection?.kind === 'unit' && !selection.stockId ? selection.id : null} onSelectPart={selectPart} onSelectUnit={(seg) => selectUnit(seg.unitId)} onOpenStock={() => setResultsTab('stock')} toast={toast} />}
                         {resultsTab === 'operate' && <MechanismsPanel project={dp} analysis={a} pose={mechanismPose} setPose={setMechanismPose} toast={toast} />}
                         {resultsTab === 'envelope' && <EnvelopePanel project={dp} analysis={a} runOps={runOps} startPreview={startPreview} toast={toast} />}
+                        {resultsTab === 'roof' && <RoofJointPanel project={project!} analysis={freshAnalysis ?? a!} preview={preview} activePreset={roofViewPreset} onPreviewPitch={previewPitchValue} onCommitPitch={commitPitchValue} onDiscardPreview={discardPreview} onOps={runOps} onViewPreset={(preset) => applyRoofPreset(preset)} onSelectSide={(side, zoomRafter) => { if (zoomRafter) applyRoofPreset(side === 'left' ? 'rafter-left' : 'rafter-right'); }} toast={toast} />}
                         {resultsTab === 'audit' && <AuditPanel project={dp} analysis={a} onSelectUnit={(id) => { selectUnit(id); setInspectorCollapsed(false); }} onSelectPart={(id) => { selectPart(id); setInspectorCollapsed(false); }} onPreview={startPreview} toast={toast} />}
                         {resultsTab === 'cutlist' && <CutListTab project={dp} analysis={a} onSelectPart={selectPart} />}
                         {resultsTab === 'purchases' && <PurchasesTab project={dp} analysis={a} catalog={state.catalog} runOps={runOps} onSelectPurchase={selectPurchase} onApplyInventory={applyInventory} onReconcile={reconcileTicks} toast={toast} />}

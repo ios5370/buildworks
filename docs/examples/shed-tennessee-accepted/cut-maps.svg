@@ -2,7 +2,7 @@
 <rect width="1240" height="7532" fill="#fbfaf7"/>
 <text x="34" y="30" font-size="20" font-weight="700" fill="#18222f">Cut maps &amp; stock plan — Detached storage shed — Tennessee scenario</text>
 <text x="34" y="49" font-size="12" fill="#5a6675">Rev 5 • actual stock dimensions • kerf 0.125 in • trim allowance 0.25 in • DRAFT; verify factory edges and cut sequence on the saw</text>
-<text x="34" y="68" font-size="12" fill="#354252">Sheet yield 93.4% • Linear yield 84.1% • Parts 91 • Sheet/board stock regions 82 • Field-cut sheet parts 10 (0 rips)</text>
+<text x="34" y="68" font-size="12" fill="#354252">Sheet yield 94.2% • Linear yield 84.1% • Parts 91 • Sheet/board stock regions 82 • Field-cut sheet parts 10 (0 rips)</text>
 <rect x="26" y="86" width="168" height="386" rx="6" fill="#ffffff" stroke="#d6dce3"/>
 <text x="34" y="102" font-size="11" font-weight="700" fill="#18222f">Stock: 3/4 in plywood, 4 x 8 (Rack A) #1</text>
 <text x="34" y="116" font-size="10" fill="#5a6675">48.000 x 96.000 in • yield 100.0% • shop stock</text>
@@ -87,58 +87,58 @@
 <text x="34" y="1661.59375" font-size="8.5" fill="#36414f">1. Storage Shed right wall…</text>
 <rect x="208" y="1298" width="168" height="386" rx="6" fill="#ffffff" stroke="#d6dce3"/>
 <text x="216" y="1314" font-size="11" font-weight="700" fill="#18222f">Purchase: 7/16 in x 4 ft x 8 ft OSB sheathing #8</text>
-<text x="216" y="1328" font-size="10" fill="#5a6675">47.875 x 95.875 in • yield 89.3% • to purchase</text>
+<text x="216" y="1328" font-size="10" fill="#5a6675">47.875 x 95.875 in • yield 94.9% • to purchase</text>
 <rect x="216" y="1336" width="155.59375" height="311.59375" fill="#f1ede4" stroke="#273444" stroke-width="1.8"/>
-<rect x="216.00" y="1336.00" width="155.59" height="201.00" fill="#d9b37c" stroke="#111111" stroke-width="1"/>
+<rect x="216.00" y="1336.00" width="155.59" height="200.79" fill="#d9b37c" stroke="#111111" stroke-width="1"/>
 <text x="219" y="1346.0724431818182" font-size="7.072443181818182" fill="#1c2530" font-weight="600">#1 Storage Shed roof sheathing panel 6…</text>
-<text x="219" y="1355.1448863636363" font-size="6.2" fill="#36414f">47 7/8&quot; x 61 7/8&quot; ↻</text>
+<text x="219" y="1355.1448863636363" font-size="6.2" fill="#36414f">47 7/8&quot; x 61 3/4&quot; ↻</text>
 <text x="219" y="1363.2173295454545" font-size="6" fill="#7a2e1b">crosscut</text>
-<rect x="216.00" y="1537.41" width="155.59" height="38.64" fill="#a8c5a0" stroke="#111111" stroke-width="1"/>
-<text x="219" y="1547.4800924306792" font-size="7.072443181818182" fill="#1c2530" font-weight="600">#2 Storage Shed gable sheathing blank …</text>
-<text x="219" y="1556.5525356124972" font-size="6.2" fill="#36414f">47 7/8&quot; x 11 7/8&quot;</text>
-<text x="219" y="1564.6249787943154" font-size="6" fill="#7a2e1b">crosscut+diagonal</text>
-<rect x="216.00" y="1576.46" width="155.59" height="38.64" fill="#e3c27a" stroke="#111111" stroke-width="1"/>
-<text x="219" y="1586.5308736806792" font-size="7.072443181818182" fill="#1c2530" font-weight="600">#3 Storage Shed gable sheathing blank …</text>
-<text x="219" y="1595.6033168624972" font-size="6.2" fill="#36414f">47 7/8&quot; x 11 7/8&quot;</text>
-<text x="219" y="1603.6757600443154" font-size="6" fill="#7a2e1b">crosscut+diagonal</text>
+<rect x="216.00" y="1537.20" width="155.59" height="47.53" fill="#a8c5a0" stroke="#111111" stroke-width="1"/>
+<text x="219" y="1547.2707159731283" font-size="7.072443181818182" fill="#1c2530" font-weight="600">#2 Storage Shed gable sheathing blank …</text>
+<text x="219" y="1556.3431591549463" font-size="6.2" fill="#36414f">47 7/8&quot; x 14 5/8&quot;</text>
+<text x="219" y="1564.4156023367646" font-size="6" fill="#7a2e1b">crosscut+diagonal</text>
+<rect x="216.00" y="1585.13" width="155.59" height="47.53" fill="#e3c27a" stroke="#111111" stroke-width="1"/>
+<text x="219" y="1595.2028288459785" font-size="7.072443181818182" fill="#1c2530" font-weight="600">#3 Storage Shed gable sheathing blank …</text>
+<text x="219" y="1604.2752720277965" font-size="6.2" fill="#36414f">47 7/8&quot; x 14 5/8&quot;</text>
+<text x="219" y="1612.3477152096148" font-size="6" fill="#7a2e1b">crosscut+diagonal</text>
 <text x="216" y="1661.59375" font-size="8.5" fill="#36414f">1. Storage Shed roof sheat…</text>
 <text x="364" y="1661.59375" font-size="8.5" fill="#36414f">2. Storage Shed gable shea…</text>
 <text x="216" y="1674.59375" font-size="8.5" fill="#36414f">3. Storage Shed gable shea…</text>
 <rect x="390" y="1298" width="168" height="386" rx="6" fill="#ffffff" stroke="#d6dce3"/>
 <text x="398" y="1314" font-size="11" font-weight="700" fill="#18222f">Purchase: 7/16 in x 4 ft x 8 ft OSB sheathing #9</text>
-<text x="398" y="1328" font-size="10" fill="#5a6675">47.875 x 95.875 in • yield 89.3% • to purchase</text>
+<text x="398" y="1328" font-size="10" fill="#5a6675">47.875 x 95.875 in • yield 94.9% • to purchase</text>
 <rect x="398" y="1336" width="155.59375" height="311.59375" fill="#f1ede4" stroke="#273444" stroke-width="1.8"/>
-<rect x="398.00" y="1336.00" width="155.59" height="201.00" fill="#d9b37c" stroke="#111111" stroke-width="1"/>
+<rect x="398.00" y="1336.00" width="155.59" height="200.79" fill="#d9b37c" stroke="#111111" stroke-width="1"/>
 <text x="401" y="1346.0724431818182" font-size="7.072443181818182" fill="#1c2530" font-weight="600">#1 Storage Shed roof sheathing panel 6…</text>
-<text x="401" y="1355.1448863636363" font-size="6.2" fill="#36414f">47 7/8&quot; x 61 7/8&quot; ↻</text>
+<text x="401" y="1355.1448863636363" font-size="6.2" fill="#36414f">47 7/8&quot; x 61 3/4&quot; ↻</text>
 <text x="401" y="1363.2173295454545" font-size="6" fill="#7a2e1b">crosscut</text>
-<rect x="398.00" y="1537.41" width="155.59" height="38.64" fill="#a8c5a0" stroke="#111111" stroke-width="1"/>
-<text x="401" y="1547.4800924306792" font-size="7.072443181818182" fill="#1c2530" font-weight="600">#2 Storage Shed gable sheathing blank …</text>
-<text x="401" y="1556.5525356124972" font-size="6.2" fill="#36414f">47 7/8&quot; x 11 7/8&quot;</text>
-<text x="401" y="1564.6249787943154" font-size="6" fill="#7a2e1b">crosscut+diagonal</text>
-<rect x="398.00" y="1576.46" width="155.59" height="38.64" fill="#e3c27a" stroke="#111111" stroke-width="1"/>
-<text x="401" y="1586.5308736806792" font-size="7.072443181818182" fill="#1c2530" font-weight="600">#3 Storage Shed gable sheathing blank …</text>
-<text x="401" y="1595.6033168624972" font-size="6.2" fill="#36414f">47 7/8&quot; x 11 7/8&quot;</text>
-<text x="401" y="1603.6757600443154" font-size="6" fill="#7a2e1b">crosscut+diagonal</text>
+<rect x="398.00" y="1537.20" width="155.59" height="47.53" fill="#a8c5a0" stroke="#111111" stroke-width="1"/>
+<text x="401" y="1547.2707159731283" font-size="7.072443181818182" fill="#1c2530" font-weight="600">#2 Storage Shed gable sheathing blank …</text>
+<text x="401" y="1556.3431591549463" font-size="6.2" fill="#36414f">47 7/8&quot; x 14 5/8&quot;</text>
+<text x="401" y="1564.4156023367646" font-size="6" fill="#7a2e1b">crosscut+diagonal</text>
+<rect x="398.00" y="1585.13" width="155.59" height="47.53" fill="#e3c27a" stroke="#111111" stroke-width="1"/>
+<text x="401" y="1595.2028288459785" font-size="7.072443181818182" fill="#1c2530" font-weight="600">#3 Storage Shed gable sheathing blank …</text>
+<text x="401" y="1604.2752720277965" font-size="6.2" fill="#36414f">47 7/8&quot; x 14 5/8&quot;</text>
+<text x="401" y="1612.3477152096148" font-size="6" fill="#7a2e1b">crosscut+diagonal</text>
 <text x="398" y="1661.59375" font-size="8.5" fill="#36414f">1. Storage Shed roof sheat…</text>
 <text x="546" y="1661.59375" font-size="8.5" fill="#36414f">2. Storage Shed gable shea…</text>
 <text x="398" y="1674.59375" font-size="8.5" fill="#36414f">3. Storage Shed gable shea…</text>
 <rect x="26" y="1702" width="168" height="386" rx="6" fill="#ffffff" stroke="#d6dce3"/>
 <text x="34" y="1718" font-size="11" font-weight="700" fill="#18222f">Purchase: 7/16 in x 4 ft x 8 ft OSB sheathing #10</text>
-<text x="34" y="1732" font-size="10" fill="#5a6675">47.875 x 95.875 in • yield 64.5% • to purchase</text>
+<text x="34" y="1732" font-size="10" fill="#5a6675">47.875 x 95.875 in • yield 64.4% • to purchase</text>
 <rect x="34" y="1740" width="155.59375" height="311.59375" fill="#f1ede4" stroke="#273444" stroke-width="1.8"/>
-<rect x="34.00" y="1740.00" width="155.59" height="201.00" fill="#d9b37c" stroke="#111111" stroke-width="1"/>
+<rect x="34.00" y="1740.00" width="155.59" height="200.79" fill="#d9b37c" stroke="#111111" stroke-width="1"/>
 <text x="37" y="1750.0724431818182" font-size="7.072443181818182" fill="#1c2530" font-weight="600">#1 Storage Shed roof sheathing panel 6…</text>
-<text x="37" y="1759.1448863636363" font-size="6.2" fill="#36414f">47 7/8&quot; x 61 7/8&quot; ↻</text>
+<text x="37" y="1759.1448863636363" font-size="6.2" fill="#36414f">47 7/8&quot; x 61 3/4&quot; ↻</text>
 <text x="37" y="1767.2173295454545" font-size="6" fill="#7a2e1b">crosscut</text>
 <text x="34" y="2065.59375" font-size="8.5" fill="#36414f">1. Storage Shed roof sheat…</text>
 <rect x="208" y="1702" width="168" height="386" rx="6" fill="#ffffff" stroke="#d6dce3"/>
 <text x="216" y="1718" font-size="11" font-weight="700" fill="#18222f">Purchase: 7/16 in x 4 ft x 8 ft OSB sheathing #11</text>
-<text x="216" y="1732" font-size="10" fill="#5a6675">47.875 x 95.875 in • yield 64.5% • to purchase</text>
+<text x="216" y="1732" font-size="10" fill="#5a6675">47.875 x 95.875 in • yield 64.4% • to purchase</text>
 <rect x="216" y="1740" width="155.59375" height="311.59375" fill="#f1ede4" stroke="#273444" stroke-width="1.8"/>
-<rect x="216.00" y="1740.00" width="155.59" height="201.00" fill="#d9b37c" stroke="#111111" stroke-width="1"/>
+<rect x="216.00" y="1740.00" width="155.59" height="200.79" fill="#d9b37c" stroke="#111111" stroke-width="1"/>
 <text x="219" y="1750.0724431818182" font-size="7.072443181818182" fill="#1c2530" font-weight="600">#1 Storage Shed roof sheathing panel 6…</text>
-<text x="219" y="1759.1448863636363" font-size="6.2" fill="#36414f">47 7/8&quot; x 61 7/8&quot; ↻</text>
+<text x="219" y="1759.1448863636363" font-size="6.2" fill="#36414f">47 7/8&quot; x 61 3/4&quot; ↻</text>
 <text x="219" y="1767.2173295454545" font-size="6" fill="#7a2e1b">crosscut</text>
 <text x="216" y="2065.59375" font-size="8.5" fill="#36414f">1. Storage Shed roof sheat…</text>
 <text x="34" y="2118" font-size="16" font-weight="700" fill="#18222f">Linear stock maps (cut order left → right; hatched end = leftover / kerf+trim)</text>
@@ -171,12 +171,12 @@
 <rect x="965.43" y="2390" width="4.90" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
 <text x="34" y="2429" font-size="8.6" fill="#36414f">#1 Storage Shed double top plate — front/back (95 1/8&quot;)</text>
 <text x="34" y="2460" font-size="10.5" font-weight="700" fill="#18222f">Stock: Lumber 2x4 x 8 ft (Rack C) #5</text>
-<text x="986" y="2460" font-size="10" fill="#5a6675">96.00 in • yield 98.4% • leftover 1.125 in</text>
+<text x="986" y="2460" font-size="10" fill="#5a6675">96.00 in • yield 99.1% • leftover 0.500 in</text>
 <rect x="34" y="2468" width="940" height="25" fill="#f1ede4" stroke="#273444" stroke-width="1.2"/>
-<rect x="34.00" y="2468" width="925.31" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
-<text x="496.66" y="2484" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">94 1/2"</text>
-<rect x="959.31" y="2468" width="11.02" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
-<text x="34" y="2507" font-size="8.6" fill="#36414f">#1 Storage Shed ridge board (2x4) (94 1/2&quot;)</text>
+<rect x="34.00" y="2468" width="931.43" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
+<text x="499.72" y="2484" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">95 1/8"</text>
+<rect x="965.43" y="2468" width="4.90" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="34" y="2507" font-size="8.6" fill="#36414f">#1 Storage Shed ridge board (2x4, 1.50 in thick) (95 1/8&quot;)</text>
 <text x="34" y="2538" font-size="10.5" font-weight="700" fill="#18222f">Stock: Lumber 2x4 x 8 ft (Rack C) #6</text>
 <text x="986" y="2538" font-size="10" fill="#5a6675">96.00 in • yield 95.3% • leftover 4.125 in</text>
 <rect x="34" y="2546" width="940" height="25" fill="#f1ede4" stroke="#273444" stroke-width="1.2"/>
@@ -560,117 +560,117 @@
 <text x="886.49" y="6150" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 17.125</text>
 <text x="34" y="6173" font-size="8.6" fill="#36414f">#1 Storage Shed door jack studs (2x4) (78 1/2&quot;)</text>
 <text x="34" y="6204" font-size="10.5" font-weight="700" fill="#18222f">Purchase: 2x4 x 8 ft lumber #29</text>
-<text x="986" y="6204" font-size="10" fill="#5a6675">96.00 in • yield 64.4% • leftover 33.778 in</text>
+<text x="986" y="6204" font-size="10" fill="#5a6675">96.00 in • yield 64.5% • leftover 33.676 in</text>
 <rect x="34" y="6212" width="940" height="25" fill="#f1ede4" stroke="#273444" stroke-width="1.2"/>
-<rect x="34.00" y="6212" width="605.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
-<text x="336.79" y="6228" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">61 7/8"</text>
-<rect x="639.58" y="6212" width="330.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
-<text x="804.95" y="6228" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.778</text>
-<text x="34" y="6251" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (61 7/8&quot;)</text>
+<rect x="34.00" y="6212" width="606.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
+<text x="337.29" y="6228" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">62"</text>
+<rect x="640.58" y="6212" width="329.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="805.45" y="6228" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.676</text>
+<text x="34" y="6251" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (62&quot;)</text>
 <text x="34" y="6282" font-size="10.5" font-weight="700" fill="#18222f">Purchase: 2x4 x 8 ft lumber #30</text>
-<text x="986" y="6282" font-size="10" fill="#5a6675">96.00 in • yield 64.4% • leftover 33.778 in</text>
+<text x="986" y="6282" font-size="10" fill="#5a6675">96.00 in • yield 64.5% • leftover 33.676 in</text>
 <rect x="34" y="6290" width="940" height="25" fill="#f1ede4" stroke="#273444" stroke-width="1.2"/>
-<rect x="34.00" y="6290" width="605.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
-<text x="336.79" y="6306" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">61 7/8"</text>
-<rect x="639.58" y="6290" width="330.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
-<text x="804.95" y="6306" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.778</text>
-<text x="34" y="6329" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (61 7/8&quot;)</text>
+<rect x="34.00" y="6290" width="606.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
+<text x="337.29" y="6306" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">62"</text>
+<rect x="640.58" y="6290" width="329.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="805.45" y="6306" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.676</text>
+<text x="34" y="6329" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (62&quot;)</text>
 <text x="34" y="6360" font-size="10.5" font-weight="700" fill="#18222f">Purchase: 2x4 x 8 ft lumber #31</text>
-<text x="986" y="6360" font-size="10" fill="#5a6675">96.00 in • yield 64.4% • leftover 33.778 in</text>
+<text x="986" y="6360" font-size="10" fill="#5a6675">96.00 in • yield 64.5% • leftover 33.676 in</text>
 <rect x="34" y="6368" width="940" height="25" fill="#f1ede4" stroke="#273444" stroke-width="1.2"/>
-<rect x="34.00" y="6368" width="605.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
-<text x="336.79" y="6384" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">61 7/8"</text>
-<rect x="639.58" y="6368" width="330.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
-<text x="804.95" y="6384" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.778</text>
-<text x="34" y="6407" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (61 7/8&quot;)</text>
+<rect x="34.00" y="6368" width="606.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
+<text x="337.29" y="6384" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">62"</text>
+<rect x="640.58" y="6368" width="329.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="805.45" y="6384" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.676</text>
+<text x="34" y="6407" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (62&quot;)</text>
 <text x="34" y="6438" font-size="10.5" font-weight="700" fill="#18222f">Purchase: 2x4 x 8 ft lumber #32</text>
-<text x="986" y="6438" font-size="10" fill="#5a6675">96.00 in • yield 64.4% • leftover 33.778 in</text>
+<text x="986" y="6438" font-size="10" fill="#5a6675">96.00 in • yield 64.5% • leftover 33.676 in</text>
 <rect x="34" y="6446" width="940" height="25" fill="#f1ede4" stroke="#273444" stroke-width="1.2"/>
-<rect x="34.00" y="6446" width="605.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
-<text x="336.79" y="6462" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">61 7/8"</text>
-<rect x="639.58" y="6446" width="330.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
-<text x="804.95" y="6462" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.778</text>
-<text x="34" y="6485" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (61 7/8&quot;)</text>
+<rect x="34.00" y="6446" width="606.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
+<text x="337.29" y="6462" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">62"</text>
+<rect x="640.58" y="6446" width="329.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="805.45" y="6462" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.676</text>
+<text x="34" y="6485" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (62&quot;)</text>
 <text x="34" y="6516" font-size="10.5" font-weight="700" fill="#18222f">Purchase: 2x4 x 8 ft lumber #33</text>
-<text x="986" y="6516" font-size="10" fill="#5a6675">96.00 in • yield 64.4% • leftover 33.778 in</text>
+<text x="986" y="6516" font-size="10" fill="#5a6675">96.00 in • yield 64.5% • leftover 33.676 in</text>
 <rect x="34" y="6524" width="940" height="25" fill="#f1ede4" stroke="#273444" stroke-width="1.2"/>
-<rect x="34.00" y="6524" width="605.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
-<text x="336.79" y="6540" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">61 7/8"</text>
-<rect x="639.58" y="6524" width="330.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
-<text x="804.95" y="6540" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.778</text>
-<text x="34" y="6563" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (61 7/8&quot;)</text>
+<rect x="34.00" y="6524" width="606.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
+<text x="337.29" y="6540" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">62"</text>
+<rect x="640.58" y="6524" width="329.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="805.45" y="6540" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.676</text>
+<text x="34" y="6563" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (62&quot;)</text>
 <text x="34" y="6594" font-size="10.5" font-weight="700" fill="#18222f">Purchase: 2x4 x 8 ft lumber #34</text>
-<text x="986" y="6594" font-size="10" fill="#5a6675">96.00 in • yield 64.4% • leftover 33.778 in</text>
+<text x="986" y="6594" font-size="10" fill="#5a6675">96.00 in • yield 64.5% • leftover 33.676 in</text>
 <rect x="34" y="6602" width="940" height="25" fill="#f1ede4" stroke="#273444" stroke-width="1.2"/>
-<rect x="34.00" y="6602" width="605.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
-<text x="336.79" y="6618" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">61 7/8"</text>
-<rect x="639.58" y="6602" width="330.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
-<text x="804.95" y="6618" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.778</text>
-<text x="34" y="6641" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (61 7/8&quot;)</text>
+<rect x="34.00" y="6602" width="606.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
+<text x="337.29" y="6618" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">62"</text>
+<rect x="640.58" y="6602" width="329.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="805.45" y="6618" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.676</text>
+<text x="34" y="6641" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (62&quot;)</text>
 <text x="34" y="6672" font-size="10.5" font-weight="700" fill="#18222f">Purchase: 2x4 x 8 ft lumber #35</text>
-<text x="986" y="6672" font-size="10" fill="#5a6675">96.00 in • yield 64.4% • leftover 33.778 in</text>
+<text x="986" y="6672" font-size="10" fill="#5a6675">96.00 in • yield 64.5% • leftover 33.676 in</text>
 <rect x="34" y="6680" width="940" height="25" fill="#f1ede4" stroke="#273444" stroke-width="1.2"/>
-<rect x="34.00" y="6680" width="605.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
-<text x="336.79" y="6696" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">61 7/8"</text>
-<rect x="639.58" y="6680" width="330.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
-<text x="804.95" y="6696" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.778</text>
-<text x="34" y="6719" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (61 7/8&quot;)</text>
+<rect x="34.00" y="6680" width="606.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
+<text x="337.29" y="6696" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">62"</text>
+<rect x="640.58" y="6680" width="329.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="805.45" y="6696" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.676</text>
+<text x="34" y="6719" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (62&quot;)</text>
 <text x="34" y="6750" font-size="10.5" font-weight="700" fill="#18222f">Purchase: 2x4 x 8 ft lumber #36</text>
-<text x="986" y="6750" font-size="10" fill="#5a6675">96.00 in • yield 64.4% • leftover 33.778 in</text>
+<text x="986" y="6750" font-size="10" fill="#5a6675">96.00 in • yield 64.5% • leftover 33.676 in</text>
 <rect x="34" y="6758" width="940" height="25" fill="#f1ede4" stroke="#273444" stroke-width="1.2"/>
-<rect x="34.00" y="6758" width="605.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
-<text x="336.79" y="6774" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">61 7/8"</text>
-<rect x="639.58" y="6758" width="330.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
-<text x="804.95" y="6774" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.778</text>
-<text x="34" y="6797" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (61 7/8&quot;)</text>
+<rect x="34.00" y="6758" width="606.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
+<text x="337.29" y="6774" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">62"</text>
+<rect x="640.58" y="6758" width="329.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="805.45" y="6774" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.676</text>
+<text x="34" y="6797" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (62&quot;)</text>
 <text x="34" y="6828" font-size="10.5" font-weight="700" fill="#18222f">Purchase: 2x4 x 8 ft lumber #37</text>
-<text x="986" y="6828" font-size="10" fill="#5a6675">96.00 in • yield 64.4% • leftover 33.778 in</text>
+<text x="986" y="6828" font-size="10" fill="#5a6675">96.00 in • yield 64.5% • leftover 33.676 in</text>
 <rect x="34" y="6836" width="940" height="25" fill="#f1ede4" stroke="#273444" stroke-width="1.2"/>
-<rect x="34.00" y="6836" width="605.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
-<text x="336.79" y="6852" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">61 7/8"</text>
-<rect x="639.58" y="6836" width="330.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
-<text x="804.95" y="6852" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.778</text>
-<text x="34" y="6875" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (61 7/8&quot;)</text>
+<rect x="34.00" y="6836" width="606.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
+<text x="337.29" y="6852" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">62"</text>
+<rect x="640.58" y="6836" width="329.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="805.45" y="6852" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.676</text>
+<text x="34" y="6875" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (62&quot;)</text>
 <text x="34" y="6906" font-size="10.5" font-weight="700" fill="#18222f">Purchase: 2x4 x 8 ft lumber #38</text>
-<text x="986" y="6906" font-size="10" fill="#5a6675">96.00 in • yield 64.4% • leftover 33.778 in</text>
+<text x="986" y="6906" font-size="10" fill="#5a6675">96.00 in • yield 64.5% • leftover 33.676 in</text>
 <rect x="34" y="6914" width="940" height="25" fill="#f1ede4" stroke="#273444" stroke-width="1.2"/>
-<rect x="34.00" y="6914" width="605.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
-<text x="336.79" y="6930" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">61 7/8"</text>
-<rect x="639.58" y="6914" width="330.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
-<text x="804.95" y="6930" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.778</text>
-<text x="34" y="6953" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (61 7/8&quot;)</text>
+<rect x="34.00" y="6914" width="606.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
+<text x="337.29" y="6930" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">62"</text>
+<rect x="640.58" y="6914" width="329.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="805.45" y="6930" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.676</text>
+<text x="34" y="6953" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (62&quot;)</text>
 <text x="34" y="6984" font-size="10.5" font-weight="700" fill="#18222f">Purchase: 2x4 x 8 ft lumber #39</text>
-<text x="986" y="6984" font-size="10" fill="#5a6675">96.00 in • yield 64.4% • leftover 33.778 in</text>
+<text x="986" y="6984" font-size="10" fill="#5a6675">96.00 in • yield 64.5% • leftover 33.676 in</text>
 <rect x="34" y="6992" width="940" height="25" fill="#f1ede4" stroke="#273444" stroke-width="1.2"/>
-<rect x="34.00" y="6992" width="605.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
-<text x="336.79" y="7008" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">61 7/8"</text>
-<rect x="639.58" y="6992" width="330.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
-<text x="804.95" y="7008" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.778</text>
-<text x="34" y="7031" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (61 7/8&quot;)</text>
+<rect x="34.00" y="6992" width="606.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
+<text x="337.29" y="7008" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">62"</text>
+<rect x="640.58" y="6992" width="329.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="805.45" y="7008" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.676</text>
+<text x="34" y="7031" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (62&quot;)</text>
 <text x="34" y="7062" font-size="10.5" font-weight="700" fill="#18222f">Purchase: 2x4 x 8 ft lumber #40</text>
-<text x="986" y="7062" font-size="10" fill="#5a6675">96.00 in • yield 64.4% • leftover 33.778 in</text>
+<text x="986" y="7062" font-size="10" fill="#5a6675">96.00 in • yield 64.5% • leftover 33.676 in</text>
 <rect x="34" y="7070" width="940" height="25" fill="#f1ede4" stroke="#273444" stroke-width="1.2"/>
-<rect x="34.00" y="7070" width="605.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
-<text x="336.79" y="7086" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">61 7/8"</text>
-<rect x="639.58" y="7070" width="330.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
-<text x="804.95" y="7086" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.778</text>
-<text x="34" y="7109" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (61 7/8&quot;)</text>
+<rect x="34.00" y="7070" width="606.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
+<text x="337.29" y="7086" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">62"</text>
+<rect x="640.58" y="7070" width="329.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="805.45" y="7086" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.676</text>
+<text x="34" y="7109" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (62&quot;)</text>
 <text x="34" y="7140" font-size="10.5" font-weight="700" fill="#18222f">Purchase: 2x4 x 8 ft lumber #41</text>
-<text x="986" y="7140" font-size="10" fill="#5a6675">96.00 in • yield 64.4% • leftover 33.778 in</text>
+<text x="986" y="7140" font-size="10" fill="#5a6675">96.00 in • yield 64.5% • leftover 33.676 in</text>
 <rect x="34" y="7148" width="940" height="25" fill="#f1ede4" stroke="#273444" stroke-width="1.2"/>
-<rect x="34.00" y="7148" width="605.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
-<text x="336.79" y="7164" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">61 7/8"</text>
-<rect x="639.58" y="7148" width="330.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
-<text x="804.95" y="7164" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.778</text>
-<text x="34" y="7187" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (61 7/8&quot;)</text>
+<rect x="34.00" y="7148" width="606.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
+<text x="337.29" y="7164" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">62"</text>
+<rect x="640.58" y="7148" width="329.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="805.45" y="7164" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.676</text>
+<text x="34" y="7187" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (62&quot;)</text>
 <text x="34" y="7218" font-size="10.5" font-weight="700" fill="#18222f">Purchase: 2x4 x 8 ft lumber #42</text>
-<text x="986" y="7218" font-size="10" fill="#5a6675">96.00 in • yield 64.4% • leftover 33.778 in</text>
+<text x="986" y="7218" font-size="10" fill="#5a6675">96.00 in • yield 64.5% • leftover 33.676 in</text>
 <rect x="34" y="7226" width="940" height="25" fill="#f1ede4" stroke="#273444" stroke-width="1.2"/>
-<rect x="34.00" y="7226" width="605.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
-<text x="336.79" y="7242" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">61 7/8"</text>
-<rect x="639.58" y="7226" width="330.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
-<text x="804.95" y="7242" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.778</text>
-<text x="34" y="7265" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (61 7/8&quot;)</text>
+<rect x="34.00" y="7226" width="606.58" height="25" fill="#d9b37c" stroke="#111111" stroke-width="0.8"/>
+<text x="337.29" y="7242" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1c2530">62"</text>
+<rect x="640.58" y="7226" width="329.75" height="25" fill="url(#hatch2)" stroke="#8a96a3" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="805.45" y="7242" text-anchor="middle" font-size="8.5" fill="#4b5563">leftover 33.676</text>
+<text x="34" y="7265" font-size="8.6" fill="#36414f">#1 Storage Shed roof rafters (2x4) (62&quot;)</text>
 <text x="34" y="7296" font-size="10.5" font-weight="700" fill="#18222f">Purchase: 1x2 x 8 ft lumber #3</text>
 <text x="986" y="7296" font-size="10" fill="#5a6675">96.00 in • yield 40.6% • leftover 56.625 in</text>
 <rect x="34" y="7304" width="940" height="25" fill="#f1ede4" stroke="#273444" stroke-width="1.2"/>

@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-28T01:04:57.846Z",
+  "ranAt": "2026-12-28T02:27:59.327Z",
   "base": "http://127.0.0.1:8799",
   "passed": 26,
   "total": 26,
@@ -8,7 +8,7 @@
     {
       "name": "seeded workspace includes the Round 4 physical envelope diagnosis/repair example beside existing projects",
       "ok": true,
-      "detail": "12 projects"
+      "detail": "13 projects"
     },
     {
       "name": "new physical wall example opens on resolved rev 2 with real geometry overlays and no physical errors (only window/door review + qualification warnings)",
@@ -63,12 +63,12 @@
     {
       "name": "a sheet cut plan lists numbered split/trim cuts with fence positions and kerf/factory-edge notes",
       "ok": true,
-      "detail": "Purchase: 7/16 in x 4 ft x 8 ft OSB sheathing #8 - 3 full straight cut(s) 3 piece(s) on 47.88 x 95.88 in #1 Crosscut at y = 61.847 in split "
+      "detail": "Purchase: 7/16 in x 4 ft x 8 ft OSB sheathing #8 - 3 full straight cut(s) 3 piece(s) on 47.88 x 95.88 in #1 Crosscut at y = 61.782 in split "
     },
     {
       "name": "Cut list exposes printable cut labels, phone cut workflow and tiled floor-layout pages",
       "ok": true,
-      "detail": "/api/projects/proj_be7e489a/labels, /api/projects/proj_be7e489a/cut-workflow, /api/projects/proj_be7e489a/floor-layout/tiled, /api/projects/proj_be7e489a/cutlist.csv"
+      "detail": "/api/projects/proj_841a7aeb/labels, /api/projects/proj_841a7aeb/cut-workflow, /api/projects/proj_841a7aeb/floor-layout/tiled, /api/projects/proj_841a7aeb/cutlist.csv"
     },
     {
       "name": "printable cut-labels page renders one label per cut unit with stable unit IDs and print CSS",
@@ -88,7 +88,7 @@
     {
       "name": "in-app independent audit runs on the committed packet and reports categories, readiness, checks and unsupported scope",
       "ok": true,
-      "detail": "Quantities and links reconcile. 16 evidence/qualification items need review (16 material evidence). This is not an approval.\nRevision 2 · fingerprint ff772ea494"
+      "detail": "Quantities and links reconcile. 18 evidence/qualification items need review (16 material evidence). This is not an approval.\nRevision 2 · fingerprint 25afa2261d"
     },
     {
       "name": "audit splits material qualification evidence (REVIEW) from passing packet/cut/installation/spatial categories",
@@ -118,7 +118,7 @@
     {
       "name": "audit API returns exact legacy-compatible checks and counts for the live packet",
       "ok": true,
-      "detail": "91 units, 0 errors, 16 warnings"
+      "detail": "91 units, 0 errors, 18 warnings"
     },
     {
       "name": "1366×768: audit panel and workspace fit without horizontal page overflow",

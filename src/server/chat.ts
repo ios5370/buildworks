@@ -338,6 +338,7 @@ export async function handleChatMessage(store: Store, requestedProjectId: string
 
   const userPrompt = `Current BuildWorks project digest and analysis:\n${projectDigest(working, workingAnalysis, store.state.library)}\n\nUser message:\n${messageText}\n\nRespond using tools when changes are needed. Do not claim changes you did not apply via tools.`;
   const run = await runProviderAgent(store.state.provider, SYSTEM_PROMPT, userPrompt, executor);
+  const providerLabel = `${store.state.provider.provider} / ${store.state.provider.model} @ ${store.state.provider.baseUrl.replace(/\/+$/, '')}`;
 
   // Chat thread belongs to current project (new shed creation is only supported on the local path; provider can modify existing shed or add a component in blank project).
   if (!run.ok) {
@@ -346,17 +347,17 @@ export async function handleChatMessage(store: Store, requestedProjectId: string
       const committed = store.commitProject({ ...working, lastChangeSummary: changes }, { expectedBaseRevision: current.revisionNumber, label: 'Provider chat edit (partial before error)', summary: changes, analysis: workingAnalysis });
       content += `\n\nNote: ${changes.length} tool-applied change(s) completed before the error were saved as revision ${committed.project.revisionNumber}.`;
       const um = store.addChatMessage({ projectId: current.id, role: 'user', content: messageText, mode: 'provider' });
-      const am = store.addChatMessage({ projectId: current.id, role: 'assistant', content, mode: 'provider', error: true, toolTrace: run.trace });
+      const am = store.addChatMessage({ projectId: current.id, role: 'assistant', content, mode: 'provider', providerLabel, error: true, toolTrace: run.trace });
       return { projectId: current.id, project: committed.project, analysis: { ...workingAnalysis, revisionNumber: committed.project.revisionNumber }, userMessage: um, assistantMessage: am, changed: true, mode: 'provider' };
     }
     const um = store.addChatMessage({ projectId: current.id, role: 'user', content: messageText, mode: 'provider' });
-    const am = store.addChatMessage({ projectId: current.id, role: 'assistant', content, mode: 'provider', error: true, toolTrace: run.trace });
+    const am = store.addChatMessage({ projectId: current.id, role: 'assistant', content, mode: 'provider', providerLabel, error: true, toolTrace: run.trace });
     return { projectId: current.id, project: current, analysis: prevAnalysis, userMessage: um, assistantMessage: am, changed: false, mode: 'provider' };
   }
 
   if (!workingDirty) {
     const um = store.addChatMessage({ projectId: current.id, role: 'user', content: messageText, mode: 'provider' });
-    const am = store.addChatMessage({ projectId: current.id, role: 'assistant', content: `${run.content || 'No changes were made.'}\n\n_No project mutations were applied by the provider._`, mode: 'provider', toolTrace: run.trace });
+    const am = store.addChatMessage({ projectId: current.id, role: 'assistant', content: `${run.content || 'No changes were made.'}\n\n_No project mutations were applied by the provider._`, mode: 'provider', providerLabel, toolTrace: run.trace });
     const diff = diffStates({ project: current, analysis: prevAnalysis }, { project: current, analysis: prevAnalysis });
     return { projectId: current.id, project: current, analysis: prevAnalysis, userMessage: um, assistantMessage: am, changed: false, mode: 'provider', showOnlyChanged: /show only what changed/i.test(messageText) && false };
     void diff;
@@ -368,6 +369,6 @@ export async function handleChatMessage(store: Store, requestedProjectId: string
   const showOnly = /show only (what changed|the changes)/i.test(messageText);
   const content = `${run.content || 'Changes applied.'}\n\n**Applied ${changes.length} tool-validated change(s):**\n${changes.map((c) => `• ${c}`).join('\n')}\n\n${formatDiffMessage(diff, showOnly)}`;
   const um = store.addChatMessage({ projectId: current.id, role: 'user', content: messageText, mode: 'provider' });
-  const am = store.addChatMessage({ projectId: current.id, role: 'assistant', content, mode: 'provider', toolTrace: run.trace });
+  const am = store.addChatMessage({ projectId: current.id, role: 'assistant', content, mode: 'provider', providerLabel, toolTrace: run.trace });
   return { projectId: current.id, project: committed.project, analysis: nextAnalysis, userMessage: um, assistantMessage: am, changed: true, mode: 'provider', showOnlyChanged: showOnly };
 }

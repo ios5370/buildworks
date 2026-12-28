@@ -52,6 +52,17 @@ function makeGableGeometry(w: number, h: number, d: number): THREE.BufferGeometr
   return geo;
 }
 
+/** Round 5: a finished planar profile extruded through the member width (no bounding-box proxy in the viewer). */
+function makePrismGeometry(profile: Array<[number, number]>, d: number): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  profile.forEach(([x, y], i) => { if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y); });
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false, steps: 1 });
+  geo.translate(0, 0, -d / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export default function Viewport3D(props: Props) {
   const { project, analysis, selectedSolidId, selectedPartId, selectedUnitSolidIds, hiddenLayerKeys, hiddenSolidIds, opacityBySolid, zoomRequest, pose, poseConflict, explode = 0, setExplode, onSelectSolid, showClearances, xray, isolate, clipY, clipX, setShowClearances, setXray, setIsolate, setClipY, setClipX } = props;
   const mountRef = useRef<HTMLDivElement>(null);
@@ -340,6 +351,7 @@ export default function Viewport3D(props: Props) {
       let geo: THREE.BufferGeometry;
       if (s.shape === 'cylinder') geo = new THREE.CylinderGeometry(s.size[0] / 2, s.size[0] / 2, s.size[1], 24);
       else if (s.shape === 'gable') geo = makeGableGeometry(s.size[0], s.size[1], s.size[2]);
+      else if (s.shape === 'prism' && s.profile && s.profile.length >= 3) geo = makePrismGeometry(s.profile, s.size[2]);
       else geo = new THREE.BoxGeometry(s.size[0], s.size[1], s.size[2]);
       const opacity = (xr ? (s.visualOnly ? 0.08 : 0.26) : Math.min(1, s.opacity)) * (opacityBySolid?.[s.id] ?? 1);
       const mat = new THREE.MeshStandardMaterial({

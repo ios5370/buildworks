@@ -15,12 +15,14 @@ import { createExportBundle } from './exports';
 import { buildPortableChecklistHtml, shoppingFingerprint } from '../engine/portableChecklist';
 import { Store } from './store';
 import { handleChatMessage } from './chat';
-import { providerStatus, testProviderConnection } from './provider';
+import { providerStatus, testProviderConnection, configureStoredProviderKey } from './provider';
+import { readStoredProviderKey, saveStoredProviderKey, clearStoredProviderKey } from './credentials';
 import { computePreview, generateAlternatives } from '../engine/alternatives';
 import { buildPhysicalLedger, planShortCutRecovery, acceptRecoveryOption, physicalSummary, PhysicalJournalError, appendPhysicalEvents, type PhysicalEventInput } from '../engine/physical';
 import { buildFabricationManifest, manifestSummaryText } from '../engine/fabricationManifest';
 import { auditFabricationPacket } from '../audit/fabricationAudit';
 import { renderCutLabelsHtml, renderFloorLayoutTiledHtml, renderCutWorkflowHtml } from '../engine/printables';
+import { renderRidgeSectionSvg, renderWallSeatSvg, renderRafterFabricationSvg, renderRafterTemplateHtml } from '../engine/roofDrawings';
 import { answerProjectQuestion } from '../engine/qa';
 import crypto from 'node:crypto';
 
@@ -36,7 +38,13 @@ function stamp(d = new Date()): string {
 }
 
 export function createApp(store: Store) {
-  const app = express();
+  configureStoredProviderKey(() => readStoredProviderKey(store.dataDir));
+  const BUILD_INFO = {
+  label: process.env.BUILDWORKS_BUILD_LABEL || 'Round 5 candidate (local build)',
+  commit: process.env.BUILDWORKS_COMMIT || 'working-tree',
+  round: 5,
+};
+const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '8mb' }));
 
@@ -83,11 +91,11 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
   };
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, app: 'BuildWorks', version: APP_VERSION, time: new Date().toISOString(), activeProjectId: store.state.activeProjectId, dataFile: store.dataFile });
+    res.json({ ok: true, app: 'BuildWorks', version: APP_VERSION, time: new Date().toISOString(), activeProjectId: store.state.activeProjectId, dataFile: store.dataFile, build: BUILD_INFO });
   });
 
   app.get('/api/state', (_req, res) => {
-    res.json({ ...store.state, provider: providerStatus(store.state.provider) });
+    res.json({ ...store.state, provider: providerStatus(store.state.provider), buildInfo: BUILD_INFO });
   });
 
   app.get('/api/provider/status', (_req, res) => res.json(providerStatus(store.state.provider)));
@@ -109,6 +117,23 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
   });
   app.post('/api/provider/test', async (_req, res) => {
     res.json(await testProviderConnection(store.state.provider));
+  });
+
+  // Round 5: backend-only credential entry. The key is encrypted with Windows DPAPI in the ignored runtime data folder;
+  // it is never returned, logged, stored in workspace state or sent to browser storage.
+  app.put('/api/provider/credential', (req, res, next) => {
+    try {
+      const apiKey = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : '';
+      if (!apiKey) throw new Error('API key cannot be empty.');
+      saveStoredProviderKey(store.dataDir, apiKey);
+      res.json({ ...providerStatus(store.state.provider), storedCredential: true, message: 'API key stored backend-only (Windows DPAPI, current user). Value never returned to the browser.' });
+    } catch (e) { next(e); }
+  });
+  app.delete('/api/provider/credential', (_req, res, next) => {
+    try {
+      const removed = clearStoredProviderKey(store.dataDir);
+      res.json({ ...providerStatus(store.state.provider), removed: removed.removed });
+    } catch (e) { next(e); }
   });
 
   app.post('/api/projects', (req, res, next) => {
@@ -728,6 +753,19 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
       if (!r) return;
       res.type('text/html; charset=utf-8').send(renderCutWorkflowHtml(r.p, r.a));
     } catch (e) { next(e); }
+  });
+
+  app.get('/api/projects/:id/roof/ridge-section.svg', (req, res, next) => {
+    try { const r = revAnalysis(req, res); if (!r) return; res.type('image/svg+xml; charset=utf-8').send(renderRidgeSectionSvg(r.p, r.a, { selectedSide: req.query.side === 'left' ? 'left' : req.query.side === 'right' ? 'right' : null })); } catch (e) { next(e); }
+  });
+  app.get('/api/projects/:id/roof/wall-seat.svg', (req, res, next) => {
+    try { const r = revAnalysis(req, res); if (!r) return; res.type('image/svg+xml; charset=utf-8').send(renderWallSeatSvg(r.p, r.a)); } catch (e) { next(e); }
+  });
+  app.get('/api/projects/:id/roof/rafter-fabrication.svg', (req, res, next) => {
+    try { const r = revAnalysis(req, res); if (!r) return; res.type('image/svg+xml; charset=utf-8').send(renderRafterFabricationSvg(r.p, r.a, req.query.side === 'left' ? 'left' : 'right')); } catch (e) { next(e); }
+  });
+  app.get('/api/projects/:id/roof/rafter-template', (req, res, next) => {
+    try { const r = revAnalysis(req, res); if (!r) return; res.type('text/html; charset=utf-8').send(renderRafterTemplateHtml(r.p, r.a, req.query.side === 'left' ? 'left' : 'right')); } catch (e) { next(e); }
   });
 
   app.get('/api/projects/:id/print', (req, res, next) => {

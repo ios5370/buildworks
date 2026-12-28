@@ -1,0 +1,132 @@
+{
+  "renderedAt": "2026-12-28T02:29:18.855Z",
+  "fixture": "owner-fixture 8x8 shed 3:12 2x4 rafters (synthetic same-parameter fixture)",
+  "results": [
+    {
+      "view": "owner1_eave_corner",
+      "variant": "before",
+      "file": "docs\\round-5\\evidence\\owner1_eave_corner-before.png",
+      "width": 1339,
+      "height": 507
+    },
+    {
+      "view": "owner1_eave_corner",
+      "variant": "after",
+      "file": "docs\\round-5\\evidence\\owner1_eave_corner-after.png",
+      "width": 1339,
+      "height": 507
+    },
+    {
+      "view": "owner1_eave_corner_wide",
+      "variant": "before",
+      "file": "docs\\round-5\\evidence\\owner1_eave_corner_wide-before.png",
+      "width": 1339,
+      "height": 700
+    },
+    {
+      "view": "owner1_eave_corner_wide",
+      "variant": "after",
+      "file": "docs\\round-5\\evidence\\owner1_eave_corner_wide-after.png",
+      "width": 1339,
+      "height": 700
+    },
+    {
+      "view": "owner2_ridge_crossing",
+      "variant": "before",
+      "file": "docs\\round-5\\evidence\\owner2_ridge_crossing-before.png",
+      "width": 939,
+      "height": 406
+    },
+    {
+      "view": "owner2_ridge_crossing",
+      "variant": "after",
+      "file": "docs\\round-5\\evidence\\owner2_ridge_crossing-after.png",
+      "width": 939,
+      "height": 406
+    },
+    {
+      "view": "owner2_ridge_crossing_peeled",
+      "variant": "before",
+      "file": "docs\\round-5\\evidence\\owner2_ridge_crossing_peeled-before.png",
+      "width": 939,
+      "height": 406
+    },
+    {
+      "view": "owner2_ridge_crossing_peeled",
+      "variant": "after",
+      "file": "docs\\round-5\\evidence\\owner2_ridge_crossing_peeled-after.png",
+      "width": 939,
+      "height": 406
+    },
+    {
+      "view": "full_iso",
+      "variant": "before",
+      "file": "docs\\round-5\\evidence\\full_iso-before.png",
+      "width": 1200,
+      "height": 800
+    },
+    {
+      "view": "full_iso",
+      "variant": "after",
+      "file": "docs\\round-5\\evidence\\full_iso-after.png",
+      "width": 1200,
+      "height": 800
+    },
+    {
+      "view": "front_ortho",
+      "variant": "before",
+      "file": "docs\\round-5\\evidence\\front_ortho-before.png",
+      "width": 1200,
+      "height": 800
+    },
+    {
+      "view": "front_ortho",
+      "variant": "after",
+      "file": "docs\\round-5\\evidence\\front_ortho-after.png",
+      "width": 1200,
+      "height": 800
+    },
+    {
+      "view": "roof_peeled_iso",
+      "variant": "after",
+      "file": "docs\\round-5\\evidence\\roof_peeled_iso-after.png",
+      "width": 1200,
+      "height": 800
+    },
+    {
+      "view": "ridge_isolated",
+      "variant": "after",
+      "file": "docs\\round-5\\evidence\\ridge_isolated-after.png",
+      "width": 1200,
+      "height": 800
+    },
+    {
+      "view": "rafter_left_isolated",
+      "variant": "after",
+      "file": "docs\\round-5\\evidence\\rafter_left_isolated-after.png",
+      "width": 1000,
+      "height": 700
+    },
+    {
+      "view": "rafter_right_isolated",
+      "variant": "after",
+      "file": "docs\\round-5\\evidence\\rafter_right_isolated-after.png",
+      "width": 1000,
+      "height": 700
+    },
+    {
+      "view": "eave_seat_iso",
+      "variant": "after",
+      "file": "docs\\round-5\\evidence\\eave_seat_iso-after.png",
+      "width": 1000,
+      "height": 700
+    },
+    {
+      "view": "gable_end",
+      "variant": "after",
+      "file": "docs\\round-5\\evidence\\gable_end-after.png",
+      "width": 1000,
+      "height": 700
+    }
+  ]
+}

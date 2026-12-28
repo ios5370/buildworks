@@ -12,6 +12,8 @@
  * Panels track nominal and actual width/length so undersized panels are caught.
  */
 
+import type { RoofModel } from './roofGeometry';
+
 export type ID = string;
 export type Vec3 = [number, number, number]; // [x, y, z]
 export type Severity = 'error' | 'warning' | 'info' | 'pass';
@@ -1064,7 +1066,9 @@ export interface LocalSolid {
     | 'countertop'
     | 'trim'
     | 'decor';
-  shape: 'box' | 'cylinder' | 'gable';
+  shape: 'box' | 'cylinder' | 'gable' | 'prism';
+  /** Round 5: for shape 'prism', a closed simple XY profile (relative to solid.center) extruded symmetrically through size[2] along local Z. */
+  profile?: Array<[number, number]>;
   center: Vec3;
   size: Vec3; // [widthX, heightY, depthZ]
   rotX?: number;
@@ -1416,6 +1420,8 @@ export interface Solid {
   visualOnly: boolean;
   permitContact: boolean;
   layer?: string;
+  /** Round 5: closed XY profile for shape 'prism' (relative to solid.center), extruded through size[2] along local Z. */
+  profile?: Array<[number, number]>;
   /** optional internal cavities/voids (axis-aligned model-space boxes) kept open in section caps */
   voids?: Array<{ center: Vec3; size: Vec3; label?: string }>;
 }
@@ -1840,6 +1846,8 @@ export interface Analysis {
   buildUp?: BuildUpEvaluation;
   /** Round 3: water management, insulation and containment analysis (undefined when not configured). */
   envelope?: EnvelopeAnalysis;
+  /** Round 5: derived gable-roof geometry/fabrication/joint model (undefined when no shed roof). */
+  roof?: RoofModel;
   connections?: ConnectionEvaluation[];
   toolReport: {
     owned: string[];
@@ -1926,6 +1934,8 @@ export interface ChatMessage {
   createdAt: string;
   mode?: 'local-parser' | 'provider';
   toolTrace?: Array<{ tool: string; ok: boolean; summary: string }>;
+  /** Round 5: which provider interface/model handled a live provider request (never credentials). */
+  providerLabel?: string;
   error?: boolean;
 }
 

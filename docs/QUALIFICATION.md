@@ -2,6 +2,31 @@
 
 Run date: 2026-12-27 (local Windows machine). Workspace: local Desktop checkout (machine-specific path omitted for publication). Environment: Node v26.13.1, npm 11.20.0, Git 2.56.1, Python 3.12.10, gh 2.106.0 available, Chromium 159 copy used for Playwright-core.
 
+## Round 5 qualification update (2026-12-27/28) - supersedes counts below
+
+Branch `round-5` (local only, not pushed), created from `687eb96`. Final verification on the delivered tree:
+
+| Check | Result | Evidence |
+|---|---|---|
+| `npm run build` | PASS (tsc -b + Vite) | terminal |
+| `npm test` (8 files) | **97/97** (engine 16, acceptance 8, v2 10, round2 17, round22 7, round3 12, round4 16, round5 11) | terminal / `tests/round5.test.ts` |
+| `npm run acceptance` | **21/21**; bundle 26 files + ZIP (6 new roof files) | `docs/evidence/acceptance-latest.md/.json` |
+| Read-only probe on frozen v1 packet | baseline PASS 0/0; **20/20 mutations rejected** | `docs/round-5/probe-r4-frozen.log` |
+| Native audit all 13 seeded projects | 0 errors each; 72 warnings total (qualification evidence, ridge-face for legacy same-size ridges, 2 guillotine, others existing) | `docs/round-5/audit-all-seeded.log` |
+| Browser smokes on fresh isolated data (port 8799) | `smoke-round5` **22/22**; `smoke-ui` **53/53**; `smoke-round22` **41/41**; `smoke-round3` **49/49**; `smoke-round4` **26/26**; zero console/page errors | `docs/evidence/ui-smoke-round5.json`, `docs/screenshots/59`–`63`, `docs/round-5/transcripts/` |
+| Roof reference fixture (1/3/4.5/6/9/12:12) | All rows match to 6 decimals; mirror pair; board between rafters; overlap < 1e-6 | `tests/round5.test.ts`; `docs/round-5/fixtures.md` |
+| Roof pitch sweep + cut replay | Profiles reconstruct from blank + ordered cuts (XOR < 1e-4 sq in); all roof interface overlaps 0 sq in; 12:12 2×6/2×8 warns honestly (ridge face short 0.528 in) | tests; `docs/round-5/evidence/pitch-sweep-contact-sheet.png` |
+| Auditor tamper matrix | All listed mutations rejected with specific `ROOF_*` error; clean native + translated/rotated controls pass; v1 control PASS 0/0; old v2 without evidence warns | `tests/round5.test.ts` |
+| Benchmark native vs three-bvh-csg | Native exact 0% error, 0.08–0.74 ms; CSG exact volume but 3–1165 boundary edges, 40 non-manifold (holes), 0.7–49 ms; native chosen | `docs/round-5/benchmark.json`, `benchmark.md` |
+| Owner before/after evidence | 18 camera-matched PNGs rendered from actual Round 4 vs Round 5 analysis solids + owner screenshot copies; fixtures reproduced exactly (hashes match) | `docs/round-5/evidence/`, `render-index.json` |
+| Provider credential storage (Windows DPAPI) | Round-trip true; raw/decoded file does not contain key; removal true; 328-byte encrypted blob | `tests/round5.test.ts`; `docs/round-5/transcripts/credentials-dpapi.txt` |
+| External-agent CLI route (isolated data) | 13 projects; pitch 4.5→5.5 rev 2, joint verified, max overlap 0 sq in | `docs/round-5/transcripts/external-agent-cli.txt` |
+| Live AI provider | **NOT RUN** (no key; DPAPI storage/mock plumbing only) | report §8/§9 |
+| Candidate handback | 8788, isolated migrated copy 13 projects, roof demo rev 1 verified, peeled view + pitch + section visible; original live data untouched | `STATUS.md`, report §11 |
+| Round 4 comparison | `round-4` worktree built and served on 8899 with matching Round 4 UI/backend and 12-project snapshot copy | `STATUS.md` |
+
+Genuinely exercised in Round 5: reference fixture numeric table, production pitch sweep and cut-stock replay, prism clearances with exemptions removed, 2D polygon overlap, live pitch drag key-hold preview vs release commit (browser), exact 6.25:12 entry, linked SVG/template endpoints, in-app audit with roof checks, export bundle roof files + manifest roofEvidence, 1366×768 fit, auditor tamper matrix, owner before/after renders, DPAPI round-trip, external-agent typed-ops CLI. Simulated/labeled: no live provider call, no live prices/stock, roof checks are geometric screens rather than code/structural design. Untested/unsupported: non-ridge-board roof assemblies, compound/non-planar cuts, physical 1:1 printer calibration check, original-assembly toolkit/journey 2, held-back third request, manufacturer hardware motion, 2 blocked sheets, window/deck/CMU/ICF continuation, phone/WCAG/125% audit.
+
 ## Round 4 qualification update (2026-12-27/28) - supersedes counts below
 
 Branch `round-4` (local only, not pushed). Final verification on the delivered tree:

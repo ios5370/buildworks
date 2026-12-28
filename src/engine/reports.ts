@@ -1,4 +1,6 @@
 import type { Analysis, Project, PurchaseLine, ValidationIssue } from './types';
+import { triangulatePolygon } from './roofGeometry';
+import { rotateYXZ as rotYXZ } from './geometry';
 import { formatFtIn, formatInchesSmart, formatMoney, formatWeight } from './units';
 import { OFFICIAL_SOURCES, SCENARIO_BOUNDS_NOTE } from './knowledge';
 import { categoryName } from './templates';
@@ -603,7 +605,27 @@ export function buildObj(project: Project, analysis: Analysis): string {
     for (const f of faces) lines.push(`f ${f.map((n) => n + vi - 1).join(' ')}`);
     vi += 8;
   };
-  for (const s of analysis.scene.solids) if (!s.visualOnly) addBox(s.center[0], s.center[1], s.center[2], s.size[0], s.size[1], s.size[2], s.rotY, s.rotZ);
+  for (const s of analysis.scene.solids) {
+    if (s.visualOnly) continue;
+    if (s.shape === 'prism' && s.profile && s.profile.length >= 3) {
+      // Round 5: export the actual finished polygon extruded through the member width (not a box).
+      const hz = s.size[2] / 2;
+      const baseIdx = vi;
+      const ringPts: Array<[number, number, number]> = [];
+      for (const z of [-hz, hz]) for (const [lx, ly] of s.profile) {
+        const r = rotYXZ([lx, ly, z], s.rotX || 0, s.rotY || 0, s.rotZ || 0);
+        ringPts.push([s.center[0] + r[0], s.center[1] + r[1], s.center[2] + r[2]]);
+      }
+      for (const p of ringPts) lines.push(`v ${p[0].toFixed(4)} ${p[1].toFixed(4)} ${p[2].toFixed(4)}`);
+      const n = s.profile.length;
+      const tris = triangulatePolygon(s.profile);
+      for (const [a, b, c] of tris) { lines.push(`f ${baseIdx + c + 1} ${baseIdx + b + 1} ${baseIdx + a + 1}`); lines.push(`f ${baseIdx + n + a + 1} ${baseIdx + n + b + 1} ${baseIdx + n + c + 1}`); }
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; lines.push(`f ${baseIdx + i + 1} ${baseIdx + j + 1} ${baseIdx + n + j + 1} ${baseIdx + n + i + 1}`); }
+      vi += 2 * n;
+      continue;
+    }
+    addBox(s.center[0], s.center[1], s.center[2], s.size[0], s.size[1], s.size[2], s.rotY, s.rotZ);
+  }
   for (const s of analysis.scene.existingSolids) addBox(s.center[0], s.center[1], s.center[2], s.size[0], s.size[1], s.size[2], s.rotY);
   return lines.join('\n');
 }

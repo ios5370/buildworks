@@ -54,7 +54,8 @@ describe('primary acceptance flow — Tennessee shed prompt, revisions, infeasib
     expect(a.statuses.find((s) => s.id === 'availability')!.state).toBe('unresolved');
     expect(a.statuses.find((s) => s.id === 'code')!.state).toBe('unresolved');
     expect(a.statuses.find((s) => s.id === 'geometry')!.state).toBe('pass');
-    expect(a.statuses.find((s) => s.id === 'structural')!.state).toBe('pass');
+    expect(a.statuses.find((s) => s.id === 'structural')!.state).toBe('warn'); // honest new warning: 2x4 ridge face depth is short of the 2x4 rafter plumb face at 3:12
+    expect(a.issues.some((i) => i.code === 'roof.ridge-face-insufficient' && i.severity === 'warning')).toBe(true);
     expect(a.deliverables.canShop).toBe(true);
     expect(a.deliverables.engineeringReview).toBe('draft-for-review');
     expect(a.deliverables.canConstruct).toBe(false);

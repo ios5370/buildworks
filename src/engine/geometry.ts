@@ -284,3 +284,39 @@ export function pointInPolygon(pt: [number, number], poly: Array<[number, number
 export function solidPlanPolygon(s: Solid): Array<[number, number]> {
   return boxCorners2D(s.center, s.size, s.rotY, s.center[2]).map(([x, z]) => [x, z] as [number, number]);
 }
+
+
+/** Round 5: polygon (component/world XY) and Z extent for solids that are planar profiles extruded along Z (box, gable, prism) with rotX=rotY=0. */
+export function zExtrudedPolygon(s: {
+  shape?: string;
+  profile?: Array<[number, number]>;
+  center: Vec3;
+  size: Vec3;
+  rotX?: number;
+  rotY?: number;
+  rotZ?: number;
+}): { polygon: Array<[number, number]>; z0: number; z1: number } | null {
+  if (Math.abs(s.rotX ?? 0) > 1e-6 || Math.abs(s.rotY ?? 0) > 1e-6) return null;
+  const w = s.size[0], h = s.size[1];
+  let local: Array<[number, number]>;
+  if (s.shape === 'prism') {
+    if (!s.profile || s.profile.length < 3) return null;
+    local = s.profile;
+  } else if (s.shape === 'gable') {
+    local = [[-w / 2, -h / 2], [w / 2, -h / 2], [0, h / 2]];
+  } else if (!s.shape || s.shape === 'box') {
+    local = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+  } else return null;
+  const a = ((s.rotZ ?? 0) * Math.PI) / 180; const c = Math.cos(a), sn = Math.sin(a);
+  const polygon = local.map(([x, y]) => [s.center[0] + x * c - y * sn, s.center[1] + x * sn + y * c] as [number, number]);
+  return { polygon, z0: s.center[2] - s.size[2] / 2, z1: s.center[2] + s.size[2] / 2 };
+}
+
+/** Round 5: vertices of a prism profile extruded through thickness for exports/sections (local coordinates relative to center, centered on z). */
+export function prismVertices(s: { profile?: Array<[number, number]>; size: Vec3; rotX?: number; rotY?: number; rotZ?: number; center: Vec3 }): Vec3[] {
+  if (!s.profile) return [];
+  const out: Vec3[] = [];
+  const hz = s.size[2] / 2;
+  for (const z of [-hz, hz]) for (const [x, y] of s.profile) { const r = rotateYXZ([x, y, z], s.rotX ?? 0, s.rotY ?? 0, s.rotZ ?? 0); out.push([s.center[0] + r[0], s.center[1] + r[1], s.center[2] + r[2]]); }
+  return out;
+}

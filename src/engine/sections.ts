@@ -55,6 +55,22 @@ function gableGeometry(s: Solid): { verts: Vec3[]; edges: Array<[number, number]
   return { verts, edges };
 }
 
+function prismGeometry(s: Solid): { verts: Vec3[]; edges: Array<[number, number]> } {
+  const prof = s.profile ?? [];
+  const hz = s.size[2] / 2;
+  const n = prof.length;
+  const verts: Vec3[] = [];
+  for (const z of [-hz, hz]) for (const [x, y] of prof) {
+    const p = rotateYXZ([x, y, z], s.rotX, s.rotY, s.rotZ);
+    verts.push([s.center[0] + p[0], s.center[1] + p[1], s.center[2] + p[2]]);
+  }
+  const edges: Array<[number, number]> = [];
+  for (let i = 0; i < n; i++) {
+    edges.push([i, (i + 1) % n], [n + i, n + ((i + 1) % n)], [i, n + i]);
+  }
+  return { verts, edges };
+}
+
 function cylVertices(s: Solid, n = 24): { verts: Vec3[]; edges: Array<[number, number]> } {
   const r = s.size[0] / 2;
   const hy = s.size[1] / 2;
@@ -123,6 +139,7 @@ export function sectionAt(scene: Scene, plane: SectionPlane, coord: number): Sec
     if (s.visualOnly) continue;
     let verts: Vec3[]; let edges: Array<[number, number]>; let approximate: string | undefined;
     if (s.shape === 'gable') { const g = gableGeometry(s); verts = g.verts; edges = g.edges; approximate = 'gable triangular prism cross-section'; }
+    else if (s.shape === 'prism') { const g = prismGeometry(s); verts = g.verts; edges = g.edges; approximate = 'prism profile cross-section (convex hull of cut points; approximate for concave notch/void)'; }
     else if (s.shape === 'cylinder') { const c = cylVertices(s); verts = c.verts; edges = c.edges; approximate = '24-sided cylinder approximation'; }
     else { verts = boxVertices(s); edges = BOX_EDGES; if (s.rotX || s.rotZ) approximate = 'rotated box exact convex-hull section'; }
     const vals = verts.map((v) => planeCoord(v, plane));

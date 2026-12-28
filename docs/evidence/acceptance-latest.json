@@ -1,13 +1,13 @@
 {
-  "ranAt": "2026-12-28T01:21:04.824Z",
-  "testSummary": "86/86 tests passed",
+  "ranAt": "2026-12-28T02:21:45.959Z",
+  "testSummary": "97/97 tests passed",
   "passed": 21,
   "total": 21,
   "record": [
     {
       "name": "Automated Vitest suite (engine + acceptance + API/security)",
       "ok": true,
-      "detail": "86/86 tests passed"
+      "detail": "97/97 tests passed"
     },
     {
       "name": "Primary prompt → shed design + bounded search (local parser, no AI key)",
@@ -42,7 +42,7 @@
     {
       "name": "Explicitly accepted relaxation + best candidate → feasible 8×8, zero rips, zero errors",
       "ok": true,
-      "detail": "rev 5; 10 field-cut sheet parts (2 full-panel opening cutouts, 4 roof crosscuts, 4 gable diagonals); 8 intact full sheets; 0 rips; checkout $1396.85; sheet yield 93.41%"
+      "detail": "rev 5; 10 field-cut sheet parts (2 full-panel opening cutouts, 4 roof crosscuts, 4 gable diagonals); 8 intact full sheets; 0 rips; checkout $1396.85; sheet yield 94.2%"
     },
     {
       "name": "Inventory-aware procurement: shop stock used before purchases, cash savings reported",
@@ -62,17 +62,17 @@
     {
       "name": "Example export bundle written (folder + ZIP + drawing/cut-map/OBJ/CSV/report/portable checklist)",
       "ok": true,
-      "detail": "20 files; 416.2 KB zip; docs\\examples\\shed-tennessee-accepted"
+      "detail": "26 files; 446.9 KB zip; docs\\examples\\shed-tennessee-accepted"
     },
     {
       "name": "Report contains draft banner, solver bounds/rejections, sources, limitations and unresolved review list",
       "ok": true,
-      "detail": "163246 chars"
+      "detail": "164660 chars"
     },
     {
       "name": "CLI: projects --json lists seeded projects",
       "ok": true,
-      "detail": "12 projects"
+      "detail": "13 projects"
     },
     {
       "name": "CLI: create blueprint project",
@@ -97,7 +97,7 @@
     {
       "name": "CLI: export bundle + ZIP",
       "ok": true,
-      "detail": "20 files"
+      "detail": "26 files"
     },
     {
       "name": "CLI: undo moves revision stack",
@@ -129,11 +129,17 @@
       "floor-layout-tiled.html",
       "cut-labels.html",
       "cut-workflow.html",
+      "roof-ridge-section.svg",
+      "roof-wall-seat.svg",
+      "rafter-right-fabrication.svg",
+      "rafter-left-fabrication.svg",
+      "rafter-template-right.html",
+      "rafter-template-left.html",
       "fabrication-manifest.json",
       "print.html",
       "physical-journal.json",
       "README.txt"
     ],
-    "sizeBytes": 426146
+    "sizeBytes": 457616
   }
 }

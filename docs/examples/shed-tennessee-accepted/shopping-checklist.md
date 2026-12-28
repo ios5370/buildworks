@@ -8,7 +8,7 @@ Store: Lowe's — set your local store · DRAFT — confirm prices and stock bef
   - For: Flashing tape / sill protection allowance for Storage Shed (Storage Shed) ×1
   - Status: to buy, not packed, availability unknown
 - [ ] 3 × Architectural shingles, 1 bundle (approx. 33.3 sq ft cover) — sample est. $38.00 each → $114.00 · product # TBC · https://www.lowes.com/search?searchTerm=Architectural%20shingles%2C%201%20bundle%20(approx.%2033.3%20sq%20ft%20cover)
-  - For: Architectural shingles for Storage Shed (82.5 sq ft + 10%) (Storage Shed) ×3
+  - For: Architectural shingles for Storage Shed (82.4 sq ft + 10%) (Storage Shed) ×3
   - Status: to buy, not packed, availability unknown
 - [ ] 4 × Drip edge, 10 ft stick — sample est. $12.00 each → $48.00 · product # TBC · https://www.lowes.com/search?searchTerm=Drip%20edge%2C%2010%20ft%20stick
   - For: Drip edge for Storage Shed (439 in) (Storage Shed) ×4
@@ -32,7 +32,7 @@ Store: Lowe's — set your local store · DRAFT — confirm prices and stock bef
   - For: 16d common framing nails, 1 lb (≈50 nails planning): 140 planned nails for wall framing (60 stud/king/jack ends + 72 plate laps/corners/perimeter + 8 header). Planning allowance — confirm local nailing and engineer/connector requirements before framing. (Storage Shed) ×3
   - Status: to buy, not packed, availability unknown
 - [ ] 12 × 8d ring-shank sheathing nails, 1 lb (sample estimate, approx. 90 nails) — sample est. $9.48 each → $113.76 · product # TBC
-  - For: Sheathing nails (8d ring-shank, 1 lb ≈ 90): 1068 planned fasteners for wall/gable/roof panels (wall 728, gables 76, roof 264; perimeter @6 in, field @12 in o.c. planning allowances). Confirm panel manufacturer schedule and local code; screws/ring-shank and coating must suit exposure. (Storage Shed) ×12
+  - For: Sheathing nails (8d ring-shank, 1 lb ≈ 90): 1072 planned fasteners for wall/gable/roof panels (wall 728, gables 80, roof 264; perimeter @6 in, field @12 in o.c. planning allowances). Confirm panel manufacturer schedule and local code; screws/ring-shank and coating must suit exposure. (Storage Shed) ×12
   - Status: to buy, not packed, availability unknown
 - [ ] 1 × Exterior utility hinge pair — sample est. $8.50 each → $8.50 · product # TBC · https://www.lowes.com/search?searchTerm=Exterior%20utility%20hinge%20pair
   - For: Exterior door hinges for Storage Shed (Storage Shed) ×1
@@ -65,7 +65,7 @@ Store: Lowe's — set your local store · DRAFT — confirm prices and stock bef
   - For: Storage Shed 4x4 floor skids ×3
   - Status: to buy, not packed, availability unknown
 - [ ] 11 × 7/16 in x 4 ft x 8 ft OSB sheathing — sample est. $19.50 each → $214.50 · product # TBC · https://www.lowes.com/search?searchTerm=7%2F16%204x8%20OSB%20sheathing
-  - For: Storage Shed front wall sheathing 47.875 x 95.875 ×1; Storage Shed back wall sheathing 47.875 x 95.875 ×2; Storage Shed left wall sheathing 47.875 x 95.875 ×2; Storage Shed right wall sheathing 47.875 x 95.875 ×2; Storage Shed roof sheathing panel 61.847 (slope) x 47.875 (along ridge) ×4; Storage Shed gable sheathing blank 47.875 x 11.891 (trim to triangle) ×4
+  - For: Storage Shed front wall sheathing 47.875 x 95.875 ×1; Storage Shed back wall sheathing 47.875 x 95.875 ×2; Storage Shed left wall sheathing 47.875 x 95.875 ×2; Storage Shed right wall sheathing 47.875 x 95.875 ×2; Storage Shed roof sheathing panel 61.782 (slope) x 47.875 (along ridge) ×4; Storage Shed gable sheathing blank 47.875 x 14.623 (trim to gable pentagon) ×4
   - Status: to buy, not packed, availability unknown
 
 ## Paint

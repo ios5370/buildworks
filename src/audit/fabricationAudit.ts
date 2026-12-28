@@ -8,6 +8,8 @@
  * so the caller can open a corrected new revision.
  */
 import type { FabricationManifest, ManifestCut, ManifestDemandUnit, ManifestGeometry, ManifestStock } from '../engine/fabricationManifest';
+import * as pcNS from 'polygon-clipping';
+const pc: any = ((pcNS as any).default ?? pcNS);
 
 export interface AuditIssue {
   code: string;
@@ -797,6 +799,210 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
     }
   }
 
+  // ----- Round 5: gable roof joint/profile evidence (independent reconstruction from blank + ordered cuts) -----
+  {
+    const roofEv: any = (m as any).roofEvidence;
+    const hasRoofParts = geometry.some((g) => /rafter|ridge board/i.test(String(g.name ?? '')) && ['rafter', 'roof', 'gable'].includes(String(g.role ?? '')));
+    const shedNode = project?.design?.nodes?.find((n: any) => n?.type === 'shed.gable') ?? project?.design?.nodes?.find((n: any) => n?.kind === 'component' && Array.isArray(n?.params && Object.keys(n.params).length ? n.params : null));
+    const shedParams: any = project?.design?.nodes?.find((n: any) => n?.type === 'shed.gable')?.params;
+    const nodePlacement: any = project?.design?.nodes?.find((n: any) => n?.type === 'shed.gable')?.placement ?? { x: 0, y: 0, z: 0, rotY: 0 };
+    void shedNode;
+    if (roofEv && roofEv.model) {
+      journal('roof.profile-reconstruction');
+      journal('roof.joint-contract');
+      const model: any = roofEv.model;
+      const pitch = Number(model.pitchRisePerRun);
+      const pitchRatio = pitch / 12;
+      const pitchedDeg = Math.atan(pitchRatio) * 180 / Math.PI;
+      if (!(pitch > 0) || !Number.isFinite(pitch)) add('ROOF_PITCH_MISMATCH', 'Roof evidence has an invalid pitch', `roofEvidence pitch ${String(model.pitchRisePerRun)} is not a positive rise per 12.`, { affected: 'Roof evidence pitch' });
+      else {
+        if (shedParams && Number.isFinite(Number(shedParams.pitch)) && Math.abs(Number(shedParams.pitch) - pitch) > 0.02) add('ROOF_PITCH_MISMATCH', 'Roof evidence pitch disagrees with the project revision', `roofEvidence pitch ${pitch}:12 vs project shed pitch ${Number(shedParams.pitch)}:12 (stale or inconsistent plan).`, { affected: 'Roof pitch' });
+        if (Math.abs(pitchedDeg - Number(model.angleDeg)) > 0.05) add('ROOF_PITCH_MISMATCH', 'Roof evidence angle disagrees with its pitch', `Pitch ${pitch}:12 implies ${pitchedDeg.toFixed(4)}° but roofEvidence states ${Number(model.angleDeg).toFixed(4)}°.`, { affected: 'Roof angle' });
+      }
+      if (String(model.assembly) !== 'ridge-board' || model.assemblySupported === false) add('ROOF_ASSEMBLY_UNSUPPORTED', 'Roof assembly type is not verified by the joint model', `roofEvidence assembly "${String(model.assembly)}" is not a supported vertical ridge-board joint; no verified fit is claimed.`, { affected: `Roof assembly ${String(model.assembly)}` });
+      const angle = Math.atan(pitchRatio), cosA = Math.cos(angle), sinA = Math.sin(angle);
+      const geomById = new Map(geometry.map((g) => [g.solidId, g]));
+      const instsAll: any[] = Array.isArray(roofEv.instances) ? roofEv.instances : [];
+      const faceX = Number(model.ridge?.faceXIn ?? (Number(model.ridge?.thicknessIn) / 2));
+      const ridgeTopY = Number(model.ridge?.topY);
+      // independent replay result per side + installed local polygon reconstructed from cuts/pitch/handedness
+      const sideInstalledLocal: Record<string, Array<[number, number]>> = {};
+      const sideStockLocal: Record<string, Array<[number, number]>> = {};
+      for (const side of ['left', 'right'] as const) {
+        const fab: any = model.rafterFabrication?.[side];
+        if (!fab || !Array.isArray(fab.blank?.polygon) || !Array.isArray(fab.cuts)) { add('ROOF_MACHINING_MISSING', 'Rafter blank/cut operations are missing', `Side ${side}: roofEvidence has no blank polygon or ordered cut list; finished profile cannot be reconstructed.`, { affected: `${side} rafter` }); continue; }
+        const stockProfile: Array<[number, number]> = (Array.isArray(fab.stockProfile) ? fab.stockProfile : []).map((p: any) => [Number(p[0]), Number(p[1])]);
+        sideStockLocal[side] = stockProfile;
+        const blankLen = Number(fab.blank.lengthIn), blankDep = Number(fab.blank.depthIn);
+        let fits = true;
+        for (const [u, v] of stockProfile) if (u < -0.02 || u > blankLen + 0.02 || v < -0.02 || v > blankDep + 0.02) fits = false;
+        if (!fits) add('ROOF_BLANK_INSUFFICIENT', 'Rafter finished profile does not fit the stated blank', `Side ${side}: finished stock profile extents exceed blank ${blankLen.toFixed(3)} x ${blankDep.toFixed(3)} in.`, { affected: `${side} rafter blank` });
+        const kinds = new Set((fab.cuts as any[]).map((c) => String(c.kind)));
+        const seatDetail = String(model.seat?.detail ?? 'birdsmouth');
+        const expectedKinds = ['ridge-plumb', (fab.cuts as any[]).some((c) => c.kind === 'tail-square') ? 'tail-square' : 'tail-plumb', ...(seatDetail === 'birdsmouth' ? ['birdsmouth-notch'] : [])];
+        const missingKinds = expectedKinds.filter((k) => !kinds.has(k));
+        for (const k of missingKinds) add('ROOF_MACHINING_MISSING', 'Ordered rafter machining step is missing', `Side ${side}: expected ${k} operation is absent from the ordered cut list; the emitted profile cannot be produced by the listed machining.`, { affected: `${side} rafter` });
+        const replay = replayStockCutsIndependent(fab.blank.polygon, fab.cuts);
+        let reconPoly: Array<[number, number]> = [];
+        if (replay.error || !replay.polygon) add('ROOF_PROFILE_MISMATCH', 'Rafter blank/cut replay failed', `Side ${side}: ${replay.error ?? 'cut replay returned no polygon.'}`, { affected: `${side} rafter` });
+        else {
+          reconPoly = replay.polygon;
+          const xa = xorAreaLocal(reconPoly, stockProfile);
+          if (!Number.isFinite(xa) || xa > 0.03) add('ROOF_PROFILE_MISMATCH', 'Reconstructed rafter stock profile differs from the finished profile', `Side ${side}: independent blank-minus-ordered-cuts polygon differs from the stated finished stock profile by ${Number.isFinite(xa) ? xa.toFixed(4) : 'NaN'} sq in${missingKinds.length ? ' (missing operations: ' + missingKinds.join(', ') + ')' : ''}.`, { affected: `${side} rafter profile` });
+        }
+        // reconstruct installed profile from the reconstructed stock shape via declared handedness, pitch and ridge datum
+        const usePoly = reconPoly.length ? reconPoly : stockProfile;
+        const originX = side === 'right' ? faceX : -faceX;
+        const installedLocal: Array<[number, number]> = usePoly.map(([u, v]) => side === 'right'
+          ? [originX + u * cosA - v * sinA, ridgeTopY - u * sinA - v * cosA]
+          : [originX - u * cosA + v * sinA, ridgeTopY - u * sinA - v * cosA]);
+        sideInstalledLocal[side] = installedLocal;
+        const insts = instsAll.filter((x) => x && x.side === side);
+        if (!insts.length) add('ROOF_PROFILE_MISMATCH', 'Roof rafter instances are missing from evidence', `No roofEvidence instances for ${side} rafter side.`, { affected: `${side} rafter instances` });
+        for (const inst of insts) {
+          const g = geomById.get(inst.solidId);
+          if (!g) { add('ROOF_PROFILE_MISMATCH', 'Roof rafter instance links to a missing geometry solid', `Side ${side} instance ${inst.index}: solid ${inst.solidId} is not in manifest geometry.`, { affected: `${side} rafter ${inst.index}` }); continue; }
+          if (g.shape !== 'prism' || !Array.isArray((g as any).profile) || (g as any).profile.length < 3) {
+            add('ROOF_SQUARE_END_REPLACED', 'Rafter solid is not the finished profile (square/box approximation returned)', `Side ${side} instance ${inst.index} (${inst.solidId}) has shape "${String(g.shape)}" without a finished prism profile; a rectangular/simple approximation cannot prove the cut joint.`, { affected: `${side} rafter ${inst.index} (${inst.solidId})` });
+            continue;
+          }
+          // Emitted solid in NODE-LOCAL XY: inverse-transform its world center by the node placement, then add the local profile.
+          const relC: [number, number, number] = [g.center[0] - Number(nodePlacement.x ?? 0), g.center[1] - Number(nodePlacement.y ?? 0), g.center[2] - Number(nodePlacement.z ?? 0)];
+          const localC = rotateYLocal(relC, -Number(nodePlacement.rotY ?? 0));
+          const emplLocal: Array<[number, number]> = ((g as any).profile as any[]).map(([px, py]) => [localC[0] + Number(px), localC[1] + Number(py)] as [number, number]);
+          const xa = xorAreaLocal(installedLocal, emplLocal);
+          if (!Number.isFinite(xa) || xa > 0.05) add('ROOF_PROFILE_MISMATCH', 'Reconstructed installed rafter differs from the emitted solid', `Side ${side} instance ${inst.index} (${inst.solidId}): independent blank+cuts+pitch+handedness reconstruction differs from the emitted prism by ${Number.isFinite(xa) ? xa.toFixed(4) : 'NaN'} sq in.`, { affected: `${side} rafter ${inst.index} (${inst.solidId})` });
+          // Check evidence-declared installed polygon consistency (stale plan/geometry disagreement)
+          const declaredInstalled = model.installed?.[side];
+          if (Array.isArray(declaredInstalled)) {
+            const xs = xorAreaLocal(declaredInstalled.map((p: any) => [Number(p[0]), Number(p[1])] as [number, number]), installedLocal);
+            if (!Number.isFinite(xs) || xs > 0.05) add('ROOF_STALE_PLAN', 'Declared roof profile evidence disagrees with reconstructed profile', `Side ${side}: roofEvidence installed profile differs from independent reconstruction by ${Number.isFinite(xs) ? xs.toFixed(4) : 'NaN'} sq in (stale plan or inconsistent evidence).`, { affected: `${side} rafter evidence` });
+          }
+        }
+      }
+      // --- Joint contract checks from emitted polygons (local coordinates) ---
+      const getLocalPoly = (solidId: string): Array<[number, number]> | null => {
+        const g = geomById.get(solidId); if (!g) return null;
+        if (g.shape === 'prism' && Array.isArray((g as any).profile)) return ((g as any).profile as any[]).map(([px, py]) => [Number(px), Number(py)] as [number, number]);
+        return null;
+      };
+      // ridge solid local position/size
+      const ridgeSolidEv: any = roofEv.ridgeSolid;
+      const ridgeSolidGeom: any = ridgeSolidEv ? geomById.get(ridgeSolidEv.solidId) : geometry.find((g) => /s-ridge$/.test(String(g.solidId)));
+      let ridgePolyLocal: Array<[number, number]> | null = null;
+      let ridgeLocalCenterX = 0, ridgeLocalCenterY = 0, ridgeLocalTop = 0, ridgeLocalBottom = 0;
+      if (ridgeSolidGeom) {
+        const pl = nodePlacement;
+        const rel: [number, number, number] = [ridgeSolidGeom.center[0] - Number(pl.x ?? 0), ridgeSolidGeom.center[1] - Number(pl.y ?? 0), ridgeSolidGeom.center[2] - Number(pl.z ?? 0)];
+        const lc = rotateYLocal(rel, -Number(pl.rotY ?? 0));
+        ridgeLocalCenterX = lc[0]; ridgeLocalCenterY = lc[1];
+        const sz = ridgeSolidGeom.size; ridgeLocalTop = lc[1] + Number(sz[1]) / 2; ridgeLocalBottom = lc[1] - Number(sz[1]) / 2;
+        ridgePolyLocal = [[lc[0] - Number(sz[0]) / 2, ridgeLocalBottom], [lc[0] + Number(sz[0]) / 2, ridgeLocalBottom], [lc[0] + Number(sz[0]) / 2, ridgeLocalTop], [lc[0] - Number(sz[0]) / 2, ridgeLocalTop]];
+        if (Math.abs(ridgeLocalCenterX) > 0.05 || Math.abs(Number(sz[0]) - Number(model.ridge?.thicknessIn)) > 0.02 || Math.abs(ridgeLocalTop - ridgeTopY) > 0.05 || Math.abs(lc[2]) > 0.1) {
+          add('ROOF_RIDGE_SHIFTED', 'Ridge board moved or resized away from the joint datum', `Ridge board local center x=${lc[0].toFixed(3)} z=${lc[2].toFixed(3)} thickness=${Number(sz[0]).toFixed(3)} topY=${ridgeLocalTop.toFixed(3)} vs evidence datum x=0, z=0, thickness=${Number(model.ridge?.thicknessIn).toFixed(3)}, topY=${ridgeTopY.toFixed(3)}.`, { affected: ridgeSolidGeom.solidId });
+        }
+      } else {
+        add('ROOF_JOINT_GAP', 'Ridge board solid is missing from emitted geometry', 'roofEvidence declares a vertical ridge board joint but no ridge board solid was found in manifest geometry.', { affected: 'Ridge board' });
+      }
+      const firstInst = (side: string) => instsAll.find((x) => x && x.side === side);
+      const rafterLocalOf = (side: 'left' | 'right'): Array<[number, number]> | null => {
+        const inst = firstInst(side); if (!inst) return null;
+        const g: any = geomById.get(inst.solidId); if (!g || !Array.isArray(g.profile)) return null;
+        const relC: [number, number, number] = [g.center[0] - Number(nodePlacement.x ?? 0), g.center[1] - Number(nodePlacement.y ?? 0), g.center[2] - Number(nodePlacement.z ?? 0)];
+        const localC = rotateYLocal(relC, -Number(nodePlacement.rotY ?? 0));
+        return (g.profile as any[]).map(([px, py]) => [localC[0] + Number(px), localC[1] + Number(py)] as [number, number]);
+      };
+      const leftLocal = rafterLocalOf('left'); const rightLocal = rafterLocalOf('right');
+      const rep = (side: 'left' | 'right') => sideInstalledLocal[side] ?? [];
+      const polyCheckA = (side: 'left' | 'right') => sideInstalledLocal[side] ?? rafterLocalOf(side) ?? [];
+      const reqPlumb = Number(model.rafter?.plumbFaceLengthIn ?? (Number(model.rafter?.depthIn ?? 5.5) / cosA));
+      let measuredContactL = 0, measuredContactR = 0;
+      if (leftLocal && rightLocal) {
+        const overlapLR = intersectionAreaLocal(leftLocal, rightLocal);
+        if (overlapLR > 0.03) add('ROOF_JOINT_PENETRATION', 'Opposing rafters penetrate each other at the ridge', `Left and right finished rafter profiles overlap by ${overlapLR.toFixed(4)} sq in; rafters must terminate on opposite ridge-board faces.`, { affected: 'Left/right rafters' });
+        const minLeftX = Math.min(...leftLocal.map((p) => p[0])), maxLeftX = Math.max(...leftLocal.map((p) => p[0]));
+        const minRightX = Math.min(...rightLocal.map((p) => p[0])), maxRightX = Math.max(...rightLocal.map((p) => p[0]));
+        const tolGap = 0.03;
+        // expected faces: left rafter ends at -faceX (maxLeftX=-faceX), right starts at +faceX (minRightX=+faceX)
+        if (maxLeftX > -faceX + tolGap) add('ROOF_JOINT_PENETRATION', 'Left rafter crosses the ridge board face', `Left rafter reaches x=${maxLeftX.toFixed(3)} past the left ridge face x=${(-faceX).toFixed(3)}.`, { affected: 'Left rafter' });
+        else if (maxLeftX < -faceX - tolGap) add('ROOF_JOINT_GAP', 'Left rafter does not reach the ridge board face', `Left rafter ends at x=${maxLeftX.toFixed(3)} leaving ${(-faceX - maxLeftX).toFixed(3)} in gap to ridge face x=${(-faceX).toFixed(3)}.`, { affected: 'Left rafter' });
+        if (minRightX < faceX - tolGap) add('ROOF_JOINT_PENETRATION', 'Right rafter crosses the ridge board face', `Right rafter starts at x=${minRightX.toFixed(3)} past the right ridge face x=${faceX.toFixed(3)}.`, { affected: 'Right rafter' });
+        else if (minRightX > faceX + tolGap) add('ROOF_JOINT_GAP', 'Right rafter does not reach the ridge board face', `Right rafter starts at x=${minRightX.toFixed(3)} leaving ${(minRightX - faceX).toFixed(3)} in gap to ridge face x=${faceX.toFixed(3)}.`, { affected: 'Right rafter' });
+        void minLeftX; void maxRightX;
+        if (ridgePolyLocal) {
+          const ovL = intersectionAreaLocal(leftLocal, ridgePolyLocal); const ovR = intersectionAreaLocal(rightLocal, ridgePolyLocal);
+          if (ovL > 0.03 || ovR > 0.03) add('ROOF_JOINT_PENETRATION', 'Rafter penetrates the ridge board', `Finished rafter profiles overlap the ridge board polygon: left=${ovL.toFixed(4)} sq in, right=${ovR.toFixed(4)} sq in.`, { affected: 'Rafter/ridge joint' });
+          // measured contact along board faces (vertical overlap of rafter face endpoints with board depth)
+          const faceRangeAt = (poly: Array<[number, number]>, xFace: number): { min: number; max: number } | null => {
+            const ys = poly.filter((p) => Math.abs(p[0] - xFace) < 0.04).map((p) => p[1]);
+            const yAt = (): number[] => { // intersect polygon edges with vertical line x=xFace
+              const outY: number[] = [];
+              for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; if ((a[0] - xFace) * (b[0] - xFace) <= 0 && Math.abs(a[0] - b[0]) > 1e-9) { const t = (xFace - a[0]) / (b[0] - a[0]); if (t >= -1e-6 && t <= 1 + 1e-6) outY.push(a[1] + t * (b[1] - a[1])); } }
+              return outY;
+            };
+            const all = [...ys, ...yAt()]; if (!all.length) return null;
+            return { min: Math.min(...all), max: Math.max(...all) };
+          };
+          const fl = faceRangeAt(leftLocal, -faceX); const fr = faceRangeAt(rightLocal, faceX);
+          const overlapY = (r: { min: number; max: number } | null) => r ? Math.max(0, Math.min(r.max, ridgeLocalTop) - Math.max(r.min, ridgeLocalBottom)) : 0;
+          measuredContactL = overlapY(fl); measuredContactR = overlapY(fr);
+          for (const [side, depth] of [['left', measuredContactL], ['right', measuredContactR]] as Array<[string, number]>) {
+            if (depth <= 0.02) add('ROOF_PHANTOM_BEARING', 'Rafter has no physical bearing on the ridge board face', `${side} rafter face has zero measured vertical overlap with the ridge board face (phantom bearing).`, { affected: `${side} rafter/ridge face` });
+            else if (depth < reqPlumb - 0.05) {
+              const ratio = depth / reqPlumb;
+              add('ROOF_RIDGE_FACE_INSUFFICIENT', 'Ridge board face does not cover the rafter plumb face', `${side} rafter contact on ridge board is ${depth.toFixed(3)} in vs required plumb face ${reqPlumb.toFixed(3)} in (${(ratio * 100).toFixed(1)}%); measured from emitted profile, not just the stated number.`, { affected: `${side} rafter/ridge face` }, ratio < 0.5 ? 'error' : 'warning');
+            }
+          }
+          const declaredRatio = Number(model.ridge?.contactRatio ?? 1);
+          const measuredRatio = Math.min(measuredContactL, measuredContactR) / Math.max(reqPlumb, 1e-6);
+          if (declaredRatio > measuredRatio + 0.03) add('ROOF_PHANTOM_BEARING', 'Declared ridge contact exceeds geometric contact', `roofEvidence claims contact ratio ${(declaredRatio * 100).toFixed(1)}% but emitted profiles show ${(Math.max(0, measuredRatio) * 100).toFixed(1)}% for the weaker rafter.`, { affected: 'Ridge face contact' });
+        }
+      } else if (instsAll.length) {
+        add('ROOF_PROFILE_MISMATCH', 'Rafter profiles unavailable for joint measurement', 'Could not obtain both left/right emitted rafter prism profiles for interface measurements.', { affected: 'Roof rafter joint' });
+      }
+      // notch/seat checks from evidence + emitted geometry
+      const notchPerp = Number(model.seat?.notchDepthPerpIn ?? 0);
+      const depthIn = Number(model.rafter?.depthIn ?? 0);
+      const maxFrac = Number(model.seat?.maxNotchFraction ?? 0.25);
+      if (String(model.seat?.detail) === 'birdsmouth') {
+        if (notchPerp > depthIn * maxFrac + 0.02) add('ROOF_NOTCH_TOO_DEEP', 'Birdsmouth notch exceeds the section-loss limit', `Stated notch depth ${notchPerp.toFixed(3)} in exceeds ${(maxFrac * 100).toFixed(0)}% of rafter depth (${(depthIn * maxFrac).toFixed(3)} in).`, { affected: 'Rafter seat notch' });
+        const bw = Number(model.seat?.bearingWidthIn ?? 0), reqB = Number(model.seat?.requiredBearingIn ?? 1.5), plateW = Number(model.seat?.plateWidthIn ?? 3.5);
+        if (!(bw >= reqB - 0.02)) add('ROOF_BEARING_INSUFFICIENT', 'Rafter seat bearing is below the required minimum', `Stated seat bearing ${bw.toFixed(3)} in is below required ${reqB.toFixed(2)} in (plate width ${plateW.toFixed(2)} in).`, { affected: 'Rafter seat bearing' });
+        // verify notch exists in the stock cut list and its waste area matches seat/heel geometry
+        const fabR: any = model.rafterFabrication?.right; const notchOp = fabR?.cuts?.find((c: any) => c.kind === 'birdsmouth-notch');
+        if (!notchOp) add('ROOF_MACHINING_MISSING', 'Birdsmouth notch operation missing from cut list', 'Seat detail is birdsmouth but no birdsmouth-notch operation with waste polygon/cut lines is recorded.', { affected: 'Right rafter notch' });
+        else {
+          const expectedWasteArea = 0.5 * bw * (bw * pitchRatio);
+          const actualWasteArea = Math.abs(polyAreaLocal(notchOp.wastePolygon ?? []));
+          if (Math.abs(actualWasteArea - expectedWasteArea) > 0.05) add('ROOF_NOTCH_TOO_DEEP', 'Notch waste area contradicts the stated seat geometry', `Notch waste area ${actualWasteArea.toFixed(3)} sq in differs from 0.5·B²·m = ${expectedWasteArea.toFixed(3)} sq in for bearing ${bw.toFixed(3)} in at pitch ${pitch}:12.`, { affected: 'Rafter notch geometry' });
+        }
+      }
+      // sheathing/rafter and sheathing pair contacts from emitted prisms (local polygons)
+      const roofGeomByRole = geometry.filter((g) => g.shape === 'prism' && Array.isArray((g as any).profile) && ['roof', 'rafter'].includes(String(g.role)));
+      const localPolyWorld = (g: any): Array<[number, number]> => ((g as any).profile as any[]).map(([px, py]) => { const r = rotateYLocal([Number(px), Number(py), 0], Number(g.rotY ?? 0)); return [r[0] + g.center[0], r[1] + g.center[1]] as [number, number]; });
+      const localPolyOfG = (g: any): Array<[number, number]> => { const pl = nodePlacement; const rel: [number, number, number] = [g.center[0] - Number(pl.x ?? 0), g.center[1] - Number(pl.y ?? 0), g.center[2] - Number(pl.z ?? 0)]; const lc = rotateYLocal(rel, -Number(pl.rotY ?? 0)); return ((g as any).profile as any[]).map(([px, py]) => [lc[0] + Number(px), lc[1] + Number(py)] as [number, number]); };
+      void localPolyWorld;
+      const sheathGeoms = roofGeomByRole.filter((g) => /Roof sheathing/i.test(String(g.name)));
+      const rafterGeoms = roofGeomByRole.filter((g) => String(g.role) === 'rafter');
+      for (const sh of sheathGeoms) {
+        const sp = localPolyOfG(sh);
+        for (const rf of rafterGeoms) {
+          const z0 = Math.max(sh.center[2] - sh.size[2] / 2, rf.center[2] - rf.size[2] / 2), z1 = Math.min(sh.center[2] + sh.size[2] / 2, rf.center[2] + rf.size[2] / 2);
+          if (z1 - z0 <= 0.02) continue;
+          const ar = intersectionAreaLocal(sp, localPolyOfG(rf));
+          if (ar > 0.04) { add('ROOF_JOINT_PENETRATION', 'Roof sheathing penetrates a rafter', `Roof sheathing "${sh.name}" overlaps rafter "${rf.name}" by ${ar.toFixed(4)} sq in (z overlap ${(z1 - z0).toFixed(2)} in).`, { affected: `${sh.name} / ${rf.name}` }); break; }
+        }
+      }
+      if (sheathGeoms.length >= 2) {
+        const [a, b] = sheathGeoms;
+        const ar = intersectionAreaLocal(localPolyOfG(a), localPolyOfG(b));
+        if (ar > 0.04) add('ROOF_JOINT_PENETRATION', 'Opposing roof sheathing panels overlap at the ridge', `Roof sheathing panels "${a.name}" and "${b.name}" overlap by ${ar.toFixed(4)} sq in; expected a ridge gap with plumb/square panel ends.`, { affected: 'Roof sheathing ridge gap' });
+      }
+    } else if (nativeV2 && hasRoofParts) {
+      add('ROOF_JOINT_EVIDENCE_MISSING', 'Roof joint and finished-profile evidence is absent', 'This v2 packet has roof rafter/ridge solids but no roofEvidence block; rafter profiles, cut sequence and joint bearing are UNVERIFIED (not a pass).', { affected: 'Roof joint evidence' }, 'warning');
+    }
+  }
+
   // ----- Cross-reference totals by part -----
   for (const [partId, list] of demandByPart) byPartMap.set(partId, { partId, labelCode: list[0]?.labelCode ?? '?', units: list.length, cuts: 0, stockIds: new Set() });
   for (const c of cuts) {
@@ -900,4 +1106,53 @@ function replaySheetGuillotineLocal(stock: { widthIn: number; lengthIn: number }
     for (const id of boxes.keys()) if (!covered.has(id)) errors.push(`Unit ${id} is not produced by this cut sequence.`);
   }
   return errors;
+}
+
+// ---------------------------------------------------------------------------
+// Round 5 independent roof helpers (do not import generator geometry code)
+// ---------------------------------------------------------------------------
+function polyAreaLocal(poly: Array<[number, number]>): number {
+  let a = 0; for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2;
+}
+function closeRingLocal(poly: Array<[number, number]>): number[][] { const out = poly.map((p) => [p[0], p[1]]); if (out.length && (Math.abs(out[0][0] - out[out.length - 1][0]) > 1e-9 || Math.abs(out[0][1] - out[out.length - 1][1]) > 1e-9)) out.push([out[0][0], out[0][1]]); return out; }
+function ringAreaClosedLocal(ring: number[][]): number { let a = 0; for (let i = 0; i < ring.length - 1; i++) a += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1]; return a / 2; }
+function multiAreaLocal(mp: any): number { let total = 0; for (const poly of mp ?? []) { if (!Array.isArray(poly) || !poly.length) continue; total += Math.abs(ringAreaClosedLocal(poly[0])); for (let h = 1; h < poly.length; h++) total -= Math.abs(ringAreaClosedLocal(poly[h])); } return Math.max(0, total); }
+function intersectionAreaLocal(a: Array<[number, number]>, b: Array<[number, number]>): number {
+  if (!a || !b || a.length < 3 || b.length < 3) return 0;
+  try { return multiAreaLocal(pc.intersection([closeRingLocal(a)], [closeRingLocal(b)])); } catch { return NaN; }
+}
+function xorAreaLocal(a: Array<[number, number]>, b: Array<[number, number]>): number {
+  if (!a || !b || a.length < 3 || b.length < 3) return NaN;
+  try { return multiAreaLocal(pc.xor([closeRingLocal(a)], [closeRingLocal(b)])); } catch { return NaN; }
+}
+function rotateYLocal(p: [number, number, number], deg: number): [number, number, number] {
+  const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c];
+}
+/** Replay a rafter blank minus ordered stock-local waste polygons (independent of generator). */
+function replayStockCutsIndependent(blank: any[], cuts: any[]): { polygon: Array<[number, number]> | null; error?: string; removedAreaSqIn: number } {
+  let cur: Array<[number, number]> = (blank ?? []).map((p: any) => [Number(p[0]), Number(p[1])]);
+  if (cur.length < 3) return { polygon: null, error: 'Blank polygon has fewer than 3 points.', removedAreaSqIn: 0 };
+  if (polyAreaLocal(cur) < 0) cur = [...cur].reverse();
+  let removed = 0;
+  let expectedOrder = 1;
+  for (const c of (Array.isArray(cuts) ? cuts : [])) {
+    if (Number(c.order) !== expectedOrder) return { polygon: null, error: `Cut order is not sequential at operation ${String(c.id)} (expected ${expectedOrder}, got ${String(c.order)}).`, removedAreaSqIn: removed };
+    expectedOrder++;
+    const wp: Array<[number, number]> = Array.isArray(c.wastePolygon) ? c.wastePolygon.map((p: any) => [Number(p[0]), Number(p[1])]) : [];
+    if (!wp.length || Math.abs(polyAreaLocal(wp)) < 1e-10) continue;
+    let res: any;
+    try { res = pc.difference([closeRingLocal(cur)], [closeRingLocal(wp)]); } catch (e) { return { polygon: null, error: `Cut ${String(c.id)} boolean failed: ${e instanceof Error ? e.message : String(e)}`, removedAreaSqIn: removed }; }
+    const polys = (res ?? []).filter((p: any) => Array.isArray(p) && p.length);
+    if (!polys.length) return { polygon: null, error: `Cut ${String(c.id)} removed the entire blank.`, removedAreaSqIn: removed };
+    if (polys.length > 1) return { polygon: null, error: `Cut ${String(c.id)} split the remaining blank into ${polys.length} pieces.`, removedAreaSqIn: removed };
+    if (polys[0].length > 1) return { polygon: null, error: `Cut ${String(c.id)} left an internal void.`, removedAreaSqIn: removed };
+    const ring = polys[0][0].map((p: any) => [Number(p[0]), Number(p[1])] as [number, number]);
+    const areaBefore = Math.abs(polyAreaLocal(cur));
+    const nextRing = ring.length > 1 && Math.abs(ring[0][0] - ring[ring.length - 1][0]) < 1e-9 && Math.abs(ring[0][1] - ring[ring.length - 1][1]) < 1e-9 ? ring.slice(0, -1) : ring;
+    const areaAfter = Math.abs(polyAreaLocal(nextRing));
+    removed += Math.max(0, areaBefore - areaAfter);
+    cur = polyAreaLocal(nextRing) < 0 ? [...nextRing].reverse() : nextRing;
+  }
+  return { polygon: cur, removedAreaSqIn: removed };
 }

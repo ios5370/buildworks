@@ -8,6 +8,7 @@ import { buildFabricationManifest } from '../engine/fabricationManifest';
 import { buildFloorLayout, renderFloorLayoutSvg } from '../engine/floorLayout';
 import { buildPortableChecklistHtml, shoppingFingerprint } from '../engine/portableChecklist';
 import { renderCutLabelsHtml, renderFloorLayoutTiledHtml, renderCutWorkflowHtml } from '../engine/printables';
+import { renderRidgeSectionSvg, renderWallSeatSvg, renderRafterFabricationSvg, renderRafterTemplateHtml } from '../engine/roofDrawings';
 import type { PhysicalEvent, PhysicalLedger } from '../engine/physical';
 
 export interface ExportBundleResult {
@@ -53,6 +54,12 @@ export async function createExportBundle(project: Project, analysis: Analysis, e
     'floor-layout-tiled.html': renderFloorLayoutTiledHtml(project, analysis),
     'cut-labels.html': renderCutLabelsHtml(project, analysis),
     'cut-workflow.html': renderCutWorkflowHtml(project, analysis),
+    'roof-ridge-section.svg': analysis.roof ? renderRidgeSectionSvg(project, analysis) : '',
+    'roof-wall-seat.svg': analysis.roof ? renderWallSeatSvg(project, analysis) : '',
+    'rafter-right-fabrication.svg': analysis.roof ? renderRafterFabricationSvg(project, analysis, 'right') : '',
+    'rafter-left-fabrication.svg': analysis.roof ? renderRafterFabricationSvg(project, analysis, 'left') : '',
+    'rafter-template-right.html': analysis.roof ? renderRafterTemplateHtml(project, analysis, 'right') : '',
+    'rafter-template-left.html': analysis.roof ? renderRafterTemplateHtml(project, analysis, 'left') : '',
     'fabrication-manifest.json': JSON.stringify(buildFabricationManifest(project, analysis), null, 2),
     'print.html': buildPrintHtml(project, analysis),
     'physical-journal.json': JSON.stringify({ format: 'buildworks-physical-journal', exportedAt: new Date().toISOString(), projectId: project.id, revisionNumber: project.revisionNumber, journal: physical?.journal ?? [], ledger: physical?.ledger ?? null }, null, 2),
@@ -77,7 +84,11 @@ export async function createExportBundle(project: Project, analysis: Analysis, e
       '  floor-layout-tiled.html the same master floor layout tiled across overlapping letter pages with row/column index',
       '  cut-labels.html         printable cut labels (one per cut unit: size, material, stock copy, cut ops, edges, step, unit ID)',
       '  cut-workflow.html       phone-friendly cut workflow: guillotine cut order + tap-to-tick unit checklist (local browser storage only)',
-      '  fabrication-manifest.json typed supply/demand/cut/geometry/hardware manifest for the independent fabrication auditor',
+      '  roof-ridge-section.svg   transverse ridge section with actual finished rafter profiles, cut labels and dimensions (blank when no shed roof)',
+      '  roof-wall-seat.svg       wall-seat/eave detail with plate, trimmed side sheathing, rafter seat/heel/tail and dimensions',
+      '  rafter-{left,right}-fabrication.svg stock-local blank, numbered cuts, waste, stations and angles',
+      '  rafter-template-{left,right}.html optional 1:1 printable templates with 6 in calibration bar',
+      '  fabrication-manifest.json typed supply/demand/cut/geometry/hardware manifest + roofEvidence for the independent fabrication auditor',
       '  model.obj               lightweight 3D geometry (box approximation, inches, Y-up)',
       '  physical-journal.json   append-only physical events, short-cut/offcut/installed record and ledger (independent of design undo)',
       '',

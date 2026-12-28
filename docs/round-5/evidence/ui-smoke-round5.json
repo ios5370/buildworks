@@ -1,0 +1,120 @@
+{
+  "ranAt": "2026-12-28T02:32:09.119Z",
+  "base": "http://127.0.0.1:8799",
+  "passed": 22,
+  "total": 22,
+  "failed": [],
+  "results": [
+    {
+      "name": "fresh workspace seeds the Round 5 roof-joint demo beside all preserved projects",
+      "ok": true,
+      "detail": "13 projects"
+    },
+    {
+      "name": "app clearly stamps build label, commit and candidate URL (distinct from Round 4)",
+      "ok": true,
+      "detail": "Round 5 candidate (isolated test 8799) · commit r5-dev · http://127.0.0.1:8799"
+    },
+    {
+      "name": "Roof joint mode opens with the corrected demo at 4.5:12 and verified joint status",
+      "ok": true,
+      "detail": "4.5 : 12 = 20.556° from horizontal · slope ratio 0.375 · ridge apex 128.147 in"
+    },
+    {
+      "name": "roof peeled away preset is active on the 3D viewport and Restore complete roof is one click",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "3D viewport and roof panel are both visible on screen (no overlap)",
+      "ok": true,
+      "detail": "viewport h=359 panel y=570"
+    },
+    {
+      "name": "linked transverse ridge section shows actual finished profiles, both rafters, ridge board, cuts, signed gaps and dimensions",
+      "ok": true,
+      "detail": "\n\n\nTransverse ridge section — normal to ridge (actual finished profiles, mid-depth)\nGable roof joint — 8×8 shed, 4.5:12, 2×6 rafters on 2×8 "
+    },
+    {
+      "name": "ridge section dimensions do not clip outside the SVG and no roof error/warning findings are shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "wall-seat detail and rafter fabrication diagram are present with cut table (3 ordered operations, angles/bevel separated)",
+      "ok": true,
+      "detail": "seat=1 sws=1 fab=1 rows=3 cut1=\"1Ridge-end plumb cut20.56°69.44°0°5.672 sq inCircular saw with speed square (miter 20.56° from square, blade b\""
+    },
+    {
+      "name": "Ridge isolated view selects the ridge board and hides other solids without editing geometry",
+      "ok": true,
+      "detail": "node_1a9b57b3:shed-s-ridge"
+    },
+    {
+      "name": "Left rafter view selects and zooms the actual left rafter; fabrication switches to left profile",
+      "ok": true,
+      "detail": "node_1a9b57b3:shed-s-rafter-l-0"
+    },
+    {
+      "name": "Right rafter view selects the actual right rafter",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Eave seat view shows plate/sheathing/rafter region and selects the right rafter",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dragging/keying the pitch control updates the live preview (angle, section, readout) without committing a revision",
+      "ok": true,
+      "detail": "5 : 12 = 22.62° from horizontal · slope ratio 0.41667 · ridge apex 130.068 in rev 1"
+    },
+    {
+      "name": "releasing the pitch control commits a new revision with exact pitch 5:12 and recalculated verified geometry",
+      "ok": true,
+      "detail": "rev 2, pitch 5, blank 65.342 -> 66.479 in"
+    },
+    {
+      "name": "exact numeric pitch entry accepts 6.25:12, shows angle and commits a further accurate revision",
+      "ok": true,
+      "detail": "pitch 6.25, angle 27.5120°, rev 3"
+    },
+    {
+      "name": "preview diff/no stale banner remains and roof status stays verified after edits",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "section, wall-seat, stock-local fabrication and 1:1 printable template endpoints serve the current revision",
+      "ok": true,
+      "detail": "200,200,200,200"
+    },
+    {
+      "name": "in-app independent audit replays roof profiles/joints and still reconciles the packet with 0 errors",
+      "ok": true,
+      "detail": "16 warnings"
+    },
+    {
+      "name": "1366×768: no horizontal overflow; pitch control and linked ridge section are both visible in the viewport",
+      "ok": true,
+      "detail": "overflow=0, pitch bottom=659, ridge bottom=761"
+    },
+    {
+      "name": "export bundle includes roofEvidence manifest, ridge section, wall seat, both fabrication SVGs and printable templates",
+      "ok": true,
+      "detail": "26 files, gable-roof-joint-8-8-shed-4-5-12-2-6-rafters-on-2--r3-20261227-203208"
+    },
+    {
+      "name": "exported manifest carries roofEvidence profiles/cuts/joint contract with independent reconstruction marker",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no browser console/page errors during the Round 5 roof journey",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "consoleErrors": []
+}

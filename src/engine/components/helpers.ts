@@ -74,7 +74,13 @@ export class Builder {
     let weight = input.weightLb;
     if (weight === undefined) {
       const vol = input.size[0] * input.size[1] * input.size[2];
-      const geomFactor = shape === 'gable' ? 0.5 : shape === 'cylinder' ? Math.PI / 4 : 1;
+      let geomFactor = shape === 'gable' ? 0.5 : shape === 'cylinder' ? Math.PI / 4 : 1;
+      if (shape === 'prism' && input.profile && input.profile.length >= 3) {
+        let a2 = 0; for (let i = 0; i < input.profile.length; i++) { const q = input.profile[i], r = input.profile[(i + 1) % input.profile.length]; a2 += q[0] * r[1] - r[0] * q[1]; }
+        const polyArea = Math.abs(a2) / 2;
+        const bboxArea = Math.max(1e-9, input.size[0] * input.size[1]);
+        geomFactor = Math.min(1, Math.max(0, polyArea / bboxArea));
+      }
       weight = density ? vol * geomFactor * density : 0;
     }
     const color = input.color ?? ROLE_COLORS[input.role] ?? '#b9a27e';

@@ -7,6 +7,8 @@
  * WITHOUT the live database or allocation helpers and reconstructs supply/demand itself.
  */
 import type { Analysis, GuillotinePlan, Project, SheetStockSpec, Solid } from './types';
+import type { RoofModel } from './roofGeometry';
+import { rotateY as rotateYVec } from './geometry';
 import { buildPartUnitMappings, unitIdFor } from './unitMapping';
 import { derivePartQualification, evaluateDemandQualification, linearStockCompatibility, sheetStockCompatibility, type DemandQualification } from './stockCompatibility';
 import { shoppingCsv } from './reports';
@@ -120,6 +122,8 @@ export interface ManifestGeometry {
   partIds: string[];
   visualOnly: boolean;
   axisAligned: boolean;
+  /** Round 5: finished planar profile for shape 'prism' (relative to solid center, extruded through size[2] along local Z). */
+  profile?: Array<[number, number]>;
   /** Round 4 (v2): owning component/root for independent assembly-connectivity checks. */
   componentId?: string;
   rootNodeId?: string;
@@ -150,6 +154,15 @@ export interface ManifestSheetCutPlan {
   plan: GuillotinePlan;
 }
 
+export interface ManifestRoofEvidence {
+  format: 'buildworks-roof-evidence';
+  version: 1;
+  /** Authoritative roof joint/fabrication model emitted by the generator. The auditor independently replays blank + ordered cuts and joint contracts from this data. */
+  model: RoofModel;
+  instances: Array<{ solidId: string; partId: string; side: 'left' | 'right'; index: number; zIn: number; localCenter: [number, number, number]; worldCenter: [number, number, number] }>;
+  ridgeSolid?: { solidId: string; localCenter: [number, number, number]; worldCenter: [number, number, number]; size: [number, number, number]; rotY: number };
+}
+
 export interface FabricationManifest {
   format: typeof FABRICATION_MANIFEST_FORMAT;
   version: 1 | 2;
@@ -162,6 +175,8 @@ export interface FabricationManifest {
   shoppingCsvFingerprint?: string;
   /** Round 4 (v2): physical full-straight-cut (guillotine) plans derived from sheet placements, separate from allocator cutOrder. */
   sheetCutPlans?: ManifestSheetCutPlan[];
+  /** Round 5: gable roof evidence — profiles, stock-local ordered cuts, joint contract and rafter instances. */
+  roofEvidence?: ManifestRoofEvidence;
   /** Round 4 (v2): summary of material qualification evidence for this packet. */
   qualificationSummary?: { verified: number; incomplete: number; notRequired: number; blocking: number; missingEvidence: number; items: Array<{ unitId: string; partId: string; label: string; status: string; blocking: string[]; missing: Array<{ field: string; required: string; blocking: boolean }> }> };
   summary: {
@@ -226,6 +241,7 @@ function geometryFromSolid(s: Solid): ManifestGeometry {
     partIds: [...s.partIds],
     visualOnly: s.visualOnly,
     axisAligned: rotIsAxisAligned(s.rotX) && rotIsAxisAligned(s.rotY) && rotIsAxisAligned(s.rotZ),
+    ...(s.profile ? { profile: s.profile.map((p) => [p[0], p[1]] as [number, number]) } : {}),
     componentId: s.componentId, rootNodeId: s.rootNodeId, weightLb: s.weightLb, layer: s.layer, permitContact: s.permitContact,
   };
 }
@@ -381,6 +397,23 @@ export function buildFabricationManifest(project: Project, analysis: Analysis): 
   const geometry = analysis.scene.solids.map(geometryFromSolid);
   const purchaseStockCopies = stocks.filter((s) => s.source === 'purchase').length;
   const inventoryStockCopies = stocks.filter((s) => s.source === 'inventory').length;
+  const roofModel = analysis.roof;
+  const nodePlacementFor = (solid: { rootNodeId?: string }) => project.design.nodes.find((n) => n.id === solid.rootNodeId)?.placement ?? { x: 0, y: 0, z: 0, rotY: 0 };
+  const localCenterOf = (solid: { center: [number, number, number]; rootNodeId?: string }): [number, number, number] => {
+    const pl = nodePlacementFor(solid);
+    const r = rotateYVec([solid.center[0] - pl.x, solid.center[1] - pl.y, solid.center[2] - pl.z], -(pl.rotY ?? 0));
+    return [r[0], r[1], r[2]];
+  };
+  const roofInstances = analysis.scene.solids.filter((s) => s.role === 'rafter' && /s-rafter-[lr]-\d+$/.test(s.id)).map((s) => {
+    const m = /s-rafter-([lr])-(\d+)$/.exec(s.id)!;
+    const lc = localCenterOf(s);
+    return { solidId: s.id, partId: s.partIds[0] ?? '', side: (m[1] === 'l' ? 'left' : 'right') as 'left' | 'right', index: Number(m[2]), zIn: lc[2], localCenter: lc, worldCenter: [s.center[0], s.center[1], s.center[2]] as [number, number, number] };
+  });
+  const ridgeSolidObj = analysis.scene.solids.find((s) => /s-ridge$/.test(s.id));
+  const roofEvidence: ManifestRoofEvidence | undefined = roofModel ? {
+    format: 'buildworks-roof-evidence', version: 1, model: roofModel, instances: roofInstances,
+    ...(ridgeSolidObj ? { ridgeSolid: { solidId: ridgeSolidObj.id, localCenter: localCenterOf(ridgeSolidObj), worldCenter: [ridgeSolidObj.center[0], ridgeSolidObj.center[1], ridgeSolidObj.center[2]] as [number, number, number], size: [ridgeSolidObj.size[0], ridgeSolidObj.size[1], ridgeSolidObj.size[2]] as [number, number, number], rotY: ridgeSolidObj.rotY } } : {}),
+  } : undefined;
   return {
     format: FABRICATION_MANIFEST_FORMAT, version: FABRICATION_MANIFEST_VERSION, generatedAt: new Date().toISOString(),
     units: { length: 'inch', mass: 'lb', angle: 'deg', area: 'sq-in', volume: 'cu-in' },
@@ -389,6 +422,7 @@ export function buildFabricationManifest(project: Project, analysis: Analysis): 
     revisionFingerprint: fingerprintProject(project),
     shoppingCsvFingerprint: fingerprintText(shoppingCsv(project, analysis)),
     sheetCutPlans: analysis.inventory.sheetBins.filter((b) => b.cutPlan).map((b) => ({ stockId: b.stockId ?? b.id, binId: b.id, plan: b.cutPlan! })),
+    ...(roofEvidence ? { roofEvidence } : {}),
     qualificationSummary,
     summary: {
       demandUnits: demands.length, cuts: cuts.length, stockCopies: stocks.length, purchaseStockCopies, inventoryStockCopies,

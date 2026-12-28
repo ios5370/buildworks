@@ -14,6 +14,7 @@ import { validateClearances } from './clearances';
 import { computeCutExceptions, validateModels } from './validators';
 import { makeCatalogResolver, optimizeInventory } from './inventory';
 import { attachSheetCutPlans } from './cutSequence';
+import { roofModelForProject } from './roofGeometry';
 import { TOOL_CATALOG, toolName } from './catalog';
 import { clamp } from './units';
 import { evaluateBuildUp } from './buildUp';
@@ -436,6 +437,7 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
     statuses,
     inventory: plan,
     cutExceptions,
+    roof: roofModelForProject(project),
     shed: undefined,
     buildUp,
     envelope,

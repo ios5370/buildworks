@@ -1,0 +1,16 @@
+# BuildWorks external-agent CLI route - exercised 2026-12-28 (same Store + typed operations as UI/API; isolated temp data dir)
+
+## 1. projects --json --data-dir <temp>
+exit ok; active=proj_b0bb31b3; projects=13; roof-demo=proj_d075192a (Gable roof joint ΓÇö 8├ù8 shed, 4.5:12, 2├ù6 rafters on 2├ù8 ridge)
+
+## 2. show proj_d075192a --json --full --data-dir <temp>
+revision=1; pitch=4.5; roofAssembly=ridge-board; rafter=2x6; ridgeNominal=2x8; roof joint=verified; blank=65.342 in
+
+## 3. apply proj_d075192a --ops '[{"op":"setNodeParam","nodeId":"node_9d0c6acb","key":"pitch","value":5.5}]' --json --data-dir <temp>
+revision=2; changes=Storage Shed: Roof pitch (rise per 12 run) ΓåÆ 5.5 in/12 in; validate errors=0 warnings=8
+
+## 4. show proj_d075192a --json --full --data-dir <temp> (after apply)
+revision=2; pitch=5.5; roof joint=verified; angle=24.6236 deg; blank=67.698 in; overlap area max=0 sq in
+
+## Note
+This is the documented external-agent interface: an agent supplies typed operations, the engine validates and applies them atomically, and revisions/analysis/audit use the same authoritative model as the web UI. It uses no hosted or local LLM; live conversational AI remains unexercised without a provider key.

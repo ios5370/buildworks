@@ -12,6 +12,10 @@ export interface ProviderStatus {
   note: string;
 }
 
+let storedKeyResolver: (() => string | undefined) | undefined;
+/** Server wiring hook: resolve a backend-only stored credential (Windows DPAPI) when no env key is set. */
+export function configureStoredProviderKey(resolver: (() => string | undefined) | undefined): void { storedKeyResolver = resolver; }
+
 /** Detect the API key by presence only. The value never leaves this module. */
 function resolveKey(config: ProviderConfig): { key?: string; source?: string } {
   const candidates: Array<[string, string | undefined]> = config.provider === 'deepseek'
@@ -20,6 +24,10 @@ function resolveKey(config: ProviderConfig): { key?: string; source?: string } {
   for (const [name, val] of candidates) {
     if (val && val.trim()) return { key: val.trim(), source: name };
   }
+  try {
+    const stored = storedKeyResolver?.();
+    if (stored && stored.trim()) return { key: stored.trim(), source: 'Windows DPAPI stored credential (backend-only data file)' };
+  } catch { /* stored credential unavailable: stay key-free */ }
   return {};
 }
 
@@ -35,8 +43,8 @@ export function providerStatus(config: ProviderConfig): ProviderStatus {
     maxOutputTokens: config.maxOutputTokens,
     temperature: config.temperature,
     note: key
-      ? `API key detected via environment variable ${source} (value never displayed or logged).`
-      : 'No provider API key detected. Set DEEPSEEK_API_KEY (or BUILDWORKS_API_KEY / OPENAI_API_KEY) in the environment before starting BuildWorks. The app remains fully usable with the limited key-free local parser and structured editor.',
+      ? `API key detected via ${source} (value never displayed, returned to the browser or logged).`
+      : 'No provider API key detected. Enter a key in these settings (stored backend-only with Windows DPAPI) or set DEEPSEEK_API_KEY / BUILDWORKS_API_KEY / OPENAI_API_KEY in the server environment before starting BuildWorks. The app remains fully usable with the limited key-free local parser and structured editor.',
   };
 }
 

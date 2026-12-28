@@ -108,6 +108,7 @@ function evaluateNode(
       partIds: (s.partIds ?? []).map((pid) => `${compId}:${pid}`),
       visualOnly: !!s.visualOnly,
       permitContact: !!s.permitContact,
+      ...(s.profile ? { profile: s.profile.map((p) => [p[0], p[1]] as [number, number]) } : {}),
       voids: s.voids?.map((v) => ({ ...v, center: applyTransform(xf, v.center), size: [...v.size] as Vec3 })),
     });
   }

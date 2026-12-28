@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-28T01:10:19.708Z",
+  "ranAt": "2026-12-28T02:26:08.131Z",
   "base": "http://127.0.0.1:8799",
   "passed": 41,
   "total": 41,
@@ -82,7 +82,7 @@
     {
       "name": "scrubbing the mechanism slider drives the 3D moving-solid pose (and reports conflict state separately)",
       "ok": true,
-      "detail": "{\"motion\":\"node_0d44bef2:bay1-m-drawer-0\",\"t\":\"0.500\",\"conflict\":\"0\",\"explode\":\"0.00\"}"
+      "detail": "{\"motion\":\"node_bc7deefa:bay1-m-drawer-0\",\"t\":\"0.500\",\"conflict\":\"0\",\"explode\":\"0.00\"}"
     },
     {
       "name": "pose evaluation reports attempted position, max verified travel, limiting object or clear result, method and fidelity scope",
@@ -117,7 +117,7 @@
     {
       "name": "selecting a BOM/cut segment selects its part, highlights solids in 3D (selected-part attribute) and opens the part trace",
       "ok": true,
-      "detail": "selectedPart=node_0d44bef2:wb-worktop"
+      "detail": "selectedPart=node_bc7deefa:wb-worktop"
     },
     {
       "name": "clicking a board in 3D synchronizes the BOM view highlight (bidirectional trace)",
@@ -137,7 +137,7 @@
     {
       "name": "cut-short recovery offers physical reallocation / minimum extra purchase with prices and unknown-price warnings",
       "ok": true,
-      "detail": " Recovery plan — Storage Shed roof rafters (2x4) | × | Required: linear lumber 2x4 3.5 × 61.847 in. Actual from short event: 58 in length. | Use shop stock:"
+      "detail": " Recovery plan — Storage Shed roof rafters (2x4) | × | Required: linear lumber 2x4 3.5 × 61.949 in. Actual from short event: 58 in length. | Use shop stock:"
     },
     {
       "name": "accepting recovery consumes/reallocates material and clears the short unit without changing design revision",

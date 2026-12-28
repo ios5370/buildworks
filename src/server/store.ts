@@ -37,6 +37,37 @@ function clone<T>(v: T): T {
   return structuredClone(v);
 }
 
+/** Round 5 seeded example: corrected gable roof joint (finished profiles, 4.5:12 pitch, 2x6 rafters on a 2x8 ridge board). */
+function createRoofJointExample(now?: string): Project {
+  const base = createProjectFromBlueprint({ blueprintId: 'shed.gable', name: 'Gable roof joint — 8×8 shed, 4.5:12, 2×6 rafters on 2×8 ridge', now });
+  const nodeId = base.design.nodes[0].id;
+  const applied = applyOperations(base, [
+    { op: 'setSpace', patch: { width: 240, depth: 240, height: 144, label: 'Available level pad — 20 x 20 ft (scenario)' } },
+    { op: 'setNodeParam', nodeId, key: 'width', value: 96 },
+    { op: 'setNodeParam', nodeId, key: 'depth', value: 96 },
+    { op: 'setNodeParam', nodeId, key: 'wallHeight', value: 96 },
+    { op: 'setNodeParam', nodeId, key: 'pitch', value: 4.5 },
+    { op: 'setNodeParam', nodeId, key: 'roofAssembly', value: 'ridge-board' },
+    { op: 'setNodeParam', nodeId, key: 'rafterNominal', value: '2x6' },
+    { op: 'setNodeParam', nodeId, key: 'ridgeNominal', value: '2x8' },
+    { op: 'setNodeParam', nodeId, key: 'ridgeThickness', value: 1.5 },
+    { op: 'setNodeParam', nodeId, key: 'rafterSeat', value: 'birdsmouth' },
+    { op: 'setNodeParam', nodeId, key: 'tailCut', value: 'plumb' },
+    { op: 'setNodeParam', nodeId, key: 'roofOverhangSide', value: 12 },
+    { op: 'setNodeParam', nodeId, key: 'roofOverhangEnd', value: 0 },
+    { op: 'setNodeParam', nodeId, key: 'rafterSpacing', value: 16 },
+    { op: 'setNotes', notes: 'Round 5 roof-joint demo. Finished rafter profiles: ridge plumb cut against opposite faces of a 2x8 vertical ridge board, birdsmouth seat/heel notch on the double top plate, plumb tail cut, square-cut roof sheathing/covering stopping at the ridge gap, gable pentagon following the roof underside, side-wall sheathing top fitted to the rafter underside. Use the Roof joint mode for the live pitch control, transverse section, wall-seat detail and rafter fabrication plan. Geometry is planning/verification only; uplift connectors, code and site requirements remain unresolved.' },
+  ]).project;
+  applied.name = 'Gable roof joint — 8×8 shed, 4.5:12, 2×6 rafters on 2×8 ridge';
+  applied.revisionNumber = 1;
+  applied.lastChangeSummary = [
+    'Round 5 roof demo: vertical ridge board; left/right rafters terminate on opposite faces (no overlap).',
+    'Finished rafter profiles: plumb ridge cut, birdsmouth seat/heel (2.73 in bearing at 4.5:12), plumb tail; blank = envelope from finished profile.',
+    'Roof deck square-cut panels with ridge gap; gable pentagon; side-wall sheathing top fitted to rafter underside.',
+  ];
+  return applied;
+}
+
 /** Round 4 seeded example: geometry-derived physical envelope defects (no defect switches) and their repaired comparison. */
 function createPhysicalEnvelopeExample(now?: string): { initial: Project; repaired: Project } {
   const base = createProjectFromBlueprint({ blueprintId: 'shed.gable', name: 'Workshop wall — physical envelope diagnosis & repair', now });
@@ -154,6 +185,8 @@ export class Store {
     projects.push(createWorkshopEnvelopeExample(now));
     const physEx = createPhysicalEnvelopeExample(now);
     projects.push(physEx.repaired);
+    const roofEx = createRoofJointExample(now);
+    projects.push(roofEx);
     const revisions: Revision[] = projects.filter((p) => p.id !== physEx.repaired.id).map((p) => ({
       id: `rev_${p.id}_1`,
       projectId: p.id,
@@ -178,7 +211,7 @@ export class Store {
       chat: [],
       provider: { ...DEFAULT_PROVIDER },
       journal: [],
-      seededExamples: ['detail.floor-buildup', 'connection.joist-hanger', 'envelope.workshop', 'envelope.physical-wall'],
+      seededExamples: ['detail.floor-buildup', 'connection.joist-hanger', 'envelope.workshop', 'envelope.physical-wall', 'roof.ridge-joint'],
       activeProjectId: (shed ?? projects[0]).id,
       updatedAt: now,
     };
@@ -271,6 +304,13 @@ export class Store {
       s.revisions.push({ id: `rev_${physEx.initial.id}_1`, projectId: physEx.initial.id, revisionNumber: 1, createdAt: physEx.initial.createdAt, label: 'Diagnosed physical defect geometry (preset defect flags off)', snapshot: clone(physEx.initial), summary: physEx.initial.lastChangeSummary ?? [] });
       s.revisions.push({ id: `rev_${physEx.repaired.id}_2`, projectId: physEx.repaired.id, revisionNumber: 2, createdAt: physEx.repaired.updatedAt, label: 'Repaired physical envelope comparison', snapshot: clone(physEx.repaired), summary: physEx.repaired.lastChangeSummary ?? [] });
       s.seededExamples.push('envelope.physical-wall');
+    }
+    // Round 5: add the corrected roof-joint demo project once (no changes to user projects or accepted revisions).
+    if (!s.seededExamples.includes('roof.ridge-joint')) {
+      const roofEx = createRoofJointExample();
+      s.projects.push(roofEx);
+      s.revisions.push({ id: `rev_${roofEx.id}_1`, projectId: roofEx.id, revisionNumber: 1, createdAt: roofEx.createdAt, label: 'Round 5 roof-joint demo — finished geometry', snapshot: clone(roofEx), summary: roofEx.lastChangeSummary ?? [] });
+      s.seededExamples.push('roof.ridge-joint');
     }
     // Merge in new default catalog entries without overwriting user edits.
     const existing = new Set(s.catalog.map((c) => c.itemKey));

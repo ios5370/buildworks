@@ -1,5 +1,6 @@
 import type { Motion, Project, Scene, Solid, ValidationIssue, Vec3 } from './types';
-import { rotateY, boundsOvershoot, obbOverlap, solidAABB, type OBBInput } from './geometry';
+import { rotateY, boundsOvershoot, obbOverlap, solidAABB, zExtrudedPolygon, type OBBInput } from './geometry';
+import { intersectionArea } from './roofGeometry';
 
 interface Zone {
   objectId: string;
@@ -57,25 +58,6 @@ function allowedInternalContact(a: Solid, b: Solid, depth: number): string | nul
   const bn = b.name;
   const both = (reA: RegExp, reB: RegExp) => (reA.test(an) && reB.test(bn)) || (reA.test(bn) && reB.test(an));
   const roles = (ra: Solid['role'], rb: Solid['role']) => (a.role === ra && b.role === rb) || (a.role === rb && b.role === ra);
-  // Shed roof framing: rafters meet/seat at the ridge and ridge board; model solids overlap at the ridge joint.
-  if (roles('rafter', 'rafter') && both(/Roof rafter/, /Roof rafter|Ridge board/) && depth <= 1.5 + 1e-6) {
-    return 'Roof rafters/ridge board meet at the ridge seat; overlapping boxes approximate the cut seat/ridge joint (permitted depth ≤ 1.50 in).';
-  }
-  // Shed gable infill is a triangular prism, but the collision proxy is its bounding box.
-  // The triangular top edges lie on the roof plane and the roof sheathing sits above the rafters;
-  // the box proxy therefore reports large false overlaps whenever the roof overhangs the gable.
-  // This rule is limited to gable-shaped solids against roof/rafter solids in the same module.
-  if ((a.shape === 'gable' && (b.role === 'roof' || b.role === 'rafter')) || (b.shape === 'gable' && (a.role === 'roof' || a.role === 'rafter'))) {
-    return 'Gable infill is modeled as a triangular prism; the collision proxy is its bounding box. Its top edges lie on the roof plane and roof sheathing/ridge members sit above the rafters, so the box-proxy overlap against roof/rafter solids is a geometry-approximation artifact, not a part clash. Real gable-to-roof fit still requires field measurement/confirmation.';
-  }
-  // Shed eave: sloped rafter tail passes the wall sheathing top plate zone.
-  if (roles('sheathing', 'rafter') && both(/wall sheathing/i, /Roof rafter/) && depth <= 0.16 + 1e-6) {
-    return 'Wall sheathing top edge meets the sloped eave rafter at the top-plate seat; tolerance overlap permitted only up to 0.16 in.';
-  }
-  // Shed ridge sheathing: opposing roof sheathing planes meet/overlap slightly at the ridge.
-  if (a.role === 'roof' && b.role === 'roof' && both(/Roof sheathing/, /Roof sheathing/) && depth <= 0.15 + 1e-6) {
-    return 'Opposing roof sheathing planes meet at the ridge; small ridge closure overlap permitted up to 0.15 in.';
-  }
   // Planter corner posts pass through the bottom slat notch and sit inside the soil/gravel prism.
   if (roles('frame', 'shelf') && both(/Corner post/, /Bottom slat/) && depth <= 1.6 + 1e-6) {
     return 'Corner post passes through a notched bottom slat; the notch is not subtracted from the slat/post boxes (permitted depth ≤ 1.60 in).';
@@ -197,8 +179,21 @@ export function validateClearances(project: Project, scene: Scene): ValidationIs
       const bBox = solidAABB(b);
       // quick AABB reject
       if (aBox.min[0] > bBox.max[0] - tol || bBox.min[0] > aBox.max[0] - tol || aBox.min[1] > bBox.max[1] - tol || bBox.min[1] > aBox.max[1] - tol || aBox.min[2] > bBox.max[2] - tol || bBox.min[2] > aBox.max[2] - tol) continue;
-      const ov = obbOverlap(a, b, tol);
-      if (!ov.overlaps) continue;
+      // Round 5: planar-profile solids extruded along Z (boxes, gables, new finished rafter/sheathing/gable
+      // prisms) are tested by their exact 2D profile intersection area x Z overlap. Touching faces/edges
+      // (zero area) are contact, not collision; no roof-specific exemptions are needed or allowed.
+      const az = zExtrudedPolygon(a); const bz = zExtrudedPolygon(b);
+      let ov: { overlaps: boolean; depth: number };
+      if (az && bz) {
+        const zov = Math.min(az.z1, bz.z1) - Math.max(az.z0, bz.z0);
+        if (zov <= 0.011) continue;
+        const area = intersectionArea(az.polygon, bz.polygon);
+        if (!(area > 1e-4) || area * zov <= 1e-4) continue;
+        ov = { overlaps: true, depth: Math.min(zov, Math.sqrt(area)) };
+      } else {
+        ov = obbOverlap(a, b, tol);
+        if (!ov.overlaps) continue;
+      }
       if (a.componentId === b.componentId) {
         const allowed = allowedInternalContact(a, b, ov.depth);
         if (allowed) continue;
