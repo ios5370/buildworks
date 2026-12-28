@@ -1,5 +1,5 @@
 BuildWorks export — Detached storage shed — Tennessee scenario — revision 5
-Generated: 2026-12-28T02:22:30.857Z
+Generated: 2026-12-28T03:44:35.766Z
 Status: DRAFT — not construction-ready. Local jurisdiction/site review and qualified engineering review remain unresolved.
 
 Contents:

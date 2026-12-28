@@ -1,0 +1,8 @@
+# Clean extraction verification of the private review ZIP
+# Archive: BuildWorks-Round-6-review.zip (built from commit 9efd7ef source snapshot)
+# Extracted to a fresh temp folder outside the repository; source/ has 416 files, no node_modules/.git/dist/data.
+cd <extracted>/BuildWorks-Round-6-review/source
+npm ci --prefer-offline --no-audit --no-fund   -> exit 0 (existing pinned dependencies installed from lockfile; warning about esbuild install scripts only)
+npm run build                                  -> exit 0 (tsc -b + vite build ~0.75s)
+npm test -- --reporter=dot                     -> exit 0; Test Files 10 passed (10); Tests 114 passed (114) in ~28s
+# The archive source is therefore runnable without unpublished ancestor commits.

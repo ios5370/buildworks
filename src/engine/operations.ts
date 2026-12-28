@@ -44,6 +44,10 @@ export type Operation =
   | { op: 'setNodePlacement'; nodeId: string; patch: Partial<Placement> }
   | { op: 'renameNode'; nodeId: string; name: string }
   | { op: 'addComponent'; type: string; name?: string; params?: Record<string, unknown>; placement?: Partial<Placement> }
+| { op: 'addComposedPrimitive'; nodeId: string; primitive: Record<string, unknown> }
+| { op: 'updateComposedPrimitive'; nodeId: string; primitiveId: string; patch: Record<string, unknown> }
+| { op: 'removeComposedPrimitive'; nodeId: string; primitiveId: string }
+| { op: 'reorderComposedPrimitive'; nodeId: string; primitiveId: string; toIndex: number }
   | { op: 'removeNode'; nodeId: string }
   | { op: 'duplicateNode'; nodeId: string; dx?: number; dz?: number; dy?: number; rotYDeg?: number; name?: string }
   | { op: 'insertAssemblyById'; libraryItemId: string; x?: number; z?: number; y?: number; rotY?: number; name?: string }
@@ -138,6 +142,80 @@ function recomputeShedPlacement(project: Project, node: DesignNode) {
     node.placement.z = Math.max(roofDepth / 2 + 0.05, project.space.depth - roofDepth / 2 - 0.05);
     if (node.placement.z + roofDepth / 2 > project.space.depth + 0.5) node.placement.z = project.space.depth - roofDepth / 2;
   }
+}
+
+const COMPOSED_KINDS = ['board', 'panel', 'bought', 'reference'];
+const COMPOSED_KEYS = new Set(['id', 'name', 'kind', 'nominal', 'material', 'thicknessIn', 'lengthIn', 'widthIn', 'sizeIn', 'lengthAxis', 'centerIn', 'rotY', 'role', 'group', 'attach', 'pattern', 'part', 'partNote', 'cutOps', 'itemKey', 'qty', 'unit', 'motion', 'placeholder', 'notes', 'visualOnly', 'permitContact', 'color', 'weightLb', 'installOrder', 'mountPointIn', 'drillAxis', 'mountNote']);
+function validateComposedPrimitive(node: DesignNode, input: Record<string, unknown>, opts: { existingId?: string; primitives?: any[] } = {}): Record<string, unknown> {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Composed primitive must be an object.');
+  for (const k of Object.keys(input)) if (!COMPOSED_KEYS.has(k)) throw new Error(`Unknown composed primitive field "${k}".`);
+  const out: Record<string, unknown> = { ...input };
+  if (opts.existingId) out.id = opts.existingId;
+  if (out.id !== undefined && (typeof out.id !== 'string' || !/^[a-z][a-z0-9_-]{1,40}$/i.test(out.id))) throw new Error('Primitive id must be a short alphanumeric identifier.');
+  if (typeof out.name !== 'string' || !out.name.trim()) throw new Error('Primitive name is required.');
+  out.name = out.name.trim().slice(0, 120);
+  if (!COMPOSED_KINDS.includes(String(out.kind))) throw new Error(`Primitive kind must be one of ${COMPOSED_KINDS.join(', ')}.`);
+  const num = (v: unknown, label: string, o: { min?: number; max?: number; allowZero?: boolean } = {}) => {
+    const n = Number(v);
+    if (!Number.isFinite(n)) throw new Error(`${label} must be finite.`);
+    if (o.allowZero ? n < 0 : n <= 0) throw new Error(`${label} must be ${o.allowZero ? 'zero or greater' : 'greater than zero'}.`);
+    if (o.min !== undefined && n < o.min) throw new Error(`${label} must be at least ${o.min}.`);
+    if (o.max !== undefined && n > o.max) throw new Error(`${label} must be at most ${o.max}.`);
+    return n;
+  };
+  if (out.sizeIn !== undefined) {
+    if (!Array.isArray(out.sizeIn) || out.sizeIn.length !== 3) throw new Error('sizeIn must be [x, y, z] inches.');
+    out.sizeIn = out.sizeIn.map((v: any, i: number) => num(v, `sizeIn[${i}]`, { max: 600 }));
+  }
+  if (out.centerIn !== undefined) {
+    if (!Array.isArray(out.centerIn) || out.centerIn.length !== 3) throw new Error('centerIn must be [x, y, z] inches.');
+    out.centerIn = out.centerIn.map((v: any) => { const n = Number(v); if (!Number.isFinite(n)) throw new Error('centerIn must be finite.'); return n; });
+  }
+  if (out.rotY !== undefined && !Number.isFinite(Number(out.rotY))) throw new Error('rotY must be finite degrees.');
+  if (out.lengthAxis !== undefined && !['x', 'y', 'z'].includes(String(out.lengthAxis))) throw new Error('lengthAxis must be x, y or z.');
+  if (out.kind === 'board') {
+    if (typeof out.nominal !== 'string' || !out.nominal.trim()) throw new Error('Board primitive needs a nominal lumber section (e.g. 2x4).');
+    out.lengthIn = num(out.lengthIn, 'lengthIn', { max: 600 });
+  } else if (out.kind === 'panel') {
+    if (!out.sizeIn) {
+      out.lengthIn = num(out.lengthIn, 'lengthIn', { max: 600 });
+      out.widthIn = num(out.widthIn, 'widthIn', { max: 600 });
+    }
+    out.thicknessIn = num(out.thicknessIn ?? 0.75, 'thicknessIn', { max: 12 });
+  } else if (out.kind === 'bought') {
+    if (typeof out.itemKey !== 'string' || !out.itemKey.trim()) throw new Error('Bought primitive needs itemKey.');
+    out.qty = num(out.qty ?? 1, 'qty', { max: 999 });
+  } else {
+    if (!out.sizeIn) { if (!out.lengthIn || !out.widthIn) throw new Error('Reference primitive needs sizeIn or lengthIn+widthIn.'); out.sizeIn = [num(out.lengthIn, 'lengthIn', { max: 600 }), 24, num(out.widthIn, 'widthIn', { max: 600 })]; }
+  }
+  if (out.attach !== undefined) {
+    const a: any = out.attach; if (!a || typeof a !== 'object') throw new Error('attach must be an object.');
+    if (typeof a.to !== 'string' || !['top', 'bottom', 'front', 'back', 'left', 'right'].includes(String(a.face))) throw new Error('attach needs target id and face top|bottom|front|back|left|right.');
+    if (a.offsetIn !== undefined) { if (!Array.isArray(a.offsetIn) || a.offsetIn.length !== 3 || a.offsetIn.some((v: any) => !Number.isFinite(Number(v)))) throw new Error('attach.offsetIn must be [x,y,z] inches.'); }
+  }
+  if (out.pattern !== undefined) {
+    const pt: any = out.pattern; if (!pt || !['x', 'y', 'z'].includes(String(pt.axis))) throw new Error('pattern axis must be x, y or z.');
+    out.pattern = { axis: pt.axis, count: num(pt.count, 'pattern.count', { min: 1, max: 200 }), pitchIn: num(pt.pitchIn, 'pattern.pitchIn', { max: 600, allowZero: true }) };
+  }
+  if (out.motion !== undefined) {
+    const mo: any = out.motion; if (!mo || !['drawer', 'door', 'slide', 'container', 'access'].includes(String(mo.kind))) throw new Error('motion.kind must be drawer|door|slide|container|access.');
+    if (mo.travelIn !== undefined) num(mo.travelIn, 'motion.travelIn', { max: 600, allowZero: true });
+    if (mo.angleDeg !== undefined) num(mo.angleDeg, 'motion.angleDeg', { max: 180, allowZero: true });
+  }
+  if (out.installOrder !== undefined && !Number.isFinite(Number(out.installOrder))) throw new Error('installOrder must be finite.');
+  for (const k of ['mountPointIn', 'drillAxis'] as const) {
+    if ((out as any)[k] !== undefined) {
+      const v: any = (out as any)[k];
+      if (!Array.isArray(v) || v.length !== 3 || v.some((x: any) => !Number.isFinite(Number(x)))) throw new Error(`${k} must be [x, y, z].`);
+    }
+  }
+  return out;
+}
+function composedNode(project: Project, nodeId: string): DesignNode {
+  const n = findNode(project, nodeId);
+  if (n.type !== 'composed.assembly') throw new Error(`Node ${nodeId} is not a composed.assembly.`);
+  if (!Array.isArray(n.params.primitives)) n.params.primitives = [];
+  return n;
 }
 
 /** Apply validated typed operations atomically to a deep clone of the project. */
@@ -333,6 +411,67 @@ export function applyOperations(projectInput: Project, ops: Operation[], ctx: Op
           project.design.nodes.push(n);
           added = { nodeId };
           changes.push(`Added ${def.label} "${n.name}" at (${placement.x.toFixed(1)}, ${placement.z.toFixed(1)})`);
+          break;
+        }
+        case 'addComposedPrimitive': {
+          const n = composedNode(project, operation.nodeId);
+          const prims = n.params.primitives as any[];
+          const input = validateComposedPrimitive(n, operation.primitive);
+          let id = String(input.id ?? '');
+          if (!id) { let k = prims.length + 1; while (prims.some((x) => x.id === `p${k}`)) k++; id = `p${k}`; }
+          if (prims.some((x) => x.id === id)) throw new Error(`Primitive id "${id}" already exists.`);
+          input.id = id;
+          const att: any = input.attach;
+          if (att) {
+            if (att.to === id) throw new Error('Primitive cannot attach to itself.');
+            if (!prims.some((x) => x.id === att.to)) throw new Error(`Attachment target "${att.to}" not found.`);
+          }
+          // Cycle check through existing attachments.
+          let cur: any = att; const seen = new Set([id]);
+          while (cur) { const target: any = prims.find((x) => x.id === cur.to); if (!target) break; if (seen.has(target.id)) throw new Error('Attachment cycle detected.'); seen.add(target.id); cur = target.attach; }
+          prims.push(input);
+          changes.push(`Added composed primitive "${String(input.name)}" (${String(input.kind)})${input.attach ? ` attached ${String((input.attach as any).face)} of ${String((input.attach as any).to)}` : ''}`);
+          break;
+        }
+        case 'updateComposedPrimitive': {
+          const n = composedNode(project, operation.nodeId);
+          const prims = n.params.primitives as any[];
+          const idx = prims.findIndex((x) => x.id === operation.primitiveId);
+          if (idx < 0) throw new Error(`Composed primitive "${operation.primitiveId}" not found.`);
+          if (operation.patch && ('id' in operation.patch || 'kind' in operation.patch)) {
+            if ('id' in operation.patch && operation.patch.id !== operation.primitiveId) throw new Error('Primitive id cannot be changed; remove/add instead.');
+            if ('kind' in operation.patch && operation.patch.kind !== prims[idx].kind) throw new Error('Primitive kind cannot be changed; remove/add instead.');
+          }
+          const merged = validateComposedPrimitive(n, { ...prims[idx], ...operation.patch, id: prims[idx].id, kind: prims[idx].kind }, { existingId: prims[idx].id });
+          if (merged.attach) {
+            if ((merged.attach as any).to === prims[idx].id) throw new Error('Primitive cannot attach to itself.');
+            if (!prims.some((x) => x.id === (merged.attach as any).to)) throw new Error(`Attachment target "${(merged.attach as any).to}" not found.`);
+            let cur: any = merged.attach; const seen = new Set([String(prims[idx].id)]);
+            while (cur) { const target: any = prims.find((x) => x.id === cur.to); if (!target) break; if (seen.has(target.id)) throw new Error('Attachment cycle detected.'); seen.add(target.id); cur = target === prims[idx] ? merged.attach : target.attach; }
+          }
+          prims[idx] = merged;
+          changes.push(`Updated composed primitive "${String(merged.name)}" (${operation.primitiveId}): ${Object.keys(operation.patch ?? {}).join(', ')}`);
+          break;
+        }
+        case 'removeComposedPrimitive': {
+          const n = composedNode(project, operation.nodeId);
+          const prims = n.params.primitives as any[];
+          const target = prims.find((x) => x.id === operation.primitiveId);
+          if (!target) throw new Error(`Composed primitive "${operation.primitiveId}" not found.`);
+          if (prims.some((x) => x.attach && x.attach.to === operation.primitiveId)) throw new Error('Remove attached child primitives first.');
+          n.params.primitives = prims.filter((x) => x.id !== operation.primitiveId);
+          changes.push(`Removed composed primitive "${String(target.name)}" (${operation.primitiveId})`);
+          break;
+        }
+        case 'reorderComposedPrimitive': {
+          const n = composedNode(project, operation.nodeId);
+          const prims = n.params.primitives as any[];
+          const idx = prims.findIndex((x) => x.id === operation.primitiveId);
+          if (idx < 0) throw new Error(`Composed primitive "${operation.primitiveId}" not found.`);
+          const target = Math.max(0, Math.min(prims.length - 1, Math.round(Number(operation.toIndex))));
+          if (!Number.isFinite(target)) throw new Error('toIndex must be a finite integer.');
+          const [item] = prims.splice(idx, 1); prims.splice(target, 0, item);
+          changes.push(`Moved composed primitive "${String(item.name)}" from position ${idx + 1} to ${target + 1}`);
           break;
         }
         case 'removeNode': {

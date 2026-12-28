@@ -1,0 +1,175 @@
+[
+  {
+    "op": "setSpace",
+    "patch": {
+      "width": 320,
+      "depth": 320,
+      "height": 120,
+      "label": "Garage bay with parked car"
+    }
+  },
+  {
+    "op": "setTools",
+    "owned": [
+      "circular-saw",
+      "drill-driver",
+      "tape-measure",
+      "square",
+      "sawhorses"
+    ]
+  },
+  {
+    "op": "setNodePlacement",
+    "nodeId": "n_9a172af8",
+    "patch": {
+      "x": 160,
+      "y": 0,
+      "z": 260,
+      "rotY": 0
+    }
+  },
+  {
+    "op": "addConstraint",
+    "constraint": {
+      "kind": "hard",
+      "key": "workingHeightIn",
+      "label": "Finished working height fixed",
+      "value": 38.5,
+      "unit": "in",
+      "source": "user",
+      "note": "Measured from garage floor to finished work surface; leveling and rolling states must both respect this target."
+    }
+  },
+  {
+    "op": "addConstraint",
+    "constraint": {
+      "kind": "hard",
+      "key": "floorSlopePct",
+      "label": "Measured floor slope (synthetic labeled measurement)",
+      "value": 1.25,
+      "unit": "%",
+      "source": "user",
+      "note": "Synthetic qualification measurement - confirm with level/laser on site."
+    }
+  },
+  {
+    "op": "addConstraint",
+    "constraint": {
+      "kind": "hard",
+      "key": "levelingRangeIn",
+      "label": "Adjustable leveling feet total range (planning reference)",
+      "value": 1.5,
+      "unit": "in",
+      "source": "assumed",
+      "note": "Planning reference for leveling-foot-set4; verify actual product range."
+    }
+  },
+  {
+    "op": "addConstraint",
+    "constraint": {
+      "kind": "hard",
+      "key": "drillAccessProfiles",
+      "label": "Two driver body profiles (equal reach, different body size)",
+      "value": [
+        {
+          "name": "compact 12V driver",
+          "reachIn": 2.5,
+          "bodyLengthIn": 3,
+          "bodyHeightIn": 3.5,
+          "bodyWidthIn": 3
+        },
+        {
+          "name": "large 18V hammer driver",
+          "reachIn": 2.5,
+          "bodyLengthIn": 7.5,
+          "bodyHeightIn": 5.5,
+          "bodyWidthIn": 4
+        }
+      ],
+      "source": "user",
+      "note": "Synthetic qualification profiles; reach equal, body sizes differ. Confirm actual tools."
+    }
+  },
+  {
+    "op": "addConstraint",
+    "constraint": {
+      "kind": "hard",
+      "key": "carParked",
+      "label": "Car stays parked during work and storage",
+      "value": true,
+      "source": "user"
+    }
+  },
+  {
+    "op": "addExistingObject",
+    "object": {
+      "name": "Parked car (synthetic measured envelope)",
+      "category": "Vehicle",
+      "width": 70,
+      "depth": 180,
+      "height": 60,
+      "x": 280,
+      "z": 150,
+      "y": 0,
+      "rotY": 0,
+      "clearance": {
+        "front": 0,
+        "back": 0,
+        "left": 0,
+        "right": 0,
+        "top": 0
+      },
+      "notes": "Synthetic qualification envelope for parked car; leave aisle and confirm actual vehicle footprint."
+    }
+  },
+  {
+    "op": "addUnknown",
+    "unknown": {
+      "key": "novel-bench-1",
+      "label": "Engineering/measurement assumption 1",
+      "whyItMatters": "Tote 1..6 dimensions are labeled synthetic measurements: tote 3 (20 x 14 x 11.25) conflicts with the original uniform 16 in bay idea and tote 2 height 10.5 conflicts with the assumed 12 in clear opening; remedy: two measured shelves at 15 in clear each, widest bay 20 in + gaps, all six distinct totes modeled individually.",
+      "resolution": "Verify by measurement and current manufacturer/local code before fabrication/use.",
+      "resolved": false
+    }
+  },
+  {
+    "op": "addUnknown",
+    "unknown": {
+      "key": "novel-bench-2",
+      "label": "Engineering/measurement assumption 2",
+      "whyItMatters": "Working height fixed at 38.5 in; rolling state uses 4 in locking casters (5.0 in mounting height) for repositioning only; leveling feet carry static work state on the 1.25% synthetic slope.",
+      "resolution": "Verify by measurement and current manufacturer/local code before fabrication/use.",
+      "resolved": false
+    }
+  },
+  {
+    "op": "addUnknown",
+    "unknown": {
+      "key": "novel-bench-3",
+      "label": "Engineering/measurement assumption 3",
+      "whyItMatters": "Car is parked in the same garage; bench sits at the back with wing extending left; verify actual aisle and door swing on site.",
+      "resolution": "Verify by measurement and current manufacturer/local code before fabrication/use.",
+      "resolved": false
+    }
+  },
+  {
+    "op": "addUnknown",
+    "unknown": {
+      "key": "novel-bench-4",
+      "label": "Engineering/measurement assumption 4",
+      "whyItMatters": "Concealed hinge 71B7550, TANDEM 563H, side-mount runner and leveling feet values are planning references only - current manufacturer instructions, drilling patterns, load/cycle limits and local code are NOT verified in this build.",
+      "resolution": "Verify by measurement and current manufacturer/local code before fabrication/use.",
+      "resolved": false
+    }
+  },
+  {
+    "op": "addUnknown",
+    "unknown": {
+      "key": "novel-bench-5",
+      "label": "Engineering/measurement assumption 5",
+      "whyItMatters": "Circular saw insert mounting, blade slot, riving knife, guard and folding-wing support/bracket load are NOT modeled or approved.",
+      "resolution": "Verify by measurement and current manufacturer/local code before fabrication/use.",
+      "resolved": false
+    }
+  }
+]

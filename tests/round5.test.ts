@@ -281,7 +281,7 @@ describe('Round 5 — auditor independently reconstructs rafter profiles and rej
     const audit = auditOf(packet);
     expect(audit.ok).toBe(true); expect(audit.counts.errors).toBe(0);
     expect(audit.checked).toEqual(expect.arrayContaining(['roof.profile-reconstruction', 'roof.joint-contract']));
-    expect(codes(audit.issues).filter((c) => c.startsWith('ROOF_'))).toEqual([]);
+    expect(codes(audit.issues).filter((c) => c.startsWith('ROOF_'))).toEqual(['ROOF_SEAM_BACKING']); // Round 6: 96 in depth puts the 2-panel center seam off the rafter grid; explicit readiness warning
     // Valid translated and rotated component placement still audits clean (world transforms are reversed independently).
     for (const placement of [{ x: 115, z: 187, rotY: 0 }, { x: 120, z: 120, rotY: 30 }]) {
       const p2 = clone(packet.p); const n = p2.design.nodes[0]; n.placement.x = placement.x; n.placement.z = placement.z; n.placement.rotY = placement.rotY;
@@ -343,7 +343,7 @@ describe('Round 5 — auditor independently reconstructs rafter profiles and rej
     expectCode('notch waste mismatch', (m) => { const op = m.roofEvidence.model.rafterFabrication.right.cuts.find((c: any) => c.kind === 'birdsmouth-notch'); op.wastePolygon = [[10, 5], [14, 3], [18, 5]]; }, 'ROOF_NOTCH_TOO_DEEP');
     // Valid controls: larger ridge + another pitch still clean audit; workbench/other seeded projects unaffected by roof checks.
     const clean2 = auditOf(packetOf(demoProject({ pitch: 6, ridgeNominal: '2x10' })));
-    expect(clean2.ok).toBe(true); expect(codes(clean2.issues).filter((c) => c.startsWith('ROOF_'))).toEqual([]);
+    expect(clean2.ok).toBe(true); expect(codes(clean2.issues).filter((c) => c.startsWith('ROOF_'))).toEqual(['ROOF_SEAM_BACKING']);
     const smallFace = auditOf(packetOf(demoProject({ ridgeNominal: '2x4' })));
     expect(smallFace.ok).toBe(true);
     expect(codes(smallFace.issues)).toContain('ROOF_RIDGE_FACE_INSUFFICIENT');

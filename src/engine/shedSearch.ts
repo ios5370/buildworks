@@ -56,16 +56,10 @@ const PANEL_TOL = 0.875;
 
 /** Roof sheathing runs in full-width strips along the ridge direction; may overhang at gables. */
 export function shedRoofDepthFor(depth: number): number {
-  let n = 1;
-  for (let k = 1; k <= 12; k++) {
-    const cov = k * OSB_ACTUAL_W - (k - 1) * PANEL_GAP;
-    if (cov >= depth - PANEL_TOL) {
-      n = k;
-      break;
-    }
-  }
-  const cov = n * OSB_ACTUAL_W - (n - 1) * PANEL_GAP;
-  return Math.max(depth, cov);
+  // Round 6: open seams add span (n * width + (n-1) * gap); tolerance only selects a candidate.
+  let n = Math.max(1, Math.ceil((depth - PANEL_TOL + PANEL_GAP) / (OSB_ACTUAL_W + PANEL_GAP)));
+  if (n > 12) n = 12;
+  return n * OSB_ACTUAL_W + (n - 1) * PANEL_GAP;
 }
 
 function estimatedHeight(wallHeight: number, width: number, pitchRatio: number, floorSystem: string, rafterNominal: string): number {

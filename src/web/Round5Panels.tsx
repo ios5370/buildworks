@@ -7,7 +7,7 @@ export type RoofViewPreset = 'complete' | 'peel-roof' | 'ridge' | 'rafter-left' 
 const fmt = (v: number, d = 3) => Number(v.toFixed(d)).toString();
 
 export function RoofJointPanel({
-  project, analysis, preview, activePreset, onPreviewPitch, onCommitPitch, onDiscardPreview, onOps, onViewPreset, onSelectSide, toast,
+  project, analysis, preview, activePreset, onPreviewPitch, onCommitPitch, onDiscardPreview, onOps, onPreview, onViewPreset, onSelectSide, toast,
 }: {
   project: Project;
   analysis: Analysis;
@@ -17,6 +17,7 @@ export function RoofJointPanel({
   onCommitPitch: (value: number) => void | Promise<void>;
   onDiscardPreview: () => void;
   onOps: (ops: any[], label: string) => Promise<any>;
+  onPreview?: (ops: any[], label: string) => Promise<any> | void;
   onViewPreset: (preset: RoofViewPreset) => void;
   onSelectSide: (side: 'left' | 'right', viewRafter: boolean) => void;
   toast: (m: string, k?: string) => void;
@@ -83,13 +84,16 @@ export function RoofJointPanel({
   const openSvg = (kind: 'ridge-section' | 'wall-seat' | 'rafter-fabrication') => window.open(`/api/projects/${project.id}/roof/${kind}.svg${kind === 'rafter-fabrication' ? `?side=${fabSide}` : ''}`, '_blank', 'noopener');
 
   return (
-    <div className="dock-body r5-roof-panel" data-roof-panel="1" data-roof-pitch={fmt(livePitch, 4)} data-roof-angle={fmt(liveAngle, 4)} data-roof-status={roof.joint.status} data-roof-preview={preview ? '1' : '0'}>
+    <div className="dock-body r5-roof-panel" data-roof-panel="1" data-roof-pitch={fmt(livePitch, 4)} data-roof-angle={fmt(liveAngle, 4)} data-roof-status={roof.joint.status} data-roof-readiness={roof.readiness.ready ? 'ready' : 'hold'} data-roof-preview={preview ? '1' : '0'}>
       <div className="r5-roof-head">
         <div>
           <strong>Roof joint — finished geometry, pitch and rafter fabrication</strong>
           <div className="muted small">One authoritative roof model drives the 3D view, section, collision checks, cut list, manifest evidence and auditor. Left/right rafters terminate on opposite ridge board faces; no roof-specific overlap exemption exists. {preview ? <b> · PREVIEWING pitch {fmt(livePitch, 3)}:12 (not committed; use the preview banner to commit/discard)</b> : null}</div>
         </div>
-        <span className={`pill ${roof.joint.status === 'verified' ? 'good' : roof.joint.status === 'verified-with-warning' ? 'warn' : 'bad'}`} data-roof-status-pill="1">{roof.joint.status.replace(/-/g, ' ')}</span>
+        <div className="btn-row" style={{ gap: 6, alignItems: 'center' }}>
+          <span className={`pill ${roof.joint.status === 'verified' ? 'good' : roof.joint.status === 'verified-with-warning' ? 'warn' : 'bad'}`} data-roof-status-pill="1" title="Geometric joint profile result">{roof.joint.status.replace(/-/g, ' ')}</span>
+          <span className={`pill ${roof.readiness.ready ? 'good' : 'bad'}`} data-roof-readiness-pill="1" title="Build readiness is separate from geometry. Holds block ordering/fabrication.">{roof.readiness.ready ? 'ready to fabricate' : 'build held'}</span>
+        </div>
       </div>
 
       <div className="r5-roof-top">
@@ -163,6 +167,35 @@ export function RoofJointPanel({
         <div className="metric"><span>Sheathing / overlap</span><strong>0.000 sq in</strong><small>slope length {fmt(roof.sheathing.slopeLengthIn, 3)} in; ridge gap {fmt(roof.sheathing.ridgeGapIn, 3)} in underside; roof area {fmt(roof.metrics.roofAreaSqFt, 2)} sq ft</small></div>
       </div>
 
+      <section className="r5-svg-card r5-deck-card" data-roof-deck="1">
+        <div className="r5-card-head">
+          <strong>Roof panels, seams, overhang and build readiness (Round 6)</strong>
+          <div className="btn-row"><span className={`pill ${roof.readiness.ready ? 'good' : 'bad'}`}>{roof.readiness.ready ? 'ready to fabricate' : 'held'}</span><span className="muted small">{roof.readiness.blocks.length} unresolved item(s)</span></div>
+        </div>
+        <div className="r5-deck-grid">
+          <div><small>Panel span equation</small><b>{roof.deck.spanEquation}</b></div>
+          <div><small>Wall depth / target / achieved</small><b>{fmt(roof.deck.wallDepthIn, 4)} / {fmt(roof.deck.targetDepthIn, 4)} / {fmt(roof.deck.actualRoofDepthIn, 4)} in</b></div>
+          <div><small>Requested / achieved projection per gable</small><b>{fmt(roof.deck.requestedPerEndIn, 4)} / {fmt(roof.deck.achievedPerEndIn, 4)} in (delta {fmt(roof.deck.deltaPerEndIn, 4)} in)</b></div>
+          <div><small>Panel material vs covered plan vs open seams</small><b>{fmt(roof.deck.panelMaterialAreaSqIn, 1)} / {fmt(roof.deck.coveredPlanAreaSqIn, 1)} / {fmt(roof.deck.seamGapAreaSqIn, 1)} sq in</b></div>
+          <div><small>Ridge assembly</small><b>{roof.ridge.thicknessIn === 3 ? '2 separate 1.5 in plies (connection schedule unresolved - do not order/fabricate)' : Math.abs(roof.ridge.thicknessIn - 1.5) < 1e-9 ? '1 x 1.5 in actual ridge board' : `UNSUPPORTED ${fmt(roof.ridge.thicknessIn, 2)} in placeholder - no orderable part`}</b></div>
+          <div><small>Panel seams / backing</small><b>{roof.deck.seamPositionsZIn.length ? roof.deck.seamPositionsZIn.map((z) => `${fmt(z, 3)} in`).join(', ') : 'none (single panel layout)'} - {roof.checks.some((c) => c.code === 'roof.seam-backing') ? 'blocking required at unsupported seams' : 'backed by rafters'}</b></div>
+        </div>
+        {roof.readiness.blocks.length > 0 && <ul className="r5-readiness-blocks" data-readiness-blocks="1">{roof.readiness.blocks.map((b, i) => <li key={i}><code>{b.code}</code> {b.message}</li>)}</ul>}
+        <details className="r5-field-notes" open={!roof.readiness.ready && Math.abs(roof.deck.deltaPerEndIn) > 1e-8}><summary>Compare exact-span / panel-count / trim alternatives ({roof.deck.options.length}) - preview before accepting; nothing changes silently</summary>
+          <table className="data-table compact r5-deck-options"><thead><tr><th>Option</th><th>Panels/slope</th><th>Span (in)</th><th>Projection/gable</th><th>Delta/gable</th><th>Sheet delta$ (sample)</th><th>Cuts / tooling / constraints</th><th /></tr></thead><tbody>
+            {roof.deck.options.map((o) => {
+              const applyOps = o.id === 'accept-projection' && o.projectionPerEndIn >= 0 && Math.abs(o.projectionPerEndIn - Number(params.roofOverhangEnd ?? 0)) > 1e-6
+                ? [{ op: 'setNodeParam', nodeId: node?.id, key: 'roofOverhangEnd', value: o.projectionPerEndIn }]
+                : o.id === 'reduce-depth' && Number(params.roofOverhangEnd ?? 0) === 0
+                  ? [{ op: 'setNodeParam', nodeId: node?.id, key: 'depth', value: roof.deck.actualRoofDepthIn }]
+                  : null;
+              return <tr key={o.id} data-deck-option={o.id}><td><b>{o.label}</b> {o.exact ? <span className="pill good">exact span</span> : null}</td><td>{o.nStrips}</td><td>{fmt(o.spanIn, 4)}</td><td>{fmt(o.projectionPerEndIn, 4)}</td><td>{o.deltaPerEndIn > 0 ? '+' : ''}{fmt(o.deltaPerEndIn, 4)}</td><td>{o.sheetCostDeltaEstimate === null ? 'unpriced' : (o.sheetCostDeltaEstimate === 0 ? '0' : (o.sheetCostDeltaEstimate > 0 ? '+' : '') + o.sheetCostDeltaEstimate.toFixed(2))}</td><td><small>{o.cutNote} {o.toolingNote} {o.constraintNote}</small></td><td>{applyOps && onPreview ? <button className="btn btn-sm btn-primary" data-deck-apply={o.id} onClick={() => { void onPreview(applyOps, `Roof panel option: ${o.id}`); }}>Preview &amp; accept</button> : <small className="muted">engineering choice - not auto-applied</small>}</td></tr>;
+            })}
+          </tbody></table>
+          <p className="muted small">Prices are sample catalog estimates. Open-seam span is physical: panels are never stretched or silently resized; hard footprint boundaries are not changed without an explicit accepted preview. Inset/extra projections are not automatically code failures - verify product edge/support details.</p>
+        </details>
+      </section>
+
       {diffs.length > 0 && <div className="r5-preview-diff"><b>Preview changes vs committed revision {preview?.baseRevision}:</b><ul>{diffs.slice(0, 10).map((d, i) => <li key={i}>{d}</li>)}</ul></div>}
 
       {checks.length > 0 && <div className="r5-roof-checks">{checks.map((c) => <div key={c.code} className={`r5-roof-check ${c.severity}`} data-roof-check={c.code}><span className={`pill ${c.severity === 'error' ? 'bad' : c.severity === 'warning' ? 'warn' : 'subtle'}`}>{c.severity}</span> <code>{c.code}</code> <b>{c.title}</b><p>{c.message}</p></div>)}</div>}
@@ -222,11 +255,12 @@ export function computeRoofPresetView(solids: Solid[], preset: RoofViewPreset): 
   if (!solids.length) return { hidden: [], focus: [] };
   const l0 = solids.find((s) => /s-rafter-l-0$/.test(s.id));
   const r0 = solids.find((s) => /s-rafter-r-0$/.test(s.id));
-  const ridge = solids.find((s) => /s-ridge$/.test(s.id));
+  const ridgeSolids = solids.filter((s) => /s-ridge(-ply-2)?$/.test(s.id));
+  const ridge = ridgeSolids[0];
   const roof = solids.filter((s) => s.role === 'roof');
   const gable = solids.filter((s) => s.role === 'gable');
-  const rafters = solids.filter((s) => s.role === 'rafter');
-  const rightSeat = solids.filter((s) => /Roof rafter right 1|Right top plate|Right wall sheathing|Roof sheathing \(right slope\)|Roof covering \(right slope/.test(s.name));
+  const rafters = solids.filter((s) => s.role === 'rafter' && !/s-ridge/.test(s.id));
+  const rightSeat = solids.filter((s) => /Roof rafter right 1|Right top plate|Right wall sheathing|Roof sheathing \(right slope|Roof covering \(right slope/.test(s.name));
   let show: Solid[] | null = null;
   let focus: Solid[] = [];
   let selectSolidId: string | undefined;
@@ -236,9 +270,9 @@ export function computeRoofPresetView(solids: Solid[], preset: RoofViewPreset): 
       const hide = new Set(roof.map((s) => s.id));
       return { hidden: [...hide], focus: [...rafters.filter((x) => /Ridge board|Roof rafter/.test(x.name))] };
     }
-    case 'ridge': show = [ridge, l0, r0].filter(Boolean) as Solid[]; focus = show; selectSolidId = ridge?.id; break;
-    case 'rafter-left': show = [l0, ridge].filter(Boolean) as Solid[]; focus = l0 ? [l0] : show; selectSolidId = l0?.id; break;
-    case 'rafter-right': show = [r0, ridge].filter(Boolean) as Solid[]; focus = r0 ? [r0] : show; selectSolidId = r0?.id; break;
+    case 'ridge': show = [...ridgeSolids, l0, r0].filter(Boolean) as Solid[]; focus = show; selectSolidId = ridge?.id; break;
+    case 'rafter-left': show = [l0, ...ridgeSolids].filter(Boolean) as Solid[]; focus = l0 ? [l0] : show; selectSolidId = l0?.id; break;
+    case 'rafter-right': show = [r0, ...ridgeSolids].filter(Boolean) as Solid[]; focus = r0 ? [r0] : show; selectSolidId = r0?.id; break;
     case 'wall-seat': show = rightSeat; focus = show; selectSolidId = r0?.id; break;
     case 'gable-end': show = [...roof, ...referenceGableOnly(solids), ...rafters]; focus = show; break;
   }

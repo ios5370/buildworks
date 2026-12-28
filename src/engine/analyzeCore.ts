@@ -15,6 +15,8 @@ import { computeCutExceptions, validateModels } from './validators';
 import { makeCatalogResolver, optimizeInventory } from './inventory';
 import { attachSheetCutPlans } from './cutSequence';
 import { roofModelForProject } from './roofGeometry';
+import { verifyInstalledRoofContact } from './roofInstalled';
+import { evaluateComposedAssemblies } from './composedAnalysis';
 import { TOOL_CATALOG, toolName } from './catalog';
 import { clamp } from './units';
 import { evaluateBuildUp } from './buildUp';
@@ -273,6 +275,9 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
   const envelope = evaluateEnvelope(project, sceneForPlan);
   if (envelope) issues.push(...envelope.issues);
 
+  // Round 6: composed assembly motions, sequenced access, tote fit, fixed height, slope/leveling, hardware and drill approach.
+  if (project.design.nodes.some((n) => n.type === 'composed.assembly')) issues.push(...evaluateComposedAssemblies(project, sceneForPlan));
+
   // De-duplicate issue ids and sort by severity
   const seenIds = new Set<string>();
   issues.forEach((issue, idx) => {
@@ -437,7 +442,22 @@ export function analyzeWithoutSearch(project: Project, inventory: InventoryItem[
     statuses,
     inventory: plan,
     cutExceptions,
-    roof: roofModelForProject(project),
+    roof: (() => {
+      const r = roofModelForProject(project);
+      if (!r) return r;
+      const node = project.design.nodes.find((n) => n.type === 'shed.gable');
+      const ic = verifyInstalledRoofContact(r, scene.solids, node?.placement ?? { x: 0, y: 0, z: 0, rotY: 0 });
+      (r as any).installedCheck = ic;
+      if (!ic.ok) {
+        r.joint.status = 'failed';
+        r.readiness.ready = false;
+        for (const msg of ic.issues) {
+          r.readiness.blocks.push({ code: 'roof.installed-contact', message: msg });
+          r.checks.push({ code: 'roof.installed-contact', severity: 'error', category: 'geometry', title: 'Installed roof contact check failed', message: msg });
+        }
+      }
+      return r;
+    })(),
     shed: undefined,
     buildUp,
     envelope,

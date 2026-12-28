@@ -14,12 +14,12 @@ export const SHED_FIELDS: ParamField[] = [
   { key: 'roofAssembly', label: 'Roof construction method', type: 'select', options: [{ value: 'ridge-board', label: 'Vertical ridge board (verified geometry)' }, { value: 'structural-ridge-beam', label: 'Structural ridge beam (UNSUPPORTED - engineered design required)' }, { value: 'rafter-pair-direct', label: 'Paired rafters meeting directly (UNSUPPORTED detail)' }, { value: 'beam-supported', label: 'Rafters above a beam (UNSUPPORTED)' }, { value: 'engineered-truss', label: 'Engineered truss (UNSUPPORTED)' }], group: 'Roof', help: 'Selecting another method produces an explicit unsupported error; it does not silently keep the ridge-board joint.' },
   { key: 'rafterNominal', label: 'Rafter size', type: 'select', options: [{ value: '2x4', label: '2 x 4' }, { value: '2x6', label: '2 x 6' }, { value: '2x8', label: '2 x 8' }, { value: '2x10', label: '2 x 10' }], group: 'Roof' },
   { key: 'ridgeNominal', label: 'Ridge board size', type: 'select', options: [{ value: '2x4', label: '2 x 4 (3.5 in deep)' }, { value: '2x6', label: '2 x 6 (5.5 in deep)' }, { value: '2x8', label: '2 x 8 (7.25 in deep)' }, { value: '2x10', label: '2 x 10 (9.25 in deep)' }], group: 'Roof', help: 'Ridge face depth must cover the rafter plumb face; a short face is flagged, not hidden.' },
-  { key: 'ridgeThickness', label: 'Ridge board thickness (actual)', type: 'number', unit: 'in', min: 1.5, max: 3, step: 0.5, group: 'Roof', help: '1.5 in single board or 3.0 in built-up; shifts rafter plumb-cut planes and shortening stations.' },
+  { key: 'ridgeThickness', label: 'Ridge board thickness (actual)', type: 'number', unit: 'in', min: 1.5, max: 3, step: 1.5, group: 'Roof', help: '1.5 in single board or 3.0 in built-up; shifts rafter plumb-cut planes and shortening stations.' },
   { key: 'rafterSeat', label: 'Rafter support detail', type: 'select', options: [{ value: 'birdsmouth', label: 'Birdsmouth seat + heel notch on plate top (derived)' }, { value: 'unnotched', label: 'Unnotched / hanger bearing (UNRESOLVED without listed hanger)' }], group: 'Roof' },
   { key: 'tailCut', label: 'Rafter tail cut', type: 'select', options: [{ value: 'plumb', label: 'Plumb tail cut (vertical fascia face)' }, { value: 'square', label: 'Square tail cut (perpendicular to rafter edges)' }], group: 'Roof' },
   { key: 'rafterSpacing', label: 'Rafter spacing', type: 'number', unit: 'in o.c.', min: 12, max: 24, step: 4, group: 'Roof' },
   { key: 'roofOverhangSide', label: 'Eave overhang (each side)', type: 'number', unit: 'in', min: 0, max: 24, step: 1, group: 'Roof' },
-  { key: 'roofOverhangEnd', label: 'Rake overhang target (front/back)', type: 'number', unit: 'in', min: 0, max: 12, step: 1, group: 'Roof', help: 'Kept at 0 for a flush-gable, no-rip layout. Larger values may force a rip or add a full-width strip overhang.' },
+  { key: 'roofOverhangEnd', label: 'Rake overhang target (front/back)', type: 'number', unit: 'in', min: 0, max: 36, step: 0.25, group: 'Roof', help: 'Requested projection per gable; open-seam panel span may differ from the target and is reported explicitly before acceptance. 0 requests a flush gable. Larger values may force a rip or add a full-width strip overhang.' },
   { key: 'floorSystem', label: 'Foundation / floor', type: 'select', options: [{ value: 'framed', label: 'Framed wood floor on skids' }, { value: 'slab', label: 'Concrete slab on grade (conceptual)' }], group: 'Floor & framing' },
   { key: 'joistNominal', label: 'Floor joist size', type: 'select', options: [{ value: '2x6', label: '2 x 6' }, { value: '2x8', label: '2 x 8' }, { value: '2x10', label: '2 x 10' }, { value: '2x12', label: '2 x 12' }], group: 'Floor & framing' },
   { key: 'joistSpacing', label: 'Floor joist spacing', type: 'number', unit: 'in o.c.', min: 12, max: 24, step: 4, group: 'Floor & framing' },
@@ -115,7 +115,7 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   const tailCut = b.str(params, 'tailCut', 'plumb', ['plumb', 'square'] as const) as TailCutType;
   const rafterSpacing = b.num(params, 'rafterSpacing', 16, 12, 24);
   const ovSide = b.num(params, 'roofOverhangSide', 12, 0, 24);
-  const ovEndTarget = b.num(params, 'roofOverhangEnd', 0, 0, 12);
+  const ovEndTarget = b.num(params, 'roofOverhangEnd', 0, 0, 36);
   const floorSystem = b.str(params, 'floorSystem', 'framed', ['framed', 'slab'] as const);
   const joistNominal = b.str(params, 'joistNominal', '2x6', ['2x6', '2x8', '2x10', '2x12'] as const);
   const joistSpacing = b.num(params, 'joistSpacing', 16, 12, 24);
@@ -436,7 +436,7 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   // Round 5: one authoritative roof joint model (planes, finished rafter profiles, fabrication cuts, joint contract).
   const rafterSec = RAFTER_SECTIONS[rafterNominal] ?? RAFTER_SECTIONS['2x6'];
   const ridgeSec = RAFTER_SECTIONS[ridgeNominal] ?? rafterSec;
-  const roofDeckInfo = roofDeckDepthFor(D + 2 * ovEndTarget, fullW);
+  const roofDeckInfo = roofDeckDepthFor(D + 2 * ovEndTarget, fullW, D);
   const actualRoofDepth = roofDeckInfo.actualRoofDepth;
   const nStrips = roofDeckInfo.nStrips;
   const actualRakeOverhang = roofDeckInfo.rakeOverhang;
@@ -446,6 +446,7 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
     ridgeNominal, ridgeDepthIn: ridgeSec.width, ridgeThicknessIn: ridgeThickness,
     sheathingThicknessIn: T_SHEATH, sideOverhangIn: ovSide, roofDeckDepthIn: actualRoofDepth, rafterSpacingIn: rafterSpacing,
     roofAssembly, rafterSeat, tailCut, sheathingCoverThicknessIn: 0.12,
+    requestedEndOverhangIn: ovEndTarget, roofPanelWidthIn: fullW, roofPanelGapIn: GAP,
     sawKerfIn: Math.max(0, ctx.project.preferences.kerfIn ?? 0.125), trimAllowanceIn: Math.max(0, ctx.project.preferences.trimAllowanceIn ?? 0),
   });
   const wallSheathingPartIds: string[] = [];
@@ -629,7 +630,7 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   const roofArea = roof.metrics.roofAreaSqFt;
   const roofRafterCount = roof.rafter.count;
   const rafterPositions = roof.rafter.positionsZIn;
-  const stripCoverage = nStrips * fullW - (nStrips - 1) * GAP;
+  const stripCoverage = roofDeckInfo.actualRoofDepth;
   const desiredDepth = D + 2 * ovEndTarget;
   void stripCoverage; void desiredDepth; void eaveOuterX; void roofStyle; void pitch;
   const roofPanelPart = b.sheetPart(
@@ -654,7 +655,17 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
     cutOps: rafterSeat === 'birdsmouth' ? ['crosscut', 'notch'] : ['crosscut'],
     note: `Finished profile from blank: ridge plumb cut ${fabric.cuts.find((c) => c.id === 'ridge-plumb')?.angleFromSquareDeg.toFixed(2)}° from square, tail ${tailCut} cut, ${rafterSeat === 'birdsmouth' ? `birdsmouth seat bearing ${roof.seat.bearingWidthIn.toFixed(3)} in / heel` : 'unnotched (bearing unresolved)'}. Blank envelope ${roof.metrics.rafterBlankLengthIn.toFixed(3)} in; cut stations/cuts are in the Roof joint panel and manifest roofEvidence.`,
   });
-  const ridgePart = b.linearPart(`${ctxName} ridge board (${ridgeNominal}, ${ridgeThickness.toFixed(2)} in thick)`, 'lumber', ridgeNominal, roof.metrics.ridgeLengthIn, 1, { id: p('ridge'), installStepId: p('roof'), cutOps: ['crosscut'] });
+  const singleRidge = Math.abs(ridgeThickness - 1.5) < 1e-9;
+  const doubleRidge = Math.abs(ridgeThickness - 3) < 1e-9;
+  const plyCount = doubleRidge ? 2 : 1;
+  const ridgePartIds: string[] = [];
+  if (singleRidge) {
+    ridgePartIds.push(b.linearPart(`${ctxName} ridge board (${ridgeNominal}, 1.5 in actual)`, 'lumber', ridgeNominal, roof.metrics.ridgeLengthIn, 1, { id: p('ridge-ply-1'), installStepId: p('roof'), cutOps: ['crosscut'], note: 'Single 1.5 in ridge board; connection schedule and uplift path remain unresolved in the review packet.' }));
+  } else if (doubleRidge) {
+    ridgePartIds.push(b.linearPart(`${ctxName} ridge ply 1 (1.5 in, on hold - connection unresolved) (${ridgeNominal})`, 'lumber', ridgeNominal, roof.metrics.ridgeLengthIn, 1, { id: p('ridge-ply-1'), installStepId: p('roof'), cutOps: ['crosscut'], note: 'Built-up ridge: ply 1 of 2, 1.5 in each. Connection schedule/approval unresolved; ordering and fabrication are held.' }));
+    ridgePartIds.push(b.linearPart(`${ctxName} ridge ply 2 (1.5 in, on hold - connection unresolved) (${ridgeNominal})`, 'lumber', ridgeNominal, roof.metrics.ridgeLengthIn, 1, { id: p('ridge-ply-2'), installStepId: p('roof'), cutOps: ['crosscut'], note: 'Built-up ridge: ply 2 of 2, 1.5 in each. Connection schedule/approval unresolved; ordering and fabrication are held.' }));
+  }
+  // Unsupported intermediate thicknesses (e.g. 2 or 2.5 in) never create an orderable part; the placeholder is diagnostic only.
 
   // Finished rafter prisms: installed profile extruded through actual 1.5 in width at each rafter station.
   rafterPositions.forEach((z, i) => {
@@ -663,19 +674,25 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
       addPrismSolid(p(`s-rafter-${sx < 0 ? 'l' : 'r'}-${i}`), `Roof rafter ${side} ${i + 1}`, 'rafter', roof.installed[side], z, 1.5, 'lumber', [rafterPart]);
     }
   });
-  // Ridge board: vertical box between the rafter plumb faces, top flush with rafter tops at board faces.
-  b.addSolid({
-    id: p('s-ridge'),
-    name: 'Ridge board',
-    role: 'rafter',
-    center: [0, (roof.ridge.topY + roof.ridge.bottomY) / 2, 0],
-    size: [roof.ridge.thicknessIn, roof.ridge.depthIn, roof.ridge.lengthIn],
-    materialId: 'lumber',
-    partIds: [ridgePart],
-  });
+  const plyWidth = singleRidge || doubleRidge ? 1.5 : roof.ridge.thicknessIn / plyCount;
+  for (let ply = 0; ply < plyCount; ply++) {
+    const isPlaceholder = !singleRidge && !doubleRidge;
+    b.addSolid({
+      id: p(ply === 0 ? 's-ridge' : 's-ridge-ply-2'),
+      name: isPlaceholder ? 'Ridge placeholder (unsupported thickness - do not order)' : plyCount === 1 ? 'Ridge board' : `Ridge ply ${ply + 1} (on hold)`,
+      role: 'rafter',
+      center: [(ply - (plyCount - 1) / 2) * plyWidth, (roof.ridge.topY + roof.ridge.bottomY) / 2, 0],
+      size: [plyWidth, roof.ridge.depthIn, roof.ridge.lengthIn],
+      materialId: 'lumber',
+      partIds: isPlaceholder ? [] : [ridgePartIds[ply]],
+    });
+  }
   for (const sx of [-1, 1]) {
     const name = sx < 0 ? 'left' : 'right';
-    addPrismSolid(p(`s-roof-${name}`), `Roof sheathing (${name} slope)`, 'roof', roof.sheathing[name].polygon, 0, actualRoofDepth, 'osb', [roofPanelPart]);
+    roofDeckInfo.panelCenters.forEach((zc, i) => {
+      const id = i === 0 ? `s-roof-${name}` : `s-roof-${name}-panel-${i + 1}`;
+      addPrismSolid(p(id), `Roof sheathing (${name} slope, panel ${i + 1})`, 'roof', roof.sheathing[name].polygon, zc, fullW, 'osb', [roofPanelPart]);
+    });
     addPrismSolid(p(`s-covering-${name}`), `Roof covering (${name} slope, shingle allowance)`, 'roof', roof.covering[name].polygon, 0, actualRoofDepth, undefined, [], { color: '#626870', weightLb: (roofArea / 2) * 2.6, opacity: 0.96 });
   }
   // Roof-specific checks from the authoritative joint model (insufficient ridge face, bearing, notch, assembly, profiles).
@@ -785,10 +802,10 @@ export function buildShed(params: Record<string, unknown>, ctx: GenContext): Bui
   const roofStep = b.addStep({
     id: p('roof'),
     title: 'Build gable roof framing, sheathing and covering',
-    instruction: `Cut ${roof.metrics.rafterQty} rafters from ${rafterNominal} blanks ${roof.metrics.rafterBlankLengthIn.toFixed(3)} in long (finished profile: ridge plumb cut ${roof.rafterFabrication.right.cuts.find((c) => c.id === 'ridge-plumb')?.angleFromSquareDeg.toFixed(2)}° from square, tail cut ${tailCut}, ${rafterSeat === 'birdsmouth' ? `birdsmouth seat bearing ${roof.seat.bearingWidthIn.toFixed(3)} in / heel` : 'UNNOTCHED bearing — unresolved without a listed hanger'}). Left and right rafters terminate on opposite faces of the ${ridgeNominal} ridge board (${ridgeThickness.toFixed(2)} in actual thick, top flush with rafter tops at the board faces); never run a rafter through the board. Install the ridge board on temporary props, then rafters at ${rafterSpacing} in o.c. with a ridge/rafter connector at each rafter. Sheathe each slope with ${nStrips} full-width OSB strips (square-cut ends, slope length ${slopeLen.toFixed(3)} in) stopping at the ridge gap, keeping panel gaps. Cover with underlayment, drip edge, and architectural shingles in accordance with the shingle manufacturer's installation instructions for a ${pitchPer12.toFixed(1)}:12 slope.`,
+    instruction: ridgeThickness !== 1.5 || roofDeckInfo.deltaPerEnd < -1e-8 || roof.joint.status === 'failed' ? 'HOLD roof fabrication. Resolve ridge, panel extent and joint findings first.' : `Cut ${roof.metrics.rafterQty} rafters from ${rafterNominal} blanks ${roof.metrics.rafterBlankLengthIn.toFixed(3)} in long (finished profile: ridge plumb cut ${roof.rafterFabrication.right.cuts.find((c) => c.id === 'ridge-plumb')?.angleFromSquareDeg.toFixed(2)}° from square, tail cut ${tailCut}, ${rafterSeat === 'birdsmouth' ? `birdsmouth seat bearing ${roof.seat.bearingWidthIn.toFixed(3)} in / heel` : 'UNNOTCHED bearing — unresolved without a listed hanger'}). Left and right rafters terminate on opposite faces of the ${ridgeNominal} ridge board (${ridgeThickness.toFixed(2)} in actual thick, top flush with rafter tops at the board faces); never run a rafter through the board. Install the ridge board on temporary props, then rafters at the modeled stations (maximum ${rafterSpacing} in on center) with a ridge/rafter connector at each rafter. Sheathe each slope with ${nStrips} full-width OSB strips (square-cut ends, slope length ${slopeLen.toFixed(3)} in) stopping at the ridge gap, keeping panel gaps. Cover with underlayment, drip edge, and architectural shingles in accordance with the shingle manufacturer's installation instructions for a ${pitchPer12.toFixed(1)}:12 slope.`,
     tools: ['circular-saw', 'drill-driver', 'hammer', 'tape-measure', 'square', 'level', 'ladder', 'chalk line', 'sawhorses', 'caulk-gun'],
     hardware: ['structural-screws-50', 'exterior-screws-5lb', 'architectural-shingles-bundle', 'roofing-underlayment-roll', 'drip-edge-10ft', 'exterior-caulk-tube', 'framing-nails-10d-1lb', 'sheathing-nails-8d-1lb', 'roofing-nails-1lb'],
-    partIds: [roofPanelPart, rafterPart, ridgePart],
+    partIds: [roofPanelPart, rafterPart, ...ridgePartIds],
     dependsOn: [p('sheathing'), p('gables')],
     checkMeasurement: `Ridge centered over footprint; ridge top ${roof.ridge.topY.toFixed(3)} in, ridge bottom ${roof.ridge.bottomY.toFixed(3)} in; rafter blank ${roof.metrics.rafterBlankLengthIn.toFixed(3)} in; ridge face contact ${(roof.ridge.contactRatio * 100).toFixed(1)}% of plumb face; sheathing slope length ${slopeLen.toFixed(3)} in; sheathing extends ${ovSide.toFixed(1)} in past wall sheathing at eave; rake overhang ${actualRakeOverhang.toFixed(2)} in each gable; roof area approx. ${roofArea.toFixed(1)} sq ft.`,
     temporarySupport: 'Support the ridge board with props before placing rafters.',

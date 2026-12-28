@@ -102,3 +102,10 @@ Retailer pages were not fully fetched due to bot/JS access limits; product ident
 - **No models/assets/data feeds added.** Existing three 0.188.0, React 19, Express 5, JSZip, lucide-react, Vite, Vitest, TypeScript, tsx, Playwright-core remain.
 - **Windows DPAPI credential storage** (`src/server/credentials.ts`) uses the OS built-in `ProtectedData` (CurrentUser) through PowerShell; no third-party vault or network call. Stored key stays backend-only in ignored runtime data; env vars take precedence; non-Windows stored path errors explicitly. No live provider key was available, so live AI remains unexercised.
 - **Earlier records retained:** Round 4/3/2 source registers remain in force; no previously recorded lead (BASC/DOE/BSESC/Tennessee FAQ, Blum, TANDEM, Fox Blocks, DCA 6, Andersen, Sweet Home 3D, MakeHuman, retailer snapshots) was upgraded to verified/adopted evidence in Round 5.
+
+
+## Round 6 integration log (2026-12-27/28)
+
+- **No new packages/assets.** Existing pinned dependencies remain; `polygon-clipping` (MIT) stays the only Round 5 runtime geometry addition and `three-bvh-csg` (MIT) dev benchmark only.
+- **New catalog entries are planning references**, not verified product data: `blum-clip-top-155-71b7550` (Blum CLIP top 155° 71B7550 planning pair), `side-mount-runner-18`, `blum-tandem-563h-18` (Blum TANDEM 563H planning pair), `leveling-foot-set4`; sample prices only, with notes that current manufacturer instructions/drilling/load limits were not verified. No live retailer/rental/API data fetched.
+- **Provided kit** (`BuildWorks-Round-6-Fixes.zip`) contained no third-party code beyond the owner-supplied patch/scripts; patch applied and corrected locally. No live hosted model was called.

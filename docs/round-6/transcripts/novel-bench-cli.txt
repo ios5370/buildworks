@@ -1,0 +1,40 @@
+# Round 6 novel bench CLI exercise transcript (sanitized)
+
+These steps were executed through the documented external-agent CLI (`npx tsx src/cli/index.ts ... --json`) against isolated data (`%TEMP%\opencode\bw-r6-cli3` and `%TEMP%\opencode\bw-r6-cli` for held-back). No hand-authored project JSON was imported; every edit is a typed operation (`addComponent`, `addComposedPrimitive`, `updateComposedPrimitive`, `addConstraint`, `addExistingObject`, `addUnknown`). No source was edited between the requests.
+
+## 1. Create empty project from scratch (no template)
+Command: `npx tsx src/cli/index.ts create --empty --name "Novel rolling workbench - 6 measured totes" --json --data-dir <isolated>`
+Result: project <id> created with 0 design nodes, blueprintId=empty, rev 1.
+
+## 2. Apply setup + 38 typed primitives + constraints/unknowns/car
+Files: `docs/round-6/examples/novel-bench-setup-ops.json`, `novel-bench-primitives-ops.json` (generated from `novel-bench-primitives.template.json` by mapping each primitive to `{op:'addComposedPrimitive',nodeId,primitive}`), `novel-bench-setup2-ops.json` (constraints, car existing object, unknowns).
+Result (rev 4): 38 primitives accepted atomically; analysis 0 errors, 2 warnings at rev 4 (then wing gap adjusted via typed update to rev 5: 0 errors, 3 warnings including intermediate door/drawer interference after mechanism moving-vs-moving check was added).
+Primitive inventory: 4 legs (2x4), 2 shelves + divider (3/4 plywood), 6 top panels/strips, removable saw insert, folding wing, 4 reference casters + caster set, leveling feet set, hinged bay door, Blum CLIP top 155 71B7550 concealed hinge pair (planning ref), drawer 1 (front/bottom/2 sides/back) + Blum TANDEM 563H undermount runner pair (planning ref), drawer 2 (front/bottom) + 18 in side-mount runner pair (planning ref), wing utility hinges, 6 individually measured distinct reference totes with pull-out motions.
+
+## 3. Analysis highlights (rev 5, CLI `show --json --full`)
+- errors 0, warnings 3, passes include composed.motion-clear, composed.sequenced-access-ok (x2), composed.drill-access-clear, composed.bin-fit, composed.height-ok (top surface 38.500 in vs required 38.500 in).
+- Warnings (honest): composed.motion-interference (door + drawer at intermediate simultaneous pose t=0.25 for both; door-first sequence clears both drawers), composed.hardware-planning-reference (manufacturer entries are planning references only; current instructions not verified), composed.slope-leveling (1.25% synthetic slope across 96 in = 1.200 in adjustment vs 1.500 in planning leveling range; rolling state repositioning only).
+- Tool report: required tools owned (circular saw, drill-driver, tape measure, square, sawhorses); no missing tool.
+- Purchases: sample estimates $142.91, 5 lines, 7 packs (hardware/consumables; stock boards/sheets come from shop inventory in this workspace).
+
+## 4. Independent fabrication audit on exported packet
+`npx tsx scripts/audit-fabrication.ts <export folder>`
+PASS — 22 demand units, 22 cuts, 5 physical stock copies (shop stock), 6 hardware lines, 7 purchased packs, 0 errors, 0 warnings; 27 checks exercised including geometry links, linear fit/kerf, guillotine sequence, hardware/steps graph, spatial connectivity, material qualification.
+
+## 5. Drill access / installation-order scenario
+See `docs/round-6/transcripts/drill-access-order.txt` (isolated CLI copy): changing hinge-set installOrder 30 -> 50 (after top strips) yields warning `composed.drill-access-tool-dependent`: large 18V hammer driver blocked by Top strip - right front, compact 12V driver clear with equal reach 2.5 in; restoring installOrder 30 yields `composed.drill-access-clear` for both tools on all four hardware groups.
+
+## 6. Variants
+See `docs/round-6/transcripts/novel-bench-variants.txt`: borrow track saw, move drawer 2, single-wing removability note, shop stock exhausted / purchase-return delta (sample estimates).
+
+## 7. Held-back non-roof / non-workbench request (no source edits between steps)
+Request exercised: wall-mounted lumber rack with 5 repeated arms, composed from empty project via typed primitives (see `docs/round-6/examples/heldback-rack-setup.template.json`, `heldback-rack-primitives-ops.json`).
+- Created empty project, applied 8 typed op primitives -> rev 3, analysis 0 errors / 0 warnings, audit PASS 0/0.
+- Follow-up: modify only one repeated component: `updateComposedPrimitive {primitiveId:'arm-3', patch:{lengthIn:24}}` -> rev 4, 0 errors.
+- Export cut list diff: only `Rack arm 3 (2x4)` changed 18 -> 24 in; arms 1,2,4,5 remain 18 in; cleat 72 in unchanged. Before/after CSVs in `docs/round-6/examples/heldback/`.
+- Persistence: revision 4 stored in isolated workspace data and exported packet re-read by independent auditor (PASS 0/0).
+
+## 8. Roof variant / panel alternatives
+- Single 1.5 in ridge variant: analysis 0 errors / 10 warnings (including honest roof.seam-backing + roof.deck-short readiness holds at 96 in depth), joint status verified, readiness hold; UI exposes exact-span options. Export in `docs/round-6/examples/roofSingle/`.
+- Built-up 3.0 in ridge variant: analysis 1 error (roof.ridge-connection-unresolved), joint status failed, readiness hold, two separate 1.5 in plies/parts/units and no placeholder purchase; independent audit 1 error (refuses to certify). Export in `docs/round-6/examples/roofBuilt/`.
+- Novel bench packet export in `docs/round-6/examples/bench/`.

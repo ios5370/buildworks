@@ -14,6 +14,7 @@ import type {
 } from '../engine/types';
 import { buildDefaultCatalog, defaultInventory } from '../engine/catalog';
 import { createProjectFromBlueprint } from '../engine/templates';
+import { createRound6BenchExample, createRound6RackExample } from '../engine/round6Examples';
 import { applyOperations, type Operation } from '../engine/operations';
 import { appendPhysicalEvents, PhysicalJournalError, type PhysicalEventInput, type PhysicalEvent } from '../engine/physical';
 
@@ -39,7 +40,7 @@ function clone<T>(v: T): T {
 
 /** Round 5 seeded example: corrected gable roof joint (finished profiles, 4.5:12 pitch, 2x6 rafters on a 2x8 ridge board). */
 function createRoofJointExample(now?: string): Project {
-  const base = createProjectFromBlueprint({ blueprintId: 'shed.gable', name: 'Gable roof joint — 8×8 shed, 4.5:12, 2×6 rafters on 2×8 ridge', now });
+  const base = createProjectFromBlueprint({ blueprintId: 'shed.gable', name: 'Gable roof joint — 8×8 shed', now });
   const nodeId = base.design.nodes[0].id;
   const applied = applyOperations(base, [
     { op: 'setSpace', patch: { width: 240, depth: 240, height: 144, label: 'Available level pad — 20 x 20 ft (scenario)' } },
@@ -58,7 +59,7 @@ function createRoofJointExample(now?: string): Project {
     { op: 'setNodeParam', nodeId, key: 'rafterSpacing', value: 16 },
     { op: 'setNotes', notes: 'Round 5 roof-joint demo. Finished rafter profiles: ridge plumb cut against opposite faces of a 2x8 vertical ridge board, birdsmouth seat/heel notch on the double top plate, plumb tail cut, square-cut roof sheathing/covering stopping at the ridge gap, gable pentagon following the roof underside, side-wall sheathing top fitted to the rafter underside. Use the Roof joint mode for the live pitch control, transverse section, wall-seat detail and rafter fabrication plan. Geometry is planning/verification only; uplift connectors, code and site requirements remain unresolved.' },
   ]).project;
-  applied.name = 'Gable roof joint — 8×8 shed, 4.5:12, 2×6 rafters on 2×8 ridge';
+  applied.name = 'Gable roof joint — 8×8 shed';
   applied.revisionNumber = 1;
   applied.lastChangeSummary = [
     'Round 5 roof demo: vertical ridge board; left/right rafters terminate on opposite faces (no overlap).',
@@ -306,11 +307,40 @@ export class Store {
       s.seededExamples.push('envelope.physical-wall');
     }
     // Round 5: add the corrected roof-joint demo project once (no changes to user projects or accepted revisions).
+    for (const pr of s.projects) {
+      // Round 6: generated roof demo name becomes immutable; live dimensions are shown separately. User renames are preserved.
+      if (/^Gable roof joint\s*[-\u2014]\s*8[x\u00d7]8 shed\b/i.test(pr.name)) pr.name = 'Gable roof joint - 8x8 shed';
+    }
     if (!s.seededExamples.includes('roof.ridge-joint')) {
       const roofEx = createRoofJointExample();
       s.projects.push(roofEx);
       s.revisions.push({ id: `rev_${roofEx.id}_1`, projectId: roofEx.id, revisionNumber: 1, createdAt: roofEx.createdAt, label: 'Round 5 roof-joint demo — finished geometry', snapshot: clone(roofEx), summary: roofEx.lastChangeSummary ?? [] });
       s.seededExamples.push('roof.ridge-joint');
+    }
+    // Round 6: saved examples of the typed-primitive composition exercise (bench, held-back rack) and the second roof ridge variant.
+    if (!s.seededExamples.includes('roof.ridge-joint-built-up')) {
+      const built = createRoofJointExample();
+      built.id = `proj_${crypto.randomBytes(4).toString('hex')}`;
+      const appliedBuilt = applyOperations(built, [
+        { op: 'setNodeParam', nodeId: built.design.nodes[0].id, key: 'ridgeThickness', value: 3 },
+        { op: 'rename', name: 'Gable roof joint - built-up double ridge (on hold)' },
+      ]).project;
+      appliedBuilt.lastChangeSummary = ['Round 6 roof variant: two separate 1.5 in ridge plies; connection schedule unresolved (release held)'];
+      s.projects.push(appliedBuilt);
+      s.revisions.push({ id: `rev_${appliedBuilt.id}_1`, projectId: appliedBuilt.id, revisionNumber: 1, createdAt: appliedBuilt.createdAt, label: 'Round 6 roof variant — built-up double ridge on hold', snapshot: clone(appliedBuilt), summary: appliedBuilt.lastChangeSummary ?? [] });
+      s.seededExamples.push('roof.ridge-joint-built-up');
+    }
+    if (!s.seededExamples.includes('round6.novel-bench') && !s.projects.some((p) => p.name === 'Novel rolling workbench - 6 measured totes')) {
+      const bench = createRound6BenchExample();
+      s.projects.push(bench);
+      s.revisions.push({ id: `rev_${bench.id}_1`, projectId: bench.id, revisionNumber: 1, createdAt: bench.createdAt, label: 'Round 6 saved example — novel rolling workbench from typed primitives', snapshot: clone(bench), summary: bench.lastChangeSummary ?? [] });
+      s.seededExamples.push('round6.novel-bench');
+    }
+    if (!s.seededExamples.includes('round6.heldback-rack') && !s.projects.some((p) => /^Held-back design: wall-mounted lumber rack/.test(p.name))) {
+      const rack = createRound6RackExample();
+      s.projects.push(rack);
+      s.revisions.push({ id: `rev_${rack.id}_1`, projectId: rack.id, revisionNumber: 1, createdAt: rack.createdAt, label: 'Round 6 saved example — held-back rack (arm 3 modified)', snapshot: clone(rack), summary: rack.lastChangeSummary ?? [] });
+      s.seededExamples.push('round6.heldback-rack');
     }
     // Merge in new default catalog entries without overwriting user edits.
     const existing = new Set(s.catalog.map((c) => c.itemKey));

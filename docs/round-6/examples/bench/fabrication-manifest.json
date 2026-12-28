@@ -1,0 +1,4466 @@
+{
+  "format": "buildworks-fabrication-manifest",
+  "version": 2,
+  "generatedAt": "2026-12-28T03:42:18.071Z",
+  "units": {
+    "length": "inch",
+    "mass": "lb",
+    "angle": "deg",
+    "area": "sq-in",
+    "volume": "cu-in"
+  },
+  "project": {
+    "id": "proj_de09d381",
+    "name": "Novel rolling workbench - 6 measured totes",
+    "revisionNumber": 1,
+    "category": "custom",
+    "blueprintId": "empty",
+    "locked": false
+  },
+  "preferences": {
+    "kerfIn": 0.125,
+    "trimAllowanceIn": 0.25
+  },
+  "revisionFingerprint": "8c9b7307f1c7823a",
+  "shoppingCsvFingerprint": "a7148470c69522ab",
+  "sheetCutPlans": [
+    {
+      "stockId": "inv_1_lpg8#1",
+      "binId": "bin-inv-inv_1_lpg8-1",
+      "plan": {
+        "feasible": true,
+        "source": "alternative-layout",
+        "stockWidthIn": 48,
+        "stockLengthIn": 96,
+        "kerfIn": 0.125,
+        "cuts": [
+          {
+            "order": 1,
+            "kind": "split",
+            "axis": "horizontal",
+            "cutStartIn": 63,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 0,
+              "y": 0,
+              "w": 48,
+              "h": 96
+            },
+            "regionAfterA": {
+              "x": 0,
+              "y": 0,
+              "w": 48,
+              "h": 63
+            },
+            "regionAfterB": {
+              "x": 0,
+              "y": 63.125,
+              "w": 48,
+              "h": 32.875
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-top-left#1",
+              "n_3eb2d92a:cmp-part-shelf-lower#1",
+              "n_3eb2d92a:cmp-part-top-rfront#1"
+            ],
+            "pieceIdsB": [
+              "n_3eb2d92a:cmp-part-door-leaf#1",
+              "n_3eb2d92a:cmp-part-divider#1"
+            ],
+            "note": "crosscut full 48.00 x 96.00 in piece at y=63.000 in (kerf 0.125 in): removes 3 piece(s) side 48.00 x 63.00 in and 2 piece(s) side 48.00 x 32.88 in"
+          },
+          {
+            "order": 2,
+            "kind": "split",
+            "axis": "vertical",
+            "cutStartIn": 24,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 0,
+              "y": 0,
+              "w": 48,
+              "h": 63
+            },
+            "regionAfterA": {
+              "x": 0,
+              "y": 0,
+              "w": 24,
+              "h": 63
+            },
+            "regionAfterB": {
+              "x": 24.125,
+              "y": 0,
+              "w": 23.875,
+              "h": 63
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-top-left#1"
+            ],
+            "pieceIdsB": [
+              "n_3eb2d92a:cmp-part-shelf-lower#1",
+              "n_3eb2d92a:cmp-part-top-rfront#1"
+            ],
+            "note": "rip full 48.00 x 63.00 in piece at x=24.000 in (kerf 0.125 in): removes 1 piece(s) side 24.00 x 63.00 in and 2 piece(s) side 23.88 x 63.00 in"
+          },
+          {
+            "order": 3,
+            "kind": "split",
+            "axis": "vertical",
+            "cutStartIn": 41.025,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 24.125,
+              "y": 0,
+              "w": 23.875,
+              "h": 63
+            },
+            "regionAfterA": {
+              "x": 24.125,
+              "y": 0,
+              "w": 16.9,
+              "h": 63
+            },
+            "regionAfterB": {
+              "x": 41.15,
+              "y": 0,
+              "w": 6.85,
+              "h": 63
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-shelf-lower#1"
+            ],
+            "pieceIdsB": [
+              "n_3eb2d92a:cmp-part-top-rfront#1"
+            ],
+            "note": "rip full 23.88 x 63.00 in piece at x=41.025 in (kerf 0.125 in): removes 1 piece(s) side 16.90 x 63.00 in and 1 piece(s) side 6.85 x 63.00 in"
+          },
+          {
+            "order": 4,
+            "kind": "trim",
+            "axis": "horizontal",
+            "cutStartIn": 61,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 24.125,
+              "y": 0,
+              "w": 16.9,
+              "h": 63
+            },
+            "regionAfterA": {
+              "x": 24.125,
+              "y": 0,
+              "w": 16.9,
+              "h": 61
+            },
+            "regionAfterB": {
+              "x": 24.125,
+              "y": 61.125,
+              "w": 16.9,
+              "h": 1.875
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-shelf-lower#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to length 61.000 in: kerf band y=61.000..61.125 in; retains factory front edge (y=0)",
+            "isolates": "n_3eb2d92a:cmp-part-shelf-lower#1"
+          },
+          {
+            "order": 5,
+            "kind": "trim",
+            "axis": "vertical",
+            "cutStartIn": 46.15,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 41.15,
+              "y": 0,
+              "w": 6.85,
+              "h": 63
+            },
+            "regionAfterA": {
+              "x": 41.15,
+              "y": 0,
+              "w": 5,
+              "h": 63
+            },
+            "regionAfterB": {
+              "x": 46.275,
+              "y": 0,
+              "w": 1.725,
+              "h": 63
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-top-rfront#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to width 5.000 in: kerf band x=46.150..46.275 in"
+          },
+          {
+            "order": 6,
+            "kind": "trim",
+            "axis": "horizontal",
+            "cutStartIn": 33,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 41.15,
+              "y": 0,
+              "w": 5,
+              "h": 63
+            },
+            "regionAfterA": {
+              "x": 41.15,
+              "y": 0,
+              "w": 5,
+              "h": 33
+            },
+            "regionAfterB": {
+              "x": 41.15,
+              "y": 33.125,
+              "w": 5,
+              "h": 29.875
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-top-rfront#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to length 33.000 in: kerf band y=33.000..33.125 in; retains factory front edge (y=0)",
+            "isolates": "n_3eb2d92a:cmp-part-top-rfront#1"
+          },
+          {
+            "order": 7,
+            "kind": "split",
+            "axis": "vertical",
+            "cutStartIn": 26,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 0,
+              "y": 63.125,
+              "w": 48,
+              "h": 32.875
+            },
+            "regionAfterA": {
+              "x": 0,
+              "y": 63.125,
+              "w": 26,
+              "h": 32.875
+            },
+            "regionAfterB": {
+              "x": 26.125,
+              "y": 63.125,
+              "w": 21.875,
+              "h": 32.875
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-door-leaf#1"
+            ],
+            "pieceIdsB": [
+              "n_3eb2d92a:cmp-part-divider#1"
+            ],
+            "note": "rip full 48.00 x 32.88 in piece at x=26.000 in (kerf 0.125 in): removes 1 piece(s) side 26.00 x 32.88 in and 1 piece(s) side 21.88 x 32.88 in"
+          },
+          {
+            "order": 8,
+            "kind": "trim",
+            "axis": "horizontal",
+            "cutStartIn": 94.125,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 0,
+              "y": 63.125,
+              "w": 26,
+              "h": 32.875
+            },
+            "regionAfterA": {
+              "x": 0,
+              "y": 63.125,
+              "w": 26,
+              "h": 31
+            },
+            "regionAfterB": {
+              "x": 0,
+              "y": 94.25,
+              "w": 26,
+              "h": 1.75
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-door-leaf#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to length 31.000 in: kerf band y=94.125..94.250 in; retains factory left edge (x=0)",
+            "isolates": "n_3eb2d92a:cmp-part-door-leaf#1"
+          },
+          {
+            "order": 9,
+            "kind": "trim",
+            "axis": "vertical",
+            "cutStartIn": 43.025,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 26.125,
+              "y": 63.125,
+              "w": 21.875,
+              "h": 32.875
+            },
+            "regionAfterA": {
+              "x": 26.125,
+              "y": 63.125,
+              "w": 16.9,
+              "h": 32.875
+            },
+            "regionAfterB": {
+              "x": 43.15,
+              "y": 63.125,
+              "w": 4.85,
+              "h": 32.875
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-divider#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to width 16.900 in: kerf band x=43.025..43.150 in"
+          },
+          {
+            "order": 10,
+            "kind": "trim",
+            "axis": "horizontal",
+            "cutStartIn": 94.875,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 26.125,
+              "y": 63.125,
+              "w": 16.9,
+              "h": 32.875
+            },
+            "regionAfterA": {
+              "x": 26.125,
+              "y": 63.125,
+              "w": 16.9,
+              "h": 31.75
+            },
+            "regionAfterB": {
+              "x": 26.125,
+              "y": 95,
+              "w": 16.9,
+              "h": 1
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-divider#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to length 31.750 in: kerf band y=94.875..95.000 in; no factory edges retained",
+            "isolates": "n_3eb2d92a:cmp-part-divider#1"
+          }
+        ],
+        "pieceCount": 5,
+        "trimCutCount": 6,
+        "splitCutCount": 4,
+        "factoryEdges": {
+          "n_3eb2d92a:cmp-part-top-left#1": [
+            "left edge (x=0)",
+            "front edge (y=0)"
+          ],
+          "n_3eb2d92a:cmp-part-shelf-lower#1": [
+            "front edge (y=0)"
+          ],
+          "n_3eb2d92a:cmp-part-door-leaf#1": [
+            "left edge (x=0)"
+          ],
+          "n_3eb2d92a:cmp-part-divider#1": [],
+          "n_3eb2d92a:cmp-part-top-rfront#1": [
+            "front edge (y=0)"
+          ]
+        },
+        "leftoverRegions": [
+          {
+            "x": 24.125,
+            "y": 61.125,
+            "w": 16.9,
+            "h": 1.875
+          },
+          {
+            "x": 46.275,
+            "y": 0,
+            "w": 1.725,
+            "h": 63
+          },
+          {
+            "x": 41.15,
+            "y": 33.125,
+            "w": 5,
+            "h": 29.875
+          },
+          {
+            "x": 0,
+            "y": 94.25,
+            "w": 26,
+            "h": 1.75
+          },
+          {
+            "x": 43.15,
+            "y": 63.125,
+            "w": 4.85,
+            "h": 32.875
+          },
+          {
+            "x": 26.125,
+            "y": 95,
+            "w": 16.9,
+            "h": 1
+          }
+        ],
+        "note": "Allocator placement was interlocked (not producible by full straight cuts); re-arranged to the same 5 pieces on the same 48.00 x 96.00 in stock, respecting grain-locked orientation. 10 full straight cut(s): 4 separating cut(s), 6 trim cut(s). Fence positions are measured from the factory left (x=0) and front (y=0) edges; every cut removes a 0.125 in kerf band. Confirm blade width, support and grain before cutting."
+      }
+    },
+    {
+      "stockId": "inv_1_lpg8#2",
+      "binId": "bin-inv-inv_1_lpg8-2",
+      "plan": {
+        "feasible": true,
+        "source": "current-layout",
+        "stockWidthIn": 48,
+        "stockLengthIn": 96,
+        "kerfIn": 0.125,
+        "cuts": [
+          {
+            "order": 1,
+            "kind": "split",
+            "axis": "vertical",
+            "cutStartIn": 16.9,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 0,
+              "y": 0,
+              "w": 48,
+              "h": 96
+            },
+            "regionAfterA": {
+              "x": 0,
+              "y": 0,
+              "w": 16.9,
+              "h": 96
+            },
+            "regionAfterB": {
+              "x": 17.025,
+              "y": 0,
+              "w": 30.975,
+              "h": 96
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-shelf-upper#1"
+            ],
+            "pieceIdsB": [
+              "n_3eb2d92a:cmp-part-wing#1",
+              "n_3eb2d92a:cmp-part-top-rback#1",
+              "n_3eb2d92a:cmp-part-d1-front#1",
+              "n_3eb2d92a:cmp-part-d2-front#1",
+              "n_3eb2d92a:cmp-part-saw-insert#1",
+              "n_3eb2d92a:cmp-part-top-router#1",
+              "n_3eb2d92a:cmp-part-top-rinner#1"
+            ],
+            "note": "rip full 48.00 x 96.00 in piece at x=16.900 in (kerf 0.125 in): removes 1 piece(s) side 16.90 x 96.00 in and 7 piece(s) side 30.98 x 96.00 in"
+          },
+          {
+            "order": 2,
+            "kind": "trim",
+            "axis": "horizontal",
+            "cutStartIn": 61,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 0,
+              "y": 0,
+              "w": 16.9,
+              "h": 96
+            },
+            "regionAfterA": {
+              "x": 0,
+              "y": 0,
+              "w": 16.9,
+              "h": 61
+            },
+            "regionAfterB": {
+              "x": 0,
+              "y": 61.125,
+              "w": 16.9,
+              "h": 34.875
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-shelf-upper#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to length 61.000 in: kerf band y=61.000..61.125 in; retains factory left edge (x=0), front edge (y=0)",
+            "isolates": "n_3eb2d92a:cmp-part-shelf-upper#1"
+          },
+          {
+            "order": 3,
+            "kind": "split",
+            "axis": "horizontal",
+            "cutStartIn": 41.25,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 17.025,
+              "y": 0,
+              "w": 30.975,
+              "h": 96
+            },
+            "regionAfterA": {
+              "x": 17.025,
+              "y": 0,
+              "w": 30.975,
+              "h": 41.25
+            },
+            "regionAfterB": {
+              "x": 17.025,
+              "y": 41.375,
+              "w": 30.975,
+              "h": 54.625
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-wing#1",
+              "n_3eb2d92a:cmp-part-top-rback#1",
+              "n_3eb2d92a:cmp-part-d1-front#1",
+              "n_3eb2d92a:cmp-part-d2-front#1"
+            ],
+            "pieceIdsB": [
+              "n_3eb2d92a:cmp-part-saw-insert#1",
+              "n_3eb2d92a:cmp-part-top-router#1",
+              "n_3eb2d92a:cmp-part-top-rinner#1"
+            ],
+            "note": "crosscut full 30.98 x 96.00 in piece at y=41.250 in (kerf 0.125 in): removes 4 piece(s) side 30.98 x 41.25 in and 3 piece(s) side 30.98 x 54.63 in"
+          },
+          {
+            "order": 4,
+            "kind": "split",
+            "axis": "vertical",
+            "cutStartIn": 41.025,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 17.025,
+              "y": 0,
+              "w": 30.975,
+              "h": 41.25
+            },
+            "regionAfterA": {
+              "x": 17.025,
+              "y": 0,
+              "w": 24,
+              "h": 41.25
+            },
+            "regionAfterB": {
+              "x": 41.15,
+              "y": 0,
+              "w": 6.85,
+              "h": 41.25
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-wing#1",
+              "n_3eb2d92a:cmp-part-d1-front#1",
+              "n_3eb2d92a:cmp-part-d2-front#1"
+            ],
+            "pieceIdsB": [
+              "n_3eb2d92a:cmp-part-top-rback#1"
+            ],
+            "note": "rip full 30.98 x 41.25 in piece at x=41.025 in (kerf 0.125 in): removes 3 piece(s) side 24.00 x 41.25 in and 1 piece(s) side 6.85 x 41.25 in"
+          },
+          {
+            "order": 5,
+            "kind": "split",
+            "axis": "horizontal",
+            "cutStartIn": 20,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 17.025,
+              "y": 0,
+              "w": 24,
+              "h": 41.25
+            },
+            "regionAfterA": {
+              "x": 17.025,
+              "y": 0,
+              "w": 24,
+              "h": 20
+            },
+            "regionAfterB": {
+              "x": 17.025,
+              "y": 20.125,
+              "w": 24,
+              "h": 21.125
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-wing#1"
+            ],
+            "pieceIdsB": [
+              "n_3eb2d92a:cmp-part-d1-front#1",
+              "n_3eb2d92a:cmp-part-d2-front#1"
+            ],
+            "note": "crosscut full 24.00 x 41.25 in piece at y=20.000 in (kerf 0.125 in): removes 1 piece(s) side 24.00 x 20.00 in and 2 piece(s) side 24.00 x 21.13 in"
+          },
+          {
+            "order": 6,
+            "kind": "split",
+            "axis": "horizontal",
+            "cutStartIn": 31.125,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 17.025,
+              "y": 20.125,
+              "w": 24,
+              "h": 21.125
+            },
+            "regionAfterA": {
+              "x": 17.025,
+              "y": 20.125,
+              "w": 24,
+              "h": 11
+            },
+            "regionAfterB": {
+              "x": 17.025,
+              "y": 31.25,
+              "w": 24,
+              "h": 10
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-d1-front#1"
+            ],
+            "pieceIdsB": [
+              "n_3eb2d92a:cmp-part-d2-front#1"
+            ],
+            "note": "crosscut full 24.00 x 21.13 in piece at y=31.125 in (kerf 0.125 in): removes 1 piece(s) side 24.00 x 11.00 in and 1 piece(s) side 24.00 x 10.00 in"
+          },
+          {
+            "order": 7,
+            "kind": "trim",
+            "axis": "vertical",
+            "cutStartIn": 46.15,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 41.15,
+              "y": 0,
+              "w": 6.85,
+              "h": 41.25
+            },
+            "regionAfterA": {
+              "x": 41.15,
+              "y": 0,
+              "w": 5,
+              "h": 41.25
+            },
+            "regionAfterB": {
+              "x": 46.275,
+              "y": 0,
+              "w": 1.725,
+              "h": 41.25
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-top-rback#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to width 5.000 in: kerf band x=46.150..46.275 in"
+          },
+          {
+            "order": 8,
+            "kind": "trim",
+            "axis": "horizontal",
+            "cutStartIn": 33,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 41.15,
+              "y": 0,
+              "w": 5,
+              "h": 41.25
+            },
+            "regionAfterA": {
+              "x": 41.15,
+              "y": 0,
+              "w": 5,
+              "h": 33
+            },
+            "regionAfterB": {
+              "x": 41.15,
+              "y": 33.125,
+              "w": 5,
+              "h": 8.125
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-top-rback#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to length 33.000 in: kerf band y=33.000..33.125 in; retains factory front edge (y=0)",
+            "isolates": "n_3eb2d92a:cmp-part-top-rback#1"
+          },
+          {
+            "order": 9,
+            "kind": "split",
+            "axis": "vertical",
+            "cutStartIn": 31.025,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 17.025,
+              "y": 41.375,
+              "w": 30.975,
+              "h": 54.625
+            },
+            "regionAfterA": {
+              "x": 17.025,
+              "y": 41.375,
+              "w": 14,
+              "h": 54.625
+            },
+            "regionAfterB": {
+              "x": 31.15,
+              "y": 41.375,
+              "w": 16.85,
+              "h": 54.625
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-saw-insert#1"
+            ],
+            "pieceIdsB": [
+              "n_3eb2d92a:cmp-part-top-router#1",
+              "n_3eb2d92a:cmp-part-top-rinner#1"
+            ],
+            "note": "rip full 30.98 x 54.63 in piece at x=31.025 in (kerf 0.125 in): removes 1 piece(s) side 14.00 x 54.63 in and 2 piece(s) side 16.85 x 54.63 in"
+          },
+          {
+            "order": 10,
+            "kind": "trim",
+            "axis": "horizontal",
+            "cutStartIn": 55.375,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 17.025,
+              "y": 41.375,
+              "w": 14,
+              "h": 54.625
+            },
+            "regionAfterA": {
+              "x": 17.025,
+              "y": 41.375,
+              "w": 14,
+              "h": 14
+            },
+            "regionAfterB": {
+              "x": 17.025,
+              "y": 55.5,
+              "w": 14,
+              "h": 40.5
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-saw-insert#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to length 14.000 in: kerf band y=55.375..55.500 in; no factory edges retained",
+            "isolates": "n_3eb2d92a:cmp-part-saw-insert#1"
+          },
+          {
+            "order": 11,
+            "kind": "split",
+            "axis": "horizontal",
+            "cutStartIn": 51.375,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 31.15,
+              "y": 41.375,
+              "w": 16.85,
+              "h": 54.625
+            },
+            "regionAfterA": {
+              "x": 31.15,
+              "y": 41.375,
+              "w": 16.85,
+              "h": 10
+            },
+            "regionAfterB": {
+              "x": 31.15,
+              "y": 51.5,
+              "w": 16.85,
+              "h": 44.5
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-top-router#1"
+            ],
+            "pieceIdsB": [
+              "n_3eb2d92a:cmp-part-top-rinner#1"
+            ],
+            "note": "crosscut full 16.85 x 54.63 in piece at y=51.375 in (kerf 0.125 in): removes 1 piece(s) side 16.85 x 10.00 in and 1 piece(s) side 16.85 x 44.50 in"
+          },
+          {
+            "order": 12,
+            "kind": "trim",
+            "axis": "vertical",
+            "cutStartIn": 45.15,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 31.15,
+              "y": 41.375,
+              "w": 16.85,
+              "h": 10
+            },
+            "regionAfterA": {
+              "x": 31.15,
+              "y": 41.375,
+              "w": 14,
+              "h": 10
+            },
+            "regionAfterB": {
+              "x": 45.275,
+              "y": 41.375,
+              "w": 2.725,
+              "h": 10
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-top-router#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to width 14.000 in: kerf band x=45.150..45.275 in; no factory edges retained",
+            "isolates": "n_3eb2d92a:cmp-part-top-router#1"
+          },
+          {
+            "order": 13,
+            "kind": "trim",
+            "axis": "vertical",
+            "cutStartIn": 45.15,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 31.15,
+              "y": 51.5,
+              "w": 16.85,
+              "h": 44.5
+            },
+            "regionAfterA": {
+              "x": 31.15,
+              "y": 51.5,
+              "w": 14,
+              "h": 44.5
+            },
+            "regionAfterB": {
+              "x": 45.275,
+              "y": 51.5,
+              "w": 2.725,
+              "h": 44.5
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-top-rinner#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to width 14.000 in: kerf band x=45.150..45.275 in"
+          },
+          {
+            "order": 14,
+            "kind": "trim",
+            "axis": "horizontal",
+            "cutStartIn": 60.5,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 31.15,
+              "y": 51.5,
+              "w": 14,
+              "h": 44.5
+            },
+            "regionAfterA": {
+              "x": 31.15,
+              "y": 51.5,
+              "w": 14,
+              "h": 9
+            },
+            "regionAfterB": {
+              "x": 31.15,
+              "y": 60.625,
+              "w": 14,
+              "h": 35.375
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-top-rinner#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to length 9.000 in: kerf band y=60.500..60.625 in; no factory edges retained",
+            "isolates": "n_3eb2d92a:cmp-part-top-rinner#1"
+          }
+        ],
+        "pieceCount": 8,
+        "trimCutCount": 7,
+        "splitCutCount": 7,
+        "factoryEdges": {
+          "n_3eb2d92a:cmp-part-shelf-upper#1": [
+            "left edge (x=0)",
+            "front edge (y=0)"
+          ],
+          "n_3eb2d92a:cmp-part-wing#1": [
+            "front edge (y=0)"
+          ],
+          "n_3eb2d92a:cmp-part-top-rback#1": [
+            "front edge (y=0)"
+          ],
+          "n_3eb2d92a:cmp-part-d1-front#1": [],
+          "n_3eb2d92a:cmp-part-d2-front#1": [],
+          "n_3eb2d92a:cmp-part-saw-insert#1": [],
+          "n_3eb2d92a:cmp-part-top-router#1": [],
+          "n_3eb2d92a:cmp-part-top-rinner#1": []
+        },
+        "leftoverRegions": [
+          {
+            "x": 0,
+            "y": 61.125,
+            "w": 16.9,
+            "h": 34.875
+          },
+          {
+            "x": 46.275,
+            "y": 0,
+            "w": 1.725,
+            "h": 41.25
+          },
+          {
+            "x": 41.15,
+            "y": 33.125,
+            "w": 5,
+            "h": 8.125
+          },
+          {
+            "x": 17.025,
+            "y": 55.5,
+            "w": 14,
+            "h": 40.5
+          },
+          {
+            "x": 45.275,
+            "y": 41.375,
+            "w": 2.725,
+            "h": 10
+          },
+          {
+            "x": 45.275,
+            "y": 51.5,
+            "w": 2.725,
+            "h": 44.5
+          },
+          {
+            "x": 31.15,
+            "y": 60.625,
+            "w": 14,
+            "h": 35.375
+          }
+        ],
+        "note": "14 full straight cut(s): 7 separating cut(s), 7 trim cut(s). Fence positions are measured from the factory left (x=0) and front (y=0) edges; every cut removes a 0.125 in kerf band. Confirm blade width, support and grain before cutting."
+      }
+    },
+    {
+      "stockId": "inv_2_ifpn#1",
+      "binId": "bin-inv-inv_2_ifpn-1",
+      "plan": {
+        "feasible": true,
+        "source": "alternative-layout",
+        "stockWidthIn": 48,
+        "stockLengthIn": 96,
+        "kerfIn": 0.125,
+        "cuts": [
+          {
+            "order": 1,
+            "kind": "split",
+            "axis": "vertical",
+            "cutStartIn": 22,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 0,
+              "y": 0,
+              "w": 48,
+              "h": 96
+            },
+            "regionAfterA": {
+              "x": 0,
+              "y": 0,
+              "w": 22,
+              "h": 96
+            },
+            "regionAfterB": {
+              "x": 22.125,
+              "y": 0,
+              "w": 25.875,
+              "h": 96
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-d1-bottom#1",
+              "n_3eb2d92a:cmp-part-d1-left#1"
+            ],
+            "pieceIdsB": [
+              "n_3eb2d92a:cmp-part-d2-bottom#1",
+              "n_3eb2d92a:cmp-part-d1-back#1",
+              "n_3eb2d92a:cmp-part-d1-right#1"
+            ],
+            "note": "rip full 48.00 x 96.00 in piece at x=22.000 in (kerf 0.125 in): removes 2 piece(s) side 22.00 x 96.00 in and 3 piece(s) side 25.88 x 96.00 in"
+          },
+          {
+            "order": 2,
+            "kind": "split",
+            "axis": "horizontal",
+            "cutStartIn": 15,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 0,
+              "y": 0,
+              "w": 22,
+              "h": 96
+            },
+            "regionAfterA": {
+              "x": 0,
+              "y": 0,
+              "w": 22,
+              "h": 15
+            },
+            "regionAfterB": {
+              "x": 0,
+              "y": 15.125,
+              "w": 22,
+              "h": 80.875
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-d1-bottom#1"
+            ],
+            "pieceIdsB": [
+              "n_3eb2d92a:cmp-part-d1-left#1"
+            ],
+            "note": "crosscut full 22.00 x 96.00 in piece at y=15.000 in (kerf 0.125 in): removes 1 piece(s) side 22.00 x 15.00 in and 1 piece(s) side 22.00 x 80.88 in"
+          },
+          {
+            "order": 3,
+            "kind": "trim",
+            "axis": "vertical",
+            "cutStartIn": 15,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 0,
+              "y": 15.125,
+              "w": 22,
+              "h": 80.875
+            },
+            "regionAfterA": {
+              "x": 0,
+              "y": 15.125,
+              "w": 15,
+              "h": 80.875
+            },
+            "regionAfterB": {
+              "x": 15.125,
+              "y": 15.125,
+              "w": 6.875,
+              "h": 80.875
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-d1-left#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to width 15.000 in: kerf band x=15.000..15.125 in"
+          },
+          {
+            "order": 4,
+            "kind": "trim",
+            "axis": "horizontal",
+            "cutStartIn": 23.125,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 0,
+              "y": 15.125,
+              "w": 15,
+              "h": 80.875
+            },
+            "regionAfterA": {
+              "x": 0,
+              "y": 15.125,
+              "w": 15,
+              "h": 8
+            },
+            "regionAfterB": {
+              "x": 0,
+              "y": 23.25,
+              "w": 15,
+              "h": 72.75
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-d1-left#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to length 8.000 in: kerf band y=23.125..23.250 in; retains factory left edge (x=0)",
+            "isolates": "n_3eb2d92a:cmp-part-d1-left#1"
+          },
+          {
+            "order": 5,
+            "kind": "split",
+            "axis": "horizontal",
+            "cutStartIn": 14,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 22.125,
+              "y": 0,
+              "w": 25.875,
+              "h": 96
+            },
+            "regionAfterA": {
+              "x": 22.125,
+              "y": 0,
+              "w": 25.875,
+              "h": 14
+            },
+            "regionAfterB": {
+              "x": 22.125,
+              "y": 14.125,
+              "w": 25.875,
+              "h": 81.875
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-d2-bottom#1"
+            ],
+            "pieceIdsB": [
+              "n_3eb2d92a:cmp-part-d1-back#1",
+              "n_3eb2d92a:cmp-part-d1-right#1"
+            ],
+            "note": "crosscut full 25.88 x 96.00 in piece at y=14.000 in (kerf 0.125 in): removes 1 piece(s) side 25.88 x 14.00 in and 2 piece(s) side 25.88 x 81.88 in"
+          },
+          {
+            "order": 6,
+            "kind": "trim",
+            "axis": "vertical",
+            "cutStartIn": 44.125,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 22.125,
+              "y": 0,
+              "w": 25.875,
+              "h": 14
+            },
+            "regionAfterA": {
+              "x": 22.125,
+              "y": 0,
+              "w": 22,
+              "h": 14
+            },
+            "regionAfterB": {
+              "x": 44.25,
+              "y": 0,
+              "w": 3.75,
+              "h": 14
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-d2-bottom#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to width 22.000 in: kerf band x=44.125..44.250 in; retains factory front edge (y=0)",
+            "isolates": "n_3eb2d92a:cmp-part-d2-bottom#1"
+          },
+          {
+            "order": 7,
+            "kind": "split",
+            "axis": "horizontal",
+            "cutStartIn": 22.125,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 22.125,
+              "y": 14.125,
+              "w": 25.875,
+              "h": 81.875
+            },
+            "regionAfterA": {
+              "x": 22.125,
+              "y": 14.125,
+              "w": 25.875,
+              "h": 8
+            },
+            "regionAfterB": {
+              "x": 22.125,
+              "y": 22.25,
+              "w": 25.875,
+              "h": 73.75
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-d1-back#1"
+            ],
+            "pieceIdsB": [
+              "n_3eb2d92a:cmp-part-d1-right#1"
+            ],
+            "note": "crosscut full 25.88 x 81.88 in piece at y=22.125 in (kerf 0.125 in): removes 1 piece(s) side 25.88 x 8.00 in and 1 piece(s) side 25.88 x 73.75 in"
+          },
+          {
+            "order": 8,
+            "kind": "trim",
+            "axis": "vertical",
+            "cutStartIn": 43.125,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 22.125,
+              "y": 14.125,
+              "w": 25.875,
+              "h": 8
+            },
+            "regionAfterA": {
+              "x": 22.125,
+              "y": 14.125,
+              "w": 21,
+              "h": 8
+            },
+            "regionAfterB": {
+              "x": 43.25,
+              "y": 14.125,
+              "w": 4.75,
+              "h": 8
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-d1-back#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to width 21.000 in: kerf band x=43.125..43.250 in; no factory edges retained",
+            "isolates": "n_3eb2d92a:cmp-part-d1-back#1"
+          },
+          {
+            "order": 9,
+            "kind": "trim",
+            "axis": "vertical",
+            "cutStartIn": 37.125,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 22.125,
+              "y": 22.25,
+              "w": 25.875,
+              "h": 73.75
+            },
+            "regionAfterA": {
+              "x": 22.125,
+              "y": 22.25,
+              "w": 15,
+              "h": 73.75
+            },
+            "regionAfterB": {
+              "x": 37.25,
+              "y": 22.25,
+              "w": 10.75,
+              "h": 73.75
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-d1-right#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to width 15.000 in: kerf band x=37.125..37.250 in"
+          },
+          {
+            "order": 10,
+            "kind": "trim",
+            "axis": "horizontal",
+            "cutStartIn": 30.25,
+            "kerfIn": 0.125,
+            "regionBefore": {
+              "x": 22.125,
+              "y": 22.25,
+              "w": 15,
+              "h": 73.75
+            },
+            "regionAfterA": {
+              "x": 22.125,
+              "y": 22.25,
+              "w": 15,
+              "h": 8
+            },
+            "regionAfterB": {
+              "x": 22.125,
+              "y": 30.375,
+              "w": 15,
+              "h": 65.625
+            },
+            "pieceIdsA": [
+              "n_3eb2d92a:cmp-part-d1-right#1"
+            ],
+            "pieceIdsB": [],
+            "note": "trim piece to length 8.000 in: kerf band y=30.250..30.375 in; no factory edges retained",
+            "isolates": "n_3eb2d92a:cmp-part-d1-right#1"
+          }
+        ],
+        "pieceCount": 5,
+        "trimCutCount": 6,
+        "splitCutCount": 4,
+        "factoryEdges": {
+          "n_3eb2d92a:cmp-part-d1-bottom#1": [
+            "left edge (x=0)",
+            "front edge (y=0)"
+          ],
+          "n_3eb2d92a:cmp-part-d2-bottom#1": [
+            "front edge (y=0)"
+          ],
+          "n_3eb2d92a:cmp-part-d1-back#1": [],
+          "n_3eb2d92a:cmp-part-d1-left#1": [
+            "left edge (x=0)"
+          ],
+          "n_3eb2d92a:cmp-part-d1-right#1": []
+        },
+        "leftoverRegions": [
+          {
+            "x": 15.125,
+            "y": 15.125,
+            "w": 6.875,
+            "h": 80.875
+          },
+          {
+            "x": 0,
+            "y": 23.25,
+            "w": 15,
+            "h": 72.75
+          },
+          {
+            "x": 44.25,
+            "y": 0,
+            "w": 3.75,
+            "h": 14
+          },
+          {
+            "x": 43.25,
+            "y": 14.125,
+            "w": 4.75,
+            "h": 8
+          },
+          {
+            "x": 37.25,
+            "y": 22.25,
+            "w": 10.75,
+            "h": 73.75
+          },
+          {
+            "x": 22.125,
+            "y": 30.375,
+            "w": 15,
+            "h": 65.625
+          }
+        ],
+        "note": "Allocator placement was interlocked (not producible by full straight cuts); re-arranged to the same 5 pieces on the same 48.00 x 96.00 in stock, respecting grain-locked orientation. 10 full straight cut(s): 4 separating cut(s), 6 trim cut(s). Fence positions are measured from the factory left (x=0) and front (y=0) edges; every cut removes a 0.125 in kerf band. Confirm blade width, support and grain before cutting."
+      }
+    }
+  ],
+  "qualificationSummary": {
+    "verified": 0,
+    "incomplete": 0,
+    "notRequired": 22,
+    "blocking": 0,
+    "missingEvidence": 0,
+    "items": []
+  },
+  "summary": {
+    "demandUnits": 22,
+    "cuts": 22,
+    "stockCopies": 5,
+    "purchaseStockCopies": 0,
+    "inventoryStockCopies": 5,
+    "hardwareLines": 6,
+    "purchaseLines": 5,
+    "steps": 32,
+    "solids": 32,
+    "accessories": 0
+  },
+  "stocks": [
+    {
+      "stockId": "inv_1_lpg8#1",
+      "binId": "bin-inv-inv_1_lpg8-1",
+      "source": "inventory",
+      "kind": "sheet",
+      "name": "3/4 in plywood, 4 x 8 (Rack A) #1",
+      "material": "plywood",
+      "thicknessIn": 0.75,
+      "widthIn": 48,
+      "lengthIn": 96,
+      "usableWidthIn": 48,
+      "usableLengthIn": 96,
+      "lot": "sheet-plywood-3-4",
+      "parentStockId": "inv_1_lpg8",
+      "copyIndex": 1,
+      "initialQty": 1,
+      "usedQty": 1,
+      "yieldPct": 87.9009331597222,
+      "remainingQty": 0
+    },
+    {
+      "stockId": "inv_1_lpg8#2",
+      "binId": "bin-inv-inv_1_lpg8-2",
+      "source": "inventory",
+      "kind": "sheet",
+      "name": "3/4 in plywood, 4 x 8 (Rack A) #2",
+      "material": "plywood",
+      "thicknessIn": 0.75,
+      "widthIn": 48,
+      "lengthIn": 96,
+      "usableWidthIn": 48,
+      "usableLengthIn": 96,
+      "lot": "sheet-plywood-3-4",
+      "parentStockId": "inv_1_lpg8",
+      "copyIndex": 2,
+      "initialQty": 1,
+      "usedQty": 1,
+      "yieldPct": 57.33289930555555,
+      "remainingQty": 0
+    },
+    {
+      "stockId": "inv_2_ifpn#1",
+      "binId": "bin-inv-inv_2_ifpn-1",
+      "source": "inventory",
+      "kind": "sheet",
+      "name": "1/2 in plywood, 4 x 8 (Rack A) #1",
+      "material": "plywood",
+      "thicknessIn": 0.5,
+      "widthIn": 48,
+      "lengthIn": 96,
+      "usableWidthIn": 48,
+      "usableLengthIn": 96,
+      "lot": "sheet-plywood-1-2",
+      "parentStockId": "inv_2_ifpn",
+      "copyIndex": 1,
+      "initialQty": 1,
+      "usedQty": 1,
+      "yieldPct": 22.69965277777778,
+      "remainingQty": 0
+    },
+    {
+      "stockId": "inv_6_yj2t#1",
+      "binId": "lbin-inv-inv_6_yj2t-1",
+      "source": "inventory",
+      "kind": "linear",
+      "name": "Lumber 2x4 x 8 ft (Rack C) #1",
+      "material": "lumber",
+      "thicknessIn": 1.5,
+      "nominal": "2x4",
+      "widthIn": 3.5,
+      "lengthIn": 96,
+      "usableWidthIn": 3.5,
+      "usableLengthIn": 96,
+      "lot": "lumber-2x4-96",
+      "parentStockId": "inv_6_yj2t",
+      "copyIndex": 1,
+      "initialQty": 1,
+      "usedQty": 1,
+      "leftoverLengthIn": 29.75,
+      "yieldPct": 68.22916666666666,
+      "remainingQty": 0
+    },
+    {
+      "stockId": "inv_6_yj2t#2",
+      "binId": "lbin-inv-inv_6_yj2t-2",
+      "source": "inventory",
+      "kind": "linear",
+      "name": "Lumber 2x4 x 8 ft (Rack C) #2",
+      "material": "lumber",
+      "thicknessIn": 1.5,
+      "nominal": "2x4",
+      "widthIn": 3.5,
+      "lengthIn": 96,
+      "usableWidthIn": 3.5,
+      "usableLengthIn": 96,
+      "lot": "lumber-2x4-96",
+      "parentStockId": "inv_6_yj2t",
+      "copyIndex": 2,
+      "initialQty": 1,
+      "usedQty": 1,
+      "leftoverLengthIn": 29.75,
+      "yieldPct": 68.22916666666666,
+      "remainingQty": 0
+    }
+  ],
+  "demands": [
+    {
+      "unitId": "n_3eb2d92a:cmp-part-d1-back#1",
+      "partId": "n_3eb2d92a:cmp-part-d1-back",
+      "labelCode": "P001",
+      "qtyIndex": 1,
+      "description": "Drawer 1 back (1/2 plywood)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "sheet",
+        "material": "plywood",
+        "thickness": 0.5,
+        "width": 21,
+        "length": 8
+      },
+      "purchaseKey": "sheet-plywood-1-2",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": true,
+      "expectedSolidId": "n_3eb2d92a:cmp-s-d1-back",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-d1-back"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_2_ifpn#1",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#1"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-d1-bottom#1",
+      "partId": "n_3eb2d92a:cmp-part-d1-bottom",
+      "labelCode": "P002",
+      "qtyIndex": 1,
+      "description": "Drawer 1 bottom (1/2 plywood)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "sheet",
+        "material": "plywood",
+        "thickness": 0.5,
+        "width": 22,
+        "length": 15
+      },
+      "purchaseKey": "sheet-plywood-1-2",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": true,
+      "expectedSolidId": "n_3eb2d92a:cmp-s-d1-bottom",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-d1-bottom"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_2_ifpn#1",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#1"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-d1-front#1",
+      "partId": "n_3eb2d92a:cmp-part-d1-front",
+      "labelCode": "P003",
+      "qtyIndex": 1,
+      "description": "Drawer 1 front (3/4 plywood)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "sheet",
+        "material": "plywood",
+        "thickness": 0.75,
+        "width": 24,
+        "length": 11
+      },
+      "purchaseKey": "sheet-plywood-3-4",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": true,
+      "expectedSolidId": "n_3eb2d92a:cmp-s-d1-front",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-d1-front"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_1_lpg8#2",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#2"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-d1-left#1",
+      "partId": "n_3eb2d92a:cmp-part-d1-left",
+      "labelCode": "P004",
+      "qtyIndex": 1,
+      "description": "Drawer 1 side left (1/2 plywood)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "sheet",
+        "material": "plywood",
+        "thickness": 0.5,
+        "width": 15,
+        "length": 8
+      },
+      "purchaseKey": "sheet-plywood-1-2",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": true,
+      "expectedSolidId": "n_3eb2d92a:cmp-s-d1-left",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-d1-left"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_2_ifpn#1",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#1"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-d1-right#1",
+      "partId": "n_3eb2d92a:cmp-part-d1-right",
+      "labelCode": "P005",
+      "qtyIndex": 1,
+      "description": "Drawer 1 side right (1/2 plywood)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "sheet",
+        "material": "plywood",
+        "thickness": 0.5,
+        "width": 15,
+        "length": 8
+      },
+      "purchaseKey": "sheet-plywood-1-2",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": true,
+      "expectedSolidId": "n_3eb2d92a:cmp-s-d1-right",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-d1-right"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_2_ifpn#1",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#1"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-d2-bottom#1",
+      "partId": "n_3eb2d92a:cmp-part-d2-bottom",
+      "labelCode": "P006",
+      "qtyIndex": 1,
+      "description": "Drawer 2 bottom (1/2 plywood)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "sheet",
+        "material": "plywood",
+        "thickness": 0.5,
+        "width": 22,
+        "length": 14
+      },
+      "purchaseKey": "sheet-plywood-1-2",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": true,
+      "expectedSolidId": "n_3eb2d92a:cmp-s-d2-bottom",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-d2-bottom"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_2_ifpn#1",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#1"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-d2-front#1",
+      "partId": "n_3eb2d92a:cmp-part-d2-front",
+      "labelCode": "P007",
+      "qtyIndex": 1,
+      "description": "Drawer 2 front (3/4 plywood)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "sheet",
+        "material": "plywood",
+        "thickness": 0.75,
+        "width": 24,
+        "length": 10
+      },
+      "purchaseKey": "sheet-plywood-3-4",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": true,
+      "expectedSolidId": "n_3eb2d92a:cmp-s-d2-front",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-d2-front"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_1_lpg8#2",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#2"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-divider#1",
+      "partId": "n_3eb2d92a:cmp-part-divider",
+      "labelCode": "P008",
+      "qtyIndex": 1,
+      "description": "Drawer bay divider (3/4 plywood)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "sheet",
+        "material": "plywood",
+        "thickness": 0.75,
+        "width": 31.75,
+        "length": 16.9
+      },
+      "purchaseKey": "sheet-plywood-3-4",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": true,
+      "expectedSolidId": "n_3eb2d92a:cmp-s-divider",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-divider"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_1_lpg8#1",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#1"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-wing#1",
+      "partId": "n_3eb2d92a:cmp-part-wing",
+      "labelCode": "P009",
+      "qtyIndex": 1,
+      "description": "Folding wing leaf (3/4 plywood)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "sheet",
+        "material": "plywood",
+        "thickness": 0.75,
+        "width": 24,
+        "length": 20
+      },
+      "purchaseKey": "sheet-plywood-3-4",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": true,
+      "expectedSolidId": "n_3eb2d92a:cmp-s-wing",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-wing"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_1_lpg8#2",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#2"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-door-leaf#1",
+      "partId": "n_3eb2d92a:cmp-part-door-leaf",
+      "labelCode": "P010",
+      "qtyIndex": 1,
+      "description": "Hinged bay door (3/4 plywood)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "sheet",
+        "material": "plywood",
+        "thickness": 0.75,
+        "width": 31,
+        "length": 26
+      },
+      "purchaseKey": "sheet-plywood-3-4",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": true,
+      "expectedSolidId": "n_3eb2d92a:cmp-s-door-leaf",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-door-leaf"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_1_lpg8#1",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#1"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-leg-1#1",
+      "partId": "n_3eb2d92a:cmp-part-leg-1",
+      "labelCode": "P011",
+      "qtyIndex": 1,
+      "description": "Leg 1 (2x4)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "linear",
+        "material": "lumber",
+        "thickness": 1.5,
+        "nominal": "2x4",
+        "width": 3.5,
+        "length": 32.75
+      },
+      "purchaseKey": "lumber-2x4-96",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": false,
+      "note": "Verify length from floor/caster top to underside of top panel.",
+      "expectedSolidId": "n_3eb2d92a:cmp-s-leg-1",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-leg-1"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_6_yj2t#1",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#1"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-leg-2#1",
+      "partId": "n_3eb2d92a:cmp-part-leg-2",
+      "labelCode": "P012",
+      "qtyIndex": 1,
+      "description": "Leg 2 (2x4)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "linear",
+        "material": "lumber",
+        "thickness": 1.5,
+        "nominal": "2x4",
+        "width": 3.5,
+        "length": 32.75
+      },
+      "purchaseKey": "lumber-2x4-96",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": false,
+      "note": "Verify length from floor/caster top to underside of top panel.",
+      "expectedSolidId": "n_3eb2d92a:cmp-s-leg-2",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-leg-2"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_6_yj2t#1",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#1"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-leg-3#1",
+      "partId": "n_3eb2d92a:cmp-part-leg-3",
+      "labelCode": "P013",
+      "qtyIndex": 1,
+      "description": "Leg 3 (2x4)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "linear",
+        "material": "lumber",
+        "thickness": 1.5,
+        "nominal": "2x4",
+        "width": 3.5,
+        "length": 32.75
+      },
+      "purchaseKey": "lumber-2x4-96",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": false,
+      "note": "Verify length from floor/caster top to underside of top panel.",
+      "expectedSolidId": "n_3eb2d92a:cmp-s-leg-3",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-leg-3"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_6_yj2t#2",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#2"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-leg-4#1",
+      "partId": "n_3eb2d92a:cmp-part-leg-4",
+      "labelCode": "P014",
+      "qtyIndex": 1,
+      "description": "Leg 4 (2x4)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "linear",
+        "material": "lumber",
+        "thickness": 1.5,
+        "nominal": "2x4",
+        "width": 3.5,
+        "length": 32.75
+      },
+      "purchaseKey": "lumber-2x4-96",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": false,
+      "note": "Verify length from floor/caster top to underside of top panel.",
+      "expectedSolidId": "n_3eb2d92a:cmp-s-leg-4",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-leg-4"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_6_yj2t#2",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#2"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-shelf-lower#1",
+      "partId": "n_3eb2d92a:cmp-part-shelf-lower",
+      "labelCode": "P015",
+      "qtyIndex": 1,
+      "description": "Lower tote shelf (3/4 plywood)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "sheet",
+        "material": "plywood",
+        "thickness": 0.75,
+        "width": 61,
+        "length": 16.9
+      },
+      "purchaseKey": "sheet-plywood-3-4",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": true,
+      "expectedSolidId": "n_3eb2d92a:cmp-s-shelf-lower",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-shelf-lower"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_1_lpg8#1",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#1"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-saw-insert#1",
+      "partId": "n_3eb2d92a:cmp-part-saw-insert",
+      "labelCode": "P016",
+      "qtyIndex": 1,
+      "description": "Removable saw insert plate (3/4 plywood)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "sheet",
+        "material": "plywood",
+        "thickness": 0.75,
+        "width": 14,
+        "length": 14
+      },
+      "purchaseKey": "sheet-plywood-3-4",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": true,
+      "expectedSolidId": "n_3eb2d92a:cmp-s-saw-insert",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-saw-insert"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_1_lpg8#2",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#2"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-top-left#1",
+      "partId": "n_3eb2d92a:cmp-part-top-left",
+      "labelCode": "P017",
+      "qtyIndex": 1,
+      "description": "Top panel - tote bay (3/4 plywood)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "sheet",
+        "material": "plywood",
+        "thickness": 0.75,
+        "width": 63,
+        "length": 24
+      },
+      "purchaseKey": "sheet-plywood-3-4",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": true,
+      "expectedSolidId": "n_3eb2d92a:cmp-s-top-left",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-top-left"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_1_lpg8#1",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#1"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-top-rback#1",
+      "partId": "n_3eb2d92a:cmp-part-top-rback",
+      "labelCode": "P018",
+      "qtyIndex": 1,
+      "description": "Top strip - right back (3/4 plywood)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "sheet",
+        "material": "plywood",
+        "thickness": 0.75,
+        "width": 33,
+        "length": 5
+      },
+      "purchaseKey": "sheet-plywood-3-4",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": true,
+      "expectedSolidId": "n_3eb2d92a:cmp-s-top-rback",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-top-rback"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_1_lpg8#2",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#2"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-top-rfront#1",
+      "partId": "n_3eb2d92a:cmp-part-top-rfront",
+      "labelCode": "P019",
+      "qtyIndex": 1,
+      "description": "Top strip - right front (3/4 plywood)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "sheet",
+        "material": "plywood",
+        "thickness": 0.75,
+        "width": 33,
+        "length": 5
+      },
+      "purchaseKey": "sheet-plywood-3-4",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": true,
+      "expectedSolidId": "n_3eb2d92a:cmp-s-top-rfront",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-top-rfront"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_1_lpg8#1",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#1"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-top-rinner#1",
+      "partId": "n_3eb2d92a:cmp-part-top-rinner",
+      "labelCode": "P020",
+      "qtyIndex": 1,
+      "description": "Top strip - saw insert left (3/4 plywood)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "sheet",
+        "material": "plywood",
+        "thickness": 0.75,
+        "width": 9,
+        "length": 14
+      },
+      "purchaseKey": "sheet-plywood-3-4",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": true,
+      "expectedSolidId": "n_3eb2d92a:cmp-s-top-rinner",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-top-rinner"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_1_lpg8#2",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#2"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-top-router#1",
+      "partId": "n_3eb2d92a:cmp-part-top-router",
+      "labelCode": "P021",
+      "qtyIndex": 1,
+      "description": "Top strip - saw insert right (3/4 plywood)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "sheet",
+        "material": "plywood",
+        "thickness": 0.75,
+        "width": 10,
+        "length": 14
+      },
+      "purchaseKey": "sheet-plywood-3-4",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": true,
+      "expectedSolidId": "n_3eb2d92a:cmp-s-top-router",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-top-router"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_1_lpg8#2",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#2"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    },
+    {
+      "unitId": "n_3eb2d92a:cmp-part-shelf-upper#1",
+      "partId": "n_3eb2d92a:cmp-part-shelf-upper",
+      "labelCode": "P022",
+      "qtyIndex": 1,
+      "description": "Upper tote shelf (3/4 plywood)",
+      "componentName": "Novel rolling workbench - 6 measured totes",
+      "stock": {
+        "kind": "sheet",
+        "material": "plywood",
+        "thickness": 0.75,
+        "width": 61,
+        "length": 16.9
+      },
+      "purchaseKey": "sheet-plywood-3-4",
+      "cutOps": [
+        "crosscut"
+      ],
+      "qty": 1,
+      "canRotate": true,
+      "expectedSolidId": "n_3eb2d92a:cmp-s-shelf-upper",
+      "relatedSolidIds": [
+        "n_3eb2d92a:cmp-s-shelf-upper"
+      ],
+      "linkMethod": "deterministic-order",
+      "assignedStockId": "inv_1_lpg8#2",
+      "qualification": {
+        "requirements": {},
+        "bases": [],
+        "unneeded": [
+          "grade",
+          "treatment",
+          "exposure",
+          "species",
+          "strengthAxis"
+        ],
+        "effectiveStock": {
+          "grade": "#2"
+        },
+        "verified": [],
+        "missing": [],
+        "blocking": [],
+        "status": "not-required",
+        "derived": false
+      }
+    }
+  ],
+  "cuts": [
+    {
+      "cutId": "n_3eb2d92a:cmp-part-top-left#1@inv_1_lpg8#1",
+      "unitId": "n_3eb2d92a:cmp-part-top-left#1",
+      "partId": "n_3eb2d92a:cmp-part-top-left",
+      "labelCode": "P017",
+      "localLabel": "P017-1",
+      "stockId": "inv_1_lpg8#1",
+      "binId": "bin-inv-inv_1_lpg8-1",
+      "source": "inventory",
+      "kind": "sheet",
+      "cutOrder": 1,
+      "cutOps": [
+        "crosscut"
+      ],
+      "xIn": 0,
+      "yIn": 0,
+      "widthIn": 24,
+      "heightIn": 63,
+      "rotated": true,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "dimensions": {
+        "widthIn": 63,
+        "lengthIn": 24,
+        "thicknessIn": 0.75
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-shelf-lower#1@inv_1_lpg8#1",
+      "unitId": "n_3eb2d92a:cmp-part-shelf-lower#1",
+      "partId": "n_3eb2d92a:cmp-part-shelf-lower",
+      "labelCode": "P015",
+      "localLabel": "P015-1",
+      "stockId": "inv_1_lpg8#1",
+      "binId": "bin-inv-inv_1_lpg8-1",
+      "source": "inventory",
+      "kind": "sheet",
+      "cutOrder": 2,
+      "cutOps": [
+        "crosscut"
+      ],
+      "xIn": 24.125,
+      "yIn": 0,
+      "widthIn": 16.9,
+      "heightIn": 61,
+      "rotated": true,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "dimensions": {
+        "widthIn": 61,
+        "lengthIn": 16.9,
+        "thicknessIn": 0.75
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-door-leaf#1@inv_1_lpg8#1",
+      "unitId": "n_3eb2d92a:cmp-part-door-leaf#1",
+      "partId": "n_3eb2d92a:cmp-part-door-leaf",
+      "labelCode": "P010",
+      "localLabel": "P010-1",
+      "stockId": "inv_1_lpg8#1",
+      "binId": "bin-inv-inv_1_lpg8-1",
+      "source": "inventory",
+      "kind": "sheet",
+      "cutOrder": 3,
+      "cutOps": [
+        "crosscut"
+      ],
+      "xIn": 0,
+      "yIn": 63.125,
+      "widthIn": 26,
+      "heightIn": 31,
+      "rotated": true,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "dimensions": {
+        "widthIn": 31,
+        "lengthIn": 26,
+        "thicknessIn": 0.75
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-divider#1@inv_1_lpg8#1",
+      "unitId": "n_3eb2d92a:cmp-part-divider#1",
+      "partId": "n_3eb2d92a:cmp-part-divider",
+      "labelCode": "P008",
+      "localLabel": "P008-1",
+      "stockId": "inv_1_lpg8#1",
+      "binId": "bin-inv-inv_1_lpg8-1",
+      "source": "inventory",
+      "kind": "sheet",
+      "cutOrder": 4,
+      "cutOps": [
+        "crosscut"
+      ],
+      "xIn": 26.125,
+      "yIn": 63.125,
+      "widthIn": 16.9,
+      "heightIn": 31.75,
+      "rotated": true,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "dimensions": {
+        "widthIn": 31.75,
+        "lengthIn": 16.9,
+        "thicknessIn": 0.75
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-top-rfront#1@inv_1_lpg8#1",
+      "unitId": "n_3eb2d92a:cmp-part-top-rfront#1",
+      "partId": "n_3eb2d92a:cmp-part-top-rfront",
+      "labelCode": "P019",
+      "localLabel": "P019-1",
+      "stockId": "inv_1_lpg8#1",
+      "binId": "bin-inv-inv_1_lpg8-1",
+      "source": "inventory",
+      "kind": "sheet",
+      "cutOrder": 5,
+      "cutOps": [
+        "crosscut"
+      ],
+      "xIn": 41.15,
+      "yIn": 0,
+      "widthIn": 5,
+      "heightIn": 33,
+      "rotated": true,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "dimensions": {
+        "widthIn": 33,
+        "lengthIn": 5,
+        "thicknessIn": 0.75
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-shelf-upper#1@inv_1_lpg8#2",
+      "unitId": "n_3eb2d92a:cmp-part-shelf-upper#1",
+      "partId": "n_3eb2d92a:cmp-part-shelf-upper",
+      "labelCode": "P022",
+      "localLabel": "P022-1",
+      "stockId": "inv_1_lpg8#2",
+      "binId": "bin-inv-inv_1_lpg8-2",
+      "source": "inventory",
+      "kind": "sheet",
+      "cutOrder": 1,
+      "cutOps": [
+        "crosscut"
+      ],
+      "xIn": 0,
+      "yIn": 0,
+      "widthIn": 16.9,
+      "heightIn": 61,
+      "rotated": true,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "dimensions": {
+        "widthIn": 61,
+        "lengthIn": 16.9,
+        "thicknessIn": 0.75
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-wing#1@inv_1_lpg8#2",
+      "unitId": "n_3eb2d92a:cmp-part-wing#1",
+      "partId": "n_3eb2d92a:cmp-part-wing",
+      "labelCode": "P009",
+      "localLabel": "P009-1",
+      "stockId": "inv_1_lpg8#2",
+      "binId": "bin-inv-inv_1_lpg8-2",
+      "source": "inventory",
+      "kind": "sheet",
+      "cutOrder": 2,
+      "cutOps": [
+        "crosscut"
+      ],
+      "xIn": 17.025,
+      "yIn": 0,
+      "widthIn": 24,
+      "heightIn": 20,
+      "rotated": false,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "dimensions": {
+        "widthIn": 24,
+        "lengthIn": 20,
+        "thicknessIn": 0.75
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-top-rback#1@inv_1_lpg8#2",
+      "unitId": "n_3eb2d92a:cmp-part-top-rback#1",
+      "partId": "n_3eb2d92a:cmp-part-top-rback",
+      "labelCode": "P018",
+      "localLabel": "P018-1",
+      "stockId": "inv_1_lpg8#2",
+      "binId": "bin-inv-inv_1_lpg8-2",
+      "source": "inventory",
+      "kind": "sheet",
+      "cutOrder": 3,
+      "cutOps": [
+        "crosscut"
+      ],
+      "xIn": 41.15,
+      "yIn": 0,
+      "widthIn": 5,
+      "heightIn": 33,
+      "rotated": true,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "dimensions": {
+        "widthIn": 33,
+        "lengthIn": 5,
+        "thicknessIn": 0.75
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-d1-front#1@inv_1_lpg8#2",
+      "unitId": "n_3eb2d92a:cmp-part-d1-front#1",
+      "partId": "n_3eb2d92a:cmp-part-d1-front",
+      "labelCode": "P003",
+      "localLabel": "P003-1",
+      "stockId": "inv_1_lpg8#2",
+      "binId": "bin-inv-inv_1_lpg8-2",
+      "source": "inventory",
+      "kind": "sheet",
+      "cutOrder": 4,
+      "cutOps": [
+        "crosscut"
+      ],
+      "xIn": 17.025,
+      "yIn": 20.125,
+      "widthIn": 24,
+      "heightIn": 11,
+      "rotated": false,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "dimensions": {
+        "widthIn": 24,
+        "lengthIn": 11,
+        "thicknessIn": 0.75
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-d2-front#1@inv_1_lpg8#2",
+      "unitId": "n_3eb2d92a:cmp-part-d2-front#1",
+      "partId": "n_3eb2d92a:cmp-part-d2-front",
+      "labelCode": "P007",
+      "localLabel": "P007-1",
+      "stockId": "inv_1_lpg8#2",
+      "binId": "bin-inv-inv_1_lpg8-2",
+      "source": "inventory",
+      "kind": "sheet",
+      "cutOrder": 5,
+      "cutOps": [
+        "crosscut"
+      ],
+      "xIn": 17.025,
+      "yIn": 31.25,
+      "widthIn": 24,
+      "heightIn": 10,
+      "rotated": false,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "dimensions": {
+        "widthIn": 24,
+        "lengthIn": 10,
+        "thicknessIn": 0.75
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-saw-insert#1@inv_1_lpg8#2",
+      "unitId": "n_3eb2d92a:cmp-part-saw-insert#1",
+      "partId": "n_3eb2d92a:cmp-part-saw-insert",
+      "labelCode": "P016",
+      "localLabel": "P016-1",
+      "stockId": "inv_1_lpg8#2",
+      "binId": "bin-inv-inv_1_lpg8-2",
+      "source": "inventory",
+      "kind": "sheet",
+      "cutOrder": 6,
+      "cutOps": [
+        "crosscut"
+      ],
+      "xIn": 17.025,
+      "yIn": 41.375,
+      "widthIn": 14,
+      "heightIn": 14,
+      "rotated": false,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "dimensions": {
+        "widthIn": 14,
+        "lengthIn": 14,
+        "thicknessIn": 0.75
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-top-router#1@inv_1_lpg8#2",
+      "unitId": "n_3eb2d92a:cmp-part-top-router#1",
+      "partId": "n_3eb2d92a:cmp-part-top-router",
+      "labelCode": "P021",
+      "localLabel": "P021-1",
+      "stockId": "inv_1_lpg8#2",
+      "binId": "bin-inv-inv_1_lpg8-2",
+      "source": "inventory",
+      "kind": "sheet",
+      "cutOrder": 7,
+      "cutOps": [
+        "crosscut"
+      ],
+      "xIn": 31.15,
+      "yIn": 41.375,
+      "widthIn": 14,
+      "heightIn": 10,
+      "rotated": true,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "dimensions": {
+        "widthIn": 10,
+        "lengthIn": 14,
+        "thicknessIn": 0.75
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-top-rinner#1@inv_1_lpg8#2",
+      "unitId": "n_3eb2d92a:cmp-part-top-rinner#1",
+      "partId": "n_3eb2d92a:cmp-part-top-rinner",
+      "labelCode": "P020",
+      "localLabel": "P020-1",
+      "stockId": "inv_1_lpg8#2",
+      "binId": "bin-inv-inv_1_lpg8-2",
+      "source": "inventory",
+      "kind": "sheet",
+      "cutOrder": 8,
+      "cutOps": [
+        "crosscut"
+      ],
+      "xIn": 31.15,
+      "yIn": 51.5,
+      "widthIn": 14,
+      "heightIn": 9,
+      "rotated": true,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "dimensions": {
+        "widthIn": 9,
+        "lengthIn": 14,
+        "thicknessIn": 0.75
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-d1-bottom#1@inv_2_ifpn#1",
+      "unitId": "n_3eb2d92a:cmp-part-d1-bottom#1",
+      "partId": "n_3eb2d92a:cmp-part-d1-bottom",
+      "labelCode": "P002",
+      "localLabel": "P002-1",
+      "stockId": "inv_2_ifpn#1",
+      "binId": "bin-inv-inv_2_ifpn-1",
+      "source": "inventory",
+      "kind": "sheet",
+      "cutOrder": 1,
+      "cutOps": [
+        "crosscut"
+      ],
+      "xIn": 0,
+      "yIn": 0,
+      "widthIn": 22,
+      "heightIn": 15,
+      "rotated": false,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "dimensions": {
+        "widthIn": 22,
+        "lengthIn": 15,
+        "thicknessIn": 0.5
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-d2-bottom#1@inv_2_ifpn#1",
+      "unitId": "n_3eb2d92a:cmp-part-d2-bottom#1",
+      "partId": "n_3eb2d92a:cmp-part-d2-bottom",
+      "labelCode": "P006",
+      "localLabel": "P006-1",
+      "stockId": "inv_2_ifpn#1",
+      "binId": "bin-inv-inv_2_ifpn-1",
+      "source": "inventory",
+      "kind": "sheet",
+      "cutOrder": 2,
+      "cutOps": [
+        "crosscut"
+      ],
+      "xIn": 22.125,
+      "yIn": 0,
+      "widthIn": 22,
+      "heightIn": 14,
+      "rotated": false,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "dimensions": {
+        "widthIn": 22,
+        "lengthIn": 14,
+        "thicknessIn": 0.5
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-d1-back#1@inv_2_ifpn#1",
+      "unitId": "n_3eb2d92a:cmp-part-d1-back#1",
+      "partId": "n_3eb2d92a:cmp-part-d1-back",
+      "labelCode": "P001",
+      "localLabel": "P001-1",
+      "stockId": "inv_2_ifpn#1",
+      "binId": "bin-inv-inv_2_ifpn-1",
+      "source": "inventory",
+      "kind": "sheet",
+      "cutOrder": 3,
+      "cutOps": [
+        "crosscut"
+      ],
+      "xIn": 22.125,
+      "yIn": 14.125,
+      "widthIn": 21,
+      "heightIn": 8,
+      "rotated": false,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "dimensions": {
+        "widthIn": 21,
+        "lengthIn": 8,
+        "thicknessIn": 0.5
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-d1-left#1@inv_2_ifpn#1",
+      "unitId": "n_3eb2d92a:cmp-part-d1-left#1",
+      "partId": "n_3eb2d92a:cmp-part-d1-left",
+      "labelCode": "P004",
+      "localLabel": "P004-1",
+      "stockId": "inv_2_ifpn#1",
+      "binId": "bin-inv-inv_2_ifpn-1",
+      "source": "inventory",
+      "kind": "sheet",
+      "cutOrder": 4,
+      "cutOps": [
+        "crosscut"
+      ],
+      "xIn": 0,
+      "yIn": 15.125,
+      "widthIn": 15,
+      "heightIn": 8,
+      "rotated": false,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "dimensions": {
+        "widthIn": 15,
+        "lengthIn": 8,
+        "thicknessIn": 0.5
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-d1-right#1@inv_2_ifpn#1",
+      "unitId": "n_3eb2d92a:cmp-part-d1-right#1",
+      "partId": "n_3eb2d92a:cmp-part-d1-right",
+      "labelCode": "P005",
+      "localLabel": "P005-1",
+      "stockId": "inv_2_ifpn#1",
+      "binId": "bin-inv-inv_2_ifpn-1",
+      "source": "inventory",
+      "kind": "sheet",
+      "cutOrder": 5,
+      "cutOps": [
+        "crosscut"
+      ],
+      "xIn": 22.125,
+      "yIn": 22.25,
+      "widthIn": 15,
+      "heightIn": 8,
+      "rotated": false,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "dimensions": {
+        "widthIn": 15,
+        "lengthIn": 8,
+        "thicknessIn": 0.5
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-leg-1#1@inv_6_yj2t#1",
+      "unitId": "n_3eb2d92a:cmp-part-leg-1#1",
+      "partId": "n_3eb2d92a:cmp-part-leg-1",
+      "labelCode": "P011",
+      "localLabel": "P011-1",
+      "stockId": "inv_6_yj2t#1",
+      "binId": "lbin-inv-inv_6_yj2t-1",
+      "source": "inventory",
+      "kind": "linear",
+      "cutOrder": 1,
+      "cutOps": [
+        "crosscut"
+      ],
+      "lengthIn": 32.75,
+      "positionAlongIn": 0.25,
+      "widthIn": 3.5,
+      "heightIn": 32.75,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "exactFactoryFit": false,
+      "dimensions": {
+        "widthIn": 3.5,
+        "lengthIn": 32.75,
+        "thicknessIn": 1.5
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-leg-2#1@inv_6_yj2t#1",
+      "unitId": "n_3eb2d92a:cmp-part-leg-2#1",
+      "partId": "n_3eb2d92a:cmp-part-leg-2",
+      "labelCode": "P012",
+      "localLabel": "P012-1",
+      "stockId": "inv_6_yj2t#1",
+      "binId": "lbin-inv-inv_6_yj2t-1",
+      "source": "inventory",
+      "kind": "linear",
+      "cutOrder": 2,
+      "cutOps": [
+        "crosscut"
+      ],
+      "lengthIn": 32.75,
+      "positionAlongIn": 33.375,
+      "widthIn": 3.5,
+      "heightIn": 32.75,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "exactFactoryFit": false,
+      "dimensions": {
+        "widthIn": 3.5,
+        "lengthIn": 32.75,
+        "thicknessIn": 1.5
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-leg-3#1@inv_6_yj2t#2",
+      "unitId": "n_3eb2d92a:cmp-part-leg-3#1",
+      "partId": "n_3eb2d92a:cmp-part-leg-3",
+      "labelCode": "P013",
+      "localLabel": "P013-1",
+      "stockId": "inv_6_yj2t#2",
+      "binId": "lbin-inv-inv_6_yj2t-2",
+      "source": "inventory",
+      "kind": "linear",
+      "cutOrder": 1,
+      "cutOps": [
+        "crosscut"
+      ],
+      "lengthIn": 32.75,
+      "positionAlongIn": 0.25,
+      "widthIn": 3.5,
+      "heightIn": 32.75,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "exactFactoryFit": false,
+      "dimensions": {
+        "widthIn": 3.5,
+        "lengthIn": 32.75,
+        "thicknessIn": 1.5
+      }
+    },
+    {
+      "cutId": "n_3eb2d92a:cmp-part-leg-4#1@inv_6_yj2t#2",
+      "unitId": "n_3eb2d92a:cmp-part-leg-4#1",
+      "partId": "n_3eb2d92a:cmp-part-leg-4",
+      "labelCode": "P014",
+      "localLabel": "P014-1",
+      "stockId": "inv_6_yj2t#2",
+      "binId": "lbin-inv-inv_6_yj2t-2",
+      "source": "inventory",
+      "kind": "linear",
+      "cutOrder": 2,
+      "cutOps": [
+        "crosscut"
+      ],
+      "lengthIn": 32.75,
+      "positionAlongIn": 33.375,
+      "widthIn": 3.5,
+      "heightIn": 32.75,
+      "trimIn": 0.25,
+      "kerfIn": 0.125,
+      "exactFactoryFit": false,
+      "dimensions": {
+        "widthIn": 3.5,
+        "lengthIn": 32.75,
+        "thicknessIn": 1.5
+      }
+    }
+  ],
+  "geometry": [
+    {
+      "solidId": "n_3eb2d92a:cmp-s-caster-1",
+      "name": "Caster 1 (4 in swivel lock, 5 in mounting height)",
+      "role": "caster",
+      "shape": "box",
+      "center": [
+        115,
+        2.5,
+        270.25
+      ],
+      "size": [
+        4,
+        5,
+        4
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [],
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 0,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-caster-2",
+      "name": "Caster 2 (4 in swivel lock, 5 in mounting height)",
+      "role": "caster",
+      "shape": "box",
+      "center": [
+        205,
+        2.5,
+        270.25
+      ],
+      "size": [
+        4,
+        5,
+        4
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [],
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 0,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-caster-3",
+      "name": "Caster 3 (4 in swivel lock, 5 in mounting height)",
+      "role": "caster",
+      "shape": "box",
+      "center": [
+        115,
+        2.5,
+        249.75
+      ],
+      "size": [
+        4,
+        5,
+        4
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [],
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 0,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-caster-4",
+      "name": "Caster 4 (4 in swivel lock, 5 in mounting height)",
+      "role": "caster",
+      "shape": "box",
+      "center": [
+        205,
+        2.5,
+        249.75
+      ],
+      "size": [
+        4,
+        5,
+        4
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [],
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 0,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-leg-1",
+      "name": "Leg 1 (2x4)",
+      "role": "frame",
+      "shape": "box",
+      "center": [
+        115,
+        21.375,
+        270.25
+      ],
+      "size": [
+        1.5,
+        32.75,
+        3.5
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-leg-1"
+      ],
+      "materialId": "lumber",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 3.782625,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-leg-2",
+      "name": "Leg 2 (2x4)",
+      "role": "frame",
+      "shape": "box",
+      "center": [
+        205,
+        21.375,
+        270.25
+      ],
+      "size": [
+        1.5,
+        32.75,
+        3.5
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-leg-2"
+      ],
+      "materialId": "lumber",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 3.782625,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-leg-3",
+      "name": "Leg 3 (2x4)",
+      "role": "frame",
+      "shape": "box",
+      "center": [
+        115,
+        21.375,
+        249.75
+      ],
+      "size": [
+        1.5,
+        32.75,
+        3.5
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-leg-3"
+      ],
+      "materialId": "lumber",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 3.782625,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-leg-4",
+      "name": "Leg 4 (2x4)",
+      "role": "frame",
+      "shape": "box",
+      "center": [
+        205,
+        21.375,
+        249.75
+      ],
+      "size": [
+        1.5,
+        32.75,
+        3.5
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-leg-4"
+      ],
+      "materialId": "lumber",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 3.782625,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-shelf-lower",
+      "name": "Lower tote shelf (3/4 plywood)",
+      "role": "shelf",
+      "shape": "box",
+      "center": [
+        146.25,
+        5.625,
+        260
+      ],
+      "size": [
+        61,
+        0.75,
+        16.9
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-shelf-lower"
+      ],
+      "materialId": "plywood",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 15.695452499999998,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-shelf-upper",
+      "name": "Upper tote shelf (3/4 plywood)",
+      "role": "shelf",
+      "shape": "box",
+      "center": [
+        146.25,
+        21.375,
+        260
+      ],
+      "size": [
+        61,
+        0.75,
+        16.9
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-shelf-upper"
+      ],
+      "materialId": "plywood",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 15.695452499999998,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-divider",
+      "name": "Drawer bay divider (3/4 plywood)",
+      "role": "panel",
+      "shape": "box",
+      "center": [
+        177.5,
+        21.875,
+        260
+      ],
+      "size": [
+        0.75,
+        31.75,
+        16.9
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-divider"
+      ],
+      "materialId": "plywood",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 8.169354375,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-top-left",
+      "name": "Top panel - tote bay (3/4 plywood)",
+      "role": "top",
+      "shape": "box",
+      "center": [
+        143.5,
+        38.125,
+        260
+      ],
+      "size": [
+        63,
+        0.75,
+        24
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-top-left"
+      ],
+      "materialId": "plywood",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 23.0202,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-top-rfront",
+      "name": "Top strip - right front (3/4 plywood)",
+      "role": "top",
+      "shape": "box",
+      "center": [
+        191.5,
+        38.125,
+        250.5
+      ],
+      "size": [
+        33,
+        0.75,
+        5
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-top-rfront"
+      ],
+      "materialId": "plywood",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 2.5121249999999997,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-top-rback",
+      "name": "Top strip - right back (3/4 plywood)",
+      "role": "top",
+      "shape": "box",
+      "center": [
+        191.5,
+        38.125,
+        269.5
+      ],
+      "size": [
+        33,
+        0.75,
+        5
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-top-rback"
+      ],
+      "materialId": "plywood",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 2.5121249999999997,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-top-rinner",
+      "name": "Top strip - saw insert left (3/4 plywood)",
+      "role": "top",
+      "shape": "box",
+      "center": [
+        179.5,
+        38.125,
+        260
+      ],
+      "size": [
+        9,
+        0.75,
+        14
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-top-rinner"
+      ],
+      "materialId": "plywood",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 1.9183499999999998,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-top-router",
+      "name": "Top strip - saw insert right (3/4 plywood)",
+      "role": "top",
+      "shape": "box",
+      "center": [
+        203,
+        38.125,
+        260
+      ],
+      "size": [
+        10,
+        0.75,
+        14
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-top-router"
+      ],
+      "materialId": "plywood",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 2.1315,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-saw-insert",
+      "name": "Removable saw insert plate (3/4 plywood)",
+      "role": "top",
+      "shape": "box",
+      "center": [
+        191,
+        38.125,
+        260
+      ],
+      "size": [
+        14,
+        0.75,
+        14
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-saw-insert"
+      ],
+      "materialId": "plywood",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 2.9840999999999998,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-wing",
+      "name": "Folding wing leaf (3/4 plywood)",
+      "role": "panel",
+      "shape": "box",
+      "center": [
+        99.5,
+        38.125,
+        260
+      ],
+      "size": [
+        24,
+        0.75,
+        20
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-wing"
+      ],
+      "materialId": "plywood",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 7.308,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-d1-front",
+      "name": "Drawer 1 front (3/4 plywood)",
+      "role": "drawer",
+      "shape": "box",
+      "center": [
+        191,
+        27.5,
+        249
+      ],
+      "size": [
+        24,
+        11,
+        0.75
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-d1-front"
+      ],
+      "materialId": "plywood",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 4.0194,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-d1-bottom",
+      "name": "Drawer 1 bottom (1/2 plywood)",
+      "role": "drawer",
+      "shape": "box",
+      "center": [
+        191,
+        22.25,
+        257
+      ],
+      "size": [
+        22,
+        0.5,
+        15
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-d1-bottom"
+      ],
+      "materialId": "plywood",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 3.3495,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-d1-left",
+      "name": "Drawer 1 side left (1/2 plywood)",
+      "role": "drawer",
+      "shape": "box",
+      "center": [
+        180.25,
+        26.5,
+        257
+      ],
+      "size": [
+        0.5,
+        8,
+        15
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-d1-left"
+      ],
+      "materialId": "plywood",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 1.218,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-d1-right",
+      "name": "Drawer 1 side right (1/2 plywood)",
+      "role": "drawer",
+      "shape": "box",
+      "center": [
+        201.75,
+        26.5,
+        257
+      ],
+      "size": [
+        0.5,
+        8,
+        15
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-d1-right"
+      ],
+      "materialId": "plywood",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 1.218,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-d1-back",
+      "name": "Drawer 1 back (1/2 plywood)",
+      "role": "drawer",
+      "shape": "box",
+      "center": [
+        191,
+        26.5,
+        264.25
+      ],
+      "size": [
+        21,
+        8,
+        0.5
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-d1-back"
+      ],
+      "materialId": "plywood",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 1.7051999999999998,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-d2-front",
+      "name": "Drawer 2 front (3/4 plywood)",
+      "role": "drawer",
+      "shape": "box",
+      "center": [
+        191,
+        15,
+        249
+      ],
+      "size": [
+        24,
+        10,
+        0.75
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-d2-front"
+      ],
+      "materialId": "plywood",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 3.654,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-d2-bottom",
+      "name": "Drawer 2 bottom (1/2 plywood)",
+      "role": "drawer",
+      "shape": "box",
+      "center": [
+        191,
+        12.25,
+        257
+      ],
+      "size": [
+        22,
+        0.5,
+        14
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-d2-bottom"
+      ],
+      "materialId": "plywood",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 3.1262,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-door-leaf",
+      "name": "Hinged bay door (3/4 plywood)",
+      "role": "door",
+      "shape": "box",
+      "center": [
+        191,
+        21.5,
+        247.625
+      ],
+      "size": [
+        26,
+        31,
+        0.75
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [
+        "n_3eb2d92a:cmp-part-door-leaf"
+      ],
+      "materialId": "plywood",
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 12.27135,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-tote-1",
+      "name": "Tote 1 measured (27 gal class, synthetic)",
+      "role": "bin",
+      "shape": "box",
+      "center": [
+        146.5,
+        12.05,
+        260
+      ],
+      "size": [
+        18.5,
+        12,
+        13.25
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [],
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 0,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-tote-2",
+      "name": "Tote 2 measured (mismatched, synthetic)",
+      "role": "bin",
+      "shape": "box",
+      "center": [
+        127,
+        11.3,
+        260
+      ],
+      "size": [
+        16,
+        10.5,
+        12
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [],
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 0,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-tote-3",
+      "name": "Tote 3 measured (largest, synthetic)",
+      "role": "bin",
+      "shape": "box",
+      "center": [
+        166,
+        11.675,
+        260
+      ],
+      "size": [
+        20,
+        11.25,
+        14
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [],
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 0,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-tote-4",
+      "name": "Tote 4 measured (small, synthetic)",
+      "role": "bin",
+      "shape": "box",
+      "center": [
+        126,
+        26.55,
+        260
+      ],
+      "size": [
+        14.5,
+        9.5,
+        10.75
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [],
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 0,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-tote-5",
+      "name": "Tote 5 measured (mismatched, synthetic)",
+      "role": "bin",
+      "shape": "box",
+      "center": [
+        145.5,
+        27.05,
+        260
+      ],
+      "size": [
+        17.25,
+        10.5,
+        12.5
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [],
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 0,
+      "permitContact": false
+    },
+    {
+      "solidId": "n_3eb2d92a:cmp-s-tote-6",
+      "name": "Tote 6 measured (mismatched, synthetic)",
+      "role": "bin",
+      "shape": "box",
+      "center": [
+        166,
+        27.3,
+        260
+      ],
+      "size": [
+        15.75,
+        11,
+        11.5
+      ],
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "partIds": [],
+      "visualOnly": false,
+      "axisAligned": true,
+      "componentId": "n_3eb2d92a",
+      "rootNodeId": "n_3eb2d92a",
+      "weightLb": 0,
+      "permitContact": false
+    }
+  ],
+  "hardware": [
+    {
+      "itemKey": "side-mount-runner-18",
+      "name": "18 in side-mount ball-bearing drawer runner pair, 100 lb class (planning reference)",
+      "qtyNeeded": 1,
+      "stockUsed": 0,
+      "ownedApplied": 0,
+      "buyQty": 1,
+      "packQty": 1,
+      "packsToBuy": 1,
+      "unitsBought": 1,
+      "unitPrice": 17.98,
+      "extended": 17.98,
+      "suppliedParts": [
+        "18 in side-mount ball-bearing runner pair (planning ref) (Novel rolling workbench - 6 measured totes)"
+      ],
+      "moduleNames": [
+        "Novel rolling workbench - 6 measured totes"
+      ]
+    },
+    {
+      "itemKey": "leveling-foot-set4",
+      "name": "Adjustable leveling feet / glides, set of 4 (planning reference, approx. 1 in adjust range)",
+      "qtyNeeded": 1,
+      "stockUsed": 0,
+      "ownedApplied": 0,
+      "buyQty": 1,
+      "packQty": 1,
+      "packsToBuy": 1,
+      "unitsBought": 1,
+      "unitPrice": 18.98,
+      "extended": 18.98,
+      "suppliedParts": [
+        "Adjustable leveling feet set of 4 (planning reference) (Novel rolling workbench - 6 measured totes)"
+      ],
+      "moduleNames": [
+        "Novel rolling workbench - 6 measured totes"
+      ]
+    },
+    {
+      "itemKey": "blum-clip-top-155-71b7550",
+      "name": "Blum CLIP top BLUMOTION 155 deg concealed hinge 71B7550 (planning reference pair)",
+      "qtyNeeded": 2,
+      "stockUsed": 0,
+      "ownedApplied": 0,
+      "buyQty": 2,
+      "packQty": 1,
+      "packsToBuy": 2,
+      "unitsBought": 2,
+      "unitPrice": 16.98,
+      "extended": 33.96,
+      "suppliedParts": [
+        "Blum CLIP top 155 deg concealed hinges 71B7550 (planning ref) (Novel rolling workbench - 6 measured totes)"
+      ],
+      "moduleNames": [
+        "Novel rolling workbench - 6 measured totes"
+      ]
+    },
+    {
+      "itemKey": "blum-tandem-563h-18",
+      "name": "Blum TANDEM 563H 18 in full-extension undermount runner pair, 100 lb class (planning reference)",
+      "qtyNeeded": 1,
+      "stockUsed": 0,
+      "ownedApplied": 0,
+      "buyQty": 1,
+      "packQty": 1,
+      "packsToBuy": 1,
+      "unitsBought": 1,
+      "unitPrice": 42,
+      "extended": 42,
+      "suppliedParts": [
+        "Blum TANDEM 563H 18 in undermount runner pair (planning ref) (Novel rolling workbench - 6 measured totes)"
+      ],
+      "moduleNames": [
+        "Novel rolling workbench - 6 measured totes"
+      ]
+    },
+    {
+      "itemKey": "utility-hinge-pair",
+      "name": "Exterior utility hinge pair",
+      "qtyNeeded": 2,
+      "stockUsed": 0,
+      "ownedApplied": 0,
+      "buyQty": 2,
+      "packQty": 1,
+      "packsToBuy": 2,
+      "unitsBought": 2,
+      "unitPrice": 8.5,
+      "extended": 17,
+      "suppliedParts": [
+        "Utility hinge pair for folding wing (planning) (Novel rolling workbench - 6 measured totes)"
+      ],
+      "moduleNames": [
+        "Novel rolling workbench - 6 measured totes"
+      ]
+    },
+    {
+      "itemKey": "caster-4in-swivel-lock",
+      "name": "4 in swivel locking caster set (4 casters, 330 lb each)",
+      "qtyNeeded": 1,
+      "stockUsed": 1,
+      "ownedApplied": 0,
+      "buyQty": 0,
+      "packQty": 1,
+      "packsToBuy": 0,
+      "unitsBought": 0,
+      "unitPrice": null,
+      "extended": 0,
+      "suppliedParts": [
+        "4 in swivel locking caster set (4) (Novel rolling workbench - 6 measured totes)"
+      ],
+      "moduleNames": [
+        "Novel rolling workbench - 6 measured totes"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "stepId": "n_3eb2d92a:cmp-step-caster-set",
+      "title": "Install 4 in swivel locking caster set (4)",
+      "dependsOn": [],
+      "partIds": [],
+      "hardware": [
+        "caster-4in-swivel-lock"
+      ],
+      "partUnitIds": []
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-leveling-set",
+      "title": "Install Adjustable leveling feet set of 4 (planning reference)",
+      "dependsOn": [],
+      "partIds": [],
+      "hardware": [
+        "leveling-foot-set4"
+      ],
+      "partUnitIds": []
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-leg-1",
+      "title": "Fabricate and install Leg 1 (2x4)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-leg-1"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-leg-1#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-leg-2",
+      "title": "Fabricate and install Leg 2 (2x4)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-leg-2"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-leg-2#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-leg-3",
+      "title": "Fabricate and install Leg 3 (2x4)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-leg-3"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-leg-3#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-leg-4",
+      "title": "Fabricate and install Leg 4 (2x4)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-leg-4"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-leg-4#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-shelf-lower",
+      "title": "Fabricate and install Lower tote shelf (3/4 plywood)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-shelf-lower"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-shelf-lower#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-shelf-upper",
+      "title": "Fabricate and install Upper tote shelf (3/4 plywood)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-shelf-upper"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-shelf-upper#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-divider",
+      "title": "Fabricate and install Drawer bay divider (3/4 plywood)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-divider"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-divider#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-hinge-set",
+      "title": "Install Blum CLIP top 155 deg concealed hinges 71B7550 (planning ref)",
+      "dependsOn": [],
+      "partIds": [],
+      "hardware": [
+        "blum-clip-top-155-71b7550"
+      ],
+      "partUnitIds": []
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-wing-hinge",
+      "title": "Install Utility hinge pair for folding wing (planning)",
+      "dependsOn": [],
+      "partIds": [],
+      "hardware": [
+        "utility-hinge-pair"
+      ],
+      "partUnitIds": []
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-runner-undermount",
+      "title": "Install Blum TANDEM 563H 18 in undermount runner pair (planning ref)",
+      "dependsOn": [],
+      "partIds": [],
+      "hardware": [
+        "blum-tandem-563h-18"
+      ],
+      "partUnitIds": []
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-runner-sidemount",
+      "title": "Install 18 in side-mount ball-bearing runner pair (planning ref)",
+      "dependsOn": [],
+      "partIds": [],
+      "hardware": [
+        "side-mount-runner-18"
+      ],
+      "partUnitIds": []
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-top-left",
+      "title": "Fabricate and install Top panel - tote bay (3/4 plywood)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-top-left"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-top-left#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-top-rfront",
+      "title": "Fabricate and install Top strip - right front (3/4 plywood)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-top-rfront"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-top-rfront#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-top-rback",
+      "title": "Fabricate and install Top strip - right back (3/4 plywood)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-top-rback"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-top-rback#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-top-rinner",
+      "title": "Fabricate and install Top strip - saw insert left (3/4 plywood)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-top-rinner"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-top-rinner#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-top-router",
+      "title": "Fabricate and install Top strip - saw insert right (3/4 plywood)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-top-router"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-top-router#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-saw-insert",
+      "title": "Fabricate and install Removable saw insert plate (3/4 plywood)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-saw-insert"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-saw-insert#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-wing",
+      "title": "Fabricate and install Folding wing leaf (3/4 plywood)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-wing"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-wing#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-d1-front",
+      "title": "Fabricate and install Drawer 1 front (3/4 plywood)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-d1-front"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-d1-front#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-d1-bottom",
+      "title": "Fabricate and install Drawer 1 bottom (1/2 plywood)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-d1-bottom"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-d1-bottom#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-d1-left",
+      "title": "Fabricate and install Drawer 1 side left (1/2 plywood)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-d1-left"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-d1-left#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-d1-right",
+      "title": "Fabricate and install Drawer 1 side right (1/2 plywood)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-d1-right"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-d1-right#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-d1-back",
+      "title": "Fabricate and install Drawer 1 back (1/2 plywood)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-d1-back"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-d1-back#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-d2-front",
+      "title": "Fabricate and install Drawer 2 front (3/4 plywood)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-d2-front"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-d2-front#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-d2-bottom",
+      "title": "Fabricate and install Drawer 2 bottom (1/2 plywood)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-d2-bottom"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-d2-bottom#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-door-leaf",
+      "title": "Fabricate and install Hinged bay door (3/4 plywood)",
+      "dependsOn": [],
+      "partIds": [
+        "n_3eb2d92a:cmp-part-door-leaf"
+      ],
+      "hardware": [],
+      "partUnitIds": [
+        "n_3eb2d92a:cmp-part-door-leaf#1"
+      ]
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-motion-wing",
+      "title": "Install motion hardware for wing",
+      "dependsOn": [],
+      "partIds": [],
+      "hardware": [
+        "utility-hinge-pair"
+      ],
+      "partUnitIds": []
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-motion-drawer",
+      "title": "Install motion hardware for drawer",
+      "dependsOn": [],
+      "partIds": [],
+      "hardware": [
+        "blum-tandem-563h-18"
+      ],
+      "partUnitIds": []
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-motion-drawer2",
+      "title": "Install motion hardware for drawer2",
+      "dependsOn": [],
+      "partIds": [],
+      "hardware": [
+        "side-mount-runner-18"
+      ],
+      "partUnitIds": []
+    },
+    {
+      "stepId": "n_3eb2d92a:cmp-step-motion-door",
+      "title": "Install motion hardware for door",
+      "dependsOn": [],
+      "partIds": [],
+      "hardware": [
+        "blum-clip-top-155-71b7550"
+      ],
+      "partUnitIds": []
+    }
+  ],
+  "accessories": [],
+  "knownLimits": [
+    "Planning model only — not sealed engineering or a construction approval.",
+    "Cut order (cutOrder) remains the allocator placement order. sheetCutPlans carries a separate full-straight-cut (guillotine) geometry screen with kerf bands, trim cuts and retained factory edges; saw table support, blade condition and operator setup are verified separately.",
+    "Hardware quantities are retail pack quantities derived from itemRequirements; connection schedules remain scope-limited.",
+    "Prices/stock are estimates or dated listing snapshots unless explicitly verified; no live store availability."
+  ],
+  "unmakeable": []
+}

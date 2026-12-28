@@ -2,6 +2,16 @@
 
 Run date: 2026-12-27 (local Windows machine). Workspace: local Desktop checkout (machine-specific path omitted for publication). Environment: Node v26.13.1, npm 11.20.0, Git 2.56.1, Python 3.12.10, gh 2.106.0 available, Chromium 159 copy used for Playwright-core.
 
+## Round 6 qualification update (2026-12-28) - supersedes counts below
+
+Branch `round-6` (local worktree, not pushed), base `85258f6`. Final tree verification:
+- `npm run build` PASS; `npm test` **114/114** across 10 files; `npm run acceptance` **21/21**; frozen v1 probe baseline PASS + **20/20 REJECT**.
+- Patch check.mjs PASS (3,076 panel layouts + 12,292 rafter layouts); sweep.mjs 4,800 cases / 205 crossed, acceptedBad 0, max face error 1.42e-14, max blank error 5.0e-9.
+- Roof tests: open-seam spans, options/readiness, double ridge plies/audit mutations, 2/2.5 placeholder no purchase, individual panels/identity/seams, installed contact tampering (gap/excess/ridge offset/partial Z/seat/rotation/remove middle/final), rotated placement control.
+- Composed tests: typed validation rejections/cycles/placeholder; novel bench 0 errors/3 warnings and audit 0/0; drill access tool-dependent warning + install-order fix; intermediate door/drawer interference + door-first sequence; car obstacle blocks Tote 3; held-back rack arm 3 only change; cross-sheet reassignment for workbench & garage-workshop with audit PASS.
+- Browser on candidate 8789: novel bench 0 console errors, audit 0/0; roof single verified/hold, deck options 5; built-up failed/hold two plies; 1366×768 pitch+ridge visible overflow 0; 125%-equiv and phone overflow 0; screenshots 64–69.
+- Honest limits: manufacturer hardware values planning references only; no live hosted model; hardware kinematics/saw insert/folding wing/stability/second wing, window/deck/CMU/ICF, full accessibility/touch/print scale unresolved. `data/buildworks.json` untouched; Round 5 on 8788, Round 6 on 8789.
+
 ## Round 5 qualification update (2026-12-27/28) - supersedes counts below
 
 Branch `round-5` (local only, not pushed), created from `687eb96`. Final verification on the delivered tree:

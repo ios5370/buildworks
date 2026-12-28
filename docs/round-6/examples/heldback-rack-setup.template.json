@@ -1,0 +1,198 @@
+[
+  {
+    "op": "setSpace",
+    "patch": {
+      "width": 180,
+      "depth": 120,
+      "height": 110,
+      "label": "Garage wall bay"
+    }
+  },
+  {
+    "op": "setTools",
+    "owned": [
+      "circular-saw",
+      "drill-driver",
+      "tape-measure",
+      "square"
+    ]
+  },
+  {
+    "op": "addComponent",
+    "type": "composed.assembly",
+    "name": "Held-back design: wall-mounted lumber rack with 5 arms",
+    "placement": {
+      "x": 90,
+      "y": 0,
+      "z": 60,
+      "rotY": 0
+    }
+  },
+  {
+    "op": "addComposedPrimitive",
+    "nodeId": "__NODE__",
+    "primitive": {
+      "id": "cleat",
+      "name": "Wall cleat (2x4 x 72 in)",
+      "kind": "board",
+      "nominal": "2x4",
+      "material": "lumber",
+      "lengthIn": 72,
+      "lengthAxis": "x",
+      "centerIn": [
+        0,
+        60,
+        0
+      ],
+      "role": "frame",
+      "installOrder": 1
+    }
+  },
+  {
+    "op": "addComposedPrimitive",
+    "nodeId": "__NODE__",
+    "primitive": {
+      "id": "arm-1",
+      "name": "Rack arm 1 (2x4)",
+      "kind": "board",
+      "nominal": "2x4",
+      "material": "lumber",
+      "lengthIn": 18,
+      "lengthAxis": "z",
+      "attach": {
+        "to": "cleat",
+        "face": "front",
+        "offsetIn": [
+          -28,
+          0,
+          0
+        ]
+      },
+      "role": "shelf",
+      "installOrder": 10,
+      "partNote": "Cantilever arm; verify wall fastener and arm load capacity before use."
+    }
+  },
+  {
+    "op": "addComposedPrimitive",
+    "nodeId": "__NODE__",
+    "primitive": {
+      "id": "arm-2",
+      "name": "Rack arm 2 (2x4)",
+      "kind": "board",
+      "nominal": "2x4",
+      "material": "lumber",
+      "lengthIn": 18,
+      "lengthAxis": "z",
+      "attach": {
+        "to": "cleat",
+        "face": "front",
+        "offsetIn": [
+          -14,
+          0,
+          0
+        ]
+      },
+      "role": "shelf",
+      "installOrder": 11,
+      "partNote": "Cantilever arm; verify wall fastener and arm load capacity before use."
+    }
+  },
+  {
+    "op": "addComposedPrimitive",
+    "nodeId": "__NODE__",
+    "primitive": {
+      "id": "arm-3",
+      "name": "Rack arm 3 (2x4)",
+      "kind": "board",
+      "nominal": "2x4",
+      "material": "lumber",
+      "lengthIn": 18,
+      "lengthAxis": "z",
+      "attach": {
+        "to": "cleat",
+        "face": "front",
+        "offsetIn": [
+          0,
+          0,
+          0
+        ]
+      },
+      "role": "shelf",
+      "installOrder": 12,
+      "partNote": "Cantilever arm; verify wall fastener and arm load capacity before use."
+    }
+  },
+  {
+    "op": "addComposedPrimitive",
+    "nodeId": "__NODE__",
+    "primitive": {
+      "id": "arm-4",
+      "name": "Rack arm 4 (2x4)",
+      "kind": "board",
+      "nominal": "2x4",
+      "material": "lumber",
+      "lengthIn": 18,
+      "lengthAxis": "z",
+      "attach": {
+        "to": "cleat",
+        "face": "front",
+        "offsetIn": [
+          14,
+          0,
+          0
+        ]
+      },
+      "role": "shelf",
+      "installOrder": 13,
+      "partNote": "Cantilever arm; verify wall fastener and arm load capacity before use."
+    }
+  },
+  {
+    "op": "addComposedPrimitive",
+    "nodeId": "__NODE__",
+    "primitive": {
+      "id": "arm-5",
+      "name": "Rack arm 5 (2x4)",
+      "kind": "board",
+      "nominal": "2x4",
+      "material": "lumber",
+      "lengthIn": 18,
+      "lengthAxis": "z",
+      "attach": {
+        "to": "cleat",
+        "face": "front",
+        "offsetIn": [
+          28,
+          0,
+          0
+        ]
+      },
+      "role": "shelf",
+      "installOrder": 14,
+      "partNote": "Cantilever arm; verify wall fastener and arm load capacity before use."
+    }
+  },
+  {
+    "op": "addComposedPrimitive",
+    "nodeId": "__NODE__",
+    "primitive": {
+      "id": "mount-screws",
+      "name": "Structural wall screws 50 ct",
+      "kind": "bought",
+      "itemKey": "structural-screws-50",
+      "qty": 1,
+      "installOrder": 30,
+      "notes": "Wall anchoring must be verified for actual wall construction and load; not engineered."
+    }
+  },
+  {
+    "op": "addUnknown",
+    "unknown": {
+      "key": "wall-anchor-and-load",
+      "label": "Wall anchor and arm load capacity not engineered",
+      "whyItMatters": "Rack arms cantilever from a wall cleat; actual wall framing, fastener pull-out and arm bending capacity must be verified.",
+      "resolution": "Confirm wall structure and load rating; add cleat blocking or additional arms if needed."
+    }
+  }
+]

@@ -1604,6 +1604,8 @@ export interface GuillotinePlan {
   leftoverRegions: GuillotineRegion[];
   reason?: string;
   blockingPieceIds?: string[];
+  /** Round 6: cross-sheet reassignment record when one piece moved between stock copies to make both sheets guillotine-cuttable. */
+  crossSheet?: { movedItemId: string; movedPartId: string; movedLabel: string; fromBinId: string; toBinId: string; fromStockId?: string; toStockId?: string; fromBeforePlacements: number; fromAfterPlacements: number; toBeforePlacements: number; toAfterPlacements: number; note: string };
   note: string;
 }
 

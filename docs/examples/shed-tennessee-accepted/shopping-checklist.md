@@ -8,7 +8,7 @@ Store: Lowe's — set your local store · DRAFT — confirm prices and stock bef
   - For: Flashing tape / sill protection allowance for Storage Shed (Storage Shed) ×1
   - Status: to buy, not packed, availability unknown
 - [ ] 3 × Architectural shingles, 1 bundle (approx. 33.3 sq ft cover) — sample est. $38.00 each → $114.00 · product # TBC · https://www.lowes.com/search?searchTerm=Architectural%20shingles%2C%201%20bundle%20(approx.%2033.3%20sq%20ft%20cover)
-  - For: Architectural shingles for Storage Shed (82.4 sq ft + 10%) (Storage Shed) ×3
+  - For: Architectural shingles for Storage Shed (82.3 sq ft + 10%) (Storage Shed) ×3
   - Status: to buy, not packed, availability unknown
 - [ ] 4 × Drip edge, 10 ft stick — sample est. $12.00 each → $48.00 · product # TBC · https://www.lowes.com/search?searchTerm=Drip%20edge%2C%2010%20ft%20stick
   - For: Drip edge for Storage Shed (439 in) (Storage Shed) ×4

@@ -121,6 +121,7 @@ export interface ManifestGeometry {
   rotZ: number;
   partIds: string[];
   visualOnly: boolean;
+  materialId?: string;
   axisAligned: boolean;
   /** Round 5: finished planar profile for shape 'prism' (relative to solid center, extruded through size[2] along local Z). */
   profile?: Array<[number, number]>;
@@ -160,7 +161,14 @@ export interface ManifestRoofEvidence {
   /** Authoritative roof joint/fabrication model emitted by the generator. The auditor independently replays blank + ordered cuts and joint contracts from this data. */
   model: RoofModel;
   instances: Array<{ solidId: string; partId: string; side: 'left' | 'right'; index: number; zIn: number; localCenter: [number, number, number]; worldCenter: [number, number, number] }>;
+  /** Round 6: one entry per actual ridge ply (single 1.5 in board or two separate 1.5 in plies). ridgeSolid retained for older readers. */
+  ridgeSolids?: Array<{ solidId: string; ply: number; partId: string; unitId?: string; localCenter: [number, number, number]; worldCenter: [number, number, number]; size: [number, number, number]; rotY: number }>;
   ridgeSolid?: { solidId: string; localCenter: [number, number, number]; worldCenter: [number, number, number]; size: [number, number, number]; rotY: number };
+  /** Round 6: individual sheathing panel occurrences and open seams. */
+  panels?: Array<{ solidId: string; side: 'left' | 'right'; index: number; partId: string; unitId?: string; localCenter: [number, number, number]; worldCenter: [number, number, number]; size: [number, number, number]; rotY: number; zStartIn?: number; zEndIn?: number }>;
+  seams?: Array<{ side: 'left' | 'right'; index: number; zIn: number; gapIn: number; lowerPanelSolidId: string; upperPanelSolidId: string }>;
+  /** Round 6: installed-contact verification performed on emitted scene geometry at analysis time. */
+  installedCheck?: { ok: boolean; status: string; checkedRafters: number; checkedRidgePlies: number; maxFaceGapIn: number; minContactAreaSqIn: number; issues: string[] };
 }
 
 export interface FabricationManifest {
@@ -239,6 +247,7 @@ function geometryFromSolid(s: Solid): ManifestGeometry {
     size: [s.size[0], s.size[1], s.size[2]],
     rotX: s.rotX, rotY: s.rotY, rotZ: s.rotZ,
     partIds: [...s.partIds],
+    ...(s.materialId ? { materialId: s.materialId } : {}),
     visualOnly: s.visualOnly,
     axisAligned: rotIsAxisAligned(s.rotX) && rotIsAxisAligned(s.rotY) && rotIsAxisAligned(s.rotZ),
     ...(s.profile ? { profile: s.profile.map((p) => [p[0], p[1]] as [number, number]) } : {}),
@@ -409,10 +418,36 @@ export function buildFabricationManifest(project: Project, analysis: Analysis): 
     const lc = localCenterOf(s);
     return { solidId: s.id, partId: s.partIds[0] ?? '', side: (m[1] === 'l' ? 'left' : 'right') as 'left' | 'right', index: Number(m[2]), zIn: lc[2], localCenter: lc, worldCenter: [s.center[0], s.center[1], s.center[2]] as [number, number, number] };
   });
-  const ridgeSolidObj = analysis.scene.solids.find((s) => /s-ridge$/.test(s.id));
+  const ridgeSolids = analysis.scene.solids.filter((s) => /s-ridge(-ply-2)?$/.test(s.id));
+  const ridgeSolidObj = ridgeSolids[0];
+  const unitMappings = buildPartUnitMappings(analysis);
+  const unitForSolid = (solid: Solid): string | undefined => {
+    const partId = solid.partIds[0];
+    if (!partId) return undefined;
+    const m = unitMappings[partId];
+    if (!m || m.method !== 'deterministic-order') return undefined;
+    for (const [unitId, ids] of Object.entries(m.unitToSolid)) if (ids.includes(solid.id)) return unitId;
+    return undefined;
+  };
+  const ridgeSolidsEv = ridgeSolids.map((s, i) => ({ solidId: s.id, ply: i + 1, partId: s.partIds[0] ?? '', ...(unitForSolid(s) ? { unitId: unitForSolid(s) } : {}), localCenter: localCenterOf(s), worldCenter: [s.center[0], s.center[1], s.center[2]] as [number, number, number], size: [s.size[0], s.size[1], s.size[2]] as [number, number, number], rotY: s.rotY }));
+  const panelObjs = analysis.scene.solids.filter((s) => s.role === 'roof' && /Roof sheathing/i.test(s.name) && /s-roof-(left|right)(-panel-\d+)?$/.test(s.id)).map((s) => {
+    const m = /s-roof-(left|right)(?:-panel-(\d+))?$/.exec(s.id)!;
+    const index = m[2] ? Number(m[2]) - 1 : 0;
+    const lc = localCenterOf(s); const half = s.size[2] / 2;
+    return { solidId: s.id, side: m[1] as 'left' | 'right', index, partId: s.partIds[0] ?? '', ...(unitForSolid(s) ? { unitId: unitForSolid(s) } : {}), localCenter: lc, worldCenter: [s.center[0], s.center[1], s.center[2]] as [number, number, number], size: [s.size[0], s.size[1], s.size[2]] as [number, number, number], rotY: s.rotY, zStartIn: lc[2] - half, zEndIn: lc[2] + half };
+  });
+  const seamsEv: NonNullable<ManifestRoofEvidence['seams']> = [];
+  for (const side of ['left', 'right'] as const) {
+    const ps = panelObjs.filter((p) => p.side === side).sort((a, b) => a.index - b.index);
+    for (let i = 0; i + 1 < ps.length; i++) seamsEv.push({ side, index: i, zIn: ((ps[i].zEndIn ?? 0) + (ps[i + 1].zStartIn ?? 0)) / 2, gapIn: (ps[i + 1].zStartIn ?? 0) - (ps[i].zEndIn ?? 0), lowerPanelSolidId: ps[i].solidId, upperPanelSolidId: ps[i + 1].solidId });
+  }
   const roofEvidence: ManifestRoofEvidence | undefined = roofModel ? {
     format: 'buildworks-roof-evidence', version: 1, model: roofModel, instances: roofInstances,
+    ...(ridgeSolidsEv.length ? { ridgeSolids: ridgeSolidsEv } : {}),
     ...(ridgeSolidObj ? { ridgeSolid: { solidId: ridgeSolidObj.id, localCenter: localCenterOf(ridgeSolidObj), worldCenter: [ridgeSolidObj.center[0], ridgeSolidObj.center[1], ridgeSolidObj.center[2]] as [number, number, number], size: [ridgeSolidObj.size[0], ridgeSolidObj.size[1], ridgeSolidObj.size[2]] as [number, number, number], rotY: ridgeSolidObj.rotY } } : {}),
+    ...(panelObjs.length ? { panels: panelObjs } : {}),
+    ...(seamsEv.length ? { seams: seamsEv } : {}),
+    ...((roofModel as any).installedCheck ? { installedCheck: (roofModel as any).installedCheck } : {}),
   } : undefined;
   return {
     format: FABRICATION_MANIFEST_FORMAT, version: FABRICATION_MANIFEST_VERSION, generatedAt: new Date().toISOString(),

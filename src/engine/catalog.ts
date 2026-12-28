@@ -645,6 +645,24 @@ export function buildDefaultCatalog(): PurchaseCatalogItem[] {
   items.push(
     item('drawer-pull', 'Drawer pull, 3 in center-to-center', 'Hardware', 'each', 5.5, { substitutionGroup: 'drawer-pull' }),
     item('cabinet-hinge-pair', 'Soft-close overlay cabinet hinge pair', 'Hardware', 'pair', 11.5, { substitutionGroup: 'cabinet-hinge' }),
+    item('blum-clip-top-155-71b7550', 'Blum CLIP top BLUMOTION 155 deg concealed hinge 71B7550 (planning reference pair)', 'Hardware', 'pair', 16.98, {
+      substitutionGroup: 'cabinet-hinge',
+      notes: 'PLANNING REFERENCE ONLY - values summarized as 155 deg opening, concealed 35 mm cup, overlay mounting; sample estimate. Current manufacturer installation instructions, drilling pattern, door thickness/weight limits, overlay table and fastener schedule have NOT been verified in this build. Verify the actual product label/instructions before drilling, ordering or claiming fit.',
+    }),
+    item('side-mount-runner-18', '18 in side-mount ball-bearing drawer runner pair, 100 lb class (planning reference)', 'Hardware', 'pair', 17.98, {
+      capacityLb: 100,
+      substitutionGroup: 'drawer-slide',
+      notes: 'PLANNING REFERENCE ONLY - 18 in nominal length, side-mount, 100 lb class full-extension claim summarized from generic listings; sample estimate. Verify current manufacturer instructions, screw pattern, side clearance (typically 1/2 in each side class), travel and load/cycle ratings before machining or ordering.',
+    }),
+    item('blum-tandem-563h-18', 'Blum TANDEM 563H 18 in full-extension undermount runner pair, 100 lb class (planning reference)', 'Hardware', 'pair', 42.0, {
+      capacityLb: 100,
+      substitutionGroup: 'drawer-slide',
+      notes: 'PLANNING REFERENCE ONLY - 18 in nominal length, undermount, 100 lb class full-extension reference; sample estimate. Current manufacturer instructions, locking-device drilling positions, drawer bottom groove/notch dimensions, side clearance and load/cycle ratings have NOT been verified in this build. Verify before machining or ordering.',
+    }),
+    item('leveling-foot-set4', 'Adjustable leveling feet / glides, set of 4 (planning reference, approx. 1 in adjust range)', 'Hardware', 'set', 18.98, {
+      capacityLb: 250,
+      notes: 'PLANNING REFERENCE ONLY - sample estimate for four adjustable feet/glides; actual thread, base diameter, adjustment range and load rating must be confirmed against the product purchased and the measured floor slope.',
+    }),
     item('utility-hinge-pair', 'Exterior utility hinge pair', 'Hardware', 'pair', 8.5, { substitutionGroup: 'utility-hinge' }),
     item('lid-stay-pair', 'Lid support stay pair', 'Hardware', 'pair', 16.0),
     item('hasp-latch', 'Zinc hasp latch', 'Hardware', 'each', 9.5),

@@ -1,0 +1,558 @@
+{
+  "format": "buildworks-project-export",
+  "schemaVersion": 2,
+  "exportedAt": "2026-12-28T03:33:34.820Z",
+  "project": {
+    "id": "proj_a0ca0067",
+    "schemaVersion": 2,
+    "name": "Held-back design: wall-mounted lumber rack",
+    "description": "Reusable table base for furniture projects; can be saved to the library and placed in larger residential designs.",
+    "category": "custom",
+    "blueprintId": "empty",
+    "createdAt": "2026-12-28T03:33:13.136Z",
+    "updatedAt": "2026-12-28T03:33:33.067Z",
+    "revisionNumber": 4,
+    "locked": false,
+    "space": {
+      "width": 180,
+      "depth": 120,
+      "height": 110,
+      "label": "Garage wall bay"
+    },
+    "ergonomics": {
+      "userHeightIn": 70,
+      "primaryTask": "general",
+      "workZoneDepthIn": 30,
+      "dominantHand": "right"
+    },
+    "loads": {
+      "topLoadLb": 100,
+      "shelfLoadLb": 40,
+      "drawerLoadLb": 30,
+      "storageLoadLb": 100,
+      "enclosureEquipmentLb": 35,
+      "wallLoadLb": 50,
+      "roofLiveLoadPsf": 20,
+      "floorLiveLoadPsf": 40,
+      "maxBearingPsf": 150
+    },
+    "preferences": {
+      "currency": "USD",
+      "budget": 400,
+      "kerfIn": 0.125,
+      "trimAllowanceIn": 0.25,
+      "useInventory": true,
+      "contingencyPct": 10,
+      "taxRatePct": 0,
+      "store": "Lowe's — set your local store",
+      "units": "imperial",
+      "substitutes": {}
+    },
+    "design": {
+      "nodes": [
+        {
+          "id": "n_fb612766",
+          "kind": "component",
+          "type": "composed.assembly",
+          "name": "Held-back design: wall-mounted lumber rack with 5 arms",
+          "placement": {
+            "x": 90,
+            "y": 0,
+            "z": 60,
+            "rotY": 0
+          },
+          "params": {
+            "primitives": [
+              {
+                "id": "cleat",
+                "name": "Wall cleat (2x4 x 72 in)",
+                "kind": "board",
+                "nominal": "2x4",
+                "material": "lumber",
+                "lengthIn": 72,
+                "lengthAxis": "x",
+                "centerIn": [
+                  0,
+                  60,
+                  0
+                ],
+                "role": "frame",
+                "installOrder": 1
+              },
+              {
+                "id": "arm-1",
+                "name": "Rack arm 1 (2x4)",
+                "kind": "board",
+                "nominal": "2x4",
+                "material": "lumber",
+                "lengthIn": 18,
+                "lengthAxis": "z",
+                "attach": {
+                  "to": "cleat",
+                  "face": "front",
+                  "offsetIn": [
+                    -28,
+                    0,
+                    0
+                  ]
+                },
+                "role": "shelf",
+                "installOrder": 10,
+                "partNote": "Cantilever arm; verify wall fastener and arm load capacity before use."
+              },
+              {
+                "id": "arm-2",
+                "name": "Rack arm 2 (2x4)",
+                "kind": "board",
+                "nominal": "2x4",
+                "material": "lumber",
+                "lengthIn": 18,
+                "lengthAxis": "z",
+                "attach": {
+                  "to": "cleat",
+                  "face": "front",
+                  "offsetIn": [
+                    -14,
+                    0,
+                    0
+                  ]
+                },
+                "role": "shelf",
+                "installOrder": 11,
+                "partNote": "Cantilever arm; verify wall fastener and arm load capacity before use."
+              },
+              {
+                "id": "arm-3",
+                "name": "Rack arm 3 (2x4)",
+                "kind": "board",
+                "nominal": "2x4",
+                "material": "lumber",
+                "lengthIn": 24,
+                "lengthAxis": "z",
+                "attach": {
+                  "to": "cleat",
+                  "face": "front",
+                  "offsetIn": [
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "role": "shelf",
+                "installOrder": 12,
+                "partNote": "Cantilever arm; verify wall fastener and arm load capacity before use."
+              },
+              {
+                "id": "arm-4",
+                "name": "Rack arm 4 (2x4)",
+                "kind": "board",
+                "nominal": "2x4",
+                "material": "lumber",
+                "lengthIn": 18,
+                "lengthAxis": "z",
+                "attach": {
+                  "to": "cleat",
+                  "face": "front",
+                  "offsetIn": [
+                    14,
+                    0,
+                    0
+                  ]
+                },
+                "role": "shelf",
+                "installOrder": 13,
+                "partNote": "Cantilever arm; verify wall fastener and arm load capacity before use."
+              },
+              {
+                "id": "arm-5",
+                "name": "Rack arm 5 (2x4)",
+                "kind": "board",
+                "nominal": "2x4",
+                "material": "lumber",
+                "lengthIn": 18,
+                "lengthAxis": "z",
+                "attach": {
+                  "to": "cleat",
+                  "face": "front",
+                  "offsetIn": [
+                    28,
+                    0,
+                    0
+                  ]
+                },
+                "role": "shelf",
+                "installOrder": 14,
+                "partNote": "Cantilever arm; verify wall fastener and arm load capacity before use."
+              },
+              {
+                "id": "mount-screws",
+                "name": "Structural wall screws 50 ct",
+                "kind": "bought",
+                "itemKey": "structural-screws-50",
+                "qty": 1,
+                "installOrder": 30,
+                "notes": "Wall anchoring must be verified for actual wall construction and load; not engineered."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "existingObjects": [],
+    "site": {
+      "state": "Tennessee",
+      "municipality": "",
+      "county": "",
+      "jurisdictionResolved": false,
+      "notes": ""
+    },
+    "tools": {
+      "owned": [
+        "circular-saw",
+        "drill-driver",
+        "tape-measure",
+        "square"
+      ]
+    },
+    "transport": {
+      "doorwayWidthIn": 36,
+      "doorwayHeightIn": 80,
+      "maxLiftLb": 50,
+      "notes": "Assumed 36 x 80 in doorway; turning space and route are not checked."
+    },
+    "shed": {
+      "noRips": false,
+      "sheetCutPolicy": "allow",
+      "requireOwnedTools": false,
+      "minFloorAreaSqFt": 64,
+      "maxFloorAreaSqFt": 200,
+      "minDoorWidthIn": 32,
+      "minDoorHeightIn": 76,
+      "maxWidthIn": 192,
+      "maxDepthIn": 192,
+      "maxHeightIn": 144,
+      "roofStyles": [
+        "gable"
+      ],
+      "wallHeightsIn": [
+        96,
+        108
+      ],
+      "footprints": [
+        {
+          "width": 96,
+          "depth": 96
+        },
+        {
+          "width": 96,
+          "depth": 120
+        },
+        {
+          "width": 96,
+          "depth": 144
+        },
+        {
+          "width": 96,
+          "depth": 192
+        },
+        {
+          "width": 108,
+          "depth": 144
+        },
+        {
+          "width": 120,
+          "depth": 120
+        },
+        {
+          "width": 120,
+          "depth": 144
+        },
+        {
+          "width": 120,
+          "depth": 192
+        },
+        {
+          "width": 132,
+          "depth": 144
+        },
+        {
+          "width": 144,
+          "depth": 96
+        },
+        {
+          "width": 144,
+          "depth": 120
+        },
+        {
+          "width": 144,
+          "depth": 144
+        },
+        {
+          "width": 144,
+          "depth": 192
+        },
+        {
+          "width": 192,
+          "depth": 96
+        },
+        {
+          "width": 192,
+          "depth": 120
+        },
+        {
+          "width": 192,
+          "depth": 144
+        }
+      ],
+      "allowSupplierCuts": false,
+      "maxSupplierCuts": 0,
+      "acceptedRelaxations": []
+    },
+    "constraints": [],
+    "assumptions": [],
+    "unknowns": [
+      {
+        "id": "u_b1efe079",
+        "key": "wall-anchor-and-load",
+        "label": "Wall anchor and arm load capacity not engineered",
+        "whyItMatters": "Rack arms cantilever from a wall cleat; actual wall framing, fastener pull-out and arm bending capacity must be verified.",
+        "resolution": "Confirm wall structure and load rating; add cleat blocking or additional arms if needed.",
+        "resolved": false
+      }
+    ],
+    "notes": "Empty project - compose validated primitives through typed operations.",
+    "connections": [],
+    "progress": {
+      "completedSteps": [],
+      "shopping": {}
+    },
+    "lastChangeSummary": [
+      "Updated composed primitive \"Rack arm 3 (2x4)\" (arm-3): lengthIn"
+    ]
+  },
+  "analysisDigest": {
+    "revisionNumber": 4,
+    "generatedAt": "2026-12-28T03:33:34.819Z",
+    "counts": {
+      "errors": 0,
+      "warnings": 0,
+      "passes": 1,
+      "infos": 1
+    },
+    "statuses": [
+      {
+        "id": "geometry",
+        "label": "Geometric fit",
+        "state": "pass",
+        "summary": "Fit and clearances clear",
+        "details": [
+          "All modeled solids are inside the space and free of unintended collisions.",
+          "All drawer, door, lid, bin, caster and access envelopes checked.",
+          "Existing-object required clearances respected."
+        ]
+      },
+      {
+        "id": "stock",
+        "label": "Stock allocation",
+        "state": "pass",
+        "summary": "All parts allocated",
+        "details": [
+          "0 sheet(s) / 2 board(s) allocated; sheet yield 0.0%, linear yield 87.5%.",
+          "1 inventory line(s) used, saving about $9.35 vs. buying all new.",
+          "Every part is placed on a stock or purchased sheet/board with kerf accounted for."
+        ]
+      },
+      {
+        "id": "shopping",
+        "label": "Shopping completeness",
+        "state": "warn",
+        "summary": "Draft pricing / missing details",
+        "details": [
+          "1 purchase line(s); exact subtotal $18.50, checkout with 10% contingency and 0% tax ≈ $20.35.",
+          "All lines have prices.",
+          "1 line(s) use sample estimates rather than verified live prices; 1 line(s) lack a product number.",
+          "Quantities are computed from model parts, coverage rules, package rounding and inventory; tool needs are listed separately."
+        ]
+      },
+      {
+        "id": "availability",
+        "label": "Local availability",
+        "state": "unresolved",
+        "summary": "Needs store confirmation",
+        "details": [
+          "Live stock was not queried from Lowe's or any retailer (no public store-inventory API is used).",
+          "Every purchase line starts as availability \"unknown\"; confirm stock at your selected store or update the catalog after checking.",
+          "1 line(s) require a pre-trip stock confirmation."
+        ]
+      },
+      {
+        "id": "structural",
+        "label": "Structural checks",
+        "state": "pass",
+        "summary": "Implemented checks pass",
+        "details": [
+          "0 implemented structural/safety checks pass.",
+          "No structural warnings.",
+          "Scope: bending deflection/stress of work surfaces, shelves, rafters and floor joists; caster, drawer-slide and wall-mount capacities; bearing pressure; tip-over restraint. Planning values only — not a sealed engineering review."
+        ]
+      },
+      {
+        "id": "code",
+        "label": "Jurisdictional review",
+        "state": "na",
+        "summary": "Not modeled for this project type",
+        "details": [
+          "Jurisdictional/code review is not modeled for non-building projects. Check local requirements for your use (for example deck/balcony loads, rental/HOA rules, or equipment ventilation)."
+        ]
+      },
+      {
+        "id": "tools",
+        "label": "Tools & outsourced cuts",
+        "state": "pass",
+        "summary": "Tool list covered",
+        "details": [
+          "Owned: Circular saw, Drill/driver, Tape measure & pencil, Framing square / speed square.",
+          "All tools referenced by the build steps are marked owned.",
+          "Field sheet cuts: 0 part(s) including 0 rip(s), 0 pure crosscut(s), 0 diagonal(s); field linear crosscuts: 6.",
+          "Outsourced cuts needed with current tools: 0."
+        ]
+      }
+    ],
+    "deliverables": {
+      "canView": true,
+      "canShop": true,
+      "engineeringReview": "draft-for-review",
+      "canConstruct": false,
+      "headline": "Suitable for viewing and a drafted shopping trip; local code/site review remains unresolved."
+    },
+    "totals": {
+      "estimatedWeightLb": 19.4,
+      "floorAreaSqFt": 13.13,
+      "moduleCount": 1,
+      "partCount": 6,
+      "sheetCount": 0,
+      "purchaseSubtotal": 18.5,
+      "grandTotal": 20.35,
+      "budget": 400,
+      "budgetRemaining": 379.65,
+      "allNewCost": 29.7,
+      "cashSavings": 9.35
+    },
+    "cutExceptions": {
+      "fullPanelIntact": 0,
+      "fullPanelWithCutout": 0,
+      "crosscutSheet": 0,
+      "ripSheet": 0,
+      "diagonalSheet": 0,
+      "notchSheet": 0,
+      "holeSheet": 0,
+      "linearCuts": 6,
+      "totalFieldSheetCuts": 0,
+      "partsRequiringRip": [],
+      "partsRequiringSheetCut": [],
+      "partsRequiringOutsource": [],
+      "byPart": [
+        {
+          "partId": "n_fb612766:cmp-part-cleat",
+          "label": "Wall cleat (2x4 x 72 in) (Held-back design: wall-mounted lumber rack with 5 arms)",
+          "qty": 1,
+          "cutOps": [
+            "crosscut"
+          ],
+          "requiresRip": false,
+          "requiresSheetCut": false
+        },
+        {
+          "partId": "n_fb612766:cmp-part-arm-1",
+          "label": "Rack arm 1 (2x4) (Held-back design: wall-mounted lumber rack with 5 arms)",
+          "qty": 1,
+          "cutOps": [
+            "crosscut"
+          ],
+          "requiresRip": false,
+          "requiresSheetCut": false
+        },
+        {
+          "partId": "n_fb612766:cmp-part-arm-2",
+          "label": "Rack arm 2 (2x4) (Held-back design: wall-mounted lumber rack with 5 arms)",
+          "qty": 1,
+          "cutOps": [
+            "crosscut"
+          ],
+          "requiresRip": false,
+          "requiresSheetCut": false
+        },
+        {
+          "partId": "n_fb612766:cmp-part-arm-3",
+          "label": "Rack arm 3 (2x4) (Held-back design: wall-mounted lumber rack with 5 arms)",
+          "qty": 1,
+          "cutOps": [
+            "crosscut"
+          ],
+          "requiresRip": false,
+          "requiresSheetCut": false
+        },
+        {
+          "partId": "n_fb612766:cmp-part-arm-4",
+          "label": "Rack arm 4 (2x4) (Held-back design: wall-mounted lumber rack with 5 arms)",
+          "qty": 1,
+          "cutOps": [
+            "crosscut"
+          ],
+          "requiresRip": false,
+          "requiresSheetCut": false
+        },
+        {
+          "partId": "n_fb612766:cmp-part-arm-5",
+          "label": "Rack arm 5 (2x4) (Held-back design: wall-mounted lumber rack with 5 arms)",
+          "qty": 1,
+          "cutOps": [
+            "crosscut"
+          ],
+          "requiresRip": false,
+          "requiresSheetCut": false
+        }
+      ]
+    },
+    "toolReport": {
+      "owned": [
+        "circular-saw",
+        "drill-driver",
+        "tape-measure",
+        "square"
+      ],
+      "required": [],
+      "missing": [],
+      "missingNames": [],
+      "outsourcedCuts": []
+    },
+    "issues": [
+      {
+        "id": "gen:0",
+        "code": "composed.scope",
+        "severity": "info",
+        "category": "geometry",
+        "title": "Composed assembly scope",
+        "message": "Composed assemblies flow through typed primitives to stock allocation, parts, solids, motions, steps, BOM, exports and the fabrication auditor. Supports, loads, hardware-specific drilling and code compliance remain subject to separate engineering checks; placeholder primitives block readiness.",
+        "componentId": "n_fb612766",
+        "nodeId": "n_fb612766",
+        "data": {
+          "primitives": 7
+        }
+      },
+      {
+        "id": "budget-ok",
+        "code": "inventory.budget",
+        "severity": "pass",
+        "category": "inventory",
+        "title": "Estimated checkout within budget",
+        "message": "Estimated store checkout $20.35 vs. budget $400.00 (margin $379.65). Cash outlay is lower than buying everything new by about $9.35 thanks to shop inventory.",
+        "data": {
+          "grandTotal": 20.35,
+          "budget": 400,
+          "savings": 9.35
+        }
+      }
+    ]
+  }
+}

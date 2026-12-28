@@ -776,6 +776,23 @@ export function categoryName(id: string): string {
 }
 
 /** Create a fresh, versioned project from a blueprint. */
+export function createEmptyProject(opts: { name?: string; now?: string } = {}): Project {
+  const base = createProjectFromBlueprint({ blueprintId: 'table.simple', name: opts.name?.trim() || 'New design', now: opts.now });
+  base.design = { nodes: [] };
+  base.blueprintId = 'empty';
+  base.category = 'custom';
+  base.space = { width: 240, depth: 240, height: 120, label: 'Working area' };
+  base.existingObjects = [];
+  base.constraints = [];
+  base.assumptions = [];
+  base.unknowns = [];
+  base.connections = [];
+  base.buildUp = undefined;
+  base.notes = 'Empty project - compose validated primitives through typed operations.';
+  base.lastChangeSummary = ['Created empty project'];
+  return base;
+}
+
 export function createProjectFromBlueprint(opts: { id?: string; blueprintId: string; name?: string; now?: string; category?: string }): Project {
   const bp = getBlueprint(opts.blueprintId);
   if (!bp) throw new Error(`Unknown blueprint "${opts.blueprintId}"`);

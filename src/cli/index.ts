@@ -12,7 +12,7 @@ import { handleChatMessage } from '../server/chat';
 import { createExportBundle } from '../server/exports';
 import { analyzeProject } from '../engine/analyze';
 import { applyOperations, type Operation } from '../engine/operations';
-import { createProjectFromBlueprint, BLUEPRINTS, CATEGORIES } from '../engine/templates';
+import { createEmptyProject, createProjectFromBlueprint, BLUEPRINTS, CATEGORIES } from '../engine/templates';
 import { createLibrarySnapshot } from '../engine/library';
 import { buildReportMarkdown, shoppingChecklistMarkdown, cutListCsv, shoppingCsv } from '../engine/reports';
 import { renderCutMapsSvg, renderDrawingsHtml, renderPlanSvg } from '../engine/drawings';
@@ -151,11 +151,12 @@ async function main(): Promise<number> {
     }
 
     case 'create': {
+      const empty = has('--empty');
       const bp = flag('--blueprint') || p0;
-      if (!bp) throw new Error('--blueprint <id> is required.');
-      const project = createProjectFromBlueprint({ blueprintId: bp, name: flag('--name') || undefined });
-      const stored = store.addNewProject(project, 'Created from blueprint (CLI)');
-      out({ project: stored, analysis: analysisDigest(analyze(stored)) }, `Created ${stored.id} — ${stored.name} (rev 1)`);
+      if (!empty && !bp) throw new Error('--blueprint <id> or --empty is required.');
+      const project = empty ? createEmptyProject({ name: flag('--name') || undefined }) : createProjectFromBlueprint({ blueprintId: String(bp), name: flag('--name') || undefined });
+      const stored = store.addNewProject(project, empty ? 'Created empty project (CLI)' : 'Created from blueprint (CLI)');
+      out({ project: stored, analysis: analysisDigest(analyze(stored)) }, `Created ${stored.id} - ${stored.name} (rev 1)`);
       return 0;
     }
 

@@ -488,7 +488,11 @@ describe('Round 4 — physical sheet cutting order (guillotine) separate from pl
     expect(packet.manifest.sheetCutPlans!.length).toBe(wbBins.length);
     const audit = auditFabricationPacket(packet);
     expect(audit.ok).toBe(true); expect(audit.counts.errors).toBe(0);
-    expect(codes(audit.issues)).toContain('CUT_SEQUENCE_NOT_GUILLOTINE');
+    // Round 6: the former interlocked workbench sheet is resolved by cross-sheet reassignment; no blocked sheet warning remains.
+  expect(wbBins.every((b) => b.cutPlan!.feasible)).toBe(true);
+  const cross = wbBins.filter((b) => b.cutPlan!.crossSheet);
+  expect(cross.length).toBeGreaterThan(0); expect(cross[0].cutPlan!.crossSheet!.movedItemId).toMatch(/#\d+$/); expect(cross[0].cutPlan!.crossSheet!.fromBinId).not.toBe(cross[0].cutPlan!.crossSheet!.toBinId);
+  expect(codes(audit.issues)).not.toContain('CUT_SEQUENCE_NOT_GUILLOTINE');
     expect(audit.issues.filter((i) => i.code === 'CUT_SEQUENCE_NOT_GUILLOTINE').every((i) => i.severity === 'warning' && !!i.stockId)).toBe(true);
     expect(audit.checked).toContain('cuts.guillotine-sequence');
     // Tamper: drop a step from a feasible multi-cut sheet plan -> auditor replay fails with exact stock/unit scope.

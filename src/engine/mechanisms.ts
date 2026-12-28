@@ -17,7 +17,7 @@ export interface MotionPose {
 }
 
 export interface PoseStrike {
-  kind: 'module' | 'existing' | 'boundary';
+  kind: 'module' | 'existing' | 'boundary' | 'motion';
   otherId?: string;
   otherName: string;
   movingSolidId: string;
@@ -96,9 +96,11 @@ export function evaluateMotionPose(project: Project, scene: Scene, motionId: str
   if (!m) throw new Error(`Motion "${motionId}" not found in this revision.`);
   const eps = opts.eps ?? 0.06;
   const movingMap = new Map<string, Solid>();
+  const primaryIds = new Set<string>();
+  const otherIds = new Set<string>();
   const poses = [{ motionId, t }];
   for (const s of scene.solids) {
-    if (m.movingSolidIds.includes(s.id)) movingMap.set(s.id, poseSolid(s, m, t));
+    if (m.movingSolidIds.includes(s.id)) { movingMap.set(s.id, poseSolid(s, m, t)); primaryIds.add(s.id); }
   }
   let otherM: Motion | undefined;
   if (opts.otherMotionId) {
@@ -106,7 +108,7 @@ export function evaluateMotionPose(project: Project, scene: Scene, motionId: str
     if (otherM) {
       const ot = opts.otherT ?? t;
       poses.push({ motionId: otherM.id, t: ot });
-      for (const s of scene.solids) if (otherM.movingSolidIds.includes(s.id) && !movingMap.has(s.id)) movingMap.set(s.id, poseSolid(s, otherM, ot));
+      for (const s of scene.solids) if (otherM.movingSolidIds.includes(s.id) && !movingMap.has(s.id)) { movingMap.set(s.id, poseSolid(s, otherM, ot)); otherIds.add(s.id); }
     }
   }
   const movingIds = new Set(movingMap.keys());
@@ -138,6 +140,18 @@ export function evaluateMotionPose(project: Project, scene: Scene, motionId: str
     const ob = boundsOvershoot(ms, project.space, 0.08);
     if (!ob.inside) {
       strikes.push({ kind: 'boundary', otherName: ob.sides.join(', '), movingSolidId: ms.id, movingName: ms.name, depthIn: ob.overshoot, atT: t, atTravelIn: pose.travelIn, atAngleDeg: pose.angleDeg, message: `${ms.name} reaches the ${ob.sides.join(', ')} at ${pose.label} (by ${ob.overshoot.toFixed(2)} in).` });
+    }
+  }
+  // Moving-vs-moving interference when two motions are evaluated together (e.g., door and drawer at intermediate poses).
+  if (otherM && primaryIds.size && otherIds.size) {
+    const otherPose = poseOf(otherM, opts.otherT ?? t);
+    for (const pid of primaryIds) {
+      const ms = movingMap.get(pid); if (!ms) continue;
+      for (const oid of otherIds) {
+        const os = movingMap.get(oid); if (!os) continue;
+        const ov = obbOverlap(ms, os, eps);
+        if (ov.overlaps) strikes.push({ kind: 'motion', otherId: oid, otherName: `${otherM.name}: ${os.name}`, movingSolidId: ms.id, movingName: ms.name, depthIn: ov.depth, atT: t, atTravelIn: pose.travelIn, atAngleDeg: pose.angleDeg, message: `${ms.name} contacts ${otherM.name}: ${os.name} at ${pose.label} / ${otherPose.label} (overlap ${ov.depth.toFixed(2)} in).` });
+      }
     }
   }
   // Dedupe: keep worst strike per moving/other pair.

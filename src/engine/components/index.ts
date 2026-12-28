@@ -11,6 +11,7 @@ import { DECKBOX_FIELDS, buildDeckBox } from './deckbox';
 import { SHED_FIELDS, buildShed } from './shed';
 import { ENCLOSURE_FIELDS, buildEnclosure } from './enclosure';
 import { TOOLWALL_FIELDS, buildToolwall } from './toolwall';
+import { COMPOSED_FIELDS, buildComposed } from './composed';
 
 export interface ComponentDefinition {
   type: string;
@@ -195,6 +196,16 @@ export const COMPONENTS: ComponentDefinition[] = [
     defaultPlacement: { y: 48 },
     wallMounted: true,
     build: buildToolwall,
+  },
+  {
+    type: 'composed.assembly',
+    label: 'Composed assembly (typed primitives)',
+    family: 'Composed assemblies',
+    description: 'Generic validated primitive composer: boards, panels, purchased hardware, reference objects with attachments, patterns, motions and installation order. Built and edited only through typed primitive operations; no preset matches a whole prompt.',
+    icon: 'hammer',
+    fields: COMPOSED_FIELDS,
+    defaults: { primitives: [] },
+    build: buildComposed,
   },
 ];
 

@@ -53,7 +53,8 @@ describe('primary acceptance flow — Tennessee shed prompt, revisions, infeasib
     expect(res.assistantMessage.content).toMatch(/INFEASIBLE|not achievable|FEASIBLE/i);
     expect(a.statuses.find((s) => s.id === 'availability')!.state).toBe('unresolved');
     expect(a.statuses.find((s) => s.id === 'code')!.state).toBe('unresolved');
-    expect(a.statuses.find((s) => s.id === 'geometry')!.state).toBe('pass');
+    expect(a.statuses.find((s) => s.id === 'geometry')!.state).toBe('warn'); // Round 6: open-seam panel span/seam-backing findings are honest geometry warnings, not hidden passes
+    expect(a.issues.some((i) => i.severity === 'warning' && (i.code === 'roof.seam-backing' || i.code === 'roof.deck-excess' || i.code === 'roof.deck-short'))).toBe(true);
     expect(a.statuses.find((s) => s.id === 'structural')!.state).toBe('warn'); // honest new warning: 2x4 ridge face depth is short of the 2x4 rafter plumb face at 3:12
     expect(a.issues.some((i) => i.code === 'roof.ridge-face-insufficient' && i.severity === 'warning')).toBe(true);
     expect(a.deliverables.canShop).toBe(true);

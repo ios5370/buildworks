@@ -15,6 +15,13 @@ Double-click **`BuildWorks.cmd`** in the repository folder (or the **BuildWorks*
 
 The final Round 5 candidate is running at **http://127.0.0.1:8788/?mode=roof&roof=peel-roof** (build label **Round 5 candidate**, commit = branch `round-5` HEAD) on an **isolated migrated copy** of the workspace: 13 projects (the 12 preserved projects + the new roof demo), active **Gable roof joint — 8×8 shed, 4.5:12, 2×6 rafters on 2×8 ridge, rev 1, verified**. **Whenever BuildWorks is running, you can see it:** a small status window stays in the taskbar (and a tray icon is present) showing `BuildWorks server is running`, the URL, PID and uptime, with **Open BuildWorks**, **Hide to tray** and **Stop server & close**. Clicking the window's X or running `Stop BuildWorks.cmd` stops the server; if the server exits, the indicator removes itself automatically. Only this one server is running (8787 and 8899 are free). The original live data at `data/buildworks.json` (12 projects; shed rev 11, workshop rev 2, physical-wall rev 1/2) was not modified. The matching **Round 4 comparison** remains available from branch `round-4` / worktree `%TEMP%\opencode\bw-r4-baseline` (not left running; launch commands in `docs/round-5/report.md` §11).
 
+## Round 6 quick tour - start here
+
+Open **http://127.0.0.1:8789** (Round 6 candidate; Round 5 remains at http://127.0.0.1:8788). Active project: **Novel rolling workbench - 6 measured totes** (composed from an empty project with typed primitives): 6 measured totes, removable saw insert, hinged bay door with two pull-out drawers, folding wing, casters + leveling feet, parked car envelope. Validation shows 0 errors / 3 honest warnings (intermediate door/drawer interference, planning-reference hardware, synthetic slope leveling) and Audit shows 0 errors / 0 warnings.
+
+- Project list also has **Gable roof joint - 8x8 shed** (single 1.5 in ridge; joint verified, build held for panel span/seam readiness with exact-span options) and **Gable roof joint - built-up double ridge (on hold)** (two 1.5 in plies; release held pending connection schedule), plus the held-back wall-mounted lumber rack (arm 3 modified).
+- In Roof joint mode scroll to **Roof panels, seams, overhang and build readiness** for span equation, options and preview/accept; the topbar shows the immutable project name and a separate live dimension summary. Evidence and limits: `docs/round-6/report.md`.
+
 ## Round 5 quick tour - start here
 
 Open **http://127.0.0.1:8788/?mode=roof&roof=peel-roof** (or press **Roof joint** on the active **Gable roof joint — 8×8 shed, 4.5:12, 2×6 rafters on 2×8 ridge** project).

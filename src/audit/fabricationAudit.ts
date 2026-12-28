@@ -887,23 +887,109 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
         return null;
       };
       // ridge solid local position/size
-      const ridgeSolidEv: any = roofEv.ridgeSolid;
-      const ridgeSolidGeom: any = ridgeSolidEv ? geomById.get(ridgeSolidEv.solidId) : geometry.find((g) => /s-ridge$/.test(String(g.solidId)));
-      let ridgePolyLocal: Array<[number, number]> | null = null;
-      let ridgeLocalCenterX = 0, ridgeLocalCenterY = 0, ridgeLocalTop = 0, ridgeLocalBottom = 0;
-      if (ridgeSolidGeom) {
-        const pl = nodePlacement;
-        const rel: [number, number, number] = [ridgeSolidGeom.center[0] - Number(pl.x ?? 0), ridgeSolidGeom.center[1] - Number(pl.y ?? 0), ridgeSolidGeom.center[2] - Number(pl.z ?? 0)];
-        const lc = rotateYLocal(rel, -Number(pl.rotY ?? 0));
-        ridgeLocalCenterX = lc[0]; ridgeLocalCenterY = lc[1];
-        const sz = ridgeSolidGeom.size; ridgeLocalTop = lc[1] + Number(sz[1]) / 2; ridgeLocalBottom = lc[1] - Number(sz[1]) / 2;
-        ridgePolyLocal = [[lc[0] - Number(sz[0]) / 2, ridgeLocalBottom], [lc[0] + Number(sz[0]) / 2, ridgeLocalBottom], [lc[0] + Number(sz[0]) / 2, ridgeLocalTop], [lc[0] - Number(sz[0]) / 2, ridgeLocalTop]];
-        if (Math.abs(ridgeLocalCenterX) > 0.05 || Math.abs(Number(sz[0]) - Number(model.ridge?.thicknessIn)) > 0.02 || Math.abs(ridgeLocalTop - ridgeTopY) > 0.05 || Math.abs(lc[2]) > 0.1) {
-          add('ROOF_RIDGE_SHIFTED', 'Ridge board moved or resized away from the joint datum', `Ridge board local center x=${lc[0].toFixed(3)} z=${lc[2].toFixed(3)} thickness=${Number(sz[0]).toFixed(3)} topY=${ridgeLocalTop.toFixed(3)} vs evidence datum x=0, z=0, thickness=${Number(model.ridge?.thicknessIn).toFixed(3)}, topY=${ridgeTopY.toFixed(3)}.`, { affected: ridgeSolidGeom.solidId });
-        }
-      } else {
-        add('ROOF_JOINT_GAP', 'Ridge board solid is missing from emitted geometry', 'roofEvidence declares a vertical ridge board joint but no ridge board solid was found in manifest geometry.', { affected: 'Ridge board' });
+      const modelRidgeThickness = Number(model.ridge?.thicknessIn ?? 1.5);
+      const modelRidgeDepth = Number(model.ridge?.depthIn ?? 0);
+      const modelRidgeLength = Number(model.ridge?.lengthIn ?? 0);
+      const pliesEv: any[] = Array.isArray(roofEv.ridgeSolids) && roofEv.ridgeSolids.length
+        ? roofEv.ridgeSolids
+        : (roofEv.ridgeSolid ? [{ ...roofEv.ridgeSolid, ply: 1 }] : []);
+      const geomRidgeCandidates = geometry.filter((g) => /s-ridge(-ply-2)?$/.test(String(g.solidId)) || /^Ridge (board|ply|placeholder)/i.test(String(g.name)));
+      const tol = 0.03;
+      const expectedPlyCount = Math.abs(modelRidgeThickness - 3) < 0.01 ? 2 : 1;
+      const ridgeShiftCode = expectedPlyCount === 2 ? 'ROOF_RIDGE_PLY_SHIFTED' : 'ROOF_RIDGE_SHIFTED';
+      const isSupportedRidgeThickness = Math.abs(modelRidgeThickness - 1.5) < 0.01 || Math.abs(modelRidgeThickness - 3) < 0.01;
+      if (!isSupportedRidgeThickness) {
+        add('ROOF_RIDGE_PRODUCT_UNSUPPORTED', 'Ridge thickness has no matching actual product', `Stated ridge thickness ${modelRidgeThickness.toFixed(3)} in is not a modelled 1.5 in single board or 3.0 in two-ply built-up assembly. Placeholder geometry must not be ordered or fabricated.`, { affected: 'Ridge board' });
       }
+      if (expectedPlyCount === 2) {
+        add('ROOF_RIDGE_CONNECTION_UNRESOLVED', 'Built-up ridge connection schedule is unresolved', 'Two 1.5 in ridge plies are modelled, but the connection schedule, fastener pattern, approval and load path are unresolved in this packet. Release remains blocked until a sourced detail is provided.', { affected: 'Built-up ridge connection' });
+      }
+      const ridgePlyInfo: Array<{ solid: any; localCenter: [number, number, number]; localTop: number; localBottom: number; poly: Array<[number, number]>; plyIndex: number; partId: string; expectedFace: number }> = [];
+      const ridgePlyPolysLocal: Array<Array<[number, number]>> = [];
+      if (pliesEv.length !== expectedPlyCount) {
+        add('ROOF_RIDGE_PLY_MISSING', 'Ridge assembly does not contain the expected number of plies', `Expected ${expectedPlyCount} ridge ${expectedPlyCount === 1 ? 'board' : 'ply/plies'} for thickness ${modelRidgeThickness.toFixed(2)} in, found ${pliesEv.length} declared in roofEvidence.`, { affected: 'Ridge plies' });
+      }
+      const seenRidgeSolidIds = new Set<string>();
+      const seenRidgePartIds = new Set<string>();
+      const ridgeCentersX: number[] = [];
+      let geomRidgeTop: number | null = null, geomRidgeBottom: number | null = null;
+      for (let pi = 0; pi < Math.max(pliesEv.length, 1); pi++) {
+        const ev: any = pliesEv[pi];
+        const expectedFace = expectedPlyCount === 2 ? (pi === 0 ? -modelRidgeThickness / 4 : modelRidgeThickness / 4) : 0;
+        const solidId = ev?.solidId ?? (pi === 0 ? 's-ridge' : 's-ridge-ply-2');
+        const g: any = geomById.get(solidId) ?? geomById.get(String(solidId) + '') ?? geometry.find((x) => String(x.solidId).endsWith(String(solidId)));
+        if (!ev) continue;
+        if (seenRidgeSolidIds.has(String(solidId))) { add('ROOF_RIDGE_PLY_DOUBLE_COUNTED', 'Ridge ply solid is referenced more than once', `Ridge ply ${pi + 1} reuses solid id ${solidId}; each physical ply must be a distinct modelled solid.`, { affected: String(solidId) }); continue; }
+        seenRidgeSolidIds.add(String(solidId));
+        if (!g) { add('ROOF_RIDGE_PLY_MISSING', 'Declared ridge ply solid is missing from emitted geometry', `Ridge ply ${pi + 1} (${solidId}) is declared in roofEvidence but absent from manifest geometry.`, { affected: String(solidId) }); continue; }
+        if (!(g.role === 'rafter') || String(g.materialId ?? '') !== 'lumber') add('ROOF_RIDGE_PLY_MATERIAL', 'Ridge ply has unexpected role or material', `Ridge ply ${pi + 1} (${solidId}) has role=${String(g.role)} material=${String(g.materialId)}; expected role rafter and material lumber.`, { affected: String(solidId) });
+        const pl = nodePlacement;
+        const rel: [number, number, number] = [g.center[0] - Number(pl.x ?? 0), g.center[1] - Number(pl.y ?? 0), g.center[2] - Number(pl.z ?? 0)];
+        const lc = rotateYLocal(rel, -Number(pl.rotY ?? 0));
+        const sz = g.size;
+        const top = lc[1] + Number(sz[1]) / 2, bottom = lc[1] - Number(sz[1]) / 2;
+        const poly: Array<[number, number]> = [[lc[0] - Number(sz[0]) / 2, bottom], [lc[0] + Number(sz[0]) / 2, bottom], [lc[0] + Number(sz[0]) / 2, top], [lc[0] - Number(sz[0]) / 2, top]];
+        ridgePlyPolysLocal.push(poly);
+        ridgePlyInfo.push({ solid: g, localCenter: lc, localTop: top, localBottom: bottom, poly, plyIndex: pi + 1, partId: String(ev.partId ?? g.partIds?.[0] ?? ''), expectedFace });
+        ridgeCentersX.push(lc[0]);
+        geomRidgeTop = geomRidgeTop === null ? top : Math.max(geomRidgeTop, top);
+        geomRidgeBottom = geomRidgeBottom === null ? bottom : Math.min(geomRidgeBottom, bottom);
+        if (Math.abs(Number(g.rotX ?? 0)) > 0.01 || Math.abs(Number(g.rotZ ?? 0)) > 0.01 || Math.abs(Number(g.rotY ?? 0) - Number(pl.rotY ?? 0)) > 0.05) {
+          add('ROOF_RIDGE_PLY_ORIENTATION', 'Ridge ply is rotated away from the assembly orientation', `Ridge ply ${pi + 1} solid ${solidId} has rotation (${Number(g.rotX ?? 0).toFixed(2)}, ${Number(g.rotY ?? 0).toFixed(2)}, ${Number(g.rotZ ?? 0).toFixed(2)}) vs node rotY ${Number(pl.rotY ?? 0).toFixed(2)}.`, { affected: String(solidId) });
+        }
+        if (Math.abs(lc[0] - expectedFace) > 0.05) add(ridgeShiftCode, 'Ridge ply is shifted from its face datum', `Ridge ply ${pi + 1} local center x=${lc[0].toFixed(3)} vs expected ${expectedFace.toFixed(3)}.`, { affected: String(solidId) });
+        if (Math.abs(Number(sz[0]) - 1.5) > 0.02) add(ridgeShiftCode, 'Ridge ply thickness differs from a 1.5 in actual board', `Ridge ply ${pi + 1} thickness=${Number(sz[0]).toFixed(3)} in; each ply must be 1.5 in.`, { affected: String(solidId) });
+        if (Math.abs(top - ridgeTopY) > 0.05 || Math.abs(bottom - (ridgeTopY - modelRidgeDepth)) > 0.05) add(ridgeShiftCode, 'Ridge ply top/bottom is away from the joint datum', `Ridge ply ${pi + 1} topY=${top.toFixed(3)} bottomY=${bottom.toFixed(3)} vs expected top ${ridgeTopY.toFixed(3)} bottom ${(ridgeTopY - modelRidgeDepth).toFixed(3)}.`, { affected: String(solidId) });
+        if (Math.abs(lc[2]) > 0.1) add(ridgeShiftCode, 'Ridge ply is shifted along the ridge length', `Ridge ply ${pi + 1} local z=${lc[2].toFixed(3)} vs datum 0.`, { affected: String(solidId) });
+        if (Math.abs(Number(sz[1]) - modelRidgeDepth) > 0.05 || Math.abs(Number(sz[2]) - modelRidgeLength) > 0.1) add(ridgeShiftCode, 'Ridge ply extents disagree with the joint datum', `Ridge ply ${pi + 1} size=${Number(sz[0]).toFixed(3)} x ${Number(sz[1]).toFixed(3)} x ${Number(sz[2]).toFixed(3)} vs expected 1.5 x ${modelRidgeDepth.toFixed(3)} x ${modelRidgeLength.toFixed(3)}.`, { affected: String(solidId) });
+        if (ev.rotY !== undefined && Math.abs(Number(ev.rotY) - Number(g.rotY ?? 0)) > 0.05) add('ROOF_RIDGE_PLY_ORIENTATION', 'Declared ridge ply rotation disagrees with emitted solid', `Ridge ply ${pi + 1}: evidence rotY ${Number(ev.rotY)} vs solid rotY ${Number(g.rotY ?? 0)}.`, { affected: String(solidId) });
+        if (ev.localCenter && Array.isArray(ev.localCenter)) {
+          const dl = Math.hypot(Number(ev.localCenter[0]) - lc[0], Number(ev.localCenter[1]) - lc[1], Number(ev.localCenter[2]) - lc[2]);
+          if (dl > 0.05) add(ridgeShiftCode, 'Ridge ply local center evidence disagrees with emitted solid', `Ridge ply ${pi + 1}: evidence local center differs by ${dl.toFixed(3)} in.`, { affected: String(solidId) });
+        }
+        // part/unit identity and stock link
+        const partId = String(ev.partId ?? '');
+        if (!partId || !(g.partIds ?? []).includes(partId) || (g.partIds ?? []).length !== 1) add('ROOF_RIDGE_PLY_LINK', 'Ridge ply solid is not linked one-to-one to its own part', `Ridge ply ${pi + 1} solid partIds=[${(g.partIds ?? []).join(', ')}] vs declared part ${partId || '(none)'}. Each ply needs its own part occurrence.`, { affected: String(solidId) });
+        if (partId && seenRidgePartIds.has(partId)) add('ROOF_RIDGE_PLY_COINCIDENT', 'Two ridge plies claim the same part occurrence', `Ridge ply ${pi + 1} reuses part id ${partId}; plies must not share one fabricated unit or double-count it.`, { affected: partId });
+        if (partId) seenRidgePartIds.add(partId);
+        const partDemands = demands.filter((d: any) => String(d.partId) === partId);
+        const partCuts = cuts.filter((c: any) => String(c.partId) === partId);
+        if (!partDemands.length) add('ROOF_RIDGE_PLY_LINK', 'Ridge ply part is missing from manifest demands', `Ridge ply ${pi + 1} part ${partId || '(none)'} not found in manifest demands.`, { affected: String(solidId) });
+        else {
+          const d0: any = partDemands[0];
+          if (Math.abs(Number(d0.qty) - 1) > 0.001) add('ROOF_RIDGE_PLY_DOUBLE_COUNTED', 'Ridge ply part quantity is not one per solid', `Part ${partId} demand qty ${d0.qty} for one modelled ply solid; each ply must be one fabricated occurrence.`, { affected: partId });
+          if (!d0.stock || d0.stock.kind !== 'linear' || String(d0.stock.material) !== 'lumber') add('ROOF_RIDGE_PLY_MATERIAL', 'Ridge ply part is not linked to linear lumber stock', `Part ${partId} stock=${JSON.stringify(d0.stock ?? null)}; expected linear lumber matching ${model.ridge?.nominal}.`, { affected: partId });
+          if (String(d0.stock?.nominal) !== String(model.ridge?.nominal)) add('ROOF_RIDGE_PLY_MATERIAL', 'Ridge ply nominal disagrees with evidence', `Part ${partId} nominal=${String(d0.stock?.nominal)} vs model ridge nominal ${String(model.ridge?.nominal)}.`, { affected: partId });
+          const unitIds = partDemands.map((d: any) => String(d.unitId));
+          if (unitIds.length !== 1) add('ROOF_RIDGE_PLY_DOUBLE_COUNTED', 'Ridge ply part does not resolve to exactly one cut unit', `Part ${partId} has ${unitIds.length} demand unit(s); expected one traceable unit per ply.`, { affected: partId });
+          if (partCuts.length !== 1) add('ROOF_RIDGE_PLY_LINK', 'Ridge ply part does not resolve to exactly one cut', `Part ${partId} has ${partCuts.length} cut(s); expected one cut per ply.`, { affected: partId });
+          if (partCuts.length === 1 && !partDemands.some((d: any) => String(d.assignedStockId ?? '') === String(partCuts[0].stockId ?? ''))) add('ROOF_RIDGE_PLY_LINK', 'Ridge ply demand stock link disagrees with its cut stock', `Part ${partId}: assigned demand stock differs from cut stock ${String(partCuts[0].stockId)}.`, { affected: partId });
+          if (ev.unitId && unitIds.length === 1 && String(ev.unitId) !== unitIds[0]) add('ROOF_RIDGE_PLY_LINK', 'Ridge ply unit evidence disagrees with cut units', `Ridge ply ${pi + 1} evidence unit ${ev.unitId} vs manifest unit ${unitIds[0]}.`, { affected: partId });
+        }
+      }
+      // Coincident / overlapping / swapped plies.
+      for (let i = 0; i < ridgePlyInfo.length; i++) for (let j = i + 1; j < ridgePlyInfo.length; j++) {
+        const a = ridgePlyInfo[i], b = ridgePlyInfo[j];
+        const zOverlap = Math.max(0, Math.min(a.localCenter[2] + a.solid.size[2] / 2, b.localCenter[2] + b.solid.size[2] / 2) - Math.max(a.localCenter[2] - a.solid.size[2] / 2, b.localCenter[2] - b.solid.size[2] / 2));
+        const ov = intersectionAreaLocal(a.poly, b.poly) * zOverlap;
+        if (ov > 0.05) add('ROOF_RIDGE_PLY_COINCIDENT', 'Ridge plies overlap or occupy the same slot', `Ridge plies ${a.plyIndex} and ${b.plyIndex} overlap by ${ov.toFixed(3)} cu in (same slot or coincident).`, { affected: 'Ridge plies' });
+      }
+      if (ridgePlyInfo.length === 2) {
+        const [a, b] = ridgePlyInfo;
+        // Swapped plies: ply 1 declared at +face and ply 2 at -face.
+        if ((a.localCenter[0] > 0.05 && b.localCenter[0] < -0.05)) add('ROOF_RIDGE_PLY_SWAPPED', 'Ridge ply 1 and ply 2 are swapped', `Ply 1 local x=${a.localCenter[0].toFixed(3)} and ply 2 local x=${b.localCenter[0].toFixed(3)}; ply 1 must occupy the left (-) slot and ply 2 the right (+).`, { affected: 'Ridge plies' });
+        if (Math.abs(Math.abs(a.localCenter[0] - b.localCenter[0]) - 1.5) > 0.05 && Math.abs(a.localCenter[0] - b.localCenter[0]) < 1.4) add('ROOF_RIDGE_PLY_COINCIDENT', 'Ridge plies are not separated by one board thickness', `Ply centers x=${a.localCenter[0].toFixed(3)} and ${b.localCenter[0].toFixed(3)} differ by ${Math.abs(a.localCenter[0] - b.localCenter[0]).toFixed(3)} in; expected 1.5 in.`, { affected: 'Ridge plies' });
+      }
+      if (ridgePlyInfo.length === 1 && expectedPlyCount === 2) {
+        add('ROOF_RIDGE_PLY_MISSING', 'Only one ply of the built-up ridge is present', `Expected two 1.5 in ridge plies for ${modelRidgeThickness.toFixed(2)} in built-up ridge; found one.`, { affected: 'Ridge plies' });
+      }
+      const ridgeLocalTop = geomRidgeTop ?? ridgeTopY;
+      const ridgeLocalBottom = geomRidgeBottom ?? (ridgeTopY - modelRidgeDepth);
+      const ridgePolyLocal: Array<[number, number]> | null = ridgePlyInfo.length ? [[-modelRidgeThickness / 2, ridgeLocalBottom], [modelRidgeThickness / 2, ridgeLocalBottom], [modelRidgeThickness / 2, ridgeLocalTop], [-modelRidgeThickness / 2, ridgeLocalTop]] : null;
+      if (ridgePlyInfo.length === 0) {
+        add('ROOF_JOINT_GAP', 'Ridge board solid is missing from emitted geometry', 'roofEvidence declares a vertical ridge board joint but no ridge board or ridge ply solid was found in manifest geometry.', { affected: 'Ridge board' });
+      }
+      void geomRidgeCandidates;
       const firstInst = (side: string) => instsAll.find((x) => x && x.side === side);
       const rafterLocalOf = (side: 'left' | 'right'): Array<[number, number]> | null => {
         const inst = firstInst(side); if (!inst) return null;
@@ -930,8 +1016,9 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
         else if (minRightX > faceX + tolGap) add('ROOF_JOINT_GAP', 'Right rafter does not reach the ridge board face', `Right rafter starts at x=${minRightX.toFixed(3)} leaving ${(minRightX - faceX).toFixed(3)} in gap to ridge face x=${faceX.toFixed(3)}.`, { affected: 'Right rafter' });
         void minLeftX; void maxRightX;
         if (ridgePolyLocal) {
-          const ovL = intersectionAreaLocal(leftLocal, ridgePolyLocal); const ovR = intersectionAreaLocal(rightLocal, ridgePolyLocal);
-          if (ovL > 0.03 || ovR > 0.03) add('ROOF_JOINT_PENETRATION', 'Rafter penetrates the ridge board', `Finished rafter profiles overlap the ridge board polygon: left=${ovL.toFixed(4)} sq in, right=${ovR.toFixed(4)} sq in.`, { affected: 'Rafter/ridge joint' });
+          let ovL = 0, ovR = 0;
+          for (const rp of ridgePlyPolysLocal) { ovL += intersectionAreaLocal(leftLocal, rp); ovR += intersectionAreaLocal(rightLocal, rp); }
+          if (ovL > 0.03 || ovR > 0.03) add('ROOF_JOINT_PENETRATION', 'Rafter penetrates the ridge board', `Finished rafter profiles overlap the ridge board ply polygon(s): left=${ovL.toFixed(4)} sq in, right=${ovR.toFixed(4)} sq in.`, { affected: 'Rafter/ridge joint' });
           // measured contact along board faces (vertical overlap of rafter face endpoints with board depth)
           const faceRangeAt = (poly: Array<[number, number]>, xFace: number): { min: number; max: number } | null => {
             const ys = poly.filter((p) => Math.abs(p[0] - xFace) < 0.04).map((p) => p[1]);
@@ -993,10 +1080,157 @@ export function auditFabricationPacket(input: AuditPacketInput): FabricationAudi
           if (ar > 0.04) { add('ROOF_JOINT_PENETRATION', 'Roof sheathing penetrates a rafter', `Roof sheathing "${sh.name}" overlaps rafter "${rf.name}" by ${ar.toFixed(4)} sq in (z overlap ${(z1 - z0).toFixed(2)} in).`, { affected: `${sh.name} / ${rf.name}` }); break; }
         }
       }
-      if (sheathGeoms.length >= 2) {
-        const [a, b] = sheathGeoms;
+      // Round 6: individual panel checks: occurrences, open seams, opposing slope gap, evidence coverage.
+      const panelEv: any[] = Array.isArray(roofEv.panels) ? roofEv.panels : [];
+      const panelGeoms = sheathGeoms;
+      const roofDeck: any = (model as any).deck;
+      const expectedPanels = Number(roofDeck?.panelsTotal ?? (2 * Number(roofDeck?.nStrips ?? 0)));
+      if (panelGeoms.length < 2) add('ROOF_PANEL_MISSING', 'Roof sheathing panel solids are missing', `Expected individual roof sheathing panel solids; found ${panelGeoms.length}.`);
+      if (expectedPanels > 0 && panelGeoms.length !== expectedPanels) add('ROOF_PANEL_MISSING', 'Roof sheathing panel solid count disagrees with the panel layout', `Model expects ${expectedPanels} panel solid(s) (${roofDeck?.nStrips} per slope) but emitted geometry has ${panelGeoms.length}.`);
+      if (panelEv.length && panelEv.length !== panelGeoms.length) add('ROOF_PANEL_MISSING', 'Roof panel evidence count disagrees with emitted panel solids', `roofEvidence lists ${panelEv.length} panel(s); geometry has ${panelGeoms.length}.`);
+      const seenPanelSolid = new Set<string>(), seenPanelUnit = new Set<string>();
+      for (const pe of panelEv) {
+        if (seenPanelSolid.has(String(pe.solidId))) add('ROOF_PANEL_DUPLICATE', 'Roof panel occurrence is duplicated in evidence', `Panel solid ${pe.solidId} is referenced more than once.`, { affected: String(pe.solidId) });
+        seenPanelSolid.add(String(pe.solidId));
+        if (!geomById.get(pe.solidId)) add('ROOF_PANEL_MISSING', 'Declared roof panel solid is absent from geometry', `Panel ${pe.solidId} listed in roofEvidence is missing from manifest geometry.`, { affected: String(pe.solidId) });
+        if (pe.unitId) {
+          if (seenPanelUnit.has(String(pe.unitId))) add('ROOF_PANEL_DOUBLE_COUNTED', 'Two panel solids claim the same cut unit', `Unit ${pe.unitId} is linked to more than one panel solid.`, { affected: String(pe.unitId) });
+          seenPanelUnit.add(String(pe.unitId));
+          const dm = demands.find((d: any) => String(d.unitId) === String(pe.unitId));
+          if (!dm) add('ROOF_PANEL_LINK', 'Roof panel unit is missing from manifest demands', `Panel unit ${pe.unitId} has no demand line.`, { affected: String(pe.unitId) });
+          const pc = cuts.find((c: any) => String(c.unitId) === String(pe.unitId));
+          if (!pc) add('ROOF_PANEL_LINK', 'Roof panel unit has no cut row', `Panel unit ${pe.unitId} has no scheduled cut.`, { affected: String(pe.unitId) });
+        } else add('ROOF_PANEL_LINK', 'Roof panel solid is not linked one-to-one to a cut unit', `Panel solid ${pe.solidId} has no deterministic unit mapping.`, { affected: String(pe.solidId) });
+      }
+      if (expectedPanels > 0 && panelEv.length && seenPanelUnit.size !== expectedPanels) add('ROOF_PANEL_LINK', 'Roof panel units do not reconcile one-to-one with panel occurrences', `Expected ${expectedPanels} unique panel units; found ${seenPanelUnit.size}.`);
+      if (roofDeck && Number.isFinite(Number(roofDeck.panelMaterialAreaSqIn)) && Number.isFinite(Number(roofDeck.coveredPlanAreaSqIn))) {
+        const matA = Number(roofDeck.panelMaterialAreaSqIn), planA = Number(roofDeck.coveredPlanAreaSqIn), gapA = Number(roofDeck.seamGapAreaSqIn ?? 0);
+        if (Math.abs(matA + gapA - planA) > Math.max(1, planA * 0.005)) add('ROOF_PANEL_AREA', 'Panel material, open seam area and covered plan area do not reconcile', `Panel material ${matA.toFixed(3)} + seam gap ${gapA.toFixed(3)} vs covered plan ${planA.toFixed(3)} sq in; gross plan area must not be used as net panel material.`);
+        if (Number(roofDeck.panelsTotal) > 0) {
+          const surfaceAreaOf = (g: any): number => {
+            const pr = (g.profile ?? []) as any[]; let maxEdge = 0;
+            for (let i = 0; i < pr.length; i++) { const a = pr[i], b = pr[(i + 1) % pr.length]; maxEdge = Math.max(maxEdge, Math.hypot(Number(b[0]) - Number(a[0]), Number(b[1]) - Number(a[1]))); }
+            return maxEdge * Number(g.size[2]);
+          };
+          const perPanelMaterial = panelGeoms.reduce((sum, g) => sum + surfaceAreaOf(g), 0);
+          if (Math.abs(perPanelMaterial - matA) > Math.max(1, matA * 0.01)) add('ROOF_PANEL_AREA', 'Emitted panel solids surface area disagrees with panel material area', `Emitted per-panel material area ${perPanelMaterial.toFixed(3)} sq in vs declared ${matA.toFixed(3)} sq in.`);
+        }
+      }
+      const localCenterOfG = (g: any): [number, number, number] => { const pl = nodePlacement; const rel: [number, number, number] = [Number(g.center[0]) - Number(pl.x ?? 0), Number(g.center[1]) - Number(pl.y ?? 0), Number(g.center[2]) - Number(pl.z ?? 0)]; return rotateYLocal(rel, -Number(pl.rotY ?? 0)); };
+      const panelLocalZ = new Map<any, number>();
+      for (const g of panelGeoms) panelLocalZ.set(g, localCenterOfG(g)[2]);
+      const panelsBySide: Record<string, any[]> = { left: [], right: [] };
+      const panelSideOf = (g: any): 'left' | 'right' | null => {
+        const pe = panelEv.find((p: any) => String(p.solidId) === String(g.solidId));
+        if (pe) return pe.side;
+        if (/\(left slope/i.test(String(g.name))) return 'left';
+        if (/\(right slope/i.test(String(g.name))) return 'right';
+        return null;
+      };
+      for (const g of panelGeoms) { const side = panelSideOf(g); if (side) panelsBySide[side].push(g); }
+      for (const side of ['left', 'right'] as const) {
+        const arr = panelsBySide[side].sort((a, b) => (panelLocalZ.get(a) ?? 0) - (panelLocalZ.get(b) ?? 0));
+        for (let i = 0; i + 1 < arr.length; i++) {
+          const lower = arr[i], upper = arr[i + 1];
+          const zEndLower = (panelLocalZ.get(lower) ?? 0) + Number(lower.size[2]) / 2;
+          const zStartUpper = (panelLocalZ.get(upper) ?? 0) - Number(upper.size[2]) / 2;
+          const gap = zStartUpper - zEndLower;
+          if (gap < -0.03) add('ROOF_PANEL_OVERLAP', 'Same-slope roof sheathing panels overlap or lack an open seam', `${side} panels "${lower.name}" and "${upper.name}" overlap by ${(-gap).toFixed(4)} in along the slope; an open seam is required.`, { affected: `${lower.name} / ${upper.name}` });
+          else {
+            const intended = Number(roofDeck?.gapIn ?? model.sheathing?.ridgeGapIn ?? 0.125);
+            if (Math.abs(gap - intended) > 0.03) add('ROOF_PANEL_GAP', 'Same-slope roof sheathing seam gap differs from the declared layout', `${side} panels "${lower.name}" and "${upper.name}" are ${gap.toFixed(4)} in apart vs declared open gap ${intended.toFixed(4)} in.`, { affected: `${lower.name} / ${upper.name}` });
+          }
+        }
+      }
+      for (const a of panelsBySide.left) for (const b of panelsBySide.right) {
+        const az = panelLocalZ.get(a) ?? 0, bz = panelLocalZ.get(b) ?? 0;
+        const z0 = Math.max(az - a.size[2] / 2, bz - b.size[2] / 2), z1 = Math.min(az + a.size[2] / 2, bz + b.size[2] / 2);
+        if (z1 - z0 <= 0.02) continue;
         const ar = intersectionAreaLocal(localPolyOfG(a), localPolyOfG(b));
         if (ar > 0.04) add('ROOF_JOINT_PENETRATION', 'Opposing roof sheathing panels overlap at the ridge', `Roof sheathing panels "${a.name}" and "${b.name}" overlap by ${ar.toFixed(4)} sq in; expected a ridge gap with plumb/square panel ends.`, { affected: 'Roof sheathing ridge gap' });
+      }
+      // Seam backing: report unsupported seams from emitted rafter positions (warning; build readiness holds separately).
+      if (roofDeck && Array.isArray(roofDeck.seamPositionsZIn)) {
+        const rz = (model.rafter?.positionsZIn ?? []).map(Number);
+        const allowed = Math.max(0, Number(model.rafter?.thicknessIn ?? 1.5) / 2 - Number(roofDeck.gapIn ?? 0.125) / 2);
+        const badSeams = roofDeck.seamPositionsZIn.filter((zz: any) => { const z = Number(zz); return !rz.some((r: number) => Math.abs(r - z) <= allowed + 1e-6); });
+        if (badSeams.length) add('ROOF_SEAM_BACKING', 'One or more roof panel seams are not backed by a rafter', `${badSeams.length} seam(s) lack a rafter covering both panel edges (allowed rafter offset ${allowed.toFixed(4)} in); first seam z=${Number(badSeams[0]).toFixed(4)} in. Provide seam blocking or adjust framing. This is a readiness hold, not automatically a pass.`, { affected: 'Roof sheathing seams' }, 'warning');
+      }
+      // Round 6: installed finite-face contact for every rafter/ridge-ply pair (all stations, Z overlap, area and gap).
+      const installedIssues: string[] = [];
+      const rafterInstancesAll: any[] = [];
+      for (const inst of instsAll) {
+        const g: any = geomById.get(inst.solidId);
+        if (!g) continue;
+        rafterInstancesAll.push({ inst, g });
+      }
+      if (rafterInstancesAll.length && ridgePlyInfo.length) {
+        const reqPlumbLocal = Number(model.rafter?.plumbFaceLengthIn ?? (Number(model.rafter?.depthIn ?? 5.5) / Math.cos((Number(model.pitchRisePerRun ?? 0) / 12 === 0 ? 0 : Math.atan(Number(model.pitchRisePerRun ?? 0) / 12)))));
+        const ridgeZMin = Math.min(...ridgePlyInfo.map((r) => r.localCenter[2] - Number(r.solid.size[2]) / 2));
+        const ridgeZMax = Math.max(...ridgePlyInfo.map((r) => r.localCenter[2] + Number(r.solid.size[2]) / 2));
+        let minArea = Infinity; let maxGap = 0; let contactOk = true;
+        for (const { inst, g } of rafterInstancesAll) {
+          const side = inst.side as 'left' | 'right';
+          if (Math.abs(Number(g.rotX ?? 0)) > 0.05 || Math.abs(Number(g.rotZ ?? 0)) > 0.05) { add('ROOF_INSTALLED_CONTACT_UNVERIFIED', 'Rafter solid is rotated out of the transverse plane; contact cannot be verified', `Rafter ${g.name} (${g.solidId}) has rotX=${Number(g.rotX ?? 0)} rotZ=${Number(g.rotZ ?? 0)}; only assemblies rotated about the vertical (Y) axis are supported by the reduced finite-face check.`, { affected: String(g.solidId) }); contactOk = false; installedIssues.push('rotated-rafter'); continue; }
+          const pl = nodePlacement;
+          const relC: [number, number, number] = [g.center[0] - Number(pl.x ?? 0), g.center[1] - Number(pl.y ?? 0), g.center[2] - Number(pl.z ?? 0)];
+          const lc = rotateYLocal(relC, -Number(pl.rotY ?? 0));
+          const halfZ = Number(g.size[2]) / 2;
+          const rz0 = lc[2] - halfZ, rz1 = lc[2] + halfZ;
+          const overlapZ = Math.max(0, Math.min(rz1, ridgeZMax) - Math.max(rz0, ridgeZMin));
+          const poly = ((g.profile ?? []) as any[]).map(([px, py]) => [lc[0] + Number(px), lc[1] + Number(py)] as [number, number]);
+          if (poly.length < 3) { add('ROOF_PROFILE_MISMATCH', 'Rafter solid has no finished prism profile for installed contact check', `Rafter ${g.name} (${g.solidId}) is not a prism with profile.`, { affected: String(g.solidId) }); contactOk = false; installedIssues.push('missing-profile'); continue; }
+          const extremeX = side === 'left' ? Math.max(...poly.map((p) => p[0])) : Math.min(...poly.map((p) => p[0]));
+          const expectedFace = side === 'left' ? -modelRidgeThickness / 2 : modelRidgeThickness / 2;
+          const faceGap = side === 'left' ? expectedFace - extremeX : extremeX - expectedFace; // + gap, - penetration
+          if (Math.abs(faceGap) > 0.03) {
+            maxGap = Math.max(maxGap, Math.abs(faceGap));
+            if (faceGap > 0) add('ROOF_JOINT_GAP', 'Installed rafter face does not reach the ridge ply face', `${side} rafter ${g.name} (z=${lc[2].toFixed(3)}) ends ${faceGap.toFixed(4)} in short of ridge face x=${expectedFace.toFixed(3)} (installed solid, not just declared profile).`, { affected: String(g.solidId) });
+            else add('ROOF_JOINT_PENETRATION', 'Installed rafter penetrates the ridge ply face', `${side} rafter ${g.name} (z=${lc[2].toFixed(3)}) crosses ridge face x=${expectedFace.toFixed(3)} by ${(-faceGap).toFixed(4)} in.`, { affected: String(g.solidId) });
+            contactOk = false; installedIssues.push(`face-gap:${side}:${faceGap.toFixed(4)}`);
+          }
+          // face contact along Y at x=expectedFace
+          const faceYs: number[] = [];
+          const xTol = 1e-5;
+          for (let i = 0; i < poly.length; i++) {
+            const a = poly[i], b = poly[(i + 1) % poly.length];
+            const da = a[0] - expectedFace, db = b[0] - expectedFace;
+            if (Math.abs(da) <= xTol) faceYs.push(a[1]);
+            if (Math.abs(db) <= xTol) faceYs.push(b[1]);
+            if (Math.abs(da) > xTol && Math.abs(db) > xTol && da * db < 0) { const tt = da / (da - db); faceYs.push(a[1] + tt * (b[1] - a[1])); }
+          }
+          const yMin = faceYs.length ? Math.min(...faceYs) : NaN, yMax = faceYs.length ? Math.max(...faceYs) : NaN;
+          const ridgeYL = Math.min(...ridgePlyInfo.map((r) => r.localCenter[1] - Number(r.solid.size[1]) / 2));
+          const ridgeYU = Math.max(...ridgePlyInfo.map((r) => r.localCenter[1] + Number(r.solid.size[1]) / 2));
+          const contactDepth = Number.isFinite(yMin) ? Math.max(0, Math.min(yMax, ridgeYU) - Math.max(yMin, ridgeYL)) : 0;
+          const area = contactDepth * overlapZ;
+          minArea = Math.min(minArea, area);
+          if (overlapZ < Number(g.size[2]) - 0.03) {
+            add('ROOF_JOINT_CONTACT_PARTIAL', 'Rafter bears on the ridge only over part of its width (Z)', `${side} rafter ${g.name} (z=${lc[2].toFixed(3)}) overlaps the ridge length by ${overlapZ.toFixed(4)} in of ${Number(g.size[2]).toFixed(3)} in width; partial contact reduces bearing area and leaves unsupported fibers.`, { affected: String(g.solidId) });
+            contactOk = false; installedIssues.push(`partial-z:${side}:${overlapZ.toFixed(4)}`);
+          }
+          if (contactDepth <= 0.02) {
+            add('ROOF_PHANTOM_BEARING', 'Installed rafter face has no physical bearing on the ridge ply', `${side} rafter ${g.name} face range [${Number.isFinite(yMin) ? yMin.toFixed(3) : 'none'}, ${Number.isFinite(yMax) ? yMax.toFixed(3) : 'none'}] does not overlap ridge face range [${ridgeYL.toFixed(3)}, ${ridgeYU.toFixed(3)}]; zero bearing area.`, { affected: String(g.solidId) });
+            contactOk = false; installedIssues.push(`no-bearing:${side}`);
+          } else if (contactDepth < reqPlumbLocal - 0.05) {
+            const ratio = contactDepth / Math.max(reqPlumbLocal, 1e-6);
+            add('ROOF_RIDGE_FACE_INSUFFICIENT', 'Installed ridge face covers less than the rafter plumb face', `${side} rafter ${g.name}: measured contact depth ${contactDepth.toFixed(3)} in over ${overlapZ.toFixed(3)} in width = ${area.toFixed(3)} sq in vs required plumb face ${reqPlumbLocal.toFixed(3)} in at full width (${(ratio * 100).toFixed(1)}% depth contact); installed solid measurement.`, { affected: String(g.solidId) }, ratio < 0.5 ? 'error' : 'warning');
+            contactOk = false; installedIssues.push(`short-face:${side}:${contactDepth.toFixed(4)}`);
+          }
+          // volumetric penetration against each ridge ply
+          for (const rp of ridgePlyInfo) {
+            const vol = intersectionAreaLocal(poly, rp.poly) * Math.max(0, Math.min(rz1, rp.localCenter[2] + rp.solid.size[2] / 2) - Math.max(rz0, rp.localCenter[2] - rp.solid.size[2] / 2));
+            if (vol > 0.05) { add('ROOF_JOINT_PENETRATION', 'Installed rafter volume penetrates a ridge ply', `${side} rafter ${g.name} overlaps ridge ply ${rp.plyIndex} by ${vol.toFixed(4)} cu in (finite-face/volume check).`, { affected: String(g.solidId) }); contactOk = false; installedIssues.push(`penetration:${side}`); }
+          }
+        }
+        const anyInstalledErr = issues.some((i) => i.severity === 'error' && i.code.startsWith('ROOF_') && (i.affected === 'Rafter/ridge installed contact' || (i.message ?? '').includes('installed solid')));
+        if (!anyInstalledErr) {
+          const declRatio = Number(model.ridge?.contactRatio ?? 1);
+          const reqP = Number(model.rafter?.plumbFaceLengthIn ?? 5.5);
+          const measuredRatio = Number.isFinite(minArea) && reqP > 0 && rafterInstancesAll.length ? Math.min(1, (minArea / Number(model.rafter?.thicknessIn ?? 1.5)) / reqP) : 0;
+          if (declRatio > measuredRatio + 0.03) add('ROOF_PHANTOM_BEARING', 'Declared ridge contact exceeds installed finite-face contact', `roofEvidence declares contact ratio ${(declRatio * 100).toFixed(1)}% but worst installed rafter contact area is ${Number.isFinite(minArea) ? minArea.toFixed(3) : '0'} sq in (${(measuredRatio * 100).toFixed(1)}% of full plumb face area ${(reqP * Number(model.rafter?.thicknessIn ?? 1.5)).toFixed(3)} sq in).`, { affected: 'Ridge face contact' });
+        }
+        void contactOk; void maxGap; void installedIssues;
       }
     } else if (nativeV2 && hasRoofParts) {
       add('ROOF_JOINT_EVIDENCE_MISSING', 'Roof joint and finished-profile evidence is absent', 'This v2 packet has roof rafter/ridge solids but no roofEvidence block; rafter profiles, cut sequence and joint bearing are UNVERIFIED (not a pass).', { affected: 'Roof joint evidence' }, 'warning');

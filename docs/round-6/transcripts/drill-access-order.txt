@@ -1,0 +1,12 @@
+# Round 6 drill-access installation-order scenario (isolated CLI data copy)
+Baseline: selected hardware installed before top panels (hinge-set installOrder 30 < top panels 40) -> both compact (reach 2.5 + body 3.0) and large (reach 2.5 + body 7.5) drivers clear.
+
+## After changing hinge-set installOrder 30 -> 50 (installed after top strips)
+revision=6 errors=0 warnings=4
+warning:composed.drill-access-tool-dependent: Blum CLIP top 155 deg concealed hinges 71B7550 (planning ref) at mount (41.00, 32.00, -9.00) with install order 50: large 18V hammer driver blocked by Top strip - right front (3/4 plywood); clear with compact 12V driver. Equal reach does not mean equal body clearance. Change the installation order (install this hardware before the enclosing member), use a compact tool/right-angle or offset attachment, or provide a drilled access opening. Note: Mounting points/35 mm cup are planning positions only; install before top panels (installOrder 30 < 40) so the driver body clears the top strip.
+info:composed.drill-access-uncertainty: AABB screening of two tool profiles (reach, body length, body height/width) along the declared drill axis at the modeled installation order. Hand, wrist, battery orientation, trigger clearance, screw length/chuck and withdrawal path are approximated, not measured. Rotated non-node solids are skipped and flagged as uncertainty.
+
+## After restoring hinge-set installOrder 30 (installed before top strips) - access solved by installation order
+revision=7 errors=0 warnings=3
+info:composed.drill-access-uncertainty: AABB screening of two tool profiles (reach, body length, body height/width) along the declared drill axis at the modeled installation order. Hand, wrist, battery orientation, trigger clearance, screw length/chuck and withdrawal path are approximated, not measured. Rotated non-node solids are skipped and flagged as uncertainty.
+pass:composed.drill-access-clear: Blum CLIP top 155 deg concealed hinges 71B7550 (planning ref): clear for compact 12V driver & large 18V hammer driver; Blum TANDEM 563H 18 in undermount runner pair (planning ref): clear for compact 12V driver & large 18V hammer driver; 18 in side-mount ball-bearing runner pair (planning ref): clear for compact 12V driver & large 18V hammer driver; Utility hinge pair for folding wing (planning): clear for compact 12V driver & large 18V hammer driver. Screened as an AABB tool-envelope sweep (bit near mount, body extending along the drill axis); real chuck, battery, hand, screw placement and withdrawal still require shop verification.

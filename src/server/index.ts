@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import type { Analysis, LibraryItem, Project, PurchaseCatalogItem } from '../engine/types';
 import { analyzeProject } from '../engine/analyze';
 import { applyOperations, OperationError, type Operation } from '../engine/operations';
-import { createProjectFromBlueprint } from '../engine/templates';
+import { createEmptyProject, createProjectFromBlueprint } from '../engine/templates';
 import { createLibrarySnapshot } from '../engine/library';
 import { buildPrintHtml, buildReportMarkdown, cutListCsv, cutMapCsv, shoppingChecklistMarkdown, shoppingCsv, buildObj } from '../engine/reports';
 import { renderCutMapsSvg, renderDrawingsHtml, renderPlanSvg } from '../engine/drawings';
@@ -138,9 +138,9 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
 
   app.post('/api/projects', (req, res, next) => {
     try {
-      const { blueprintId, name, category } = req.body ?? {};
-      if (!blueprintId) throw new Error('blueprintId is required.');
-      const project = createProjectFromBlueprint({ blueprintId: String(blueprintId), name: typeof name === 'string' ? name : undefined, category: typeof category === 'string' ? category : undefined });
+      const { blueprintId, name, category, empty } = req.body ?? {};
+      if (!empty && !blueprintId) throw new Error('blueprintId or empty:true is required.');
+      const project = empty ? createEmptyProject({ name: typeof name === 'string' ? name : undefined }) : createProjectFromBlueprint({ blueprintId: String(blueprintId), name: typeof name === 'string' ? name : undefined, category: typeof category === 'string' ? category : undefined });
       const stored = store.addNewProject(project, 'Created from blueprint');
       res.status(201).json({ project: stored, analysis: cachedAnalyze(stored) });
     } catch (e) {
@@ -212,7 +212,14 @@ function cachedAnalyze(p: Project): Analysis { const k = analyzeKey(p); const hi
       const baseRev = req.body?.baseRevision !== undefined ? Number(req.body.baseRevision) : p.revisionNumber;
       if (baseRev !== p.revisionNumber) throw new Error(`Preview base revision ${baseRev} is stale; project is at revision ${p.revisionNumber}. Reload the preview from current state.`);
       const prev = cachedAnalyze(p);
-      const preview = computePreview(p, prev, ops, previewCtx());
+      let preview;
+    try { preview = computePreview(p, prev, ops, previewCtx()); }
+    catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const status = err instanceof RangeError || /invalid|range|roof needs more|no supported/i.test(msg) ? 422 : 400;
+      res.status(status).json({ error: `Preview validation failed: ${msg}`, validation: { code: 'PREVIEW_GEOMETRY_INVALID', severity: 'error', message: msg }, projectUnchanged: true });
+      return;
+    }
       const token = `pv_${crypto.randomUUID().slice(0, 10)}`;
       const label = String(req.body?.label || 'What-if preview');
       const rec = { token, projectId: p.id, baseRevision: p.revisionNumber, label, project: preview.project, analysis: preview.analysis, changes: preview.changes, diff: preview.diff, createdAt: new Date().toISOString() };

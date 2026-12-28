@@ -1,0 +1,807 @@
+[
+  {
+    "id": "leg-1",
+    "name": "Leg 1 (2x4)",
+    "kind": "board",
+    "nominal": "2x4",
+    "material": "lumber",
+    "lengthIn": 32.75,
+    "lengthAxis": "y",
+    "centerIn": [
+      -45,
+      21.375,
+      10.25
+    ],
+    "role": "frame",
+    "installOrder": 10,
+    "cutOps": [
+      "crosscut"
+    ],
+    "partNote": "Verify length from floor/caster top to underside of top panel."
+  },
+  {
+    "id": "leg-2",
+    "name": "Leg 2 (2x4)",
+    "kind": "board",
+    "nominal": "2x4",
+    "material": "lumber",
+    "lengthIn": 32.75,
+    "lengthAxis": "y",
+    "centerIn": [
+      45,
+      21.375,
+      10.25
+    ],
+    "role": "frame",
+    "installOrder": 10,
+    "cutOps": [
+      "crosscut"
+    ],
+    "partNote": "Verify length from floor/caster top to underside of top panel."
+  },
+  {
+    "id": "leg-3",
+    "name": "Leg 3 (2x4)",
+    "kind": "board",
+    "nominal": "2x4",
+    "material": "lumber",
+    "lengthIn": 32.75,
+    "lengthAxis": "y",
+    "centerIn": [
+      -45,
+      21.375,
+      -10.25
+    ],
+    "role": "frame",
+    "installOrder": 10,
+    "cutOps": [
+      "crosscut"
+    ],
+    "partNote": "Verify length from floor/caster top to underside of top panel."
+  },
+  {
+    "id": "leg-4",
+    "name": "Leg 4 (2x4)",
+    "kind": "board",
+    "nominal": "2x4",
+    "material": "lumber",
+    "lengthIn": 32.75,
+    "lengthAxis": "y",
+    "centerIn": [
+      45,
+      21.375,
+      -10.25
+    ],
+    "role": "frame",
+    "installOrder": 10,
+    "cutOps": [
+      "crosscut"
+    ],
+    "partNote": "Verify length from floor/caster top to underside of top panel."
+  },
+  {
+    "id": "shelf-lower",
+    "name": "Lower tote shelf (3/4 plywood)",
+    "kind": "panel",
+    "material": "plywood",
+    "thicknessIn": 0.75,
+    "lengthIn": 61,
+    "widthIn": 16.9,
+    "centerIn": [
+      -13.75,
+      5.625,
+      0
+    ],
+    "role": "shelf",
+    "installOrder": 15
+  },
+  {
+    "id": "shelf-upper",
+    "name": "Upper tote shelf (3/4 plywood)",
+    "kind": "panel",
+    "material": "plywood",
+    "thicknessIn": 0.75,
+    "lengthIn": 61,
+    "widthIn": 16.9,
+    "centerIn": [
+      -13.75,
+      21.375,
+      0
+    ],
+    "role": "shelf",
+    "installOrder": 16
+  },
+  {
+    "id": "divider",
+    "name": "Drawer bay divider (3/4 plywood)",
+    "kind": "panel",
+    "material": "plywood",
+    "thicknessIn": 0.75,
+    "lengthIn": 31.75,
+    "widthIn": 16.9,
+    "lengthAxis": "y",
+    "centerIn": [
+      17.5,
+      21.875,
+      0
+    ],
+    "role": "panel",
+    "installOrder": 17
+  },
+  {
+    "id": "top-left",
+    "name": "Top panel - tote bay (3/4 plywood)",
+    "kind": "panel",
+    "material": "plywood",
+    "thicknessIn": 0.75,
+    "lengthIn": 63,
+    "widthIn": 24,
+    "centerIn": [
+      -16.5,
+      38.125,
+      0
+    ],
+    "role": "top",
+    "installOrder": 40
+  },
+  {
+    "id": "top-rfront",
+    "name": "Top strip - right front (3/4 plywood)",
+    "kind": "panel",
+    "material": "plywood",
+    "thicknessIn": 0.75,
+    "lengthIn": 33,
+    "widthIn": 5,
+    "centerIn": [
+      31.5,
+      38.125,
+      -9.5
+    ],
+    "role": "top",
+    "installOrder": 41
+  },
+  {
+    "id": "top-rback",
+    "name": "Top strip - right back (3/4 plywood)",
+    "kind": "panel",
+    "material": "plywood",
+    "thicknessIn": 0.75,
+    "lengthIn": 33,
+    "widthIn": 5,
+    "centerIn": [
+      31.5,
+      38.125,
+      9.5
+    ],
+    "role": "top",
+    "installOrder": 42
+  },
+  {
+    "id": "top-rinner",
+    "name": "Top strip - saw insert left (3/4 plywood)",
+    "kind": "panel",
+    "material": "plywood",
+    "thicknessIn": 0.75,
+    "lengthIn": 9,
+    "widthIn": 14,
+    "centerIn": [
+      19.5,
+      38.125,
+      0
+    ],
+    "role": "top",
+    "installOrder": 43
+  },
+  {
+    "id": "top-router",
+    "name": "Top strip - saw insert right (3/4 plywood)",
+    "kind": "panel",
+    "material": "plywood",
+    "thicknessIn": 0.75,
+    "lengthIn": 10,
+    "widthIn": 14,
+    "centerIn": [
+      43,
+      38.125,
+      0
+    ],
+    "role": "top",
+    "installOrder": 44
+  },
+  {
+    "id": "saw-insert",
+    "name": "Removable saw insert plate (3/4 plywood)",
+    "kind": "panel",
+    "material": "plywood",
+    "thicknessIn": 0.75,
+    "lengthIn": 14,
+    "widthIn": 14,
+    "centerIn": [
+      31,
+      38.125,
+      0
+    ],
+    "role": "top",
+    "installOrder": 45,
+    "group": "saw-insert",
+    "motion": {
+      "kind": "container",
+      "name": "Lift out saw insert",
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "travelIn": 12,
+      "note": "Lift-out insert; circular saw mounting, blade slot, riving knife and guard detail are NOT modeled and remain unresolved."
+    },
+    "notes": "Removable insert plate only; actual saw mounting/bracket/blade clearance must be engineered for the specific circular saw."
+  },
+  {
+    "id": "wing",
+    "name": "Folding wing leaf (3/4 plywood)",
+    "kind": "panel",
+    "material": "plywood",
+    "thicknessIn": 0.75,
+    "lengthIn": 24,
+    "widthIn": 20,
+    "centerIn": [
+      -60.5,
+      38.125,
+      0
+    ],
+    "role": "panel",
+    "installOrder": 50,
+    "group": "wing",
+    "motion": {
+      "kind": "door",
+      "name": "Swing folding wing (approximate vertical hinge)",
+      "pivotOffsetIn": [
+        12,
+        0,
+        10
+      ],
+      "hingeSign": 1,
+      "angleDeg": 90,
+      "note": "Folding wing is approximated as a horizontal swing about a vertical hinge at the rear corner; actual fold-down bracket kinematics, stops, leg/support and load rating are NOT verified."
+    }
+  },
+  {
+    "id": "caster-1",
+    "name": "Caster 1 (4 in swivel lock, 5 in mounting height)",
+    "kind": "reference",
+    "role": "caster",
+    "sizeIn": [
+      4,
+      5,
+      4
+    ],
+    "centerIn": [
+      -45,
+      2.5,
+      10.25
+    ],
+    "color": "#343a40",
+    "notes": "Reference caster envelope from planning catalog; verify actual plate, swivel sweep and mounting height."
+  },
+  {
+    "id": "caster-2",
+    "name": "Caster 2 (4 in swivel lock, 5 in mounting height)",
+    "kind": "reference",
+    "role": "caster",
+    "sizeIn": [
+      4,
+      5,
+      4
+    ],
+    "centerIn": [
+      45,
+      2.5,
+      10.25
+    ],
+    "color": "#343a40",
+    "notes": "Reference caster envelope from planning catalog; verify actual plate, swivel sweep and mounting height."
+  },
+  {
+    "id": "caster-3",
+    "name": "Caster 3 (4 in swivel lock, 5 in mounting height)",
+    "kind": "reference",
+    "role": "caster",
+    "sizeIn": [
+      4,
+      5,
+      4
+    ],
+    "centerIn": [
+      -45,
+      2.5,
+      -10.25
+    ],
+    "color": "#343a40",
+    "notes": "Reference caster envelope from planning catalog; verify actual plate, swivel sweep and mounting height."
+  },
+  {
+    "id": "caster-4",
+    "name": "Caster 4 (4 in swivel lock, 5 in mounting height)",
+    "kind": "reference",
+    "role": "caster",
+    "sizeIn": [
+      4,
+      5,
+      4
+    ],
+    "centerIn": [
+      45,
+      2.5,
+      -10.25
+    ],
+    "color": "#343a40",
+    "notes": "Reference caster envelope from planning catalog; verify actual plate, swivel sweep and mounting height."
+  },
+  {
+    "id": "caster-set",
+    "name": "4 in swivel locking caster set (4)",
+    "kind": "bought",
+    "itemKey": "caster-4in-swivel-lock",
+    "qty": 1,
+    "installOrder": 5,
+    "notes": "Four casters share load; verify rating and locking on the measured slope."
+  },
+  {
+    "id": "leveling-set",
+    "name": "Adjustable leveling feet set of 4 (planning reference)",
+    "kind": "bought",
+    "itemKey": "leveling-foot-set4",
+    "qty": 1,
+    "installOrder": 6,
+    "notes": "Used to level the bench on the measured synthetic slope; actual thread/range/load rating must be verified against product."
+  },
+  {
+    "id": "door-leaf",
+    "name": "Hinged bay door (3/4 plywood)",
+    "kind": "panel",
+    "material": "plywood",
+    "thicknessIn": 0.75,
+    "sizeIn": [
+      26,
+      31,
+      0.75
+    ],
+    "centerIn": [
+      31,
+      21.5,
+      -12.375
+    ],
+    "role": "door",
+    "installOrder": 90,
+    "group": "door",
+    "motion": {
+      "kind": "door",
+      "name": "Open hinged bay door",
+      "pivotOffsetIn": [
+        13,
+        0,
+        0
+      ],
+      "hingeSign": -1,
+      "angleDeg": 95,
+      "note": "Fixed-pivot hinge approximation; verify concealed hinge cup drilling, overlay, door weight and opening stops against current manufacturer instructions."
+    }
+  },
+  {
+    "id": "hinge-set",
+    "name": "Blum CLIP top 155 deg concealed hinges 71B7550 (planning ref)",
+    "kind": "bought",
+    "itemKey": "blum-clip-top-155-71b7550",
+    "qty": 2,
+    "group": "door",
+    "installOrder": 30,
+    "mountPointIn": [
+      41,
+      32,
+      -9
+    ],
+    "drillAxis": [
+      0,
+      1,
+      0
+    ],
+    "mountNote": "Mounting points/35 mm cup are planning positions only; install before top panels (installOrder 30 < 40) so the driver body clears the top strip."
+  },
+  {
+    "id": "d1-front",
+    "name": "Drawer 1 front (3/4 plywood)",
+    "kind": "panel",
+    "material": "plywood",
+    "thicknessIn": 0.75,
+    "sizeIn": [
+      24,
+      11,
+      0.75
+    ],
+    "centerIn": [
+      31,
+      27.5,
+      -11
+    ],
+    "role": "drawer",
+    "installOrder": 60,
+    "group": "drawer"
+  },
+  {
+    "id": "d1-bottom",
+    "name": "Drawer 1 bottom (1/2 plywood)",
+    "kind": "panel",
+    "material": "plywood",
+    "thicknessIn": 0.5,
+    "sizeIn": [
+      22,
+      0.5,
+      15
+    ],
+    "centerIn": [
+      31,
+      22.25,
+      -3
+    ],
+    "role": "drawer",
+    "installOrder": 61,
+    "group": "drawer"
+  },
+  {
+    "id": "d1-left",
+    "name": "Drawer 1 side left (1/2 plywood)",
+    "kind": "panel",
+    "material": "plywood",
+    "thicknessIn": 0.5,
+    "sizeIn": [
+      0.5,
+      8,
+      15
+    ],
+    "centerIn": [
+      20.25,
+      26.5,
+      -3
+    ],
+    "role": "drawer",
+    "installOrder": 62,
+    "group": "drawer"
+  },
+  {
+    "id": "d1-right",
+    "name": "Drawer 1 side right (1/2 plywood)",
+    "kind": "panel",
+    "material": "plywood",
+    "thicknessIn": 0.5,
+    "sizeIn": [
+      0.5,
+      8,
+      15
+    ],
+    "centerIn": [
+      41.75,
+      26.5,
+      -3
+    ],
+    "role": "drawer",
+    "installOrder": 63,
+    "group": "drawer"
+  },
+  {
+    "id": "d1-back",
+    "name": "Drawer 1 back (1/2 plywood)",
+    "kind": "panel",
+    "material": "plywood",
+    "thicknessIn": 0.5,
+    "sizeIn": [
+      21,
+      8,
+      0.5
+    ],
+    "centerIn": [
+      31,
+      26.5,
+      4.25
+    ],
+    "role": "drawer",
+    "installOrder": 64,
+    "group": "drawer",
+    "motion": {
+      "kind": "drawer",
+      "name": "Pull out drawer 1 (undermount)",
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "travelIn": 16,
+      "note": "Door must be opened first; runner motion is a linear approximation of Blum TANDEM 563H travel."
+    }
+  },
+  {
+    "id": "runner-undermount",
+    "name": "Blum TANDEM 563H 18 in undermount runner pair (planning ref)",
+    "kind": "bought",
+    "itemKey": "blum-tandem-563h-18",
+    "qty": 1,
+    "group": "drawer",
+    "installOrder": 35,
+    "mountPointIn": [
+      41.5,
+      27.5,
+      -10.5
+    ],
+    "drillAxis": [
+      0,
+      0,
+      -1
+    ],
+    "mountNote": "Locking-device drilling and drawer bottom notch geometry not verified; confirm current manufacturer instructions before machining."
+  },
+  {
+    "id": "d2-front",
+    "name": "Drawer 2 front (3/4 plywood)",
+    "kind": "panel",
+    "material": "plywood",
+    "thicknessIn": 0.75,
+    "sizeIn": [
+      24,
+      10,
+      0.75
+    ],
+    "centerIn": [
+      31,
+      15,
+      -11
+    ],
+    "role": "drawer",
+    "installOrder": 70,
+    "group": "drawer2"
+  },
+  {
+    "id": "d2-bottom",
+    "name": "Drawer 2 bottom (1/2 plywood)",
+    "kind": "panel",
+    "material": "plywood",
+    "thicknessIn": 0.5,
+    "sizeIn": [
+      22,
+      0.5,
+      14
+    ],
+    "centerIn": [
+      31,
+      12.25,
+      -3
+    ],
+    "role": "drawer",
+    "installOrder": 71,
+    "group": "drawer2",
+    "motion": {
+      "kind": "slide",
+      "name": "Pull out drawer 2 (side-mount)",
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "travelIn": 13,
+      "note": "Side-mount runner motion is a linear approximation; verify current runner instructions and side clearance."
+    }
+  },
+  {
+    "id": "runner-sidemount",
+    "name": "18 in side-mount ball-bearing runner pair (planning ref)",
+    "kind": "bought",
+    "itemKey": "side-mount-runner-18",
+    "qty": 1,
+    "group": "drawer2",
+    "installOrder": 36,
+    "mountPointIn": [
+      41.5,
+      15,
+      -10.5
+    ],
+    "drillAxis": [
+      0,
+      0,
+      -1
+    ],
+    "mountNote": "Side clearance/screw pattern are planning reference only; verify current manufacturer instructions."
+  },
+  {
+    "id": "wing-hinge",
+    "name": "Utility hinge pair for folding wing (planning)",
+    "kind": "bought",
+    "itemKey": "utility-hinge-pair",
+    "qty": 2,
+    "group": "wing",
+    "installOrder": 31,
+    "mountPointIn": [
+      -50.5,
+      38.1,
+      -11
+    ],
+    "drillAxis": [
+      0,
+      0,
+      -1
+    ],
+    "mountNote": "Wing bracket/hinge load capacity and fold-down kinematics are not verified."
+  },
+  {
+    "id": "tote-1",
+    "name": "Tote 1 measured (27 gal class, synthetic)",
+    "kind": "reference",
+    "role": "bin",
+    "sizeIn": [
+      18.5,
+      12,
+      13.25
+    ],
+    "centerIn": [
+      -13.5,
+      12.05,
+      0
+    ],
+    "color": "#4b8bbe",
+    "installOrder": 100,
+    "motion": {
+      "kind": "container",
+      "name": "Extract Tote 1 measured (27 gal class, synthetic)",
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "travelIn": 20,
+      "note": "Straight pull-out extraction; handle grip, lid removal, tote flex and operator reach are approximated."
+    }
+  },
+  {
+    "id": "tote-2",
+    "name": "Tote 2 measured (mismatched, synthetic)",
+    "kind": "reference",
+    "role": "bin",
+    "sizeIn": [
+      16,
+      10.5,
+      12
+    ],
+    "centerIn": [
+      -33,
+      11.3,
+      0
+    ],
+    "color": "#5d9e5d",
+    "installOrder": 100,
+    "motion": {
+      "kind": "container",
+      "name": "Extract Tote 2 measured (mismatched, synthetic)",
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "travelIn": 20,
+      "note": "Straight pull-out extraction; handle grip, lid removal, tote flex and operator reach are approximated."
+    }
+  },
+  {
+    "id": "tote-3",
+    "name": "Tote 3 measured (largest, synthetic)",
+    "kind": "reference",
+    "role": "bin",
+    "sizeIn": [
+      20,
+      11.25,
+      14
+    ],
+    "centerIn": [
+      6,
+      11.675,
+      0
+    ],
+    "color": "#c77d3a",
+    "installOrder": 100,
+    "motion": {
+      "kind": "container",
+      "name": "Extract Tote 3 measured (largest, synthetic)",
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "travelIn": 20,
+      "note": "Straight pull-out extraction; handle grip, lid removal, tote flex and operator reach are approximated."
+    }
+  },
+  {
+    "id": "tote-4",
+    "name": "Tote 4 measured (small, synthetic)",
+    "kind": "reference",
+    "role": "bin",
+    "sizeIn": [
+      14.5,
+      9.5,
+      10.75
+    ],
+    "centerIn": [
+      -34,
+      26.55,
+      0
+    ],
+    "color": "#8b6fb3",
+    "installOrder": 100,
+    "motion": {
+      "kind": "container",
+      "name": "Extract Tote 4 measured (small, synthetic)",
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "travelIn": 20,
+      "note": "Straight pull-out extraction; handle grip, lid removal, tote flex and operator reach are approximated."
+    }
+  },
+  {
+    "id": "tote-5",
+    "name": "Tote 5 measured (mismatched, synthetic)",
+    "kind": "reference",
+    "role": "bin",
+    "sizeIn": [
+      17.25,
+      10.5,
+      12.5
+    ],
+    "centerIn": [
+      -14.5,
+      27.05,
+      0
+    ],
+    "color": "#c9a227",
+    "installOrder": 100,
+    "motion": {
+      "kind": "container",
+      "name": "Extract Tote 5 measured (mismatched, synthetic)",
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "travelIn": 20,
+      "note": "Straight pull-out extraction; handle grip, lid removal, tote flex and operator reach are approximated."
+    }
+  },
+  {
+    "id": "tote-6",
+    "name": "Tote 6 measured (mismatched, synthetic)",
+    "kind": "reference",
+    "role": "bin",
+    "sizeIn": [
+      15.75,
+      11,
+      11.5
+    ],
+    "centerIn": [
+      6,
+      27.3,
+      0
+    ],
+    "color": "#3a9a9a",
+    "installOrder": 100,
+    "motion": {
+      "kind": "container",
+      "name": "Extract Tote 6 measured (mismatched, synthetic)",
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "travelIn": 20,
+      "note": "Straight pull-out extraction; handle grip, lid removal, tote flex and operator reach are approximated."
+    }
+  }
+]

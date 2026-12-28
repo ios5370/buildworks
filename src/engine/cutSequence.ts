@@ -439,6 +439,51 @@ export function findGuillotineArrangement(stock: { widthIn: number; lengthIn: nu
   return { placements, plan };
 }
 
+/** Round 6: move one placement from a blocked sheet to another compatible sheet copy, re-packing both guillotine-cuttable. */
+function reallocateBlockedSheets(sheetBins: CutBin[], parts: Array<{ id: string; canRotate?: boolean; grain?: string }>, kerf: number): void {
+  const piecesFor = (bin: CutBin, subset?: SheetPlacement[]): GuillotinePieceInput[] => (subset ?? bin.placements).map((p) => {
+    const part = parts.find((x) => x.id === p.partId);
+    const cw = p.rotated ? p.h : p.w, ch = p.rotated ? p.w : p.h;
+    return { itemId: p.itemId, partId: p.partId, label: p.label, componentName: p.componentName, w: cw, h: ch, cutOps: p.cutOps, canRotate: part ? (part.canRotate !== false && part.grain !== 'length' && part.grain !== 'width') : true };
+  });
+  const recompute = (bin: CutBin) => { bin.usedArea = bin.placements.reduce((sum, p) => sum + p.w * p.h, 0); bin.yieldPct = bin.totalArea > 0 ? (bin.usedArea / bin.totalArea) * 100 : 0; };
+  let movedAny = false;
+  for (const src of sheetBins) {
+    if (src.kind !== 'sheet' || !src.cutPlan || src.cutPlan.feasible) continue;
+    const srcBeforeIds = src.placements.map((p) => p.itemId);
+    const candidates = sheetBins.filter((t) => t !== src && t.kind === 'sheet' && t.cutPlan?.feasible && Math.abs(t.width - src.width) < 0.01 && Math.abs(t.length - src.length) < 0.01 && Math.abs(Number(t.thickness ?? 0) - Number(src.thickness ?? 0)) < 0.01 && String(t.material) === String(src.material) && t.placements.length > 0)
+      .sort((a, b) => (a.usedArea / a.totalArea) - (b.usedArea / b.totalArea));
+    let assigned = false;
+    // Try smallest pieces first (least disruptive to the target sheet), then original order.
+    const indices = src.placements.map((_, i) => i).sort((a, b) => (src.placements[a].w * src.placements[a].h) - (src.placements[b].w * src.placements[b].h));
+    for (const idx of indices) {
+      const moving = src.placements[idx];
+      const remaining = src.placements.filter((_, i) => i !== idx);
+      if (remaining.length === 0) continue;
+      const stock = { widthIn: src.width, lengthIn: src.length };
+      const remPieces = piecesFor(src, remaining);
+      const remAlt = findGuillotineArrangement(stock, remPieces, kerf);
+      if (!remAlt) continue;
+      for (const dst of candidates) {
+        const combinedPieces = [...piecesFor(dst), ...piecesFor(src, [moving])];
+        if (combinedPieces.reduce((sum, p) => sum + p.w * p.h, 0) > dst.width * dst.length * 0.985) continue;
+        const dstStock = { widthIn: dst.width, lengthIn: dst.length };
+        const dstAlt = findGuillotineArrangement(dstStock, combinedPieces, kerf);
+        if (!dstAlt) continue;
+        const fromBeforePlacements = src.placements.length, toBeforePlacements = dst.placements.length;
+        const record = { movedItemId: moving.itemId, movedPartId: moving.partId, movedLabel: moving.label, fromBinId: src.id, toBinId: dst.id, fromStockId: src.stockId, toStockId: dst.stockId, fromBeforePlacements, fromAfterPlacements: remaining.length, toBeforePlacements, toAfterPlacements: combinedPieces.length, note: `Cross-sheet reassignment: moved "${moving.label}" (${moving.partId}) from sheet ${src.id} / ${src.stockId ?? ''} to ${dst.id} / ${dst.stockId ?? ''}; both sheets re-packed and verified guillotine-cuttable by full straight cuts. Same stock size/material/thickness; purchase count unchanged unless a previously emptied sheet was removed (not done here).` };
+        src.placements = remAlt.placements; src.cutPlan = { ...remAlt.plan, source: 'alternative-layout', crossSheet: record, note: record.note + ' Source sheet now has ' + remaining.length + ' piece(s). ' + remAlt.plan.note };
+        dst.placements = dstAlt.placements; dst.cutPlan = { ...(dst.cutPlan as any), ...dstAlt.plan, source: 'alternative-layout', crossSheet: { ...record, note: record.note + ` Target sheet now has ${combinedPieces.length} piece(s).` }, note: record.note + ` Target sheet now has ${combinedPieces.length} piece(s). ` + dstAlt.plan.note };
+        recompute(src); recompute(dst);
+        movedAny = true; assigned = true; break;
+      }
+      if (assigned) break;
+    }
+    void srcBeforeIds;
+  }
+  void movedAny;
+}
+
 /** Attach cutPlan/cutAlternative to every sheet bin in a computed inventory plan (mutates nothing else). */
 export function attachSheetCutPlans(sheetBins: CutBin[], parts: Array<{ id: string; canRotate?: boolean; grain?: string }>, kerf: number): void {
   for (const bin of sheetBins) {
@@ -473,6 +518,8 @@ export function attachSheetCutPlans(sheetBins: CutBin[], parts: Array<{ id: stri
       }
     }
   }
+  // Round 6: resolve sheets that remain blocked by moving one piece to another compatible sheet copy.
+  reallocateBlockedSheets(sheetBins, parts, kerf);
 }
 
 export type { GuillotineAlternative, GuillotinePlan };

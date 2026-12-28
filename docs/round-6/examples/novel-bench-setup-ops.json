@@ -1,0 +1,35 @@
+[
+  {
+    "op": "setSpace",
+    "patch": {
+      "width": 320,
+      "depth": 320,
+      "height": 120,
+      "label": "Garage bay with parked car"
+    }
+  },
+  {
+    "op": "setTools",
+    "owned": [
+      "circular-saw",
+      "drill-driver",
+      "tape-measure",
+      "square",
+      "sawhorses"
+    ]
+  },
+  {
+    "op": "addComponent",
+    "type": "composed.assembly",
+    "name": "Novel rolling workbench - 6 measured totes",
+    "params": {
+      "primitives": []
+    },
+    "placement": {
+      "x": 160,
+      "y": 0,
+      "z": 260,
+      "rotY": 0
+    }
+  }
+]
